@@ -1,0 +1,282 @@
+"""총괄 흐름 테스트. 가짜 에이전트를 쓰므로 S01~S10을 실제로 통과했다는 뜻이 아니다."""
+import json
+import unittest
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+
+from backend.app.agents.fake import EXAMPLES, FAKE_AGENTS, example_event, posting_agent
+from backend.app.graph.orchestrator import ApprovalError, Orchestrator, memory_checkpointer
+from backend.app.services.outbox import MemoryOutbox
+from contracts import ApprovalRequest, ApprovalStatus, Decision
+
+JOB = "learning-agent-junior"
+EXPECTED = json.loads((EXAMPLES / "expected" / "expected.json").read_text(encoding="utf-8"))["decisions"]
+
+
+class OrchestratorTest(unittest.TestCase):
+    def setUp(self):
+        self.outbox, self.saver = MemoryOutbox(), memory_checkpointer()
+        self.app = self.make()
+
+    def make(self, **agents):
+        return Orchestrator(replace(FAKE_AGENTS, **agents), self.outbox, self.saver)
+
+    def state(self, user="A", job=JOB, session="session-1"):
+        return self.app.state(session, user, job)
+
+    def click(self, approval, approve=True, session="session-1", user="A", **changes):
+        request = ApprovalRequest(approval_id=approval.approval_id, document_hash=approval.document_hash,
+                                  approve=approve).model_copy(update=changes)
+        return self.app.answer(session, user, JOB, request).status
+
+    def sent(self):
+        return len(self.outbox.list("session-1"))
+
+    def test_decisions_match_answer_key(self):
+        """D1~D9: 흐름을 거친 판단, 인용, 승인 여부가 정답지와 같다."""
+        for d in EXPECTED:
+            with self.subTest(d["id"]):
+                self.setUp()
+                if d["trigger"].startswith("등록: "):
+                    self.app.handle(example_event("before", d["user_id"], "edu-ai-service", 1))
+                    event = example_event("e", d["user_id"], "edu-ai-service", 1, tuple(d["must_cite"]))
+                else:
+                    name = d["trigger"].removesuffix(".md")
+                    if name.endswith("-missing"):
+                        self.app = self.make(posting=lambda s: posting_agent(s, "-missing"))
+                    job, version = name.removesuffix("-missing").rsplit("-v", 1)
+                    event = example_event("e", d["user_id"], job, int(version))
+                r = self.app.handle(event)
+                cited = {c.source_id for c in r.citations}
+                self.assertEqual(r.decision.value, d["action"])
+                self.assertLessEqual(set(d["must_cite"]), cited)
+                self.assertFalse(cited & set(d["must_not_claim"]))
+                self.assertEqual(r.approval_status == ApprovalStatus.PENDING, d["needs_approval"])
+                self.assertEqual(self.sent(), 0)
+
+    def test_duplicate_keeps_pending_approval(self):
+        """S02: 같은 사건, 내용이 같은 새 사건 모두 추가 동작이 없고 승인은 그대로다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        before = self.state()
+        for event_id in ("e1", "e2"):
+            self.assertEqual(self.app.handle(example_event(event_id, "A", JOB, 2)).decision, Decision.SILENT)
+            self.assertEqual(self.state()["pack"], before["pack"])
+            self.assertEqual(self.state()["approval"], before["approval"])
+        self.assertEqual(self.click(before["approval"]), ApprovalStatus.APPROVED)
+        self.assertEqual(self.sent(), 1)
+
+    def test_new_version_invalidates_old_approval(self):
+        """S03: 정정된 뒤 이전 승인을 눌러도 저장되지 않는다. 과거 버전이 늦게 와도 최신 팩이 남는다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        old = self.state()["approval"]
+        self.app.handle(example_event("e2", "A", JOB, 3))
+        self.assertEqual(self.click(old), ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.app.handle(example_event("e3", "A", JOB, 2)).decision, Decision.SILENT)
+        self.assertEqual(self.state()["pack"].posting_version, 3)
+        self.assertEqual(self.state()["approval"].status, ApprovalStatus.PENDING)
+        self.assertEqual(self.sent(), 0)
+
+    def test_old_approval_is_invalid_even_if_new_version_holds(self):
+        """S03: 새 버전에서 대비 팩을 만들지 못해도 이전 승인은 무효다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        old = self.state()["approval"]
+        self.app = self.make(experience=lambda s: {**FAKE_AGENTS.experience(s), "evidence": []})
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.HOLD)
+        self.assertEqual(self.click(old), ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.sent(), 0)
+
+    def test_new_version_with_added_evidence_invalidates_old_approval(self):
+        """S03: 작업물을 추가한 사건이 새 버전을 가져와도 이전 승인은 무효다."""
+        def misses_change(state):
+            return {**posting_agent(state), "changed_requirement_ids": []}
+
+        for posting in (posting_agent, misses_change):
+            with self.subTest(posting.__name__):
+                self.setUp()
+                self.app = self.make(posting=posting)
+                self.app.handle(example_event("e1", "A-start", JOB, 2, ("RAG-CALC",)))
+                old = self.state("A-start")["approval"]
+                self.assertEqual(old.status, ApprovalStatus.PENDING)
+                self.app.handle(example_event("e2", "A-start", JOB, 3, ("RAG-CHUNK",)))
+                self.assertEqual(self.click(old, user="A-start"), ApprovalStatus.INVALIDATED)
+                self.assertEqual(self.sent(), 0)
+
+    def test_same_evidence_with_new_version_is_not_duplicate(self):
+        """S03: 작업물이 그대로여도 공고가 새 버전이면 이전 승인은 무효다."""
+        self.app.handle(example_event("e1", "A", JOB, 2, ("RAG-CALC",)))
+        old = self.state()["approval"]
+        self.app.handle(example_event("e2", "A", JOB, 3, ("RAG-CALC",)))
+        self.assertEqual(self.state()["posting"].version, 3)
+        self.assertEqual(self.click(old), ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.sent(), 0)
+
+    def test_same_evidence_with_old_version_is_duplicate(self):
+        """S02: 같은 작업물이 과거 버전으로 늦게 와도 최신 승인은 그대로다."""
+        self.app.handle(example_event("e1", "A", JOB, 3, ("RAG-CALC",)))
+        before = self.state()
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 2, ("RAG-CALC",))).decision, Decision.SILENT)
+        self.assertEqual((self.state()["pack"], self.state()["approval"]), (before["pack"], before["approval"]))
+        self.assertEqual(self.click(before["approval"]), ApprovalStatus.APPROVED)
+
+    def test_withdrawn_evidence_invalidates_approval(self):
+        """S09: 문장에 쓴 근거가 빠지거나 내용이 바뀌면 승인은 무효다. 다른 근거가 바뀌면 그대로다."""
+        def edit(target, change):
+            def agent(state):
+                out = FAKE_AGENTS.experience(state)
+                items = [change(e) if e.evidence_id == target else e for e in out["evidence"]]
+                return {**out, "evidence": [e for e in items if e]}
+            return agent
+
+        def edited(e):
+            return e.model_copy(update={"excerpt": "고친 내용"})
+
+        for target, change, status in (("RAG-CALC", lambda e: None, ApprovalStatus.INVALIDATED),
+                                       ("RAG-CALC", edited, ApprovalStatus.INVALIDATED),
+                                       ("RAG-LOG", edited, ApprovalStatus.APPROVED)):
+            with self.subTest(target=target, status=status):
+                self.setUp()
+                self.app.handle(example_event("e1", "A", JOB, 2))
+                approval = self.state()["approval"]
+                self.app = self.make(experience=edit(target, change))
+                self.app.handle(example_event("e2", "A", JOB, 2))
+                self.assertEqual(self.click(approval), status)
+                self.assertEqual(self.sent(), int(status == ApprovalStatus.APPROVED))
+
+    def test_correction_during_approval(self):
+        """S03: 승인을 확인한 직후 정정 공고가 끼어들어도 보지 않은 문장은 저장되지 않는다."""
+        for no_pack in (False, True):  # 새 버전이 새 승인을 만드는 경우와 HOLD로 끝나는 경우
+            with self.subTest(no_pack=no_pack):
+                self.setUp()
+                self.app.handle(example_event("e1", "A", JOB, 2))
+                old, graph = self.state()["approval"], self.app._graph
+                other = self.make(experience=lambda s: {**FAKE_AGENTS.experience(s), "evidence": []}
+                                  if no_pack else FAKE_AGENTS.experience(s))
+                resume = graph.invoke
+
+                def interrupted(value, config):
+                    other.handle(example_event("e2", "A", JOB, 3))
+                    return resume(value, config)
+
+                graph.invoke = interrupted
+                self.assertEqual(self.click(old), ApprovalStatus.INVALIDATED)
+                self.assertEqual(self.sent(), 0)
+                graph.invoke = resume
+                if not no_pack:  # 새 문장은 사용자가 직접 승인하면 저장된다
+                    self.assertEqual(self.click(self.state()["approval"]), ApprovalStatus.APPROVED)
+                    self.assertEqual([s.posting_version for s in self.outbox.list("session-1")], [3])
+
+    def test_closed_posting_is_not_sent(self):
+        """승인을 기다리는 사이 마감되면 저장하지 않고 무효로 바꾼다. 거절은 거절로 남긴다."""
+        deadline = datetime(2026, 12, 20, tzinfo=timezone.utc)
+
+        def with_deadline(state):
+            out = posting_agent(state)
+            return {**out, "posting": out["posting"].model_copy(update={"deadline": deadline})}
+
+        for seconds, approve, status in ((-1, True, ApprovalStatus.APPROVED), (0, True, ApprovalStatus.INVALIDATED),
+                                         (1, True, ApprovalStatus.INVALIDATED), (1, False, ApprovalStatus.REJECTED)):
+            with self.subTest(seconds=seconds, approve=approve):
+                self.setUp()
+                self.app = Orchestrator(replace(FAKE_AGENTS, posting=with_deadline), self.outbox, self.saver,
+                                        now=lambda: deadline + timedelta(seconds=seconds))
+                self.app.handle(example_event("e1", "A", JOB, 2))
+                approval = self.state()["approval"]
+                self.assertEqual([self.click(approval, approve), self.click(approval)], [status] * 2)
+                self.assertEqual(self.sent(), int(status == ApprovalStatus.APPROVED))
+
+    def test_hold_retries_twice(self):
+        """S04: 근거를 처음 1번, 다시 2번 찾고 멈춘다."""
+        calls = []
+        self.app = self.make(posting=lambda s: posting_agent(s, "-missing"),
+                             experience=lambda s: calls.append(1) or FAKE_AGENTS.experience(s))
+        self.assertEqual(self.app.handle(example_event("e1", "A", JOB, 2)).decision, Decision.HOLD)
+        self.assertEqual((len(calls), self.state()["retry_count"]), (3, 2))
+
+    def test_silent_when_prepared(self):
+        """S05: 면접 연습까지 마치면 조용히 끝난다."""
+        self.assertEqual(self.app.handle(example_event("e1", "A-docs", JOB, 2)).decision, Decision.ACTION)
+        self.setUp()
+
+        def practiced(state):
+            out = FAKE_AGENTS.experience(state)
+            done = [*out["preparation"].practice_done, "llm-eval"]
+            return {**out, "preparation": out["preparation"].model_copy(update={"practice_done": done})}
+
+        self.app = self.make(experience=practiced)
+        self.assertEqual(self.app.handle(example_event("e1", "A-docs", JOB, 2)).decision, Decision.SILENT)
+
+    def test_approve_twice_sends_once(self):
+        """S06"""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.assertEqual([self.click(approval), self.click(approval)], [ApprovalStatus.APPROVED] * 2)
+        self.assertEqual(self.sent(), 1)
+
+    def test_reject_is_kept(self):
+        """S07: 거절한 뒤 승인을 눌러도 거절 그대로다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.assertEqual(self.click(approval, approve=False), ApprovalStatus.REJECTED)
+        self.app = self.make()
+        self.assertEqual(self.click(approval), ApprovalStatus.REJECTED)
+        self.assertEqual(self.sent(), 0)
+
+    def test_added_evidence(self):
+        """S08: HOLD → ACTION → SILENT"""
+        job, added = ("A-start", "edu-ai-service", 1), ("RAG-CHUNK", "RAG-TABLE")
+        events = (example_event("e1", *job), example_event("e2", *job, added), example_event("e3", *job, added))
+        self.assertEqual([self.app.handle(e).decision.value for e in events], ["HOLD", "ACTION", "SILENT"])
+
+    def test_restart_and_other_session(self):
+        """S10: 저장소만 남기고 새로 만들어도 이어지고, 다른 세션은 보거나 승인할 수 없다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.app = self.make()
+        self.assertIsNone(self.state(session="session-2"))
+        with self.assertRaises(ApprovalError):
+            self.click(approval, session="session-2")
+        self.assertEqual(self.click(approval), ApprovalStatus.APPROVED)
+        self.assertEqual(self.outbox.list("session-2"), [])
+
+    def test_changed_sentence_is_refused(self):
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        with self.assertRaises(ApprovalError):
+            self.click(self.state()["approval"], document_hash="다른 문장")
+        self.assertEqual(self.sent(), 0)
+
+    def test_failed_event_can_be_sent_again(self):
+        """에이전트가 실패한 사건은 처리한 것으로 남지 않는다."""
+        def broken(state):
+            raise RuntimeError("모델 오류")
+
+        event = example_event("e1", "A", JOB, 2)
+        self.app = self.make(fit=broken)
+        with self.assertRaises(RuntimeError):
+            self.app.handle(event)
+        self.app = self.make()
+        self.assertEqual(self.app.handle(event).decision, Decision.ACTION)
+
+    def test_failed_event_keeps_earlier_approval(self):
+        """새 사건이 실패해도 다시 보내면 기다리던 승인을 이어서 누를 수 있다."""
+        def broken(state):
+            raise RuntimeError("모델 오류")
+
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.app = self.make(posting=broken)
+        with self.assertRaises(RuntimeError):
+            self.app.handle(example_event("e2", "A", JOB, 2))
+        with self.assertRaises(ApprovalError):
+            self.click(approval)
+        self.app = self.make()
+        self.app.handle(example_event("e2", "A", JOB, 2))
+        self.assertEqual(self.click(approval), ApprovalStatus.APPROVED)
+
+    def test_agent_must_return_only_its_values(self):
+        self.app = self.make(experience=lambda s: {"evidence": []})
+        with self.assertRaises(ValueError):
+            self.app.handle(example_event("e1", "A", JOB, 2))
+
+
+if __name__ == "__main__":
+    unittest.main()
