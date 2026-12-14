@@ -1,0 +1,234 @@
+{
+  "note": "공고 버전별 요건과 requirement_id의 기준표다. text는 공고 문구 그대로이고 값은 contracts/state.py의 Requirement를 따른다. 의미가 같으면 버전이나 공고가 달라도 같은 ID를 쓴다.",
+  "postings": {
+    "edu-ai-service-v1.md": [
+      {
+        "requirement_id": "edu-service",
+        "text": "교육 서비스를 개발한 경험 또는 깊은 관심",
+        "level": "required"
+      },
+      {
+        "requirement_id": "python-llm-api",
+        "text": "Python으로 LLM 서비스와 API를 개발할 수 있는 기초 역량",
+        "level": "required"
+      },
+      {
+        "requirement_id": "rag-pipeline",
+        "text": "RAG 구조를 이해하고 자료 전처리부터 검색까지 구축할 수 있는 역량",
+        "level": "required"
+      },
+      {
+        "requirement_id": "vector-db",
+        "text": "벡터 DB에 자료를 넣고 검색하는 기능을 구축한 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "agent-framework",
+        "text": "LangChain, LangGraph",
+        "level": "tech"
+      },
+      {
+        "requirement_id": "fastapi",
+        "text": "FastAPI",
+        "level": "tech"
+      },
+      {
+        "requirement_id": "docker-cloud",
+        "text": "Docker, 클라우드",
+        "level": "tech"
+      },
+      {
+        "requirement_id": "ai-coding-tools",
+        "text": "AI 코딩 도구",
+        "level": "tech"
+      },
+      {
+        "requirement_id": "learning-science",
+        "text": "교육학이나 학습과학에 대한 이해 또는 관심",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "teaching",
+        "text": "학습자를 가르친 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "edu-content",
+        "text": "교육 콘텐츠나 커리큘럼을 만든 경험",
+        "level": "preferred"
+      }
+    ],
+    "learning-agent-junior-v1.md": [
+      {
+        "requirement_id": "python",
+        "text": "Python으로 기능이나 서비스를 구현한 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "genai-project",
+        "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "backend-basics",
+        "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+        "level": "required"
+      },
+      {
+        "requirement_id": "edu-interest",
+        "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+        "level": "required"
+      },
+      {
+        "requirement_id": "llm-eval",
+        "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "fastapi",
+        "text": "FastAPI 서버 개발 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "agent-framework",
+        "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "rag-components",
+        "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "docker-deploy",
+        "text": "Docker 또는 클라우드 배포 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "edu-ai-project",
+        "text": "교육 또는 AI 관련 프로젝트 경험",
+        "level": "preferred"
+      }
+    ],
+    "learning-agent-junior-v2.md": [
+      {
+        "requirement_id": "python",
+        "text": "Python으로 기능이나 서비스를 구현한 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "genai-project",
+        "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "backend-basics",
+        "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+        "level": "required"
+      },
+      {
+        "requirement_id": "edu-interest",
+        "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+        "level": "required"
+      },
+      {
+        "requirement_id": "llm-eval",
+        "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "project-docs",
+        "text": "이력서, 프로젝트 자료 (필수)",
+        "level": "required"
+      },
+      {
+        "requirement_id": "fastapi",
+        "text": "FastAPI 서버 개발 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "agent-framework",
+        "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "rag-components",
+        "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "docker-deploy",
+        "text": "Docker 또는 클라우드 배포 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "edu-ai-project",
+        "text": "교육 또는 AI 관련 프로젝트 경험",
+        "level": "preferred"
+      }
+    ],
+    "learning-agent-junior-v3.md": [
+      {
+        "requirement_id": "python",
+        "text": "Python으로 기능이나 서비스를 구현한 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "genai-project",
+        "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "backend-basics",
+        "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+        "level": "required"
+      },
+      {
+        "requirement_id": "edu-interest",
+        "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+        "level": "required"
+      },
+      {
+        "requirement_id": "llm-eval",
+        "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "ops-monitoring",
+        "text": "로그, 오류, API 비용을 확인하고 개선한 경험",
+        "level": "required"
+      },
+      {
+        "requirement_id": "project-docs",
+        "text": "이력서, 프로젝트 자료 (필수)",
+        "level": "required"
+      },
+      {
+        "requirement_id": "fastapi",
+        "text": "FastAPI 서버 개발 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "agent-framework",
+        "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "rag-components",
+        "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "docker-deploy",
+        "text": "Docker 또는 클라우드 배포 경험",
+        "level": "preferred"
+      },
+      {
+        "requirement_id": "edu-ai-project",
+        "text": "교육 또는 AI 관련 프로젝트 경험",
+        "level": "preferred"
+      }
+    ],
+    "learning-agent-junior-v2-missing.md": []
+  }
+}
