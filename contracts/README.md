@@ -1,0 +1,66 @@
+# 공통 형식
+
+두 사람의 코드가 주고받는 데이터의 모양이다. 상대방 코드가 아직 없어도 [samples.json](samples.json)을 대신 넣어 개발할 수 있다.
+
+| 파일 | 내용 |
+|---|---|
+| [event.py](event.py) | 사건 |
+| [response.py](response.py) | 응답, 면접 대비 팩, 승인 |
+| [state.py](state.py) | LangGraph 단계 사이에 넘기는 공통 상태, 공고, 근거, 준비 기록 |
+| [samples.json](samples.json) | 형식에 맞는 예시 |
+
+## 흐름
+
+```
+사건(Event) → 공고 비교(B) → 근거 조회·판단(A) → 대비 팩 작성(B) → 승인(B)
+                                                  └→ 응답(AgentResponse) → 채팅(A), 검토 화면(B)
+```
+
+## 누가 무엇을 채우나
+
+| 담당 | 상태 값 |
+|---|---|
+| 서버 | `run_id`, `event` |
+| A (경험과 판단) | `evidence`, `preparation`, `matches`, `retry_count`, `decision`, `reason`, `citations`, `ask_user` |
+| B (공고와 승인) | `posting`, `previous_posting`, `changed_requirement_ids`, `pack`, `approval` |
+
+상대방 값은 읽기만 한다. 중복이나 과거 버전이면 B는 `changed_requirement_ids`를 비우고, 판단은 A가 한다.
+
+## 꼭 지킬 것
+
+- **같은 사건은 같은 `event_id`로 보낸다.** 중복을 이 값으로 찾는다.
+- **요건의 의미가 같으면 `requirement_id`를 유지한다.** 우대가 필수로 바뀌어도 같은 값이다. 그래야 이미 준비한 기록이 이어진다.
+- **`session_id`는 서버가 쿠키로 채운다.** 화면이 보낸 값을 쓰면 다른 사람의 기록이 보일 수 있다.
+- **승인할 때 `document_hash`를 비교한다.** 사용자가 본 문장과 저장된 문장이 다르면 승인하지 않는다.
+- **인용(`quote`)은 원문 그대로 쓴다.** 요약하면 원문과 대조할 수 없다.
+
+## 판단별로 채우는 값
+
+| | `pack_id` | `citations` | `approval_status` | `ask_user` |
+|---|---|---|---|---|
+| ACTION | 필수 | 1개 이상 | 승인받을 문장이 있을 때만 | 없음 |
+| SILENT | 없음 | 선택 | 없음 | 없음 |
+| HOLD | 없음 | 선택 | 없음 | 필수 |
+
+## 사용
+
+```python
+from contracts import Event
+
+event = Event.model_validate(data)        # 형식이 틀리면 여기서 오류
+event.model_dump(mode="json")             # 화면으로 보낼 JSON
+```
+
+LangGraph 체크포인트에는 이 형식들을 등록한다. 빠뜨리면 이후 버전에서 재시작 후 복구(S10)가 막힐 수 있다.
+
+```python
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from contracts import CHECKPOINT_TYPES
+
+serde = JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_TYPES)
+# 체크포인터를 만들 때 serde=serde로 넘긴다
+```
+
+## 형식을 바꿀 때
+
+이 폴더는 한 줄만 고쳐도 PR이 필요하다. `samples.json`도 함께 고치고 상대방에게 알린다.

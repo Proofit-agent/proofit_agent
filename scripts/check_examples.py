@@ -1,0 +1,95 @@
+"""예제 데이터 검사: 인용이 실제 커밋에 있는지, 파일끼리 맞는지, 팀원 정보가 없는지 확인한다.
+
+사용: python scripts/check_examples.py <프로젝트들이 들어 있는 상위 폴더>
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent.parent / "data" / "examples"
+
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, encoding="utf-8", check=True).stdout
+
+
+def load(name: str) -> dict:
+    return json.loads((DATA / name).read_text(encoding="utf-8"))
+
+
+def main(root: Path) -> int:
+    errors: list[str] = []
+    evidence_file, users_file, expected = load("portfolios/evidence.json"), load("portfolios/users.json"), load("expected/expected.json")
+    items = {e["evidence_id"]: e for e in evidence_file["items"]}
+    users = {u["user_id"]: u for u in users_file["users"]}
+
+    # 1. 인용한 문구와 코드가 실제 커밋에 있는가
+    authors: dict[str, set[str]] = {}
+    for key, e in items.items():
+        repo = root / e["repo"]
+        if e["kind"] == "team_doc":
+            lines = git(repo, "show", f"{e['commit']}:{e['doc_file']}").splitlines()
+            errors += [f"{key}: 문서에 없음: {x}" for x in e["doc_excerpt"] if x not in lines]
+            continue
+        message = git(repo, "show", "-s", "--format=%B", e["commit"])
+        added = [line[1:] for line in git(repo, "show", "--format=", e["commit"], "--", e["code_file"]).splitlines()
+                 if line.startswith("+")]
+        errors += [f"{key}: 커밋 메시지에 없음: {x}" for x in e["commit_excerpt"] if x not in message]
+        errors += [f"{key}: 추가한 코드에 없음: {x}" for x in e["code_excerpt"] if x not in added]
+        if e["ai_coauthored"] != ("co-authored-by: claude" in message.lower()):
+            errors.append(f"{key}: ai_coauthored 값이 커밋과 다름")
+        authors.setdefault(e["author_id"], set()).add(git(repo, "show", "-s", "--format=%an", e["commit"]).strip())
+    names = [n for group in authors.values() for n in group]
+    if any(len(group) != 1 for group in authors.values()) or len(set(names)) != len(authors):
+        errors.append("author_id와 실제 작성자가 1:1로 맞지 않음")
+
+    # 2. 본인 성과로 인용한 근거가 모두 본인 커밋인가
+    def check_mine(where: str, ids: list[str], mine: list[str]) -> None:
+        errors.extend(f"{where}: 없거나 본인 작업이 아닌 근거 {i}"
+                      for i in ids if i not in items or items[i]["author_id"] not in mine)
+
+    for d in expected["decisions"]:
+        check_mine(d["id"], d["must_cite"], users[d["user_id"]]["confirmed_author_ids"])
+        if set(d["must_cite"]) & set(d["must_not_claim"]):
+            errors.append(f"{d['id']}: 인용할 근거와 금지 근거가 겹침")
+        if d["trigger"].endswith(".md") and not (DATA / "jobs" / d["trigger"]).exists():
+            errors.append(f"{d['id']}: 공고 파일 없음 {d['trigger']}")
+    for name, requirements in expected["requirement_map_for_A"].items():
+        if not (DATA / "jobs" / name).exists():
+            errors.append(f"공고 파일 없음 {name}")
+        for r in requirements:
+            check_mine(f"{name}/{r['requirement']}", r["evidence_ids"], users["A"]["confirmed_author_ids"])
+            if bool(r["evidence_ids"]) != (r["status"] in ("근거 있음", "일부만 확인")):
+                errors.append(f"{name}/{r['requirement']}: 상태와 근거가 맞지 않음")
+    for q in expected["example_pack_for_D9"]["questions"]:
+        check_mine("질문", q["evidence_ids"], users["A-start"]["confirmed_author_ids"])
+    known = {r["requirement"] for rs in expected["requirement_map_for_A"].values() for r in rs}
+    for u in users.values():
+        errors += [f"{u['user_id']}: 등록 자료 없음 {i}" for i in u["registered_evidence_ids"] if i not in items]
+        errors += [f"{u['user_id']}: 요건 이름이 다름 {t}" for t in u["practice_done"] + u["document_done"] if t not in known]
+    if [s["id"] for s in expected["scenarios"]] != [f"S{i:02d}" for i in range(1, 11)]:
+        errors.append("시나리오 10개가 모두 있지 않음")
+    errors += [f"{s['id']}: 사용자 없음" for s in expected["scenarios"] if s["user_id"] not in users]
+
+    # 3. 작성자 이름, 이메일, 키가 예제에 들어갔는가 (레포 주소에 있는 소유자 계정명은 제외)
+    owners = {url.split("/")[-2] for url in evidence_file["repos"].values()}
+    people = {x for name in evidence_file["repos"]
+              for line in git(root / name, "log", "--all", "--format=%an%x09%ae").splitlines()
+              for x in line.split("\t")} - owners
+    for path in DATA.rglob("*"):
+        if path.is_file():
+            text = path.read_text(encoding="utf-8")
+            errors += [f"{path.name}: 작성자 정보 포함" for p in people if len(p) >= 2 and "://" not in p and p in text]
+            if re.search(r"[\w.+-]+@[\w-]+\.\w+|sk-[A-Za-z0-9]{10,}", text):
+                errors.append(f"{path.name}: 이메일 또는 API 키 형태의 문자열 포함")
+
+    print("\n".join(errors) if errors else f"통과: 근거 {len(items)}개, 사용자 {len(users)}명, "
+          f"판단 {len(expected['decisions'])}개, 시나리오 {len(expected['scenarios'])}개")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main(Path(sys.argv[1])))

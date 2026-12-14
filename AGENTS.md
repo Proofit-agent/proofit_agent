@@ -1,12 +1,14 @@
-# NEXTFIT 작업 규칙
+# PROOFIT 작업 규칙
 
-사람과 에이전트(Claude Code, Codex)가 함께 따르는 규칙이다. 서비스 내용은 [기획서 v4](docs/project-brief-v4.md)를 기준으로 한다. v3는 변경 이력이니 구현 기준으로 쓰지 않는다.
+사람과 에이전트(Claude Code, Codex)가 함께 따르는 규칙이다. 서비스 내용은 [기획서 v4](docs/project-brief-v4.md)를 기준으로 한다.
 
 ## 처음 한 번
 
 ```
 git config core.hooksPath .githooks
 ```
+
+두 사람의 코드가 주고받는 데이터는 [contracts](contracts/README.md)의 형식을 쓴다. 같은 모양을 따로 만들지 않는다.
 
 ## 작업 시작
 
@@ -72,7 +74,9 @@ git config core.hooksPath .githooks
 ## 테스트
 
 ```
+pip install -r backend/requirements.txt
 python -m unittest discover -s scripts
+python -m unittest discover -s contracts -t .
 ```
 
 백엔드나 프런트엔드를 처음 만들 때는 그 테스트 명령을 여기와 `.github/workflows/ci.yml`에 함께 추가한다.
