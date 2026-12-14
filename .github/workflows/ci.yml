@@ -18,4 +18,4 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: python -m unittest discover -s scripts
       - run: python -m unittest discover -s contracts -t .
-      # 백엔드·프런트엔드를 만들면 테스트 명령을 여기에 추가한다.
+      - run: python -m unittest discover -s backend/tests -t .

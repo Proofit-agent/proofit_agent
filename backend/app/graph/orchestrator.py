@@ -1,0 +1,177 @@
+"""총괄 뼈대: 사건 하나를 받아 판단, 대비 팩, 승인까지 잇는다.
+
+    receive → posting → experience → fit ─ ACTION → strategy ┐
+       │                    ↑          │                      ├→ respond → wait_approval
+       │                    └─ retry ←─┴─ SILENT·HOLD ────────┤
+       └─ 중복 ───────────────────────────────────────────────┘
+
+한 세션의 한 사용자와 공고가 대화(thread) 하나다. 새 사건이 와도 기다리던 승인이 유효하면 다시 기다린다.
+"""
+import hashlib
+import json
+from uuid import uuid4
+
+from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+from backend.app.agents.base import Agents, call
+from backend.app.services.outbox import Outbox, Submission
+from contracts import (CHECKPOINT_TYPES, AgentResponse, AgentState, Approval, ApprovalRequest, ApprovalStatus, Decision,
+                       Event, EventType, Posting)
+
+MAX_RETRIES = 2
+
+
+class ApprovalError(Exception):
+    """승인할 수 없는 요청. 화면은 최신 내용을 다시 보여줘야 한다."""
+
+
+class GraphState(AgentState, total=False):
+    """공통 상태에 총괄만 쓰는 값을 더한 것."""
+
+    duplicate: bool
+    response: AgentResponse
+    past_approvals: list[Approval]  # 새 승인으로 바뀌기 전의 승인
+    # 끝까지 처리한 사건의 기록. 중간에 실패한 사건은 남기지 않아 다시 보낼 수 있다.
+    done_event_ids: list[str]
+    done_posting: Posting
+    done_evidence_hash: str
+
+
+def memory_checkpointer() -> InMemorySaver:
+    """서버를 끄면 사라진다. DB를 연결하면 바꾼다."""
+    return InMemorySaver(serde=JsonPlusSerializer(allowed_msgpack_modules=CHECKPOINT_TYPES))
+
+
+def document_hash(sentence: str) -> str:
+    return hashlib.sha256(sentence.encode()).hexdigest()
+
+
+def _pending(state: GraphState) -> bool:
+    approval = state.get("approval")
+    return approval is not None and approval.status == ApprovalStatus.PENDING
+
+
+def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver):
+    def receive(state: GraphState) -> GraphState:
+        event = state["event"]
+        duplicate = event.event_id in state.get("done_event_ids", []) or (
+            event.type == EventType.EVIDENCE_ADDED and event.evidence_hash == state.get("done_evidence_hash"))
+        update: GraphState = {"duplicate": duplicate, "retry_count": 0, "previous_posting": state.get("done_posting")}
+        if duplicate:
+            update |= {"decision": Decision.SILENT, "reason": "이미 처리한 내용이에요.", "citations": [], "ask_user": None}
+        return update
+
+    def posting(state: GraphState) -> GraphState:
+        update = call(agents, "posting", state)
+        if update["changed_requirement_ids"] and _pending(state):
+            update["approval"] = state["approval"].model_copy(update={"status": ApprovalStatus.INVALIDATED})
+        return update
+
+    def experience(state: GraphState) -> GraphState:
+        return call(agents, "experience", state)
+
+    def fit(state: GraphState) -> GraphState:
+        return call(agents, "fit", state)
+
+    def retry(state: GraphState) -> GraphState:
+        return {"retry_count": state["retry_count"] + 1}
+
+    def strategy(state: GraphState) -> GraphState:
+        pack, old = call(agents, "strategy", state)["pack"], state.get("approval")
+        update: GraphState = {"pack": pack, "approval": None}
+        if old:
+            if old.status == ApprovalStatus.PENDING:
+                old = old.model_copy(update={"status": ApprovalStatus.INVALIDATED})
+            update["past_approvals"] = [*state.get("past_approvals", []), old]
+        if pack.sentence:
+            update["approval"] = Approval(approval_id=f"approval-{state['run_id']}", pack_id=pack.pack_id,
+                                          posting_version=pack.posting_version, status=ApprovalStatus.PENDING,
+                                          document_hash=document_hash(pack.sentence.after))
+        return update
+
+    def respond(state: GraphState) -> GraphState:
+        event, action = state["event"], state["decision"] == Decision.ACTION
+        approval = state.get("approval")
+        update: GraphState = {"response": AgentResponse(
+            run_id=state["run_id"], event_id=event.event_id, decision=state["decision"], reason=state["reason"],
+            citations=state["citations"], ask_user=state["ask_user"], pack_id=state["pack"].pack_id if action else None,
+            approval_status=approval.status if action and approval else None)}
+        if not state["duplicate"]:
+            update |= {"done_event_ids": [*state.get("done_event_ids", []), event.event_id],
+                       "done_posting": state["posting"], "done_evidence_hash": event.evidence_hash}
+        return update
+
+    def wait_approval(state: GraphState) -> GraphState:
+        approval, event = state["approval"], state["event"]
+        approve = interrupt({"approval_id": approval.approval_id})
+        if approve:
+            outbox.add(Submission(approval_id=approval.approval_id, session_id=event.session_id, user_id=event.user_id,
+                                  posting_id=event.posting_id, posting_version=approval.posting_version,
+                                  sentence=state["pack"].sentence.after))
+        status = ApprovalStatus.APPROVED if approve else ApprovalStatus.REJECTED
+        return {"approval": approval.model_copy(update={"status": status})}
+
+    def after_fit(state: GraphState) -> str:
+        if state["decision"] == Decision.ACTION:
+            return "strategy"
+        return "retry" if state["decision"] == Decision.HOLD and state["retry_count"] < MAX_RETRIES else "respond"
+
+    graph = StateGraph(GraphState)
+    for node in (receive, posting, experience, fit, retry, strategy, respond, wait_approval):
+        # 상태 값과 이름이 겹치지 않게 앞에 표시를 붙인다
+        graph.add_node(f"step_{node.__name__}", node)
+    graph.add_edge(START, "step_receive")
+    graph.add_conditional_edges("step_receive", lambda s: "step_respond" if s["duplicate"] else "step_posting",
+                                ["step_respond", "step_posting"])
+    graph.add_edge("step_posting", "step_experience")
+    graph.add_edge("step_experience", "step_fit")
+    graph.add_conditional_edges("step_fit", lambda s: f"step_{after_fit(s)}",
+                                ["step_strategy", "step_retry", "step_respond"])
+    graph.add_edge("step_retry", "step_experience")
+    graph.add_edge("step_strategy", "step_respond")
+    graph.add_conditional_edges("step_respond", lambda s: "step_wait_approval" if _pending(s) else END,
+                                ["step_wait_approval", END])
+    graph.add_edge("step_wait_approval", END)
+    return graph.compile(checkpointer=checkpointer)
+
+
+class Orchestrator:
+    """서버가 쓰는 입구. session_id는 서버가 쿠키에서 읽은 값이어야 한다."""
+
+    def __init__(self, agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver):
+        self._graph = build_graph(agents, outbox, checkpointer)
+
+    @staticmethod
+    def _config(session_id: str, user_id: str, posting_id: str) -> dict:
+        return {"configurable": {"thread_id": json.dumps([session_id, user_id, posting_id])}}
+
+    def handle(self, event: Event) -> AgentResponse:
+        config = self._config(event.session_id, event.user_id, event.posting_id)
+        self._graph.invoke({"event": event, "run_id": uuid4().hex}, config)
+        return self._graph.get_state(config).values["response"]
+
+    def state(self, session_id: str, user_id: str, posting_id: str) -> GraphState | None:
+        """저장된 상태. 다른 세션의 것이면 없는 것처럼 None이다."""
+        return self._graph.get_state(self._config(session_id, user_id, posting_id)).values or None
+
+    def answer(self, session_id: str, user_id: str, posting_id: str, request: ApprovalRequest) -> Approval:
+        """승인 또는 거절. 이미 끝난 승인을 다시 누르면 아무 일도 하지 않고 현재 상태를 돌려준다."""
+        config = self._config(session_id, user_id, posting_id)
+        snapshot = self._graph.get_state(config)
+        current = snapshot.values.get("approval")
+        known = [*snapshot.values.get("past_approvals", []), *([current] if current else [])]
+        approval = next((a for a in known if a.approval_id == request.approval_id), None)
+        if approval is None:
+            raise ApprovalError("승인 요청을 찾을 수 없습니다.")
+        if approval.document_hash != request.document_hash:
+            raise ApprovalError("화면에서 본 문장이 저장된 문장과 다릅니다.")
+        if approval.status != ApprovalStatus.PENDING:
+            return approval
+        if not snapshot.interrupts:
+            raise ApprovalError("새 사건을 처리하는 중입니다. 잠시 후 다시 시도해 주세요.")
+        self._graph.invoke(Command(resume=request.approve), config)
+        return self._graph.get_state(config).values["approval"]
