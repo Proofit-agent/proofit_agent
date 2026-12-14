@@ -1,7 +1,7 @@
 """공고 원문에서 요건 목록을 뽑는다. 공고 분석 에이전트의 첫 실제 처리다.
 
 모델은 OpenAI API를 쓴다(docs/decisions.md). 모델 답은 그대로 믿지 않고 아래를 확인한다.
-- 문구가 공고 원문에 그대로 있는지
+- 문구가 공고 원문에 있는지. 돌려주는 문구는 모델이 쓴 것이 아니라 원문 그대로다
 - 요건 ID의 형식과 중복
 - 이전 버전과 문구가 같은 요건은 이전 ID를 쓰는지 (모델 답과 상관없이 맞춘다)
 
@@ -58,28 +58,60 @@ def _normalized(text: str) -> str:
     return " ".join(normalize("NFKC", text).split())
 
 
+def _original(raw_text: str, text: str) -> str | None:
+    """정규화하면 text와 같아지는 원문 부분을 원문 그대로 돌려준다. 없으면 None."""
+    chars: list[str] = []
+    origin: list[int] = []  # chars의 각 글자가 나온 원문 위치
+    for i, char in enumerate(raw_text):
+        for c in normalize("NFKC", char):
+            if c.isspace():
+                if not chars or chars[-1] == " ":
+                    continue
+                c = " "
+            chars.append(c)
+            origin.append(i)
+    target = _normalized(text)
+    start = "".join(chars).find(target) if target else -1
+    if start < 0:
+        return None
+    return raw_text[origin[start]:origin[start + len(target) - 1] + 1]
+
+
+# 자료 칸을 나누는 표시. 원문에 있으면 전각 괄호로 바꿔 칸이 닫히지 않게 한다 (NFKC로 비교하면 원래 글자와 같다)
+_TAG = re.compile(r"<\s*/?\s*(posting|previous)\b[^<>]*>", re.IGNORECASE)
+
+
+def _escaped(text: str) -> str:
+    return _TAG.sub(lambda m: f"＜{m.group(0)[1:-1]}＞", text)
+
+
 def _messages(raw_text: str, previous: list[Requirement], problem: str | None) -> list[tuple[str, str]]:
-    known = json.dumps([r.model_dump(mode="json") for r in previous], ensure_ascii=False)
+    known = _escaped(json.dumps([r.model_dump(mode="json") for r in previous], ensure_ascii=False))
     messages = [("system", INSTRUCTIONS),
-                ("human", f"<previous>\n{known}\n</previous>\n\n<posting>\n{raw_text}\n</posting>")]
+                ("human", f"<previous>\n{known}\n</previous>\n\n<posting>\n{_escaped(raw_text)}\n</posting>")]
     if problem:
         messages.append(("human", f"직전 답을 쓸 수 없었다: {problem}\n규칙을 지켜 다시 답해 줘."))
     return messages
 
 
 def _checked(items: list[_Item], raw_text: str, previous: list[Requirement]) -> list[Requirement]:
-    source = _normalized(raw_text)
-    known = {_normalized(r.text): r.requirement_id for r in previous}
+    same_text: dict[str, list[Requirement]] = {}
+    for r in previous:
+        same_text.setdefault(_normalized(r.text), []).append(r)
     result: list[Requirement] = []
     for item in items:
-        text = item.text.strip()
-        if not text or _normalized(text) not in source:
+        text = _original(raw_text, item.text)
+        if not text:
             raise ExtractionError(f"원문에 없는 문구: {item.text!r}")
-        # 문구가 그대로면 같은 요건이다. 모델이 다른 ID를 붙여도 이전 ID로 맞춘다
-        requirement_id = known.get(_normalized(text), item.requirement_id)
+        # 문구가 그대로면 같은 요건이다. 모델이 다른 ID를 붙여도 이전 ID로 맞춘다.
+        # 같은 문구가 여러 번 나오면 구분까지 같은 것을 먼저 고르고, 이미 쓴 ID는 뺀다
+        used = {r.requirement_id for r in result}
+        candidates = [r for r in same_text.get(_normalized(text), []) if r.requirement_id not in used]
+        match = ([r for r in candidates if r.level == item.level] or candidates or [None])[0]
+        requirement_id = match.requirement_id if match else item.requirement_id
         if not ID_PATTERN.fullmatch(requirement_id):
             raise ExtractionError(f"요건 ID 형식이 아님: {requirement_id!r}")
-        if any(r.requirement_id == requirement_id for r in result):
+        if requirement_id in used:
             raise ExtractionError(f"요건 ID 중복: {requirement_id!r}")
         result.append(Requirement(requirement_id=requirement_id, text=text, level=item.level))
     return result
@@ -103,6 +135,8 @@ def extract_requirements(raw_text: str, previous: list[Requirement] | None = Non
     for _ in range(MAX_ATTEMPTS):
         answer = structured.invoke(_messages(raw_text, previous, problem), config={"run_name": "posting_extract"})
         try:
+            if answer is None:
+                raise ExtractionError("구조화된 답이 비어 있음")
             return _checked(answer.requirements, raw_text, previous)
         except ExtractionError as error:
             problem = str(error)
