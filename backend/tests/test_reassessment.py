@@ -1,9 +1,13 @@
+from dataclasses import replace
 from datetime import datetime, timezone
 from unittest import TestCase
 
+from backend.app.agents.fake import FAKE_AGENTS, example_event
+from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import reassess
+from backend.app.services.outbox import MemoryOutbox
 from contracts.event import Event, EventType
-from contracts.response import Decision, MatchStatus, SourceType
+from contracts.response import ApprovalRequest, ApprovalStatus, Decision, MatchStatus, SourceType
 from contracts.state import Evidence, EvidenceKind, Posting, Preparation, Requirement, RequirementLevel, hash_evidence
 
 
@@ -110,3 +114,78 @@ class ReassessmentTest(TestCase):
         result = self.evaluate([self.commit], preferred=["백엔드 엔지니어"])
         self.assertEqual(result["decision"], Decision.SILENT)
         self.assertEqual(result["citations"], [])
+
+
+class ReassessmentIntegrationTest(TestCase):
+    def setUp(self):
+        self.outbox = MemoryOutbox()
+        self.previous_evidence = ()
+
+    def make(self, **agents):
+        return Orchestrator(replace(FAKE_AGENTS, fit=self.fit, **agents), self.outbox, memory_checkpointer())
+
+    def fit(self, state):
+        return reassess(
+            state,
+            preferred_positions=[],
+            verified_author_ids=["author-01"],
+            requirement_terms={
+                "llm-eval": ["계산 검증에 단위·조건 확인"],
+                "ops-monitoring": ["요청별 서버 기록"],
+                "rag-pipeline": ["관련 모델·모델군 제목 기준 청킹", "선 없는 사양표를 행 단위로 복원"],
+            },
+            previous_evidence=self.previous_evidence,
+            document_only_requirement_ids=["project-docs"],
+        )
+
+    def test_s03_evidence_event_checks_new_posting_with_existing_evidence(self):
+        app = self.make()
+        user, job = "A", "learning-agent-junior"
+        before = app.handle(example_event("v2", user, job, 2, ("RAG-CALC",)))
+        self.assertEqual(before.decision, Decision.ACTION)
+        state = app.state("session-1", user, job)
+        self.previous_evidence = state["evidence"]
+        old = state["approval"]
+
+        revised = app.handle(example_event("v3", user, job, 3, ("RAG-CALC",)))
+        self.assertEqual(revised.decision, Decision.ACTION)
+        self.assertIn("RAG-LOG", [citation.source_id for citation in revised.citations])
+        self.assertEqual(app.state("session-1", user, job)["pack"].posting_version, 3)
+        request = ApprovalRequest(approval_id=old.approval_id, document_hash=old.document_hash, approve=True)
+        self.assertEqual(app.answer("session-1", user, job, request).status, ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.outbox.list("session-1"), [])
+
+    def test_s05_completed_document_only_requirement_needs_no_practice(self):
+        job = "learning-agent-junior"
+        action = self.make().handle(example_event("v2", "A-docs", job, 2))
+        self.assertEqual(action.decision, Decision.ACTION)
+        self.assertIsNone(action.approval_status)
+
+        def practiced(state):
+            result = FAKE_AGENTS.experience(state)
+            result["preparation"] = result["preparation"].model_copy(update={"practice_done": ["llm-eval"]})
+            return result
+
+        app = self.make(experience=practiced)
+        self.assertEqual(app.handle(example_event("v2", "A-docs", job, 2)).decision, Decision.SILENT)
+        self.assertEqual(self.make().handle(example_event("v2", "B", job, 2)).decision, Decision.SILENT)
+
+    def test_s08_registered_evidence_can_include_filtered_team_sources(self):
+        app = self.make()
+        user, job = "A-start", "edu-ai-service"
+        hold = app.handle(example_event("initial", user, job, 1))
+        self.assertEqual(hold.decision, Decision.HOLD)
+        self.assertEqual(app.state("session-1", user, job)["evidence"], [])
+
+        added = ("RAG-CHUNK", "RAG-TABLE")
+        action = app.handle(example_event("added", user, job, 1, added))
+        self.assertEqual(action.decision, Decision.ACTION)
+        self.assertEqual(
+            {citation.source_id for citation in action.citations if citation.source_type == SourceType.EVIDENCE},
+            set(added),
+        )
+        repeat = app.handle(example_event("repeat", user, job, 1, added))
+        self.assertEqual(repeat.decision, Decision.SILENT)
+        self.assertIsNone(repeat.pack_id)
+        self.assertEqual(app.state("session-1", user, job)["pack"].pack_id, action.pack_id)
+        self.assertEqual(self.outbox.list("session-1"), [])

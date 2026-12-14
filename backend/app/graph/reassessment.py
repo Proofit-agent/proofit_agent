@@ -5,7 +5,7 @@ from collections.abc import Collection, Mapping, Sequence
 
 from contracts.event import EventType
 from contracts.response import Citation, Decision, MatchStatus, RequirementMatch, SourceType
-from contracts.state import AgentState, Evidence, EvidenceKind, Preparation, RequirementLevel, hash_evidence
+from contracts.state import AgentState, Evidence, EvidenceKind, Preparation, RequirementLevel
 
 
 def normalized(text: str) -> str:
@@ -19,31 +19,32 @@ def reassess(
     verified_author_ids: Collection[str],
     requirement_terms: Mapping[str, Sequence[str]],
     previous_evidence: Sequence[Evidence] = (),
+    document_only_requirement_ids: Collection[str] = (),
 ) -> AgentState:
     """Evaluate one posting using evidence already scoped to the event's user.
 
     The caller supplies reviewed search phrases per requirement, a verified author
     list, and the prior evidence snapshot for the same user and posting.
-    For posting events an empty change list signals no work. If no list was
-    supplied, compare all requirements. Work-added events use the new evidence.
+    The event hash describes all registered evidence before author filtering.
+    Posting events evaluate changed requirements, or all if no list was supplied.
+    Work-added events can use existing evidence for changed requirements and new
+    evidence for unchanged requirements. Pass the IDs that only require documents
+    (such as submission materials) to waive interview practice for those items.
     Phrase hits identify partial support. A TIL hit records a self-reported claim.
     """
     event = state["event"]
     posting = state["posting"]
     evidence = state.get("evidence", [])
     is_posting_event = event.type == EventType.POSTING_RECEIVED
-    changed_ids = state.get("changed_requirement_ids") if is_posting_event else None
+    changed_ids = state.get("changed_requirement_ids")
     # The comparison stage keeps the latest posting when an older version arrives.
     older_posting = changed_ids == [] and event.posting_version < posting.version
     if event.posting_id != posting.posting_id or (event.posting_version != posting.version and not older_posting):
         raise ValueError("사건과 평가할 공고의 ID 또는 버전이 다릅니다.")
-    if event.evidence_hash != hash_evidence(evidence):
-        raise ValueError("사건의 근거 해시와 평가할 근거가 다릅니다.")
-
     result: AgentState = {"matches": [], "citations": [], "ask_user": None}
-    if changed_ids == []:
+    if older_posting or (is_posting_event and changed_ids == []):
         return {**result, "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
-    targets = set(changed_ids) if changed_ids is not None else None
+    targets = set(changed_ids or ())
     preferences = {normalized(position) for position in preferred_positions}
     if preferences and normalized(posting.position) not in preferences:
         return {**result, "decision": Decision.SILENT, "reason": "관심 직무에 해당하지 않습니다."}
@@ -53,7 +54,7 @@ def reassess(
     previous_keys = {(item.evidence_id, item.version) for item in previous_evidence}
     added_ids = set(event.evidence_ids)
     preparation = state.get("preparation", Preparation())
-    prepared = set(preparation.document_done) & set(preparation.practice_done)
+    prepared = set(preparation.document_done) & (set(preparation.practice_done) | set(document_only_requirement_ids))
     personal_sources = [
         item for item in evidence
         if item.author_id and item.author_id in verified_author_ids
@@ -61,7 +62,7 @@ def reassess(
     ]
     citations = {}
     required = []
-    pending = []
+    pending = False
     for requirement in posting.requirements:
         if requirement.level == RequirementLevel.REQUIRED:
             required.append(requirement)
@@ -81,22 +82,24 @@ def reassess(
         ))
         if requirement.level != RequirementLevel.REQUIRED or requirement.requirement_id in prepared:
             continue
-        if targets is not None and requirement.requirement_id not in targets:
+        changed = requirement.requirement_id in targets
+        if is_posting_event and changed_ids is not None and not changed:
             continue
-        pending.append(requirement)
+        if is_posting_event or changed:
+            pending = True
         if requirement.text not in posting.raw_text:
             continue
-        new_commits = [
+        eligible_commits = [
             item for item in commits
-            if is_posting_event
+            if is_posting_event or changed
             or (item.evidence_id in added_ids and (item.evidence_id, item.version) not in previous_keys)
         ]
-        if new_commits:
+        if eligible_commits:
             citations["posting", requirement.requirement_id] = Citation(
                 source_type=SourceType.POSTING, source_id=posting.posting_id,
                 source_version=str(posting.version), location=requirement.requirement_id, quote=requirement.text,
             )
-        for item in new_commits:
+        for item in eligible_commits:
             citations["evidence", item.evidence_id] = Citation(
                 source_type=SourceType.EVIDENCE, source_id=item.evidence_id,
                 source_version=item.version, location=item.location, quote=item.excerpt,
@@ -107,7 +110,7 @@ def reassess(
             **result, "decision": Decision.ACTION, "citations": list(citations.values()),
             "reason": "필수 요건에서 직접 맡은 작업을 확인했습니다. 확인된 범위의 대비 자료를 검토할 수 있습니다.",
         }
-    if event.type == EventType.EVIDENCE_ADDED or (required and not pending):
+    if (not is_posting_event and not targets) or (required and not pending):
         return {**result, "decision": Decision.SILENT, "reason": "새로 검토할 개인 증빙이 없습니다."}
     return {
         **result, "decision": Decision.HOLD, "reason": "필수 요건 또는 본인 작업을 확인할 자료가 부족합니다.",
