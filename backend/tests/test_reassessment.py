@@ -75,6 +75,20 @@ class ReassessmentTest(TestCase):
         self.assertEqual(duplicate["decision"], Decision.SILENT)
         self.assertEqual(duplicate["citations"], [])
 
+    def test_s08_combined_evidence_cites_the_matching_code_line(self):
+        code_line = "# 문서를 주제 단위로 청킹하는 함수를 구현했습니다."
+        evidence = self.commit.model_copy(update={
+            "excerpt": "feat: 새 문서 처리기\n" + code_line + "\n    return chunks",
+            "location": "커밋 메시지, chunk.py:10,15",
+        })
+        result = self.evaluate([evidence], newly_added=["chunking"], changed_ids=[])
+        self.assertEqual(result["decision"], Decision.ACTION)
+        self.assertEqual(
+            [(citation.location, citation.quote) for citation in result["citations"]
+             if citation.source_type == SourceType.EVIDENCE],
+            [("chunk.py:10", code_line)],
+        )
+
     def test_s02_duplicate_and_older_postings_are_silent_with_usable_evidence(self):
         self.posting = self.posting.model_copy(update={"version": 2})
         first = self.evaluate([self.commit], changed_ids=["preprocessing"])
@@ -155,6 +169,24 @@ class ReassessmentIntegrationTest(TestCase):
         self.assertEqual(app.answer("session-1", user, job, request).status, ApprovalStatus.INVALIDATED)
         self.assertEqual(self.outbox.list("session-1"), [])
 
+    def test_s03_late_new_evidence_is_evaluated_against_latest_posting(self):
+        app = self.make()
+        user, job = "A-start", "learning-agent-junior"
+        before = app.handle(example_event("v3", user, job, 3))
+        self.assertEqual(before.decision, Decision.HOLD)
+        self.previous_evidence = app.state("session-1", user, job)["evidence"]
+
+        added = ("RAG-LOG",)
+        action = app.handle(example_event("late-v2", user, job, 2, added))
+        self.assertEqual(action.decision, Decision.ACTION)
+        self.assertIn("RAG-LOG", [citation.source_id for citation in action.citations])
+        self.assertEqual(app.state("session-1", user, job)["pack"].posting_version, 3)
+        for version in (2, 3):
+            duplicate = app.handle(example_event(f"repeat-v{version}", user, job, version, added))
+            self.assertEqual(duplicate.decision, Decision.SILENT)
+            self.assertIsNone(duplicate.pack_id)
+        self.assertEqual(app.state("session-1", user, job)["pack"].pack_id, action.pack_id)
+
     def test_s05_completed_document_only_requirement_needs_no_practice(self):
         job = "learning-agent-junior"
         action = self.make().handle(example_event("v2", "A-docs", job, 2))
@@ -181,8 +213,12 @@ class ReassessmentIntegrationTest(TestCase):
         action = app.handle(example_event("added", user, job, 1, added))
         self.assertEqual(action.decision, Decision.ACTION)
         self.assertEqual(
-            {citation.source_id for citation in action.citations if citation.source_type == SourceType.EVIDENCE},
-            set(added),
+            {(citation.source_id, citation.location, citation.quote) for citation in action.citations
+             if citation.source_type == SourceType.EVIDENCE},
+            {
+                ("RAG-CHUNK", "커밋 메시지", "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"),
+                ("RAG-TABLE", "커밋 메시지", "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"),
+            },
         )
         repeat = app.handle(example_event("repeat", user, job, 1, added))
         self.assertEqual(repeat.decision, Decision.SILENT)

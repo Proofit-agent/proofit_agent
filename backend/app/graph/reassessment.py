@@ -12,6 +12,25 @@ def normalized(text: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
+def _source_quotes(item: Evidence) -> list[tuple[str, str]]:
+    """Recover individual locations from a combined commit message and code excerpt."""
+    message_location = "커밋 메시지"
+    prefix = message_location + ", "
+    if item.kind != EvidenceKind.COMMIT or not item.location.startswith(prefix):
+        return [(item.location, item.excerpt)]
+
+    file, _, line_numbers = item.location.removeprefix(prefix).rpartition(":")
+    numbers = line_numbers.split(",")
+    lines = item.excerpt.splitlines()
+    # The example format stores one code line per listed line number at the end.
+    if not file or not all(number.isdecimal() for number in numbers) or len(lines) < len(numbers):
+        return []
+    code_start = len(lines) - len(numbers)
+    messages = [(message_location, line) for line in lines[:code_start]]
+    code = [(f"{file}:{number}", line) for number, line in zip(numbers, lines[code_start:])]
+    return messages + code
+
+
 def reassess(
     state: AgentState,
     *,
@@ -42,7 +61,7 @@ def reassess(
     if event.posting_id != posting.posting_id or (event.posting_version != posting.version and not older_posting):
         raise ValueError("사건과 평가할 공고의 ID 또는 버전이 다릅니다.")
     result: AgentState = {"matches": [], "citations": [], "ask_user": None}
-    if older_posting or (is_posting_event and changed_ids == []):
+    if is_posting_event and (older_posting or changed_ids == []):
         return {**result, "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
     targets = set(changed_ids or ())
     preferences = {normalized(position) for position in preferred_positions}
@@ -56,7 +75,7 @@ def reassess(
     preparation = state.get("preparation", Preparation())
     prepared = set(preparation.document_done) & (set(preparation.practice_done) | set(document_only_requirement_ids))
     personal_sources = [
-        item for item in evidence
+        (item, _source_quotes(item)) for item in evidence
         if item.author_id and item.author_id in verified_author_ids
         and item.kind in (EvidenceKind.COMMIT, EvidenceKind.TIL)
     ]
@@ -68,8 +87,15 @@ def reassess(
             required.append(requirement)
         terms = {normalized(term) for term in requirement_terms.get(requirement.requirement_id, ())}
         terms.discard("")
-        hits = [item for item in personal_sources if any(term in normalized(item.excerpt) for term in terms)]
-        commits = [item for item in hits if item.kind == EvidenceKind.COMMIT]
+        hits = []
+        for item, quotes in personal_sources:
+            matching_quotes = [
+                (location, quote) for location, quote in quotes
+                if any(term in normalized(quote) for term in terms)
+            ]
+            if matching_quotes:
+                hits.append((item, matching_quotes))
+        commits = [(item, quotes) for item, quotes in hits if item.kind == EvidenceKind.COMMIT]
         status = MatchStatus.UNVERIFIED
         if commits:
             status = MatchStatus.PARTIAL
@@ -78,7 +104,7 @@ def reassess(
         result["matches"].append(RequirementMatch(
             requirement_id=requirement.requirement_id,
             status=status,
-            evidence_ids=[item.evidence_id for item in hits],
+            evidence_ids=[item.evidence_id for item, _ in hits],
         ))
         if requirement.level != RequirementLevel.REQUIRED or requirement.requirement_id in prepared:
             continue
@@ -90,7 +116,7 @@ def reassess(
         if requirement.text not in posting.raw_text:
             continue
         eligible_commits = [
-            item for item in commits
+            (item, quotes) for item, quotes in commits
             if is_posting_event or changed
             or (item.evidence_id in added_ids and (item.evidence_id, item.version) not in previous_keys)
         ]
@@ -99,11 +125,12 @@ def reassess(
                 source_type=SourceType.POSTING, source_id=posting.posting_id,
                 source_version=str(posting.version), location=requirement.requirement_id, quote=requirement.text,
             )
-        for item in eligible_commits:
-            citations["evidence", item.evidence_id] = Citation(
-                source_type=SourceType.EVIDENCE, source_id=item.evidence_id,
-                source_version=item.version, location=item.location, quote=item.excerpt,
-            )
+        for item, quotes in eligible_commits:
+            for location, quote in quotes:
+                citations["evidence", item.evidence_id, location, quote] = Citation(
+                    source_type=SourceType.EVIDENCE, source_id=item.evidence_id,
+                    source_version=item.version, location=location, quote=quote,
+                )
 
     if citations:
         return {
