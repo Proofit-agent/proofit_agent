@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data" / "examples"
 sys.path.insert(0, str(ROOT))
 
+import contracts  # noqa: E402  (pip install -r backend/requirements.txt 필요)
+
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, encoding="utf-8", check=True).stdout
@@ -30,19 +32,24 @@ def main(root: Path) -> int:
     # 1. 인용한 문구와 코드가 실제 커밋에 있는가
     authors: dict[str, set[str]] = {}
     for key, e in items.items():
-        repo = root / e["repo"]
+        info = evidence_file["source_info"][key]
+        repo, excerpt = root / info["repo"], e["excerpt"].splitlines()
+        file, numbers = e["location"].removeprefix("커밋 메시지, ").rsplit(":", 1)
+        numbers = [int(n) for n in numbers.split(",")]
+        code, said = excerpt[-len(numbers):], excerpt[:-len(numbers)]
+        source = git(repo, "show", f"{e['version']}:{file}").splitlines()
+        errors += [f"{key}: {file}:{n}에 없음: {x}" for n, x in zip(numbers, code) if source[n - 1:n] != [x]]
         if e["kind"] == "team_doc":
-            lines = git(repo, "show", f"{e['commit']}:{e['doc_file']}").splitlines()
-            errors += [f"{key}: 문서에 없음: {x}" for x in e["doc_excerpt"] if x not in lines]
+            errors += [f"{key}: 위치를 알 수 없는 문구: {x}" for x in said]
             continue
-        message = git(repo, "show", "-s", "--format=%B", e["commit"])
-        added = [line[1:] for line in git(repo, "show", "--format=", e["commit"], "--", e["code_file"]).splitlines()
+        message = git(repo, "show", "-s", "--format=%B", e["version"])
+        added = [line[1:] for line in git(repo, "show", "--format=", e["version"], "--", file).splitlines()
                  if line.startswith("+")]
-        errors += [f"{key}: 커밋 메시지에 없음: {x}" for x in e["commit_excerpt"] if x not in message]
-        errors += [f"{key}: 추가한 코드에 없음: {x}" for x in e["code_excerpt"] if x not in added]
-        if e["ai_coauthored"] != ("co-authored-by: claude" in message.lower()):
+        errors += [f"{key}: 커밋 메시지에 없음: {x}" for x in said if x not in message]
+        errors += [f"{key}: 이 커밋이 추가한 코드가 아님: {x}" for x in code if x not in added]
+        if info["ai_coauthored"] != ("co-authored-by: claude" in message.lower()):
             errors.append(f"{key}: ai_coauthored 값이 커밋과 다름")
-        authors.setdefault(e["author_id"], set()).add(git(repo, "show", "-s", "--format=%an", e["commit"]).strip())
+        authors.setdefault(e["author_id"], set()).add(git(repo, "show", "-s", "--format=%an", e["version"]).strip())
     names = [n for group in authors.values() for n in group]
     if any(len(group) != 1 for group in authors.values()) or len(set(names)) != len(authors):
         errors.append("author_id와 실제 작성자가 1:1로 맞지 않음")
@@ -78,8 +85,11 @@ def main(root: Path) -> int:
             check_mine(f"{name}/{m['requirement_id']}", m["evidence_ids"], users["A"]["confirmed_author_ids"])
             if bool(m["evidence_ids"]) != (m["status"] in ("confirmed", "partial")):
                 errors.append(f"{name}/{m['requirement_id']}: 상태와 근거가 맞지 않음")
-    for q in expected["example_pack_for_D9"]["questions"]:
-        check_mine("질문", q["evidence_ids"], users["A-start"]["confirmed_author_ids"])
+    pack = expected["pack_for_D9"]
+    if [m["requirement_id"] for m in pack["matches"]] != [r["requirement_id"] for r in postings["edu-ai-service-v1.md"]]:
+        errors.append("pack_for_D9: 대조표와 공고의 요건이 다름")
+    for part in (*pack["matches"], pack["sentence"], *pack["questions"]):
+        check_mine("pack_for_D9", part["evidence_ids"], users["A-start"]["confirmed_author_ids"])
     known = {r["requirement_id"] for rs in postings.values() for r in rs}
     for u in users.values():
         errors += [f"{u['user_id']}: 등록 자료 없음 {i}" for i in u["registered_evidence_ids"] if i not in items]
@@ -89,27 +99,23 @@ def main(root: Path) -> int:
     errors += [f"{s['id']}: 사용자 없음" for s in expected["scenarios"] if s["user_id"] not in users]
 
     # 3. contracts 형식에 맞는가
-    try:
-        import contracts
-    except ImportError as e:
-        print(f"건너뜀: contracts 형식 검사 ({e})")
-    else:
-        rows = [(contracts.Requirement, r) for rs in postings.values() for r in rs]
-        rows += [(contracts.RequirementMatch, m) for ms in expected["requirement_map_for_A"].values() for m in ms]
-        rows += [(contracts.Preparation, {k: u[k] for k in ("practice_done", "document_done")}) for u in users.values()]
-        for model, row in rows:
-            try:
-                model.model_validate(row)
-            except ValueError as e:
-                errors.append(f"contracts 형식 오류: {e}")
-        for s in expected["scenarios"]:
-            x = s["expect"]
-            decisions = [x[k] for k in ("action", "action_before", "action_after") if k in x] + x.get("actions", [])
-            approvals = [x[k] for k in ("approval", "v2_approval") if k in x]
-            if not (set(decisions) <= {d.value for d in contracts.Decision}
-                    and set(approvals) <= {a.value for a in contracts.ApprovalStatus}):
-                errors.append(f"{s['id']}: contracts에 없는 판단 또는 승인 값")
-        print(f"contracts 형식 검사: {len(rows)}개 항목")
+    rows = [(contracts.Requirement, r) for rs in postings.values() for r in rs]
+    rows += [(contracts.RequirementMatch, m) for ms in expected["requirement_map_for_A"].values() for m in ms]
+    rows += [(contracts.Preparation, {k: u[k] for k in ("practice_done", "document_done")}) for u in users.values()]
+    rows += [(contracts.Evidence, e) for e in items.values()] + [(contracts.PrepPack, pack)]
+    for model, row in rows:
+        try:
+            model.model_validate(row)
+        except ValueError as e:
+            errors.append(f"contracts 형식 오류: {e}")
+    for s in expected["scenarios"]:
+        x = s["expect"]
+        decisions = [x[k] for k in ("action", "action_before", "action_after") if k in x] + x.get("actions", [])
+        approvals = [x[k] for k in ("approval", "v2_approval") if k in x]
+        if not (set(decisions) <= {d.value for d in contracts.Decision}
+                and set(approvals) <= {a.value for a in contracts.ApprovalStatus}):
+            errors.append(f"{s['id']}: contracts에 없는 판단 또는 승인 값")
+    print(f"contracts 형식 검사: {len(rows)}개 항목")
 
     # 4. 작성자 이름, 이메일, 키가 예제에 들어갔는가 (레포 주소에 있는 소유자 계정명은 제외)
     owners = {url.split("/")[-2] for url in evidence_file["repos"].values()}

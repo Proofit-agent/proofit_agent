@@ -1,5 +1,5 @@
 {
-  "note": "커밋 문구와 코드는 실제 공개 레포의 원문이다. author-01이 사용자 본인이고 나머지는 팀원이다. 이름과 이메일은 넣지 않는다. ai_coauthored는 커밋에 Claude 공동 작성 표시가 있는지만 뜻하며, false여도 AI를 쓰지 않았다는 뜻은 아니다.",
+  "note": "items는 contracts의 Evidence 형식이다. excerpt는 실제 공개 레포의 원문에서 고른 줄이고, location은 그 줄이 있는 곳이다. author-01이 사용자 본인이고 나머지는 팀원이다. 이름과 이메일은 넣지 않는다. source_info는 contracts에 없는 참고 정보다. ai_coauthored는 커밋에 Claude 공동 작성 표시가 있는지만 뜻하며, false여도 AI를 쓰지 않았다는 뜻은 아니다.",
   "repos": {
     "rag_project": "https://github.com/hiju200208-png/rag_project",
     "KANT_MOA_develop": "https://github.com/hiju200208-png/KANT_MOA_develop",
@@ -9,280 +9,229 @@
   "items": [
     {
       "evidence_id": "RAG-CHUNK",
+      "version": "f086dcff9e4bc3169f04182207869ee4a3a046f1",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-01",
-      "ai_coauthored": false,
       "title": "설명서를 주제, 단계, 적용 모델 기준으로 나누는 청킹",
-      "commit": "f086dcff9e4bc3169f04182207869ee4a3a046f1",
-      "url": "https://github.com/hiju200208-png/rag_project/commit/f086dcff9e4bc3169f04182207869ee4a3a046f1",
-      "commit_excerpt": [
-        "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
-      ],
-      "code_file": "src/data/chunk.py",
-      "code_excerpt": [
-        "- 모델군 제목(model_heading)이 나오면 새 구간 → 적용 모델이 바뀐다 (예: 잉크젯 320쪽 하단).",
-        "def split_long(lines: list[dict]) -> list[list[dict]]:"
-      ]
+      "excerpt": "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅\n- 모델군 제목(model_heading)이 나오면 새 구간 → 적용 모델이 바뀐다 (예: 잉크젯 320쪽 하단).\ndef split_long(lines: list[dict]) -> list[list[dict]]:",
+      "location": "커밋 메시지, src/data/chunk.py:6,74",
+      "url": "https://github.com/hiju200208-png/rag_project/commit/f086dcff9e4bc3169f04182207869ee4a3a046f1"
     },
     {
       "evidence_id": "RAG-TABLE",
+      "version": "5d4516678ff335a730ca6a5c87c2c17966db169b",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-01",
-      "ai_coauthored": false,
       "title": "선이 없는 사양표를 행 단위로 복원하고 칸마다 적용 모델 구분",
-      "commit": "5d4516678ff335a730ca6a5c87c2c17966db169b",
-      "url": "https://github.com/hiju200208-png/rag_project/commit/5d4516678ff335a730ca6a5c87c2c17966db169b",
-      "commit_excerpt": [
-        "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
-      ],
-      "code_file": "src/data/table_rows.py",
-      "code_excerpt": [
-        "def _row_scope(cells: list[dict]) -> str | None:"
-      ]
+      "excerpt": "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용\ndef _row_scope(cells: list[dict]) -> str | None:",
+      "location": "커밋 메시지, src/data/table_rows.py:73",
+      "url": "https://github.com/hiju200208-png/rag_project/commit/5d4516678ff335a730ca6a5c87c2c17966db169b"
     },
     {
       "evidence_id": "RAG-HOLD",
+      "version": "1a07d0976e6d6c52a746081b9e03f1b6b496ba2e",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "근거 검증에 실패한 답을 서버 오류 대신 보류 응답으로 처리",
-      "commit": "1a07d0976e6d6c52a746081b9e03f1b6b496ba2e",
-      "url": "https://github.com/hiju200208-png/rag_project/commit/1a07d0976e6d6c52a746081b9e03f1b6b496ba2e",
-      "commit_excerpt": [
-        "fix: 근거 검증 실패를 HTTP 500 대신 보류(200, abstained=true)로 응답",
-        "- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로"
-      ],
-      "code_file": "src/api.py",
-      "code_excerpt": [
-        "    if is_grounding_failure(result):"
-      ]
+      "excerpt": "fix: 근거 검증 실패를 HTTP 500 대신 보류(200, abstained=true)로 응답\n- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로\n    if is_grounding_failure(result):",
+      "location": "커밋 메시지, src/api.py:90",
+      "url": "https://github.com/hiju200208-png/rag_project/commit/1a07d0976e6d6c52a746081b9e03f1b6b496ba2e"
     },
     {
       "evidence_id": "RAG-CALC",
+      "version": "2b23d32d80b9200e242c6e4eaa9883c88373d9cd",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "계산이 들어간 답을 단위와 조건까지 맞춰 다시 계산해 검증",
-      "commit": "2b23d32d80b9200e242c6e4eaa9883c88373d9cd",
-      "url": "https://github.com/hiju200208-png/rag_project/commit/2b23d32d80b9200e242c6e4eaa9883c88373d9cd",
-      "commit_excerpt": [
-        "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)",
-        "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
-      ],
-      "code_file": "src/generation/answer.py",
-      "code_excerpt": [
-        "def _calculation_conditions_are_consistent(claim: str, question, cited_texts: list[str]) -> bool:"
-      ]
+      "excerpt": "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)\n검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped.\ndef _calculation_conditions_are_consistent(claim: str, question, cited_texts: list[str]) -> bool:",
+      "location": "커밋 메시지, src/generation/answer.py:1657",
+      "url": "https://github.com/hiju200208-png/rag_project/commit/2b23d32d80b9200e242c6e4eaa9883c88373d9cd"
     },
     {
       "evidence_id": "RAG-DEVSET",
+      "version": "f8b4cb9d6b5e1c4dee2e41f20251a712e146bb21",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "평가 문항에 자동 채점용 정답 요소 추가",
-      "commit": "f8b4cb9d6b5e1c4dee2e41f20251a712e146bb21",
-      "url": "https://github.com/hiju200208-png/rag_project/commit/f8b4cb9d6b5e1c4dee2e41f20251a712e146bb21",
-      "commit_excerpt": [
-        "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)",
-        "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
-      ],
-      "code_file": "data/questions.json",
-      "code_excerpt": [
-        "    \"key_facts\": [\"잉크젯\"],"
-      ]
+      "excerpt": "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)\n- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음\n    \"key_facts\": [\"잉크젯\"],",
+      "location": "커밋 메시지, data/questions.json:7",
+      "url": "https://github.com/hiju200208-png/rag_project/commit/f8b4cb9d6b5e1c4dee2e41f20251a712e146bb21"
     },
     {
       "evidence_id": "RAG-LOG",
+      "version": "1f558dfb167c3242a6a2e9695797c41acde407a0",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "요청별 서버 기록과 요약 명령 추가, 질문 원문은 저장하지 않음",
-      "commit": "1f558dfb167c3242a6a2e9695797c41acde407a0",
-      "url": "https://github.com/hiju200208-png/rag_project/commit/1f558dfb167c3242a6a2e9695797c41acde407a0",
-      "commit_excerpt": [
-        "feat: /agent/invoke 요청별 서버 기록(logs/agent.jsonl)과 요약 명령",
-        "Day-1(11/23) 공식 평가 때 서버 기록이 uvicorn 화면의 상태 코드뿐이라 500 13건의 원인을 추측해야 했다."
-      ],
-      "code_file": "src/ops/request_log.py",
-      "code_excerpt": [
-        "def question_fingerprint(question: str) -> str:"
-      ]
+      "excerpt": "feat: /agent/invoke 요청별 서버 기록(logs/agent.jsonl)과 요약 명령\nDay-1(11/23) 공식 평가 때 서버 기록이 uvicorn 화면의 상태 코드뿐이라 500 13건의 원인을 추측해야 했다.\ndef question_fingerprint(question: str) -> str:",
+      "location": "커밋 메시지, src/ops/request_log.py:38",
+      "url": "https://github.com/hiju200208-png/rag_project/commit/1f558dfb167c3242a6a2e9695797c41acde407a0"
     },
     {
       "evidence_id": "RAG-COST",
+      "version": "aabd2cd925e9cfd4860db79b8dc661ba8e85606c",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "측정 결과를 비교해 재정렬을 끄고 문항당 토큰을 줄임",
-      "commit": "aabd2cd925e9cfd4860db79b8dc661ba8e85606c",
-      "url": "https://github.com/hiju200208-png/rag_project/commit/aabd2cd925e9cfd4860db79b8dc661ba8e85606c",
-      "commit_excerpt": [
-        "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,",
-        "기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1."
-      ],
-      "code_file": "src/common/config.py",
-      "code_excerpt": [
-        "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
-      ]
+      "excerpt": "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,\n기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1.\nAGENT_RETRIEVAL_CONFIG = \"B_hybrid\"",
+      "location": "커밋 메시지, src/common/config.py:130",
+      "url": "https://github.com/hiju200208-png/rag_project/commit/aabd2cd925e9cfd4860db79b8dc661ba8e85606c"
     },
     {
       "evidence_id": "RAG-DEPLOY",
+      "version": "63514fcce99d32d02902fe1bdef5ef2a5f2e5ff4",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "클라우드 VM에 서버를 설치하고 배포하는 스크립트 작성",
-      "commit": "63514fcce99d32d02902fe1bdef5ef2a5f2e5ff4",
-      "url": "https://github.com/hiju200208-png/rag_project/commit/63514fcce99d32d02902fe1bdef5ef2a5f2e5ff4",
-      "commit_excerpt": [
-        "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
-      ],
-      "code_file": "deploy/deploy.sh",
-      "code_excerpt": [
-        "  echo \"== 4/5 데이터·색인 준비 (제출 준비 판정)\""
-      ]
+      "excerpt": "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가\n  echo \"== 4/5 데이터·색인 준비 (제출 준비 판정)\"",
+      "location": "커밋 메시지, deploy/deploy.sh:47",
+      "url": "https://github.com/hiju200208-png/rag_project/commit/63514fcce99d32d02902fe1bdef5ef2a5f2e5ff4"
     },
     {
       "evidence_id": "MOA-AUTH",
+      "version": "6644edda4b1593a05b99ba697b9a23e6a8b620d5",
       "kind": "commit",
-      "repo": "KANT_MOA_develop",
       "author_id": "author-01",
-      "ai_coauthored": false,
       "title": "FastAPI로 로그인 토큰 발급·검증과 관리자 권한 구현",
-      "commit": "6644edda4b1593a05b99ba697b9a23e6a8b620d5",
-      "url": "https://github.com/hiju200208-png/KANT_MOA_develop/commit/6644edda4b1593a05b99ba697b9a23e6a8b620d5",
-      "commit_excerpt": [
-        "feat: P1 일반 인증 및 관리자 권한 구현"
-      ],
-      "code_file": "backend/src/auth/infrastructure/security.py",
-      "code_excerpt": [
-        "def create_access_token(user_id: UUID) -> AccessToken:",
-        "def decode_access_token(token: str) -> TokenClaims:"
-      ]
+      "excerpt": "feat: P1 일반 인증 및 관리자 권한 구현\ndef create_access_token(user_id: UUID) -> AccessToken:\ndef decode_access_token(token: str) -> TokenClaims:",
+      "location": "커밋 메시지, backend/src/auth/infrastructure/security.py:39,66",
+      "url": "https://github.com/hiju200208-png/KANT_MOA_develop/commit/6644edda4b1593a05b99ba697b9a23e6a8b620d5"
     },
     {
       "evidence_id": "EDU-NOTICE",
+      "version": "67ae52d02082266e50a5303cf9339513a6c70e15",
       "kind": "commit",
-      "repo": "review-system",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "교육생 평가 시스템에 튜터 공지 등록과 대시보드 공지 기능 추가",
-      "commit": "67ae52d02082266e50a5303cf9339513a6c70e15",
-      "url": "https://github.com/KANT-2/review-system/commit/67ae52d02082266e50a5303cf9339513a6c70e15",
-      "commit_excerpt": [
-        "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
-      ],
-      "code_file": "notices/services.py",
-      "code_excerpt": [
-        "def active_notices():",
-        "def save_notice(*, form, actor):"
-      ]
+      "excerpt": "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다\ndef active_notices():\ndef save_notice(*, form, actor):",
+      "location": "커밋 메시지, notices/services.py:13,19",
+      "url": "https://github.com/KANT-2/review-system/commit/67ae52d02082266e50a5303cf9339513a6c70e15"
     },
     {
       "evidence_id": "EDU-DEPLOY",
+      "version": "d08246a6ed3fc5c3209cec503a4213c324bdda89",
       "kind": "commit",
-      "repo": "review-system",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "Docker 운영 환경에서 사진 저장이 실패하던 권한 문제 수정",
-      "commit": "d08246a6ed3fc5c3209cec503a4213c324bdda89",
-      "url": "https://github.com/KANT-2/review-system/commit/d08246a6ed3fc5c3209cec503a4213c324bdda89",
-      "commit_excerpt": [
-        "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
-      ],
-      "code_file": "Dockerfile",
-      "code_excerpt": [
-        "RUN mkdir -p /app/media && chown app:app /app/media"
-      ]
+      "excerpt": "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다\nRUN mkdir -p /app/media && chown app:app /app/media",
+      "location": "커밋 메시지, Dockerfile:22",
+      "url": "https://github.com/KANT-2/review-system/commit/d08246a6ed3fc5c3209cec503a4213c324bdda89"
     },
     {
       "evidence_id": "TRIP-RANK",
+      "version": "57a60b9aad150dc7a50682c0237023047caa7ad4",
       "kind": "commit",
-      "repo": "travel-crumbs",
       "author_id": "author-01",
-      "ai_coauthored": true,
       "title": "차량용 여행 앱의 추천 순위와 동행자 필터 구현",
-      "commit": "57a60b9aad150dc7a50682c0237023047caa7ad4",
-      "url": "https://github.com/KANT-HYUNDAI-MOTOR-VEHICLE-APP/travel-crumbs/commit/57a60b9aad150dc7a50682c0237023047caa7ad4",
-      "commit_excerpt": [
-        "feat(app): #37 추천 흐름 — 지역 고르기 · 로드맵 랭킹 · 태그별 보기 · 상세 · 안내 확인"
-      ],
-      "code_file": "app/src/main/java/com/example/travelcrumbs/domain/RecommendationRules.kt",
-      "code_excerpt": [
-        "object RecommendationRules {"
-      ]
+      "excerpt": "feat(app): #37 추천 흐름 — 지역 고르기 · 로드맵 랭킹 · 태그별 보기 · 상세 · 안내 확인\nobject RecommendationRules {",
+      "location": "커밋 메시지, app/src/main/java/com/example/travelcrumbs/domain/RecommendationRules.kt:13",
+      "url": "https://github.com/KANT-HYUNDAI-MOTOR-VEHICLE-APP/travel-crumbs/commit/57a60b9aad150dc7a50682c0237023047caa7ad4"
     },
     {
       "evidence_id": "TEAM-RETRY",
+      "version": "ae17a5d9dda32dfdb0edacbe9dce7327f7476247",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-02",
-      "ai_coauthored": false,
       "title": "근거 검증에 실패한 답을 한 번 더 생성하는 교정 재시도",
-      "commit": "ae17a5d9dda32dfdb0edacbe9dce7327f7476247",
-      "url": null,
-      "commit_excerpt": [
-        "fix: retry ungrounded answers before abstaining"
-      ],
-      "code_file": "src/generation/answer.py",
-      "code_excerpt": [
-        "            corrected = _call_llm(correction_prompt)"
-      ]
+      "excerpt": "fix: retry ungrounded answers before abstaining\n            corrected = _call_llm(correction_prompt)",
+      "location": "커밋 메시지, src/generation/answer.py:388",
+      "url": null
     },
     {
       "evidence_id": "TEAM-VECTOR",
+      "version": "38ecabe42cf5585b98f9a9d320028c22394c4b47",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-03",
-      "ai_coauthored": true,
       "title": "벡터 DB(Chroma) 색인과 하이브리드 검색 구현",
-      "commit": "38ecabe42cf5585b98f9a9d320028c22394c4b47",
-      "url": null,
-      "commit_excerpt": [
-        "feat: v0 검색 BM25·Vector·RRF Hybrid와 build_index 색인 생성"
-      ],
-      "code_file": "src/retrieval/vector.py",
-      "code_excerpt": [
-        "COLLECTION = \"chunks\""
-      ]
+      "excerpt": "feat: v0 검색 BM25·Vector·RRF Hybrid와 build_index 색인 생성\nCOLLECTION = \"chunks\"",
+      "location": "커밋 메시지, src/retrieval/vector.py:30",
+      "url": null
     },
     {
       "evidence_id": "TEAM-VERCEL",
+      "version": "0f506851b72cc041e086af84fed03e3929b8ef80",
       "kind": "commit",
-      "repo": "rag_project",
       "author_id": "author-04",
-      "ai_coauthored": true,
       "title": "Vercel과 Supabase에 서버를 배포하는 구성",
-      "commit": "0f506851b72cc041e086af84fed03e3929b8ef80",
-      "url": null,
-      "commit_excerpt": [
-        "ops: Vercel + Supabase 서버 backend (RAG_INDEX_BACKEND=supabase)"
-      ],
-      "code_file": "vercel.json",
-      "code_excerpt": [
-        "  \"regions\": [\"bom1\"],"
-      ],
-      "pr_opened_by": "author-01"
+      "excerpt": "ops: Vercel + Supabase 서버 backend (RAG_INDEX_BACKEND=supabase)\n  \"regions\": [\"bom1\"],",
+      "location": "커밋 메시지, vercel.json:3",
+      "url": null
     },
     {
       "evidence_id": "TEAM-README",
+      "version": "59529ad7968fed72b4f91a85ae1ed555965e992a",
       "kind": "team_doc",
-      "repo": "rag_project",
       "author_id": null,
       "title": "팀 README의 실행 방법 부분",
-      "commit": "59529ad",
-      "url": null,
-      "doc_file": "README.md",
-      "doc_excerpt": [
-        "uv run python -m src.data.build_index             # 파싱 → 청킹 → 색인"
-      ]
+      "excerpt": "uv run python -m src.data.build_index             # 파싱 → 청킹 → 색인",
+      "location": "README.md:48",
+      "url": null
     }
-  ]
+  ],
+  "source_info": {
+    "RAG-CHUNK": {
+      "repo": "rag_project",
+      "ai_coauthored": false
+    },
+    "RAG-TABLE": {
+      "repo": "rag_project",
+      "ai_coauthored": false
+    },
+    "RAG-HOLD": {
+      "repo": "rag_project",
+      "ai_coauthored": true
+    },
+    "RAG-CALC": {
+      "repo": "rag_project",
+      "ai_coauthored": true
+    },
+    "RAG-DEVSET": {
+      "repo": "rag_project",
+      "ai_coauthored": true
+    },
+    "RAG-LOG": {
+      "repo": "rag_project",
+      "ai_coauthored": true
+    },
+    "RAG-COST": {
+      "repo": "rag_project",
+      "ai_coauthored": true
+    },
+    "RAG-DEPLOY": {
+      "repo": "rag_project",
+      "ai_coauthored": true
+    },
+    "MOA-AUTH": {
+      "repo": "KANT_MOA_develop",
+      "ai_coauthored": false
+    },
+    "EDU-NOTICE": {
+      "repo": "review-system",
+      "ai_coauthored": true
+    },
+    "EDU-DEPLOY": {
+      "repo": "review-system",
+      "ai_coauthored": true
+    },
+    "TRIP-RANK": {
+      "repo": "travel-crumbs",
+      "ai_coauthored": true
+    },
+    "TEAM-RETRY": {
+      "repo": "rag_project",
+      "ai_coauthored": false
+    },
+    "TEAM-VECTOR": {
+      "repo": "rag_project",
+      "ai_coauthored": true
+    },
+    "TEAM-VERCEL": {
+      "repo": "rag_project",
+      "ai_coauthored": true,
+      "pr_opened_by": "author-01"
+    },
+    "TEAM-README": {
+      "repo": "rag_project"
+    }
+  }
 }

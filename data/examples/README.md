@@ -25,6 +25,12 @@
 
 우대가 필수로 바뀌어도 `requirement_id`는 그대로다. 예: `llm-eval`
 
+## 근거와 대비 팩
+
+- `evidence.json`의 `items`는 `Evidence`, `expected.json`의 `pack_for_D9`는 `PrepPack` 형식이다. 그대로 불러올 수 있다.
+- `excerpt`는 원문에서 고른 줄이다. 앞은 커밋 메시지, 뒤는 `location`에 적은 줄의 코드다.
+- `source_info`에는 `contracts/`에 없는 정보(저장소, AI 공동 작성 표시, PR을 올린 사람)를 따로 둔다.
+
 ## 사용자별 차이
 
 | 사용자 | 다른 점 | learning-agent V2를 받으면 |
@@ -56,4 +62,4 @@
 python scripts/check_examples.py C:/dev
 ```
 
-`contracts/`와 pydantic이 있으면 형식도 함께 검사한다. 없으면 건너뛰고 알려준다.
+`contracts/` 형식도 함께 검사하므로 먼저 `pip install -r backend/requirements.txt`를 실행한다.

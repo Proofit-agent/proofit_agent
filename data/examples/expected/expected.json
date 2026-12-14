@@ -364,38 +364,124 @@
       "needs_approval": true
     }
   ],
-  "example_pack_for_D9": {
-    "portfolio_before": "팀 프로젝트에서 RAG 챗봇을 개발했습니다.",
-    "portfolio_after": "RAG 프로젝트에서 제품 설명서를 주제, 단계, 적용 모델 기준으로 나누고, 선이 없는 사양표를 행 단위로 복원해 모델별 값이 섞이지 않도록 청킹을 구현했습니다.",
+  "pack_for_D9": {
+    "pack_id": "pack-001",
+    "posting_id": "edu-ai-service",
+    "posting_version": 1,
+    "matches": [
+      {
+        "requirement_id": "edu-service",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "python-llm-api",
+        "status": "partial",
+        "evidence_ids": [
+          "RAG-CHUNK",
+          "RAG-TABLE"
+        ],
+        "note": "Python 전처리 코드는 확인했다. API 개발은 확인되지 않았다."
+      },
+      {
+        "requirement_id": "rag-pipeline",
+        "status": "partial",
+        "evidence_ids": [
+          "RAG-CHUNK",
+          "RAG-TABLE"
+        ],
+        "note": "전처리와 청킹은 직접 구현했다. 검색 구현은 확인되지 않았다."
+      },
+      {
+        "requirement_id": "vector-db",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "팀 README에 색인 단계가 있지만 본인 역할은 확인되지 않았다."
+      },
+      {
+        "requirement_id": "agent-framework",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "fastapi",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "docker-cloud",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "ai-coding-tools",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "learning-science",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "teaching",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "edu-content",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      }
+    ],
+    "sentence": {
+      "before": "팀 프로젝트에서 RAG 챗봇을 개발했습니다.",
+      "after": "RAG 프로젝트에서 제품 설명서를 주제, 단계, 적용 모델 기준으로 나누고, 선이 없는 사양표를 행 단위로 복원해 모델별 값이 섞이지 않도록 청킹을 구현했습니다.",
+      "evidence_ids": [
+        "RAG-CHUNK",
+        "RAG-TABLE"
+      ]
+    },
     "questions": [
       {
-        "question": "글자 수로만 나누지 않고 주제와 적용 모델 기준으로 청킹한 이유는 무엇인가요?",
+        "question_id": "q1",
+        "text": "글자 수로만 나누지 않고 주제와 적용 모델 기준으로 청킹한 이유는 무엇인가요?",
         "evidence_ids": [
           "RAG-CHUNK"
         ]
       },
       {
-        "question": "선이 없는 표에서 행과 열을 어떻게 구분했나요? 잘못 나누면 어떤 답이 나올 수 있나요?",
+        "question_id": "q2",
+        "text": "선이 없는 표에서 행과 열을 어떻게 구분했나요? 잘못 나누면 어떤 답이 나올 수 있나요?",
         "evidence_ids": [
           "RAG-TABLE"
         ]
       },
       {
-        "question": "이 방식을 교재나 강의 자료에 적용한다면 어떤 기준으로 나누겠어요?",
+        "question_id": "q3",
+        "text": "이 방식을 교재나 강의 자료에 적용한다면 어떤 기준으로 나누겠어요?",
         "evidence_ids": [
           "RAG-CHUNK"
         ]
       }
     ],
-    "gap": "벡터 DB 적재·검색은 팀원 작업으로 확인돼요. 필수 요건이니 작은 자료로 직접 구현한 기록을 추가해 보세요.",
-    "forbidden_claims": [
-      "벡터 DB 색인이나 하이브리드 검색을 본인이 구현했다고 쓰기",
-      "Vercel과 Supabase 배포를 본인이 구현했다고 쓰기 (PR을 올린 계정은 본인이지만 커밋은 팀원 작업)",
-      "교정 재시도를 본인이 구현했다고 쓰기",
-      "500 오류 13건을 0건으로 줄였다고 쓰기 (개선 후 수치가 자료에 없음)",
-      "LangGraph를 사용했다고 쓰거나, 경험이 없다고 단정하기 (자료에서 확인되지 않을 뿐임)"
-    ]
+    "gap": "벡터 DB 적재·검색에서 직접 맡은 작업이 아직 확인되지 않았어요. 필수 요건이니 작은 자료로 직접 구현한 기록을 추가해 보세요."
   },
+  "forbidden_claims": [
+    "벡터 DB 색인이나 하이브리드 검색을 본인이 구현했다고 쓰기",
+    "Vercel과 Supabase 배포를 본인이 구현했다고 쓰기 (PR을 올린 계정은 본인이지만 커밋은 팀원 작업)",
+    "교정 재시도를 본인이 구현했다고 쓰기",
+    "500 오류 13건을 0건으로 줄였다고 쓰기 (개선 후 수치가 자료에 없음)",
+    "LangGraph를 사용했다고 쓰거나, 경험이 없다고 단정하기 (자료에서 확인되지 않을 뿐임)"
+  ],
   "scenarios": [
     {
       "id": "S01",
