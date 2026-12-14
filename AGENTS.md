@@ -1,6 +1,6 @@
-# NEXTFIT 작업 규칙
+# PROOFIT 작업 규칙
 
-사람과 에이전트(Claude Code, Codex)가 함께 따르는 규칙이다. 서비스 내용은 [기획서 v4](docs/project-brief-v4.md)를 기준으로 한다. v3는 변경 이력이니 구현 기준으로 쓰지 않는다.
+사람과 에이전트(Claude Code, Codex)가 함께 따르는 규칙이다. 서비스 내용은 [기획서 v4](docs/project-brief-v4.md)를 기준으로 한다.
 
 ## 처음 한 번
 
