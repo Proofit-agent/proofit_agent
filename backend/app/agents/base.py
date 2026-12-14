@@ -1,0 +1,37 @@
+"""총괄이 부르는 네 에이전트의 자리.
+
+에이전트는 공통 상태를 받아 자기가 맡은 값만 돌려주는 함수다. 이 약속만 지키면
+가짜를 실제 구현으로 바꿔도 총괄 코드는 그대로다.
+"""
+from collections.abc import Callable
+from dataclasses import dataclass, fields
+
+from contracts import AgentState
+
+Agent = Callable[[AgentState], AgentState]
+
+# 에이전트가 돌려줘야 하는 값. 하나라도 빠지거나 남의 값을 돌려주면 오류가 난다.
+OUTPUTS = {
+    "posting": {"posting", "changed_requirement_ids"},
+    "experience": {"evidence", "preparation"},
+    "fit": {"matches", "decision", "reason", "citations", "ask_user"},
+    "strategy": {"pack"},
+}
+
+
+@dataclass(frozen=True)
+class Agents:
+    posting: Agent  # 공고 분석
+    experience: Agent  # 개인 경험 분석
+    fit: Agent  # 적합도 검증
+    strategy: Agent  # 지원 전략 작성
+
+
+def call(agents: Agents, name: str, state: AgentState) -> AgentState:
+    output = getattr(agents, name)(state)
+    if set(output) != OUTPUTS[name]:
+        raise ValueError(f"{name} 에이전트는 {sorted(OUTPUTS[name])}만 모두 돌려줘야 한다: {sorted(output)}")
+    return output
+
+
+assert set(OUTPUTS) == {f.name for f in fields(Agents)}
