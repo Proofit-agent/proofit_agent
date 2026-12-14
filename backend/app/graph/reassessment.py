@@ -24,17 +24,26 @@ def reassess(
 
     The caller supplies reviewed search phrases per requirement, a verified author
     list, and the prior evidence snapshot for the same user and posting.
+    For posting events an empty change list signals no work. If no list was
+    supplied, compare all requirements. Work-added events use the new evidence.
     Phrase hits identify partial support. A TIL hit records a self-reported claim.
     """
     event = state["event"]
     posting = state["posting"]
     evidence = state.get("evidence", [])
-    if (event.posting_id, event.posting_version) != (posting.posting_id, posting.version):
+    is_posting_event = event.type == EventType.POSTING_RECEIVED
+    changed_ids = state.get("changed_requirement_ids") if is_posting_event else None
+    # The comparison stage keeps the latest posting when an older version arrives.
+    older_posting = changed_ids == [] and event.posting_version < posting.version
+    if event.posting_id != posting.posting_id or (event.posting_version != posting.version and not older_posting):
         raise ValueError("사건과 평가할 공고의 ID 또는 버전이 다릅니다.")
     if event.evidence_hash != hash_evidence(evidence):
         raise ValueError("사건의 근거 해시와 평가할 근거가 다릅니다.")
 
     result: AgentState = {"matches": [], "citations": [], "ask_user": None}
+    if changed_ids == []:
+        return {**result, "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
+    targets = set(changed_ids) if changed_ids is not None else None
     preferences = {normalized(position) for position in preferred_positions}
     if preferences and normalized(posting.position) not in preferences:
         return {**result, "decision": Decision.SILENT, "reason": "관심 직무에 해당하지 않습니다."}
@@ -72,12 +81,14 @@ def reassess(
         ))
         if requirement.level != RequirementLevel.REQUIRED or requirement.requirement_id in prepared:
             continue
+        if targets is not None and requirement.requirement_id not in targets:
+            continue
         pending.append(requirement)
         if requirement.text not in posting.raw_text:
             continue
         new_commits = [
             item for item in commits
-            if event.type == EventType.POSTING_RECEIVED
+            if is_posting_event
             or (item.evidence_id in added_ids and (item.evidence_id, item.version) not in previous_keys)
         ]
         if new_commits:
