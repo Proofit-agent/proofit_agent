@@ -101,6 +101,23 @@ class OrchestratorTest(unittest.TestCase):
                 self.assertEqual(self.click(old, user="A-start"), ApprovalStatus.INVALIDATED)
                 self.assertEqual(self.sent(), 0)
 
+    def test_same_evidence_with_new_version_is_not_duplicate(self):
+        """S03: 작업물이 그대로여도 공고가 새 버전이면 이전 승인은 무효다."""
+        self.app.handle(example_event("e1", "A", JOB, 2, ("RAG-CALC",)))
+        old = self.state()["approval"]
+        self.app.handle(example_event("e2", "A", JOB, 3, ("RAG-CALC",)))
+        self.assertEqual(self.state()["posting"].version, 3)
+        self.assertEqual(self.click(old), ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.sent(), 0)
+
+    def test_same_evidence_with_old_version_is_duplicate(self):
+        """S02: 같은 작업물이 과거 버전으로 늦게 와도 최신 승인은 그대로다."""
+        self.app.handle(example_event("e1", "A", JOB, 3, ("RAG-CALC",)))
+        before = self.state()
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 2, ("RAG-CALC",))).decision, Decision.SILENT)
+        self.assertEqual((self.state()["pack"], self.state()["approval"]), (before["pack"], before["approval"]))
+        self.assertEqual(self.click(before["approval"]), ApprovalStatus.APPROVED)
+
     def test_withdrawn_evidence_invalidates_approval(self):
         """S09: 문장에 쓴 근거가 빠지거나 내용이 바뀌면 승인은 무효다. 다른 근거가 바뀌면 그대로다."""
         def edit(target, change):

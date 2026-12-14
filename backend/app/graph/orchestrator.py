@@ -77,8 +77,10 @@ def _now() -> datetime:
 def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver, now: Callable[[], datetime] = _now):
     def receive(state: GraphState) -> GraphState:
         event = state["event"]
+        # 작업물이 그대로여도 공고가 새 버전이면 다시 본다. 늦게 온 과거 버전은 다시 보지 않는다
         duplicate = event.event_id in state.get("done_event_ids", []) or (
-            event.type == EventType.EVIDENCE_ADDED and event.evidence_hash == state.get("done_evidence_hash"))
+            event.type == EventType.EVIDENCE_ADDED and event.evidence_hash == state.get("done_evidence_hash")
+            and event.posting_version <= state["done_posting"].version)
         update: GraphState = {"duplicate": duplicate, "retry_count": 0, "previous_posting": state.get("done_posting")}
         if duplicate:
             update |= {"decision": Decision.SILENT, "reason": "이미 처리한 내용이에요.", "citations": [], "ask_user": None}
