@@ -152,11 +152,17 @@ def main() -> None:
         print(f"\n{name}" + (f" (직전: {before})" if before else ""))
         print(f"  문구 {len(same)}/{len(expected)} 일치, 추출 {len(got)}개")
         print(f"  구분 {sum(expected[t].level == got[t].level for t in same)}/{len(same)} 일치")
-        if before:  # 직전 버전이 있을 때만 ID를 맞춰야 한다
-            print(f"  ID {sum(expected[t].requirement_id == got[t].requirement_id for t in same)}/{len(same)} 일치")
+        # 직전 버전에 있던 요건은 같은 ID를 써야 하고, 새 요건은 직전 ID와 겹치지만 않으면 된다
+        old_ids = {r.requirement_id for r in answers.get(before, [])}
+        kept = [t for t in same if expected[t].requirement_id in old_ids]
+        new = [t for t in same if expected[t].requirement_id not in old_ids]
+        wrong = {t for t in kept if expected[t].requirement_id != got[t].requirement_id}
+        wrong |= {t for t in new if got[t].requirement_id in old_ids}
+        if before:
+            print(f"  ID 이어 쓴 요건 {len(kept) - len(wrong & set(kept))}/{len(kept)},"
+                  f" 새 요건 {len(new) - len(wrong & set(new))}/{len(new)} 맞음")
         for t in same:
-            wrong_id = before and expected[t].requirement_id != got[t].requirement_id
-            if expected[t].level != got[t].level or wrong_id:
+            if expected[t].level != got[t].level or t in wrong:
                 print(f"    다름: {t} | 정답 {expected[t].requirement_id}/{expected[t].level.value}"
                       f" | 추출 {got[t].requirement_id}/{got[t].level.value}")
         for t in expected.keys() - got.keys():
