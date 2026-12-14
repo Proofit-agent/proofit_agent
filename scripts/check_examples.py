@@ -54,13 +54,18 @@ def main(root: Path) -> int:
     if any(len(group) != 1 for group in authors.values()) or len(set(names)) != len(authors):
         errors.append("author_id와 실제 작성자가 1:1로 맞지 않음")
 
-    # 2. 본인 성과로 인용한 근거가 모두 본인 커밋인가
-    def check_mine(where: str, ids: list[str], mine: list[str]) -> None:
-        errors.extend(f"{where}: 없거나 본인 작업이 아닌 근거 {i}"
-                      for i in ids if i not in items or items[i]["author_id"] not in mine)
+    # 2. 인용한 근거가 본인 커밋이고, 그 사용자가 등록했거나 이번에 추가한 것인가
+    def check_usable(where: str, ids: list[str], user_id: str, trigger: str = "") -> None:
+        user = users[user_id]
+        added = trigger.removeprefix("등록: ").split(", ") if trigger.startswith("등록: ") else []
+        for i in ids:
+            if i not in items or items[i]["author_id"] not in user["confirmed_author_ids"]:
+                errors.append(f"{where}: 없거나 본인 작업이 아닌 근거 {i}")
+            elif i not in user["registered_evidence_ids"] + added:
+                errors.append(f"{where}: {user_id}가 등록하지 않은 근거 {i}")
 
     for d in expected["decisions"]:
-        check_mine(d["id"], d["must_cite"], users[d["user_id"]]["confirmed_author_ids"])
+        check_usable(d["id"], d["must_cite"], d["user_id"], d["trigger"])
         if set(d["must_cite"]) & set(d["must_not_claim"]):
             errors.append(f"{d['id']}: 인용할 근거와 금지 근거가 겹침")
         if d["trigger"].endswith(".md") and not (DATA / "jobs" / d["trigger"]).exists():
@@ -82,14 +87,18 @@ def main(root: Path) -> int:
         if [m["requirement_id"] for m in matches] != [r["requirement_id"] for r in postings[name]]:
             errors.append(f"{name}: 대조표와 공고의 요건이 다름")
         for m in matches:
-            check_mine(f"{name}/{m['requirement_id']}", m["evidence_ids"], users["A"]["confirmed_author_ids"])
+            check_usable(f"{name}/{m['requirement_id']}", m["evidence_ids"], "A")
+            if m["requirement_id"] == "ai-coding-tools":
+                errors += [f"{name}/ai-coding-tools: {i}의 인용문에 AI 공동 작성 표시가 없음" for i in m["evidence_ids"]
+                           if i in items and "Co-Authored-By: Claude" not in items[i]["excerpt"]]
             if bool(m["evidence_ids"]) != (m["status"] in ("confirmed", "partial")):
                 errors.append(f"{name}/{m['requirement_id']}: 상태와 근거가 맞지 않음")
     pack = expected["pack_for_D9"]
+    d9 = next(d for d in expected["decisions"] if d["id"] == "D9")
     if [m["requirement_id"] for m in pack["matches"]] != [r["requirement_id"] for r in postings["edu-ai-service-v1.md"]]:
         errors.append("pack_for_D9: 대조표와 공고의 요건이 다름")
     for part in (*pack["matches"], pack["sentence"], *pack["questions"]):
-        check_mine("pack_for_D9", part["evidence_ids"], users["A-start"]["confirmed_author_ids"])
+        check_usable("pack_for_D9", part["evidence_ids"], d9["user_id"], d9["trigger"])
     known = {r["requirement_id"] for rs in postings.values() for r in rs}
     for u in users.values():
         errors += [f"{u['user_id']}: 등록 자료 없음 {i}" for i in u["registered_evidence_ids"] if i not in items]

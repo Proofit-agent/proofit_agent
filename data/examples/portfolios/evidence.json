@@ -1,5 +1,5 @@
 {
-  "note": "items는 contracts의 Evidence 형식이다. excerpt는 실제 공개 레포의 원문에서 고른 줄이고, location은 그 줄이 있는 곳이다. author-01이 사용자 본인이고 나머지는 팀원이다. 이름과 이메일은 넣지 않는다. source_info는 contracts에 없는 참고 정보다. ai_coauthored는 커밋에 Claude 공동 작성 표시가 있는지만 뜻하며, false여도 AI를 쓰지 않았다는 뜻은 아니다.",
+  "note": "items는 contracts의 Evidence 형식이다. excerpt는 실제 공개 레포의 원문에서 고른 줄이고, location은 그 줄이 있는 곳이다. author-01이 사용자 본인이고 나머지는 팀원이다. 이름과 이메일은 넣지 않으며, Co-Authored-By 줄은 이메일 앞까지만 인용한다. source_info는 contracts에 없는 참고 정보다. ai_coauthored는 커밋에 Claude 공동 작성 표시가 있는지만 뜻하며, false여도 AI를 쓰지 않았다는 뜻은 아니다.",
   "repos": {
     "rag_project": "https://github.com/hiju200208-png/rag_project",
     "KANT_MOA_develop": "https://github.com/hiju200208-png/KANT_MOA_develop",
@@ -33,7 +33,7 @@
       "kind": "commit",
       "author_id": "author-01",
       "title": "근거 검증에 실패한 답을 서버 오류 대신 보류 응답으로 처리",
-      "excerpt": "fix: 근거 검증 실패를 HTTP 500 대신 보류(200, abstained=true)로 응답\n- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로\n    if is_grounding_failure(result):",
+      "excerpt": "fix: 근거 검증 실패를 HTTP 500 대신 보류(200, abstained=true)로 응답\n- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로\nCo-Authored-By: Claude Opus 5.5\n    if is_grounding_failure(result):",
       "location": "커밋 메시지, src/api.py:90",
       "url": "https://github.com/hiju200208-png/rag_project/commit/1a07d0976e6d6c52a746081b9e03f1b6b496ba2e"
     },
@@ -103,7 +103,7 @@
       "kind": "commit",
       "author_id": "author-01",
       "title": "교육생 평가 시스템에 튜터 공지 등록과 대시보드 공지 기능 추가",
-      "excerpt": "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다\ndef active_notices():\ndef save_notice(*, form, actor):",
+      "excerpt": "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다\nCo-Authored-By: Claude Sonnet 5\ndef active_notices():\ndef save_notice(*, form, actor):",
       "location": "커밋 메시지, notices/services.py:13,19",
       "url": "https://github.com/KANT-2/review-system/commit/67ae52d02082266e50a5303cf9339513a6c70e15"
     },
