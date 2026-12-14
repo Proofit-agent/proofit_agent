@@ -1,9 +1,13 @@
 """GitHub 응답을 흉내 내 시험한다. 실제로 요청하지 않는다."""
 import unittest
+from datetime import datetime, timezone
 
 import httpx
 
+from backend.app.agents.experience import experience_agent
+from backend.app.services.profiles import MemoryProfiles, Profile
 from backend.app.tools.github import GitHub, GitHubError, authors, parse_link
+from contracts import Event, EventType, hash_evidence
 
 REPO = "https://github.com/team/app"
 ME = {"id": 1, "login": "me"}
@@ -58,6 +62,28 @@ class GitHubTest(unittest.TestCase):
         self.assertEqual(commits[0].author_id, "github:1")
         self.assertEqual(commits[1].author_id, commits[2].author_id)
         self.assertNotIn("@", repr(commits) + repr(found))
+
+    def test_unknown_author_is_never_mine(self):
+        """S09: 계정과 이메일이 없으면 이름이 같아도 본인 근거가 되지 않는다. 등록부터 경험 분석까지 본다."""
+        known = commit("a")
+        data = [known, *(commit(sha, email=email) for sha, email in (("b", ""), ("c", "  "), ("d", None)))]
+        routes = {f"/repos/team/app/commits/{d['sha']}": d for d in data}
+        client = self.client({"/repos/team/app/commits": data, **routes})
+        link = parse_link(REPO)
+        commits = client.commits(link)
+        self.assertEqual([c.author_id is None for c in commits], [False, True, True, True])
+        found = authors(commits)
+        self.assertEqual([(a.author_id, a.commits) for a in found], [(commits[0].author_id, 1)])
+
+        profiles = MemoryProfiles()
+        items = client.evidence(link, [c.sha for c in commits])
+        profiles.put("s", "u", Profile(confirmed_author_ids=[a.author_id for a in found]))
+        added = profiles.add_evidence("s", "u", items)
+        event = Event(event_id="e", session_id="s", user_id="u", posting_id="p", posting_version=1,
+                      type=EventType.EVIDENCE_ADDED, evidence_ids=added, evidence_hash=hash_evidence(items),
+                      received_at=datetime.now(timezone.utc))
+        mine = experience_agent(profiles)({"event": event})["evidence"]
+        self.assertEqual([e.version for e in mine], [known["sha"]])
 
     def test_pull_request_uses_commit_author(self):
         """S09: 내가 올린 PR이어도 팀원이 쓴 커밋은 팀원 것이다."""

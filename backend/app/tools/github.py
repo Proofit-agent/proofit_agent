@@ -36,7 +36,7 @@ class Link:
 @dataclass(frozen=True)
 class Commit:
     sha: str
-    author_id: str
+    author_id: str | None  # 누구인지 구분할 수 없으면 None
     author_label: str  # 화면에서 본인을 고를 때만 쓴다
     title: str
 
@@ -58,20 +58,24 @@ def parse_link(url: str) -> Link:
 
 
 def authors(commits: Iterable[Commit]) -> list[Author]:
-    """사용자가 본인을 고를 목록. 이메일을 여러 개 쓴 사람은 여러 줄로 나온다."""
-    commits = list(commits)
+    """사용자가 본인을 고를 목록. 이메일을 여러 개 쓴 사람은 여러 줄로 나온다. 작성자 미확인은 고를 수 없다."""
+    commits = [c for c in commits if c.author_id]
     counts = Counter(c.author_id for c in commits)
     labels = {c.author_id: c.author_label for c in commits}
     return [Author(author_id, labels[author_id], n) for author_id, n in counts.most_common()]
 
 
-def _author(data: dict) -> tuple[str, str]:
-    """GitHub 계정과 연결된 커밋은 계정, 아니면 이메일의 해시로 구분한다."""
+def _author(data: dict) -> tuple[str | None, str]:
+    """GitHub 계정과 연결된 커밋은 계정, 아니면 이메일의 해시로 구분한다.
+
+    둘 다 없으면 이름이 같은 다른 사람일 수 있어 미확인(None)으로 둔다.
+    """
     if data.get("author"):  # 계정 이름은 바뀔 수 있어 번호를 쓴다
         return f"github:{data['author']['id']}", data["author"]["login"]
     raw = data["commit"]["author"]
-    key = (raw.get("email") or raw.get("name") or "").strip().lower()
-    return f"git:{hashlib.sha256(key.encode()).hexdigest()[:16]}", EMAIL.sub("", raw.get("name") or "").strip() or "이름 없음"
+    email = (raw.get("email") or "").strip().lower()
+    author_id = f"git:{hashlib.sha256(email.encode()).hexdigest()[:16]}" if email else None
+    return author_id, EMAIL.sub("", raw.get("name") or "").strip() or "이름 없음"
 
 
 def _commit(data: dict) -> Commit:
