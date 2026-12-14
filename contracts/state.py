@@ -1,0 +1,89 @@
+"""공통 상태: LangGraph 단계 사이에 넘기는 값과 그 안에 담기는 공고, 근거, 준비 기록.
+
+각 값은 담당 쪽 단계만 채우고 상대방은 읽기만 한다. 단계는 바뀐 값만 반환한다.
+"""
+import hashlib
+from collections.abc import Iterable
+from enum import Enum
+from typing import Optional, TypedDict
+
+from pydantic import AwareDatetime, Field
+
+from .event import Contract, Event
+from .response import Approval, Citation, Decision, PrepPack, RequirementMatch
+
+
+class RequirementLevel(str, Enum):
+    REQUIRED = "required"  # 필수
+    PREFERRED = "preferred"  # 우대
+    TECH = "tech"  # 사용 기술
+
+
+class EvidenceKind(str, Enum):
+    COMMIT = "commit"
+    PR = "pr"
+    TIL = "til"
+    TEAM_DOC = "team_doc"
+
+
+class Requirement(Contract):
+    requirement_id: str  # 공고 버전이 올라가도 의미가 같으면 같은 값. 의미가 바뀌면 새 값
+    text: str
+    level: RequirementLevel
+
+
+class Posting(Contract):
+    posting_id: str
+    version: int = Field(ge=1)
+    company: str
+    position: str
+    requirements: list[Requirement]
+    deadline: Optional[AwareDatetime] = None  # 없으면 상시채용
+    raw_text: str  # 인용을 확인할 원문
+
+
+class Evidence(Contract):
+    evidence_id: str
+    version: str  # 커밋 SHA. TIL처럼 SHA가 없으면 내용의 해시
+    kind: EvidenceKind
+    author_id: Optional[str]  # 누가 했는지 모르면 None
+    title: str
+    excerpt: str  # 인용을 확인할 원문
+    location: str  # 파일과 줄, 문단 등
+    url: Optional[str] = None
+
+
+def hash_evidence(items: Iterable[Evidence]) -> str:
+    """근거가 하나라도 추가·삭제·변경되면 달라지는 값. 순서는 상관없다."""
+    lines = sorted(f"{e.evidence_id}:{e.version}" for e in items)
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+class Preparation(Contract):
+    """사용자가 준비를 마친 requirement_id."""
+
+    practice_done: list[str] = []  # 면접 연습
+    document_done: list[str] = []  # 포트폴리오 문장, 제출 자료
+
+
+class AgentState(TypedDict, total=False):
+    # 시작할 때 서버가 채움
+    run_id: str
+    event: Event
+
+    # B: 공고와 승인
+    posting: Posting
+    previous_posting: Optional[Posting]  # 처음 보는 공고면 None
+    changed_requirement_ids: list[str]  # 이전 버전과 달라진 요건
+    pack: Optional[PrepPack]
+    approval: Optional[Approval]
+
+    # A: 경험과 판단
+    evidence: list[Evidence]
+    preparation: Preparation
+    matches: list[RequirementMatch]
+    retry_count: int  # 재검색 횟수. 최대 2
+    decision: Decision
+    reason: str
+    citations: list[Citation]
+    ask_user: Optional[str]
