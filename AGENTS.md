@@ -8,6 +8,8 @@
 git config core.hooksPath .githooks
 ```
 
+두 사람의 코드가 주고받는 데이터는 [contracts](contracts/README.md)의 형식을 쓴다. 같은 모양을 따로 만들지 않는다.
+
 ## 작업 시작
 
 1. `git status`로 남은 변경을 확인하고 `git pull --rebase origin develop`으로 최신 상태를 받는다.
@@ -72,7 +74,9 @@ git config core.hooksPath .githooks
 ## 테스트
 
 ```
+pip install -r backend/requirements.txt
 python -m unittest discover -s scripts
+python -m unittest discover -s contracts -t .
 ```
 
 백엔드나 프런트엔드를 처음 만들 때는 그 테스트 명령을 여기와 `.github/workflows/ci.yml`에 함께 추가한다.

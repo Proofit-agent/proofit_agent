@@ -17,7 +17,7 @@ IMPORTANT = {
     "상태·API·DB 구조": ["*/contracts/*", "*/migrations/*", "*/schema.*", "*/schemas.*", "*/schemas/*",
                      "*/models.py", "*/models/*", "*/state.py"],
     "판단·승인 흐름": ["*/graph.py", "*/graph/*", "*approval*"],
-    "예제 데이터와 정답지": ["/data/examples/*"],
+    "예제 데이터와 정답지": ["/data/examples/*", "/evals/datasets/*"],
     "배포·CI": ["/.github/*", "*/dockerfile*", "*/docker-compose*", "*/compose.y*ml"],
     "하네스 규칙": ["/agents.md", "/claude.md", "/.githooks/*", "/scripts/harness.py"],
 }
