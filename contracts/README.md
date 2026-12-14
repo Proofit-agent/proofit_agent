@@ -4,8 +4,9 @@
 
 | 파일 | 내용 |
 |---|---|
-| [schemas.py](schemas.py) | 사건, 응답, 면접 대비 팩, 승인 |
-| [state.py](state.py) | LangGraph 단계 사이에 넘기는 공통 상태 |
+| [event.py](event.py) | 사건 |
+| [response.py](response.py) | 응답, 면접 대비 팩, 승인 |
+| [state.py](state.py) | LangGraph 단계 사이에 넘기는 공통 상태, 공고, 근거, 준비 기록 |
 | [samples.json](samples.json) | 형식에 맞는 예시 |
 
 ## 흐름

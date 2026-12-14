@@ -1,23 +1,10 @@
-"""두 사람의 코드가 주고받는 데이터 모양. 설명과 담당은 README.md에 있다.
-
-정의하지 않은 항목이 들어오면 오류가 난다. 이름을 잘못 쓴 것을 바로 알기 위해서다.
-"""
-import hashlib
-from collections.abc import Iterable
+"""응답: 에이전트의 판단, 면접 대비 팩, 승인."""
 from enum import Enum
 from typing import Optional
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-
-class Contract(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-# ---- 정해진 값 ----
-class EventType(str, Enum):
-    POSTING_RECEIVED = "posting_received"  # 공고 등록·정정
-    EVIDENCE_ADDED = "evidence_added"  # 작업물 추가
+from .event import Contract
 
 
 class Decision(str, Enum):
@@ -34,12 +21,6 @@ class ApprovalStatus(str, Enum):
     INVALIDATED = "invalidated"  # 공고나 근거가 바뀌어 무효
 
 
-class RequirementLevel(str, Enum):
-    REQUIRED = "required"  # 필수
-    PREFERRED = "preferred"  # 우대
-    TECH = "tech"  # 사용 기술
-
-
 class MatchStatus(str, Enum):
     CONFIRMED = "confirmed"  # 근거 있음
     PARTIAL = "partial"  # 일부만 확인
@@ -47,81 +28,11 @@ class MatchStatus(str, Enum):
     UNVERIFIED = "unverified"  # 자료에서 미확인
 
 
-class EvidenceKind(str, Enum):
-    COMMIT = "commit"
-    PR = "pr"
-    TIL = "til"
-    TEAM_DOC = "team_doc"
-
-
 class SourceType(str, Enum):
     POSTING = "posting"
     EVIDENCE = "evidence"
 
 
-# ---- 1. 사건 ----
-class Event(Contract):
-    """작업물 하나가 공고 여러 개와 관련되면 공고마다 사건을 하나씩 만든다."""
-
-    event_id: str  # 같은 사건을 다시 보낼 때는 같은 값을 쓴다
-    type: EventType
-    session_id: str  # 브라우저별 구분. 화면이 보낸 값을 믿지 말고 서버가 쿠키로 채운다
-    user_id: str
-    posting_id: str
-    posting_version: int = Field(ge=1)
-    evidence_ids: list[str] = []  # 이번에 추가한 근거. posting_received면 비운다
-    evidence_hash: str  # 사용자의 전체 근거로 hash_evidence()를 계산한 값
-    received_at: AwareDatetime  # 시간대 필수. 예: 2026-12-16T10:00:00+09:00
-
-    @model_validator(mode="after")
-    def check(self):
-        if (self.type == EventType.EVIDENCE_ADDED) != bool(self.evidence_ids):
-            raise ValueError("evidence_ids는 evidence_added일 때만 채운다")
-        return self
-
-
-# ---- 공고와 근거 ----
-class Requirement(Contract):
-    requirement_id: str  # 공고 버전이 올라가도 의미가 같으면 같은 값. 의미가 바뀌면 새 값
-    text: str
-    level: RequirementLevel
-
-
-class Posting(Contract):
-    posting_id: str
-    version: int = Field(ge=1)
-    company: str
-    position: str
-    requirements: list[Requirement]
-    deadline: Optional[AwareDatetime] = None  # 없으면 상시채용
-    raw_text: str  # 인용을 확인할 원문
-
-
-class Evidence(Contract):
-    evidence_id: str
-    version: str  # 커밋 SHA. TIL처럼 SHA가 없으면 내용의 해시
-    kind: EvidenceKind
-    author_id: Optional[str]  # 누가 했는지 모르면 None
-    title: str
-    excerpt: str  # 인용을 확인할 원문
-    location: str  # 파일과 줄, 문단 등
-    url: Optional[str] = None
-
-
-def hash_evidence(items: Iterable[Evidence]) -> str:
-    """근거가 하나라도 추가·삭제·변경되면 달라지는 값. 순서는 상관없다."""
-    lines = sorted(f"{e.evidence_id}:{e.version}" for e in items)
-    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
-
-
-class Preparation(Contract):
-    """사용자가 준비를 마친 requirement_id."""
-
-    practice_done: list[str] = []  # 면접 연습
-    document_done: list[str] = []  # 포트폴리오 문장, 제출 자료
-
-
-# ---- 2. 응답 ----
 class Citation(Contract):
     source_type: SourceType
     source_id: str  # posting_id 또는 evidence_id
@@ -155,7 +66,6 @@ class AgentResponse(Contract):
         return self
 
 
-# ---- 면접 대비 팩 ----
 class RequirementMatch(Contract):
     requirement_id: str
     status: MatchStatus
@@ -193,7 +103,6 @@ class PrepPack(Contract):
         return self
 
 
-# ---- 승인 ----
 class Approval(Contract):
     approval_id: str  # 중복 클릭을 막는 고유 키
     pack_id: str

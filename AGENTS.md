@@ -74,7 +74,7 @@ git config core.hooksPath .githooks
 ## 테스트
 
 ```
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 python -m unittest discover -s scripts
 python -m unittest discover -s contracts -t .
 ```

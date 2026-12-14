@@ -1,13 +1,69 @@
-"""LangGraph 단계 사이에 넘기는 공통 상태.
+"""공통 상태: LangGraph 단계 사이에 넘기는 값과 그 안에 담기는 공고, 근거, 준비 기록.
 
 각 값은 담당 쪽 단계만 채우고 상대방은 읽기만 한다. 단계는 바뀐 값만 반환한다.
 """
+import hashlib
+from collections.abc import Iterable
 from enum import Enum
 from typing import Optional, TypedDict
 
-from . import schemas
-from .schemas import (Approval, Citation, Decision, Event, Evidence, Posting, Preparation, PrepPack,
-                      RequirementMatch)
+from pydantic import AwareDatetime, Field
+
+from .event import Contract, Event
+from .response import Approval, Citation, Decision, PrepPack, RequirementMatch
+
+
+class RequirementLevel(str, Enum):
+    REQUIRED = "required"  # 필수
+    PREFERRED = "preferred"  # 우대
+    TECH = "tech"  # 사용 기술
+
+
+class EvidenceKind(str, Enum):
+    COMMIT = "commit"
+    PR = "pr"
+    TIL = "til"
+    TEAM_DOC = "team_doc"
+
+
+class Requirement(Contract):
+    requirement_id: str  # 공고 버전이 올라가도 의미가 같으면 같은 값. 의미가 바뀌면 새 값
+    text: str
+    level: RequirementLevel
+
+
+class Posting(Contract):
+    posting_id: str
+    version: int = Field(ge=1)
+    company: str
+    position: str
+    requirements: list[Requirement]
+    deadline: Optional[AwareDatetime] = None  # 없으면 상시채용
+    raw_text: str  # 인용을 확인할 원문
+
+
+class Evidence(Contract):
+    evidence_id: str
+    version: str  # 커밋 SHA. TIL처럼 SHA가 없으면 내용의 해시
+    kind: EvidenceKind
+    author_id: Optional[str]  # 누가 했는지 모르면 None
+    title: str
+    excerpt: str  # 인용을 확인할 원문
+    location: str  # 파일과 줄, 문단 등
+    url: Optional[str] = None
+
+
+def hash_evidence(items: Iterable[Evidence]) -> str:
+    """근거가 하나라도 추가·삭제·변경되면 달라지는 값. 순서는 상관없다."""
+    lines = sorted(f"{e.evidence_id}:{e.version}" for e in items)
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+class Preparation(Contract):
+    """사용자가 준비를 마친 requirement_id."""
+
+    practice_done: list[str] = []  # 면접 연습
+    document_done: list[str] = []  # 포트폴리오 문장, 제출 자료
 
 
 class AgentState(TypedDict, total=False):
@@ -31,9 +87,3 @@ class AgentState(TypedDict, total=False):
     reason: str
     citations: list[Citation]
     ask_user: Optional[str]
-
-
-# 저장한 상태를 다시 읽을 때 LangGraph가 허용할 형식 목록
-CHECKPOINT_TYPES = [(schemas.__name__, name) for name, t in vars(schemas).items()
-                    if isinstance(t, type) and t.__module__ == schemas.__name__
-                    and issubclass(t, (schemas.Contract, Enum))]
