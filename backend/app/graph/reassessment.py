@@ -1,5 +1,6 @@
 """Evidence matching and decision stage for an already resolved posting."""
 
+import re
 import unicodedata
 from collections.abc import Collection, Mapping, Sequence
 
@@ -12,6 +13,9 @@ def normalized(text: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
+_FILE_LINE_RANGES = re.compile(r"(.+?):([0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*)(?:, |$)")
+
+
 def _source_quotes(item: Evidence) -> list[tuple[str, str]]:
     """Recover individual locations from a combined commit message and code excerpt."""
     message_location = "커밋 메시지"
@@ -19,16 +23,28 @@ def _source_quotes(item: Evidence) -> list[tuple[str, str]]:
     if item.kind != EvidenceKind.COMMIT or not item.location.startswith(prefix):
         return [(item.location, item.excerpt)]
 
-    file, _, line_numbers = item.location.removeprefix(prefix).rpartition(":")
-    numbers = line_numbers.split(",")
-    lines = item.excerpt.splitlines()
-    # The example format stores one code line per listed line number at the end.
-    if not file or not all(number.isdecimal() for number in numbers) or len(lines) < len(numbers):
+    locations = item.location.removeprefix(prefix)
+    file_ranges = _FILE_LINE_RANGES.findall(locations)
+    if ", ".join(f"{path}:{ranges}" for path, ranges in file_ranges) != locations:
         return []
-    code_start = len(lines) - len(numbers)
+
+    lines = item.excerpt.splitlines()
+    code_locations = []
+    for path, ranges in file_ranges:
+        for span in ranges.split(","):
+            first, _, last = span.partition("-")
+            try:
+                start, end = int(first), int(last or first)
+            except ValueError:
+                return []
+            if not 1 <= start <= end or end - start + 1 > len(lines) - len(code_locations):
+                return []
+            code_locations.extend(f"{path}:{number}" for number in range(start, end + 1))
+
+    # GitHub and the fixtures append code after message lines in file and line order.
+    code_start = len(lines) - len(code_locations)
     messages = [(message_location, line) for line in lines[:code_start]]
-    code = [(f"{file}:{number}", line) for number, line in zip(numbers, lines[code_start:])]
-    return messages + code
+    return messages + list(zip(code_locations, lines[code_start:]))
 
 
 def reassess(

@@ -89,6 +89,36 @@ class ReassessmentTest(TestCase):
             [("chunk.py:10", code_line)],
         )
 
+    def test_s08_cites_each_matching_line_from_github_ranges_and_files(self):
+        first = "# 문서를 주제 단위로 청킹합니다."
+        second = "    # 기존 문서도 주제 단위로 청킹합니다."
+        third = "# 긴 문서를 주제 단위로 청킹합니다."
+        cases = (
+            (
+                "커밋 메시지, chunk.py:10-11",
+                [first, second],
+                [("chunk.py:10", first), ("chunk.py:11", second)],
+            ),
+            (
+                "커밋 메시지, chunk.py:10, parser.py:20-21,25",
+                [first, "def parse_document():", second, third],
+                [("chunk.py:10", first), ("parser.py:21", second), ("parser.py:25", third)],
+            ),
+        )
+        for location, code_lines, expected in cases:
+            with self.subTest(location=location):
+                evidence = self.commit.model_copy(update={
+                    "excerpt": "\n".join(["feat: 문서 처리기", *code_lines]),
+                    "location": location,
+                })
+                result = self.evaluate([evidence], newly_added=["chunking"], changed_ids=[])
+                self.assertEqual(result["decision"], Decision.ACTION)
+                self.assertEqual(
+                    [(citation.location, citation.quote) for citation in result["citations"]
+                     if citation.source_type == SourceType.EVIDENCE],
+                    expected,
+                )
+
     def test_s02_duplicate_and_older_postings_are_silent_with_usable_evidence(self):
         self.posting = self.posting.model_copy(update={"version": 2})
         first = self.evaluate([self.commit], changed_ids=["preprocessing"])
