@@ -71,10 +71,16 @@ class AgentState(TypedDict, total=False):
     run_id: str
     event: Event
 
-    # B: 공고와 판단
+    # 공고 분석 (B)
     posting: Posting
     previous_posting: Optional[Posting]  # 처음 보는 공고면 None
     changed_requirement_ids: list[str]  # 이전 버전과 달라진 요건
+
+    # 개인 경험 분석 (A)
+    evidence: list[Evidence]
+    preparation: Preparation
+
+    # 적합도 검증 (담당 미정)
     matches: list[RequirementMatch]
     retry_count: int  # 재검색 횟수. 최대 2
     decision: Decision
@@ -82,8 +88,6 @@ class AgentState(TypedDict, total=False):
     citations: list[Citation]
     ask_user: Optional[str]
 
-    # A: 경험과 대비 팩
-    evidence: list[Evidence]
-    preparation: Preparation
+    # 지원 전략 작성 (담당 미정)
     pack: Optional[PrepPack]
     approval: Optional[Approval]
