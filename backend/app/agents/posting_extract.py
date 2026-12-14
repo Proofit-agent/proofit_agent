@@ -58,23 +58,36 @@ def _normalized(text: str) -> str:
     return " ".join(normalize("NFKC", text).split())
 
 
-def _original(raw_text: str, text: str) -> str | None:
-    """정규화하면 text와 같아지는 원문 부분을 원문 그대로 돌려준다. 없으면 None."""
+def _source_index(raw_text: str) -> tuple[str, list[tuple[int, int]]]:
+    """원문 전체를 정규화하고 각 글자에 대응하는 원문 구간을 기록한다."""
+    # 합쳐진 '협'과 분리된 '협'은 NFKD로 풀면 길이가 같다. 이 길이로 원문 위치를 맞춘다.
+    origin = [i for i, char in enumerate(raw_text) for _ in normalize("NFKD", char)]
     chars: list[str] = []
-    origin: list[int] = []  # chars의 각 글자가 나온 원문 위치
-    for i, char in enumerate(raw_text):
-        for c in normalize("NFKC", char):
-            if c.isspace():
-                if not chars or chars[-1] == " ":
-                    continue
-                c = " "
-            chars.append(c)
-            origin.append(i)
+    spans: list[tuple[int, int]] = []
+    offset = 0
+    for char in normalize("NFKC", raw_text):
+        start = origin[offset]
+        offset += len(normalize("NFKD", char))
+        if char.isspace():
+            if not chars or chars[-1] == " ":
+                continue
+            char = " "
+        chars.append(char)
+        spans.append((start, origin[offset - 1] + 1))
+    return "".join(chars), spans
+
+
+def _original(raw_text: str, source: str, spans: list[tuple[int, int]], text: str) -> str | None:
+    """정규화하면 text와 같아지는 원문 부분을 원문 그대로 돌려준다. 없으면 None."""
     target = _normalized(text)
-    start = "".join(chars).find(target) if target else -1
-    if start < 0:
-        return None
-    return raw_text[origin[start]:origin[start + len(target) - 1] + 1]
+    start = source.find(target) if target else -1
+    while start >= 0:
+        original = raw_text[spans[start][0]:spans[start + len(target) - 1][1]]
+        # 한 글자가 여러 글자로 풀릴 때 일부만 일치한 결과는 인용하지 않는다.
+        if _normalized(original) == target:
+            return original
+        start = source.find(target, start + 1)
+    return None
 
 
 # 자료 칸을 나누는 표시. 원문에 있으면 전각 괄호로 바꿔 칸이 닫히지 않게 한다 (NFKC로 비교하면 원래 글자와 같다)
@@ -94,25 +107,41 @@ def _messages(raw_text: str, previous: list[Requirement], problem: str | None) -
     return messages
 
 
-def _checked(items: list[_Item], raw_text: str, previous: list[Requirement]) -> list[Requirement]:
+def _previous_ids(items: list[_Item], previous: list[Requirement]) -> dict[int, str]:
+    """모델이 붙인 ID를 쓰기 전에 같은 문구의 이전 ID부터 배정한다."""
     same_text: dict[str, list[Requirement]] = {}
     for r in previous:
         same_text.setdefault(_normalized(r.text), []).append(r)
+    matched: dict[int, str] = {}
+    # 같은 문구가 여러 번 나오면 구분까지 같은 요건을 먼저, 구분이 바뀐 요건은 그다음에 잇는다.
+    for same_level in (True, False):
+        for i, item in enumerate(items):
+            if i in matched:
+                continue
+            candidates = same_text.get(_normalized(item.text), [])
+            for r in candidates:
+                if not same_level or r.level == item.level:
+                    matched[i] = r.requirement_id
+                    candidates.remove(r)
+                    break
+    return matched
+
+
+def _checked(items: list[_Item], raw_text: str, previous: list[Requirement]) -> list[Requirement]:
+    previous_ids = _previous_ids(items, previous)
+    source, spans = _source_index(raw_text)
+    used: set[str] = set()
     result: list[Requirement] = []
-    for item in items:
-        text = _original(raw_text, item.text)
+    for i, item in enumerate(items):
+        text = _original(raw_text, source, spans, item.text)
         if not text:
             raise ExtractionError(f"원문에 없는 문구: {item.text!r}")
-        # 문구가 그대로면 같은 요건이다. 모델이 다른 ID를 붙여도 이전 ID로 맞춘다.
-        # 같은 문구가 여러 번 나오면 구분까지 같은 것을 먼저 고르고, 이미 쓴 ID는 뺀다
-        used = {r.requirement_id for r in result}
-        candidates = [r for r in same_text.get(_normalized(text), []) if r.requirement_id not in used]
-        match = ([r for r in candidates if r.level == item.level] or candidates or [None])[0]
-        requirement_id = match.requirement_id if match else item.requirement_id
+        requirement_id = previous_ids.get(i, item.requirement_id)
         if not ID_PATTERN.fullmatch(requirement_id):
             raise ExtractionError(f"요건 ID 형식이 아님: {requirement_id!r}")
         if requirement_id in used:
             raise ExtractionError(f"요건 ID 중복: {requirement_id!r}")
+        used.add(requirement_id)
         result.append(Requirement(requirement_id=requirement_id, text=text, level=item.level))
     return result
 

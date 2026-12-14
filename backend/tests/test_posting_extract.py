@@ -1,6 +1,7 @@
 """공고 요건 추출. 모델 대신 정해진 답을 돌려주는 가짜를 써서 API 키 없이 돈다."""
 import json
 import unittest
+from unicodedata import normalize
 
 from backend.app.agents.posting_extract import (ExtractionError, MAX_ATTEMPTS, _Extraction, _Item, _body,
                                                 JOBS, extract_requirements)
@@ -50,6 +51,27 @@ class ExtractRequirementsTest(unittest.TestCase):
         self.assertEqual(result, ANSWERS["learning-agent-junior-v2.md"])
         self.assertEqual(next(r for r in result if r.requirement_id == "llm-eval").level, REQUIRED)
 
+    def test_new_requirement_cannot_take_previous_id(self):
+        previous = [Requirement(requirement_id="python", text="Python 경험", level=REQUIRED)]
+        good = [("docker", "Docker 경험", REQUIRED), ("python", "Python 경험", REQUIRED)]
+        bad = [("python", "Docker 경험", REQUIRED), ("docker", "Python 경험", REQUIRED)]
+        for wrong, expected in ((bad, good), (bad[::-1], good[::-1])):
+            with self.subTest(first=wrong[0][1]):
+                raw = "\n".join(f"- {text}" for _, text, _ in expected)
+                llm = FakeLLM(wrong, expected)
+                result = extract_requirements(raw, previous, llm=llm)
+                self.assertEqual(len(llm.calls), 2)
+                self.assertIn("요건 ID 중복", llm.calls[1][-1][1])
+                self.assertEqual([(r.requirement_id, r.text, r.level) for r in result], expected)
+        with self.assertRaisesRegex(ExtractionError, "요건 ID 중복"):
+            extract_requirements("- Docker 경험\n- Python 경험", previous, llm=FakeLLM(bad, bad))
+
+    def test_repeated_text_reserves_matching_level_first(self):
+        previous = [Requirement(requirement_id="python", text="Python", level=REQUIRED)]
+        llm = FakeLLM([("python-stack", "Python", TECH), ("py", "Python", REQUIRED)])
+        result = extract_requirements("기술 스택\n- Python\n필수\n- Python", previous, llm=llm)
+        self.assertEqual([r.requirement_id for r in result], ["python-stack", "python"])
+
     def test_previous_requirements_are_sent(self):
         llm = FakeLLM(answer("learning-agent-junior-v3.md"))
         extract_requirements(_body("learning-agent-junior-v3.md"), ANSWERS["learning-agent-junior-v2.md"], llm=llm)
@@ -70,6 +92,20 @@ class ExtractRequirementsTest(unittest.TestCase):
         self.assertEqual([r.requirement_id for r in result], ["fastapi"])
         self.assertEqual(result[0].text, "ＦａｓｔＡＰＩ 서버\n  개발 경험")
         self.assertIn(result[0].text, raw)
+
+    def test_decomposed_text_preserves_original_span(self):
+        for source, model in ((normalize("NFD", "협업 경험"), "협업 경험"),
+                              (normalize("NFD", "협업 경험"), normalize("NFD", "협업 경험")),
+                              ("협업 경험", normalize("NFD", "협업 경험")),
+                              (normalize("NFD", "협업") + "\n  ＡＰＩ 경험", "협업 API 경험"),
+                              ("Cafe\u0301", "Café")):
+            with self.subTest(source=source, model=model):
+                reply = [("team", model, REQUIRED)]
+                llm = FakeLLM(reply, reply)
+                raw = normalize("NFD", "필수") + " - " + source + " (우대)"
+                result = extract_requirements(raw, llm=llm)
+                self.assertEqual(result[0].text, source)
+                self.assertEqual(len(llm.calls), 1)
 
     def test_repeated_text_keeps_each_previous_id(self):
         """같은 문구가 자격 요건과 기술 스택에 함께 있으면 구분이 같은 이전 ID를 하나씩 이어 쓴다."""
