@@ -1,0 +1,9 @@
+#!/bin/sh
+# 켜기: git config core.hooksPath .githooks
+for py in python python3; do
+  if "$py" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 </dev/null; then
+    exec "$py" scripts/harness.py pre-push
+  fi
+done
+echo "[하네스] Python 3.9 이상이 필요합니다." >&2
+exit 1
