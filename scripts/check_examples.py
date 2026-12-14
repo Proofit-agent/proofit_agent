@@ -8,7 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parent.parent / "data" / "examples"
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data" / "examples"
+sys.path.insert(0, str(ROOT))
 
 
 def git(repo: Path, *args: str) -> str:
@@ -56,24 +58,60 @@ def main(root: Path) -> int:
             errors.append(f"{d['id']}: 인용할 근거와 금지 근거가 겹침")
         if d["trigger"].endswith(".md") and not (DATA / "jobs" / d["trigger"]).exists():
             errors.append(f"{d['id']}: 공고 파일 없음 {d['trigger']}")
-    for name, requirements in expected["requirement_map_for_A"].items():
-        if not (DATA / "jobs" / name).exists():
-            errors.append(f"공고 파일 없음 {name}")
-        for r in requirements:
-            check_mine(f"{name}/{r['requirement']}", r["evidence_ids"], users["A"]["confirmed_author_ids"])
-            if bool(r["evidence_ids"]) != (r["status"] in ("근거 있음", "일부만 확인")):
-                errors.append(f"{name}/{r['requirement']}: 상태와 근거가 맞지 않음")
+    postings = load("jobs/requirements.json")["postings"]
+    if set(postings) != {p.name for p in (DATA / "jobs").glob("*.md")}:
+        errors.append("requirements.json과 공고 파일 목록이 다름")
+    for name, requirements in postings.items():
+        text = (DATA / "jobs" / name).read_text(encoding="utf-8")
+        errors += [f"{name}/{r['requirement_id']}: 공고에 없는 문구" for r in requirements if r["text"] not in text]
+        if len({r["requirement_id"] for r in requirements}) != len(requirements):
+            errors.append(f"{name}: requirement_id 중복")
+    for c in expected["posting_changes"]:
+        before, after = ({r["requirement_id"]: r for r in postings[c[k]]} for k in ("from", "to"))
+        changed = {i for i in before.keys() | after.keys() if before.get(i) != after.get(i)}
+        if changed != set(c["changed_requirement_ids"]):
+            errors.append(f"{c['from']} → {c['to']}: 바뀐 요건이 {sorted(changed)}와 다름")
+    for name, matches in expected["requirement_map_for_A"].items():
+        if [m["requirement_id"] for m in matches] != [r["requirement_id"] for r in postings[name]]:
+            errors.append(f"{name}: 대조표와 공고의 요건이 다름")
+        for m in matches:
+            check_mine(f"{name}/{m['requirement_id']}", m["evidence_ids"], users["A"]["confirmed_author_ids"])
+            if bool(m["evidence_ids"]) != (m["status"] in ("confirmed", "partial")):
+                errors.append(f"{name}/{m['requirement_id']}: 상태와 근거가 맞지 않음")
     for q in expected["example_pack_for_D9"]["questions"]:
         check_mine("질문", q["evidence_ids"], users["A-start"]["confirmed_author_ids"])
-    known = {r["requirement"] for rs in expected["requirement_map_for_A"].values() for r in rs}
+    known = {r["requirement_id"] for rs in postings.values() for r in rs}
     for u in users.values():
         errors += [f"{u['user_id']}: 등록 자료 없음 {i}" for i in u["registered_evidence_ids"] if i not in items]
-        errors += [f"{u['user_id']}: 요건 이름이 다름 {t}" for t in u["practice_done"] + u["document_done"] if t not in known]
+        errors += [f"{u['user_id']}: 없는 requirement_id {t}" for t in u["practice_done"] + u["document_done"] if t not in known]
     if [s["id"] for s in expected["scenarios"]] != [f"S{i:02d}" for i in range(1, 11)]:
         errors.append("시나리오 10개가 모두 있지 않음")
     errors += [f"{s['id']}: 사용자 없음" for s in expected["scenarios"] if s["user_id"] not in users]
 
-    # 3. 작성자 이름, 이메일, 키가 예제에 들어갔는가 (레포 주소에 있는 소유자 계정명은 제외)
+    # 3. contracts 형식에 맞는가
+    try:
+        import contracts
+    except ImportError as e:
+        print(f"건너뜀: contracts 형식 검사 ({e})")
+    else:
+        rows = [(contracts.Requirement, r) for rs in postings.values() for r in rs]
+        rows += [(contracts.RequirementMatch, m) for ms in expected["requirement_map_for_A"].values() for m in ms]
+        rows += [(contracts.Preparation, {k: u[k] for k in ("practice_done", "document_done")}) for u in users.values()]
+        for model, row in rows:
+            try:
+                model.model_validate(row)
+            except ValueError as e:
+                errors.append(f"contracts 형식 오류: {e}")
+        for s in expected["scenarios"]:
+            x = s["expect"]
+            decisions = [x[k] for k in ("action", "action_before", "action_after") if k in x] + x.get("actions", [])
+            approvals = [x[k] for k in ("approval", "v2_approval") if k in x]
+            if not (set(decisions) <= {d.value for d in contracts.Decision}
+                    and set(approvals) <= {a.value for a in contracts.ApprovalStatus}):
+                errors.append(f"{s['id']}: contracts에 없는 판단 또는 승인 값")
+        print(f"contracts 형식 검사: {len(rows)}개 항목")
+
+    # 4. 작성자 이름, 이메일, 키가 예제에 들어갔는가 (레포 주소에 있는 소유자 계정명은 제외)
     owners = {url.split("/")[-2] for url in evidence_file["repos"].values()}
     people = {x for name in evidence_file["repos"]
               for line in git(root / name, "log", "--all", "--format=%an%x09%ae").splitlines()

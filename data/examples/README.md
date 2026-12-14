@@ -6,9 +6,24 @@
 |---|---|---|
 | `jobs/*-v1.md` | 신입 지원이 가능한 공고 2개 | 실제 공고의 요건을 요약. 회사명은 가림 |
 | `jobs/*-v2.md`, `*-v3.md`, `*-missing.md` | 공고가 바뀌는 상황 | **시연용 가정** |
+| `jobs/requirements.json` | 공고 버전별 요건과 `requirement_id` 기준표 | 공고 요약과 가정 문구 그대로 |
 | `portfolios/evidence.json` | 4개 프로젝트의 커밋 15개와 팀 README 1개 | 실제 |
 | `portfolios/users.json` | 사용자 A와 상태를 바꾼 4명 | A의 자료만 실제 |
 | `expected/expected.json` | 요건별 대조, 기대 행동, 10개 시나리오 | **정답지, 에이전트에 넣지 않음** |
+
+## 요건 ID와 상태값
+
+`contracts/`의 값을 그대로 쓴다.
+
+| 값 | 뜻 |
+|---|---|
+| `required` / `preferred` / `tech` | 필수 / 우대 / 필요 기술 |
+| `confirmed` | 본인 근거 있음 |
+| `partial` | 일부만 확인 |
+| `self_reported` | 본인 진술 |
+| `unverified` | 자료에서 미확인. 경험이 없다는 뜻이 아님 |
+
+우대가 필수로 바뀌어도 `requirement_id`는 그대로다. 예: `llm-eval`
 
 ## 사용자별 차이
 
@@ -40,3 +55,5 @@
 ```powershell
 python scripts/check_examples.py C:/dev
 ```
+
+`contracts/`와 pydantic이 있으면 형식도 함께 검사한다. 없으면 건너뛰고 알려준다.
