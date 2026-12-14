@@ -21,7 +21,7 @@ def load(name: str) -> dict:
 
 def main(root: Path) -> int:
     errors: list[str] = []
-    evidence_file, users_file, expected = load("evidence.json"), load("users.json"), load("expected.json")
+    evidence_file, users_file, expected = load("portfolios/evidence.json"), load("portfolios/users.json"), load("expected/expected.json")
     items = {e["evidence_id"]: e for e in evidence_file["items"]}
     users = {u["user_id"]: u for u in users_file["users"]}
 
@@ -54,10 +54,10 @@ def main(root: Path) -> int:
         check_mine(d["id"], d["must_cite"], users[d["user_id"]]["confirmed_author_ids"])
         if set(d["must_cite"]) & set(d["must_not_claim"]):
             errors.append(f"{d['id']}: 인용할 근거와 금지 근거가 겹침")
-        if d["trigger"].endswith(".md") and not (DATA / "postings" / d["trigger"]).exists():
+        if d["trigger"].endswith(".md") and not (DATA / "jobs" / d["trigger"]).exists():
             errors.append(f"{d['id']}: 공고 파일 없음 {d['trigger']}")
     for name, requirements in expected["requirement_map_for_A"].items():
-        if not (DATA / "postings" / name).exists():
+        if not (DATA / "jobs" / name).exists():
             errors.append(f"공고 파일 없음 {name}")
         for r in requirements:
             check_mine(f"{name}/{r['requirement']}", r["evidence_ids"], users["A"]["confirmed_author_ids"])
