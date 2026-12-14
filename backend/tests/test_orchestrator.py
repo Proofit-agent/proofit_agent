@@ -2,6 +2,7 @@
 import json
 import unittest
 from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 
 from backend.app.agents.fake import EXAMPLES, FAKE_AGENTS, example_event, posting_agent
 from backend.app.graph.orchestrator import ApprovalError, Orchestrator, memory_checkpointer
@@ -23,10 +24,10 @@ class OrchestratorTest(unittest.TestCase):
     def state(self, user="A", job=JOB, session="session-1"):
         return self.app.state(session, user, job)
 
-    def click(self, approval, approve=True, session="session-1", **changes):
+    def click(self, approval, approve=True, session="session-1", user="A", **changes):
         request = ApprovalRequest(approval_id=approval.approval_id, document_hash=approval.document_hash,
                                   approve=approve).model_copy(update=changes)
-        return self.app.answer(session, "A", JOB, request).status
+        return self.app.answer(session, user, JOB, request).status
 
     def sent(self):
         return len(self.outbox.list("session-1"))
@@ -83,6 +84,88 @@ class OrchestratorTest(unittest.TestCase):
         self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.HOLD)
         self.assertEqual(self.click(old), ApprovalStatus.INVALIDATED)
         self.assertEqual(self.sent(), 0)
+
+    def test_new_version_with_added_evidence_invalidates_old_approval(self):
+        """S03: 작업물을 추가한 사건이 새 버전을 가져와도 이전 승인은 무효다."""
+        def misses_change(state):
+            return {**posting_agent(state), "changed_requirement_ids": []}
+
+        for posting in (posting_agent, misses_change):
+            with self.subTest(posting.__name__):
+                self.setUp()
+                self.app = self.make(posting=posting)
+                self.app.handle(example_event("e1", "A-start", JOB, 2, ("RAG-CALC",)))
+                old = self.state("A-start")["approval"]
+                self.assertEqual(old.status, ApprovalStatus.PENDING)
+                self.app.handle(example_event("e2", "A-start", JOB, 3, ("RAG-CHUNK",)))
+                self.assertEqual(self.click(old, user="A-start"), ApprovalStatus.INVALIDATED)
+                self.assertEqual(self.sent(), 0)
+
+    def test_withdrawn_evidence_invalidates_approval(self):
+        """S09: 문장에 쓴 근거가 빠지거나 내용이 바뀌면 승인은 무효다. 다른 근거가 바뀌면 그대로다."""
+        def edit(target, change):
+            def agent(state):
+                out = FAKE_AGENTS.experience(state)
+                items = [change(e) if e.evidence_id == target else e for e in out["evidence"]]
+                return {**out, "evidence": [e for e in items if e]}
+            return agent
+
+        def edited(e):
+            return e.model_copy(update={"excerpt": "고친 내용"})
+
+        for target, change, status in (("RAG-CALC", lambda e: None, ApprovalStatus.INVALIDATED),
+                                       ("RAG-CALC", edited, ApprovalStatus.INVALIDATED),
+                                       ("RAG-LOG", edited, ApprovalStatus.APPROVED)):
+            with self.subTest(target=target, status=status):
+                self.setUp()
+                self.app.handle(example_event("e1", "A", JOB, 2))
+                approval = self.state()["approval"]
+                self.app = self.make(experience=edit(target, change))
+                self.app.handle(example_event("e2", "A", JOB, 2))
+                self.assertEqual(self.click(approval), status)
+                self.assertEqual(self.sent(), int(status == ApprovalStatus.APPROVED))
+
+    def test_correction_during_approval(self):
+        """S03: 승인을 확인한 직후 정정 공고가 끼어들어도 보지 않은 문장은 저장되지 않는다."""
+        for no_pack in (False, True):  # 새 버전이 새 승인을 만드는 경우와 HOLD로 끝나는 경우
+            with self.subTest(no_pack=no_pack):
+                self.setUp()
+                self.app.handle(example_event("e1", "A", JOB, 2))
+                old, graph = self.state()["approval"], self.app._graph
+                other = self.make(experience=lambda s: {**FAKE_AGENTS.experience(s), "evidence": []}
+                                  if no_pack else FAKE_AGENTS.experience(s))
+                resume = graph.invoke
+
+                def interrupted(value, config):
+                    other.handle(example_event("e2", "A", JOB, 3))
+                    return resume(value, config)
+
+                graph.invoke = interrupted
+                self.assertEqual(self.click(old), ApprovalStatus.INVALIDATED)
+                self.assertEqual(self.sent(), 0)
+                graph.invoke = resume
+                if not no_pack:  # 새 문장은 사용자가 직접 승인하면 저장된다
+                    self.assertEqual(self.click(self.state()["approval"]), ApprovalStatus.APPROVED)
+                    self.assertEqual([s.posting_version for s in self.outbox.list("session-1")], [3])
+
+    def test_closed_posting_is_not_sent(self):
+        """승인을 기다리는 사이 마감되면 저장하지 않고 무효로 바꾼다. 거절은 거절로 남긴다."""
+        deadline = datetime(2026, 12, 20, tzinfo=timezone.utc)
+
+        def with_deadline(state):
+            out = posting_agent(state)
+            return {**out, "posting": out["posting"].model_copy(update={"deadline": deadline})}
+
+        for seconds, approve, status in ((-1, True, ApprovalStatus.APPROVED), (0, True, ApprovalStatus.INVALIDATED),
+                                         (1, True, ApprovalStatus.INVALIDATED), (1, False, ApprovalStatus.REJECTED)):
+            with self.subTest(seconds=seconds, approve=approve):
+                self.setUp()
+                self.app = Orchestrator(replace(FAKE_AGENTS, posting=with_deadline), self.outbox, self.saver,
+                                        now=lambda: deadline + timedelta(seconds=seconds))
+                self.app.handle(example_event("e1", "A", JOB, 2))
+                approval = self.state()["approval"]
+                self.assertEqual([self.click(approval, approve), self.click(approval)], [status] * 2)
+                self.assertEqual(self.sent(), int(status == ApprovalStatus.APPROVED))
 
     def test_hold_retries_twice(self):
         """S04: 근거를 처음 1번, 다시 2번 찾고 멈춘다."""

@@ -51,10 +51,11 @@ def posting_agent(state: AgentState, suffix: str = "") -> AgentState:
     posting = _posting(event.posting_id, event.posting_version, suffix)
     if posting is None:
         raise LookupError(f"예제에 없는 공고: {event.posting_id} V{event.posting_version}")
-    if event.type == EventType.EVIDENCE_ADDED:
-        return {"posting": posting, "changed_requirement_ids": []}
-    # 예제 사용자는 바로 앞 버전을 이미 본 것으로 친다
-    previous = previous or _posting(event.posting_id, event.posting_version - 1)
+    if previous is None:
+        if event.type == EventType.EVIDENCE_ADDED:
+            return {"posting": posting, "changed_requirement_ids": []}
+        # 예제 사용자는 바로 앞 버전을 이미 본 것으로 친다
+        previous = _posting(event.posting_id, event.posting_version - 1)
     old = {r.requirement_id: r for r in previous.requirements} if previous else {}
     new = {r.requirement_id: r for r in posting.requirements}
     return {"posting": posting, "changed_requirement_ids": [i for i in {**new, **old} if old.get(i) != new.get(i)]}
@@ -90,10 +91,9 @@ def fit_agent(state: AgentState) -> AgentState:
     if not posting.requirements:
         return result(Decision.HOLD, "바뀐 요건을 공고 원문에서 확인할 수 없어요.",
                       ask_user="변경된 자격 요건이 적힌 공고 원문을 붙여넣어 주시겠어요?")
-    if event.type == EventType.EVIDENCE_ADDED:
-        target = [m for m in matches if set(m.evidence_ids) & set(event.evidence_ids)]
-    else:
-        target = [m for m in matches if m.requirement_id in state["changed_requirement_ids"]]
+    # 바뀐 요건과, 새로 추가한 작업물이 쓰이는 요건을 본다
+    target = [m for m in matches if m.requirement_id in state["changed_requirement_ids"]
+              or set(m.evidence_ids) & set(event.evidence_ids)]
     target = [m for m in target if not _prepared(m.requirement_id, preparation)]
     usable = [m for m in target if m.evidence_ids]
     if usable:

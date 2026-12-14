@@ -9,6 +9,8 @@
 """
 import hashlib
 import json
+from collections.abc import Callable
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
@@ -55,7 +57,24 @@ def _pending(state: GraphState) -> bool:
     return approval is not None and approval.status == ApprovalStatus.PENDING
 
 
-def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver):
+def _invalidated(approval: Approval) -> Approval:
+    return approval.model_copy(update={"status": ApprovalStatus.INVALIDATED})
+
+
+def _find_approval(state: GraphState, approval_id: str) -> Approval | None:
+    known = [*state.get("past_approvals", []), state.get("approval")]
+    return next((a for a in known if a and a.approval_id == approval_id), None)
+
+
+def _requirements(posting: Posting) -> dict:
+    return {r.requirement_id: r for r in posting.requirements}
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver, now: Callable[[], datetime] = _now):
     def receive(state: GraphState) -> GraphState:
         event = state["event"]
         duplicate = event.event_id in state.get("done_event_ids", []) or (
@@ -66,13 +85,22 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
         return update
 
     def posting(state: GraphState) -> GraphState:
-        update = call(agents, "posting", state)
-        if update["changed_requirement_ids"] and _pending(state):
-            update["approval"] = state["approval"].model_copy(update={"status": ApprovalStatus.INVALIDATED})
+        update, previous = call(agents, "posting", state), state["previous_posting"]
+        # 에이전트가 바뀐 요건을 빠뜨려도 이전 승인이 남지 않게 직접 비교한다
+        changed = update["changed_requirement_ids"] or (
+            previous and _requirements(previous) != _requirements(update["posting"]))
+        if changed and _pending(state):
+            update["approval"] = _invalidated(state["approval"])
         return update
 
     def experience(state: GraphState) -> GraphState:
-        return call(agents, "experience", state)
+        update = call(agents, "experience", state)
+        if _pending(state):
+            # 승인받을 문장의 근거가 빠지거나 바뀌었으면 그 문장은 더 이상 쓸 수 없다
+            old, new = ({e.evidence_id: e for e in items} for items in (state["evidence"], update["evidence"]))
+            if any(i not in new or new[i] != old.get(i) for i in state["pack"].sentence.evidence_ids):
+                update["approval"] = _invalidated(state["approval"])
+        return update
 
     def fit(state: GraphState) -> GraphState:
         return call(agents, "fit", state)
@@ -85,7 +113,7 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
         update: GraphState = {"pack": pack, "approval": None}
         if old:
             if old.status == ApprovalStatus.PENDING:
-                old = old.model_copy(update={"status": ApprovalStatus.INVALIDATED})
+                old = _invalidated(old)
             update["past_approvals"] = [*state.get("past_approvals", []), old]
         if pack.sentence:
             update["approval"] = Approval(approval_id=f"approval-{state['run_id']}", pack_id=pack.pack_id,
@@ -107,12 +135,17 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
 
     def wait_approval(state: GraphState) -> GraphState:
         approval, event = state["approval"], state["event"]
-        approve = interrupt({"approval_id": approval.approval_id})
-        if approve:
+        request = ApprovalRequest(**interrupt({"approval_id": approval.approval_id}))
+        if (request.approval_id, request.document_hash) != (approval.approval_id, approval.document_hash):
+            return {}  # 확인하는 사이에 새 문장으로 바뀌었다. 사용자가 보지 않은 문장이므로 계속 기다린다
+        deadline = state["posting"].deadline
+        if request.approve and deadline and now() >= deadline:
+            return {"approval": _invalidated(approval)}  # 마감된 공고
+        if request.approve:
             outbox.add(Submission(approval_id=approval.approval_id, session_id=event.session_id, user_id=event.user_id,
                                   posting_id=event.posting_id, posting_version=approval.posting_version,
                                   sentence=state["pack"].sentence.after))
-        status = ApprovalStatus.APPROVED if approve else ApprovalStatus.REJECTED
+        status = ApprovalStatus.APPROVED if request.approve else ApprovalStatus.REJECTED
         return {"approval": approval.model_copy(update={"status": status})}
 
     def after_fit(state: GraphState) -> str:
@@ -135,15 +168,17 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
     graph.add_edge("step_strategy", "step_respond")
     graph.add_conditional_edges("step_respond", lambda s: "step_wait_approval" if _pending(s) else END,
                                 ["step_wait_approval", END])
-    graph.add_edge("step_wait_approval", END)
+    graph.add_conditional_edges("step_wait_approval", lambda s: "step_wait_approval" if _pending(s) else END,
+                                ["step_wait_approval", END])
     return graph.compile(checkpointer=checkpointer)
 
 
 class Orchestrator:
     """서버가 쓰는 입구. session_id는 서버가 쿠키에서 읽은 값이어야 한다."""
 
-    def __init__(self, agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver):
-        self._graph = build_graph(agents, outbox, checkpointer)
+    def __init__(self, agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver,
+                 now: Callable[[], datetime] = _now):
+        self._graph = build_graph(agents, outbox, checkpointer, now)
 
     @staticmethod
     def _config(session_id: str, user_id: str, posting_id: str) -> dict:
@@ -159,12 +194,13 @@ class Orchestrator:
         return self._graph.get_state(self._config(session_id, user_id, posting_id)).values or None
 
     def answer(self, session_id: str, user_id: str, posting_id: str, request: ApprovalRequest) -> Approval:
-        """승인 또는 거절. 이미 끝난 승인을 다시 누르면 아무 일도 하지 않고 현재 상태를 돌려준다."""
+        """승인 또는 거절. 이미 끝난 승인을 다시 누르면 아무 일도 하지 않고 현재 상태를 돌려준다.
+
+        돌려주는 값은 항상 사용자가 누른 그 승인이다. 공고가 마감됐으면 invalidated다.
+        """
         config = self._config(session_id, user_id, posting_id)
         snapshot = self._graph.get_state(config)
-        current = snapshot.values.get("approval")
-        known = [*snapshot.values.get("past_approvals", []), *([current] if current else [])]
-        approval = next((a for a in known if a.approval_id == request.approval_id), None)
+        approval = _find_approval(snapshot.values, request.approval_id)
         if approval is None:
             raise ApprovalError("승인 요청을 찾을 수 없습니다.")
         if approval.document_hash != request.document_hash:
@@ -173,5 +209,5 @@ class Orchestrator:
             return approval
         if not snapshot.interrupts:
             raise ApprovalError("새 사건을 처리하는 중입니다. 잠시 후 다시 시도해 주세요.")
-        self._graph.invoke(Command(resume=request.approve), config)
-        return self._graph.get_state(config).values["approval"]
+        self._graph.invoke(Command(resume=request.model_dump()), config)
+        return _find_approval(self._graph.get_state(config).values, request.approval_id)
