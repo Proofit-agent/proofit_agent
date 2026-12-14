@@ -12,8 +12,8 @@
 ## 흐름
 
 ```
-사건(Event) → 공고 비교(B) → 근거 조회·판단(A) → 대비 팩 작성(B) → 승인(B)
-                                                  └→ 응답(AgentResponse) → 채팅(A), 검토 화면(B)
+사건(Event) → 공고 비교(B) → 근거 조회(A) → 적합도 검증·판단(미정) → 대비 팩 작성(미정) → 승인(함께)
+                                                  └→ 응답(AgentResponse) → 채팅(B), 검토 화면(미정)
 ```
 
 ## 누가 무엇을 채우나
@@ -21,10 +21,13 @@
 | 담당 | 상태 값 |
 |---|---|
 | 서버 | `run_id`, `event` |
-| A (경험과 판단) | `evidence`, `preparation`, `matches`, `retry_count`, `decision`, `reason`, `citations`, `ask_user` |
-| B (공고와 승인) | `posting`, `previous_posting`, `changed_requirement_ids`, `pack`, `approval` |
+| A (개인 경험 분석) | `evidence`, `preparation` |
+| B (공고 분석) | `posting`, `previous_posting`, `changed_requirement_ids` |
+| 총괄 (함께) | `retry_count`, `approval` |
+| 미정 (적합도 검증) | `matches`, `decision`, `reason`, `citations`, `ask_user` |
+| 미정 (지원 전략 작성) | `pack` |
 
-상대방 값은 읽기만 한다. 중복이나 과거 버전이면 B는 `changed_requirement_ids`를 비우고, 판단은 A가 한다.
+자기 단계가 아닌 값은 읽기만 한다. 중복이나 과거 버전이면 공고 분석이 `changed_requirement_ids`를 비우고, 적합도 검증이 SILENT로 판단한다. 새 버전으로 요건이 바뀌면 총괄이 이전 `approval`을 `invalidated`로 바꾼다.
 
 ## 꼭 지킬 것
 
