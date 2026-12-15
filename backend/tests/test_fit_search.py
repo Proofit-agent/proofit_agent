@@ -57,7 +57,7 @@ class FitSearchTest(unittest.TestCase):
                                answer(item("rag", ("chunk", "feat: 제목 기준 청킹"))))
         tool_results = [m[-1].content for m in self.model.seen[1:]]
         self.assertEqual(tool_results, ["[chunk] feat: 제목 기준 청킹",
-                                        "[chunk] commit | chunk\nfeat: 제목 기준 청킹\n    return split(doc)",
+                                        "[chunk] commit | 제목(인용 불가): chunk\nfeat: 제목 기준 청킹\n    return split(doc)",
                                         "그런 근거는 없다."])
         self.assertEqual(found[0].match.status, MatchStatus.CONFIRMED)
         self.assertEqual(found[0].quotes, [Quote("chunk", "feat: 제목 기준 청킹")])
@@ -69,6 +69,14 @@ class FitSearchTest(unittest.TestCase):
             ("teammate", "feat: 제목 기준 청킹"), ("chunk", "return  split(doc)"))))[0]
         self.assertEqual(found.quotes, [Quote("chunk", "    return split(doc)")])
         self.assertIn("3개", found.match.note)
+
+    def test_id_prefix_copied_from_tool_output_is_removed(self):
+        """도구 출력의 [ID]를 붙여 옮긴 줄은 떼고 확인한다. 제목 머리줄이나 다른 근거의 ID는 원문이 아니다."""
+        found = self.run_model(answer(item(
+            "rag", ("chunk", "[chunk] feat: 제목 기준 청킹"), ("chunk", "[chunk] commit | 제목(인용 불가): chunk"),
+            ("chunk", "[note] feat: 제목 기준 청킹"))))[0]
+        self.assertEqual(found.quotes, [Quote("chunk", "feat: 제목 기준 청킹")])
+        self.assertIn("2개", found.match.note)
 
     def test_no_checked_quote_means_unverified(self):
         found = self.run_model(answer(item("rag", ("chunk", "지어낸 줄"))))[0]
@@ -106,7 +114,7 @@ class FitSearchTest(unittest.TestCase):
             requirements=(RAG, EVAL), documents=(DOC,))
         tool_results = [m[-1].content for m in self.model.seen[1:3]]
         self.assertEqual(tool_results[0], "[notion] 제목 기준으로 문서를 나눠 검색 품질을 높였다")
-        self.assertTrue(tool_results[1].startswith("[notion] portfolio | notion"))
+        self.assertTrue(tool_results[1].startswith("[notion] portfolio | 제목(인용 불가): notion"))
         rag, eval_ = (s.match for s in found)
         self.assertEqual((rag.status, rag.evidence_ids, rag.documented_ids),
                          (MatchStatus.CONFIRMED, ["chunk"], ["notion"]))
@@ -120,6 +128,19 @@ class FitSearchTest(unittest.TestCase):
             ("readme", "팀 README")])), documents=(evidence("readme", "팀 README", kind="team_doc"),))
         self.assertNotIn("[readme]", self.model.seen[1][-1].content)
         self.assertEqual(found[0].match.documented_ids, [])
+
+    def test_list_shows_every_given_evidence(self):
+        """검색어가 원문 낱말과 달라도 어떤 근거가 있는지 볼 수 있다. 넘겨받은 근거만 보인다."""
+        self.run_model(call("list_evidence"), answer(item("rag")))
+        self.assertEqual(self.model.seen[1][-1].content,
+                         "[chunk] commit | 제목(인용 불가): chunk | 첫 줄: feat: 제목 기준 청킹\n"
+                         "[note] til | 제목(인용 불가): note | 첫 줄: 오늘 LLM 평가 지표를 공부했다")
+
+    def test_search_ignores_one_trailing_letter(self):
+        """조사나 어미가 붙은 검색어도 찾는다. 두 글자 낱말은 그대로 찾는다."""
+        self.assertEqual([e.evidence_id for e, _ in search([CHUNK, NOTE], "청킹을 평가한")], ["chunk", "note"])
+        self.assertEqual(search([CHUNK], "청킹x"), search([CHUNK], "청킹"))
+        self.assertEqual(search([evidence("a", "배포")], "배"), [])
 
     def test_search_ranks_lines_with_more_words(self):
         items = [evidence("a", "청킹 함수"), evidence("b", "제목 기준 청킹 함수"), evidence("c", "배포")]
