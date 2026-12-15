@@ -55,8 +55,11 @@ class Evidence(Contract):
 
 
 def hash_evidence(items: Iterable[Evidence]) -> str:
-    """근거가 하나라도 추가·삭제·변경되면 달라지는 값. 순서는 상관없다."""
-    lines = sorted(f"{e.evidence_id}:{e.version}" for e in items)
+    """근거가 하나라도 추가·삭제·변경되면 달라지는 값. 순서는 상관없다.
+
+    정리 문서(portfolio)는 근거가 아니라서 넣지 않는다. 정리 문서만 바뀌면 재평가하지 않는다.
+    """
+    lines = sorted(f"{e.evidence_id}:{e.version}" for e in items if e.kind != EvidenceKind.PORTFOLIO)
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 

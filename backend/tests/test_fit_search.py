@@ -17,6 +17,7 @@ def evidence(key, excerpt, kind="commit"):
 
 CHUNK = evidence("chunk", "feat: 제목 기준 청킹\n    return split(doc)")
 NOTE = evidence("note", "오늘 LLM 평가 지표를 공부했다", kind="til")
+DOC = evidence("notion", "## 프로젝트\n제목 기준으로 문서를 나눠 검색 품질을 높였다", kind="portfolio")
 
 
 class FakeModel(FakeMessagesListChatModel):
@@ -39,15 +40,16 @@ def answer(*items):
     return call("_Answer", requirements=list(items))
 
 
-def item(requirement_id, *quotes, status="confirmed"):
+def item(requirement_id, *quotes, status="confirmed", documented=()):
     return {"requirement_id": requirement_id, "status": status, "note": "이유",
-            "quotes": [{"evidence_id": e, "text": t} for e, t in quotes]}
+            "quotes": [{"evidence_id": e, "text": t} for e, t in quotes],
+            "documented": [{"evidence_id": e, "text": t} for e, t in documented]}
 
 
 class FitSearchTest(unittest.TestCase):
-    def run_model(self, *responses, requirements=(RAG,), items=(CHUNK, NOTE)):
+    def run_model(self, *responses, requirements=(RAG,), items=(CHUNK, NOTE), documents=()):
         self.model = FakeModel(responses=list(responses), seen=[])
-        return find_support(list(requirements), list(items), self.model)
+        return find_support(list(requirements), list(items), self.model, list(documents))
 
     def test_tools_search_and_read_only_given_evidence(self):
         found = self.run_model(call("search_evidence", query="청킹 전처리"), call("read_evidence", evidence_id="chunk"),
@@ -91,6 +93,33 @@ class FitSearchTest(unittest.TestCase):
         team = evidence("readme", "팀 README", kind="team_doc")
         found = find_support([RAG], [team], FakeModel(responses=[]))
         self.assertEqual(found[0].match.status, MatchStatus.UNVERIFIED)
+
+    def test_documented_ids_come_from_checked_document_lines(self):
+        """정리 문서의 줄과 같은 인용만 documented_ids에 넣는다. 정리 문서는 근거나 상태에 쓰지 않는다."""
+        found = self.run_model(
+            call("search_documents", query="청킹 문서"), call("read_document", document_id="notion"),
+            answer(item("rag", ("chunk", "feat: 제목 기준 청킹"),
+                        documented=[("notion", "제목 기준으로 문서를 나눠 검색 품질을 높였다"),
+                                    ("notion", "지어낸 줄"), ("chunk", "feat: 제목 기준 청킹")]),
+                   item("eval", ("notion", "제목 기준으로 문서를 나눠 검색 품질을 높였다"),
+                        documented=[("notion", "제목 기준으로 문서를 나눠 검색 품질을 높였다")])),
+            requirements=(RAG, EVAL), documents=(DOC,))
+        tool_results = [m[-1].content for m in self.model.seen[1:3]]
+        self.assertEqual(tool_results[0], "[notion] 제목 기준으로 문서를 나눠 검색 품질을 높였다")
+        self.assertTrue(tool_results[1].startswith("[notion] portfolio | notion"))
+        rag, eval_ = (s.match for s in found)
+        self.assertEqual((rag.status, rag.evidence_ids, rag.documented_ids),
+                         (MatchStatus.CONFIRMED, ["chunk"], ["notion"]))
+        # 정리 문서를 근거처럼 인용해도 근거로 쓰지 않는다. 적혀 있는 위치로만 남는다
+        self.assertEqual((eval_.status, eval_.evidence_ids, eval_.documented_ids),
+                         (MatchStatus.UNVERIFIED, [], ["notion"]))
+
+    def test_document_tools_only_with_documents(self):
+        """정리 문서를 넘기지 않으면 문서 도구도 없다. 정리 문서가 아닌 자료는 문서로 받지 않는다."""
+        found = self.run_model(call("search_documents", query="청킹"), answer(item("rag", documented=[
+            ("readme", "팀 README")])), documents=(evidence("readme", "팀 README", kind="team_doc"),))
+        self.assertNotIn("[readme]", self.model.seen[1][-1].content)
+        self.assertEqual(found[0].match.documented_ids, [])
 
     def test_search_ranks_lines_with_more_words(self):
         items = [evidence("a", "청킹 함수"), evidence("b", "제목 기준 청킹 함수"), evidence("c", "배포")]

@@ -57,6 +57,16 @@ class ExperienceTest(unittest.TestCase):
         self.assertEqual(len(mine), 12)
         self.assertEqual(self.agent({"event": example_event("e", "C", JOB, 2)})["evidence"], [])
 
+    def test_portfolio_doc_is_not_evidence(self):
+        """본인이 붙여넣은 정리 문서도 근거로 넘기지 않는다. 정리 문서만 바뀌면 사건의 해시도 그대로다."""
+        doc = Evidence(evidence_id="notion-1", version="1", kind="portfolio", author_id="author-01",
+                       title="노션 포트폴리오", excerpt="RAG 청킹을 맡았다", location="노션")
+        before = example_event("e", "A", JOB, 2)
+        self.profiles.add_evidence(SESSION, "A", [doc])
+        state = self.agent({"event": before})  # 해시가 그대로라 오래된 사건으로 보지 않는다
+        self.assertNotIn("notion-1", {e.evidence_id for e in state["evidence"]})
+        self.assertEqual(len(state["evidence"]), 12)
+
     def test_stale_event_is_refused(self):
         """사건을 만든 뒤 근거가 바뀌었거나, 등록하지 않은 근거가 들어 있으면 멈춘다."""
         event = example_event("e", "A-start", JOB, 2)

@@ -1,13 +1,17 @@
 """적합도 검증의 근거 찾기. 요건마다 본인 근거에서 뒷받침하는 줄을 모델이 찾는다.
 
-Deep Agents로 만든다. 모델은 아래 두 도구로 넘겨받은 근거만 검색하고 읽는다.
+Deep Agents로 만든다. 모델은 아래 도구로 넘겨받은 근거만 검색하고 읽는다.
 - search_evidence: 검색어가 들어간 줄을 찾는다
 - read_evidence: 근거 하나의 모든 줄을 본다
+- search_documents, read_document: 사용자의 정리 문서(포트폴리오·노션 페이지). 정리 문서를 넘겼을 때만 있다
+
+정리 문서는 근거가 아니다. 요건의 경험이 이미 어디에 적혀 있는지(documented_ids)를 찾는 데만 쓴다.
 
 모델 답은 그대로 믿지 않고 아래를 확인한다.
 - 근거 ID가 넘겨준 목록에 있는지. 다른 사용자나 팀원의 근거는 넘겨받지 않으므로 쓸 수 없다
 - 인용이 그 근거의 한 줄과 같은지. 돌려주는 인용은 모델이 쓴 것이 아니라 원문 그대로다
 - 확인된 인용이 없으면 모델이 뭐라고 답했든 미확인이다. TIL만 있으면 본인 진술이다
+- 정리 문서의 인용도 그 문서의 한 줄과 같아야 documented_ids에 넣는다. 정리 문서는 상태를 바꾸지 않는다
 
 예제로 실제 모델을 확인할 때 (.env에 OPENAI_API_KEY가 있어야 한다):
 
@@ -36,7 +40,10 @@ INSTRUCTIONS = """너는 채용 공고의 요건마다 지원자가 직접 한 �
 - quotes에는 요건을 뒷받침하는 줄을 근거에 적힌 그대로 옮긴다. 줄을 고치거나 합치거나 요약하지 않는다.
 - status: 요건 전체를 직접 했다고 볼 수 있으면 confirmed, 일부만 보이면 partial, 찾지 못하면 unverified.
   지원자가 했다고 단정할 수 없거나 관련만 있는 줄은 쓰지 않는다. 없으면 없다고 답한다.
-- note에는 판단 이유를 한 문장으로 적는다."""
+- note에는 판단 이유를 한 문장으로 적는다.
+- search_documents와 read_document가 있으면, 요건의 경험이 지원자의 정리 문서(포트폴리오·노션 페이지)에
+  이미 적혀 있는지도 찾는다. 적혀 있으면 그 줄을 documented에 그대로 옮긴다.
+  정리 문서는 지원자가 직접 쓴 소개라 근거가 아니다. quotes에 넣지 않고 status 판단에도 쓰지 않는다."""
 
 
 class _Quote(BaseModel):
@@ -48,6 +55,7 @@ class _Item(BaseModel):
     requirement_id: str
     status: MatchStatus = Field(description="confirmed, partial, unverified 중 하나")
     quotes: list[_Quote] = []
+    documented: list[_Quote] = Field(default=[], description="정리 문서에 이 요건의 경험을 적은 줄 그대로")
     note: str = ""
 
 
@@ -86,38 +94,70 @@ def search(evidence: list[Evidence], query: str) -> list[tuple[Evidence, str]]:
     return [(item, line) for *_, item, line in sorted(scored)[:MAX_RESULTS]]
 
 
-def _tools(evidence: list[Evidence]):
-    by_id = {e.evidence_id: e for e in evidence}
+def _search_and_read(items: list[Evidence], missing: str):
+    by_id = {e.evidence_id: e for e in items}
+
+    def search_in(query: str) -> str:
+        found = search(items, query)
+        return "\n".join(f"[{e.evidence_id}] {line}" for e, line in found) or "찾은 줄이 없다."
+
+    def read_one(evidence_id: str) -> str:
+        if (item := by_id.get(evidence_id)) is None:
+            return missing
+        return "\n".join([f"[{item.evidence_id}] {item.kind.value} | {item.title}", *_lines(item)])
+
+    return search_in, read_one
+
+
+def _tools(evidence: list[Evidence], documents: list[Evidence]):
+    search_in, read_one = _search_and_read(evidence, "그런 근거는 없다.")
 
     def search_evidence(query: str) -> str:
         """지원자 근거에서 검색어의 낱말이 들어간 줄을 찾는다. 낱말을 바꿔 여러 번 찾아도 된다."""
-        found = search(evidence, query)
-        return "\n".join(f"[{e.evidence_id}] {line}" for e, line in found) or "찾은 줄이 없다."
+        return search_in(query)
 
     def read_evidence(evidence_id: str) -> str:
         """근거 하나의 종류, 제목, 모든 줄을 본다."""
-        if (item := by_id.get(evidence_id)) is None:
-            return "그런 근거는 없다."
-        return "\n".join([f"[{item.evidence_id}] {item.kind.value} | {item.title}", *_lines(item)])
+        return read_one(evidence_id)
 
-    return [search_evidence, read_evidence]
+    if not documents:
+        return [search_evidence, read_evidence]
+    search_docs, read_doc = _search_and_read(documents, "그런 정리 문서는 없다.")
+
+    def search_documents(query: str) -> str:
+        """지원자의 정리 문서(포트폴리오·노션 페이지)에서 검색어의 낱말이 들어간 줄을 찾는다. 근거가 아니다."""
+        return search_docs(query)
+
+    def read_document(document_id: str) -> str:
+        """정리 문서 하나의 제목과 모든 줄을 본다."""
+        return read_doc(document_id)
+
+    return [search_evidence, read_evidence, search_documents, read_document]
 
 
-def checked(answer: _Answer | None, requirements: list[Requirement], evidence: list[Evidence]) -> list[Support]:
+def _verified(quotes: list[_Quote], by_id: dict[str, Evidence]) -> tuple[list[Quote], int]:
+    """원문의 한 줄과 같은 인용만 원문 그대로 돌려준다. 버린 개수도 센다."""
+    found, dropped = [], 0
+    for quote in quotes:
+        source = by_id.get(quote.evidence_id)
+        line = next((ln for ln in _lines(source) if _key(ln) == _key(quote.text)), None) if source else None
+        if line is None:
+            dropped += 1
+        elif (kept := Quote(source.evidence_id, line)) not in found:
+            found.append(kept)
+    return found, dropped
+
+
+def checked(answer: _Answer | None, requirements: list[Requirement], evidence: list[Evidence],
+            documents: list[Evidence] = ()) -> list[Support]:
     """요건 순서대로. 모델이 빠뜨린 요건과 확인하지 못한 인용은 미확인으로 남긴다."""
-    by_id = {e.evidence_id: e for e in evidence}
+    by_id, docs = {e.evidence_id: e for e in evidence}, {d.evidence_id: d for d in documents}
     items = {i.requirement_id: i for i in (answer.requirements if answer else [])}
     result = []
     for requirement in requirements:
         item = items.get(requirement.requirement_id)
-        quotes, dropped = [], 0
-        for quote in item.quotes if item else []:
-            source = by_id.get(quote.evidence_id)
-            line = next((ln for ln in _lines(source) if _key(ln) == _key(quote.text)), None) if source else None
-            if line is None:
-                dropped += 1
-            elif (found := Quote(source.evidence_id, line)) not in quotes:
-                quotes.append(found)
+        quotes, dropped = _verified(item.quotes if item else [], by_id)
+        documented, _ = _verified(item.documented if item else [], docs)
         ids = list(dict.fromkeys(q.evidence_id for q in quotes))
         if not ids:
             status = MatchStatus.UNVERIFIED
@@ -128,8 +168,9 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
         note = item.note if item else "모델이 답하지 않은 요건"
         if dropped:
             note = f"{note} (원문에서 찾지 못한 인용 {dropped}개는 뺐다)".strip()
-        result.append(Support(RequirementMatch(requirement_id=requirement.requirement_id, status=status,
-                                               evidence_ids=ids, note=note), quotes))
+        result.append(Support(RequirementMatch(
+            requirement_id=requirement.requirement_id, status=status, evidence_ids=ids, note=note,
+            documented_ids=list(dict.fromkeys(q.evidence_id for q in documented))), quotes))
     return result
 
 
@@ -139,22 +180,28 @@ def default_llm():
     return ChatOpenAI(model=os.environ.get("OPENAI_MODEL", DEFAULT_MODEL))
 
 
-def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=None) -> list[Support]:
-    """요건마다 본인 근거의 인용 줄을 찾는다. evidence에는 본인이 작성했다고 확인된 근거만 넘긴다."""
+def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=None,
+                 documents: list[Evidence] = ()) -> list[Support]:
+    """요건마다 본인 근거의 인용 줄을 찾는다. evidence에는 본인이 작성했다고 확인된 근거만 넘긴다.
+
+    documents에는 사용자가 붙여넣은 정리 문서(kind=portfolio)를 넘긴다. 근거로 쓰지 않고 documented_ids만 채운다.
+    본인 근거가 하나도 없으면 정리할 경험도 없으므로 모델을 부르지 않는다.
+    """
     if not requirements:
         return []
     usable = [e for e in evidence if e.kind in (EvidenceKind.COMMIT, EvidenceKind.TIL)]
+    docs = [d for d in documents if d.kind == EvidenceKind.PORTFOLIO]
     if not usable:
         return checked(None, requirements, usable)
     from deepagents import create_deep_agent
 
-    agent = create_deep_agent(llm or default_llm(), _tools(usable), system_prompt=INSTRUCTIONS,
+    agent = create_deep_agent(llm or default_llm(), _tools(usable, docs), system_prompt=INSTRUCTIONS,
                               response_format=_Answer, name="fit_search")
     asked = json.dumps([{"requirement_id": r.requirement_id, "text": r.text, "level": r.level.value}
                         for r in requirements], ensure_ascii=False)
     state = agent.invoke({"messages": [("user", f"<requirements>\n{asked}\n</requirements>")]},
                          config={"recursion_limit": RECURSION_LIMIT, "run_name": "fit_search"})
-    return checked(state.get("structured_response"), requirements, usable)
+    return checked(state.get("structured_response"), requirements, usable, docs)
 
 
 # --- 예제로 실제 모델 확인 ---
