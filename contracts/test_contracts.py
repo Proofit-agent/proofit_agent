@@ -49,6 +49,7 @@ class ContractsTest(unittest.TestCase):
     def test_gap_requirement_needs_gap_and_old_packs_still_read(self):
         pack = SAMPLES["pack"]
         self.assertRejected(PrepPack, pack, gap=None)  # 가리키는 요건만 있고 보완점이 없다
+        self.assertRejected(PrepPack, pack, gap_requirement_id="no-such-requirement")  # 팩에 없는 요건
         old = {k: v for k, v in pack.items() if k != "gap_requirement_id"}
         old["matches"] = [{k: v for k, v in m.items() if k != "documented_ids"} for m in pack["matches"]]
         read = PrepPack.model_validate(old)  # 새 값이 없는 이전 형식도 읽힌다
