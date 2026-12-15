@@ -6,7 +6,7 @@ from langchain_core.language_models.fake_chat_models import FakeMessagesListChat
 from langchain_core.messages import AIMessage
 
 from backend.app.agents.base import AgentFailure
-from backend.app.agents.fit_search import FitSearchError, Quote, find_support, search
+from backend.app.agents.fit_search import NEARBY, FitSearchError, Quote, find_support, search
 from backend.tests.test_retrieval import FakeEmbeddings
 from contracts import Evidence, MatchStatus, Requirement
 
@@ -232,7 +232,21 @@ class FitSearchTest(unittest.TestCase):
         self.assertEqual(found[0], (deploy, "fix: 컨테이너 시작 순서 고침"))
         self.model = FakeModel(responses=[call("search_evidence", query="전처리 경험"), answer(item("rag"))], seen=[])
         find_support([RAG], [deploy, CHUNK], self.model, embeddings=FakeEmbeddings())
-        self.assertTrue(self.model.seen[1][-1].content.startswith("[chunk] feat: 제목 기준 청킹"))
+        # 벡터로만 찾은 줄은 낱말이 겹치지 않는다고 표시한다(#44 리뷰)
+        shown = self.model.seen[1][-1].content.splitlines()
+        self.assertEqual(shown[:3], ["낱말이 겹치는 줄은 없다.", NEARBY, "[chunk] feat: 제목 기준 청킹"])
+
+    def test_lines_found_only_by_vector_are_marked(self):
+        """관계없는 검색어에도 벡터는 가장 가까운 조각을 돌려준다. 낱말이 겹치는 줄을 먼저, 나머지는 표시 뒤에 둔다."""
+        deploy = evidence("deploy", "fix: 컨테이너 시작 순서 고침")
+        self.model = FakeModel(responses=[call("search_evidence", query="청킹 docker"), answer(item("rag"))], seen=[])
+        find_support([RAG], [CHUNK, deploy], self.model, embeddings=FakeEmbeddings())
+        shown = self.model.seen[1][-1].content.splitlines()
+        self.assertEqual(shown[0], "[chunk] feat: 제목 기준 청킹")
+        self.assertEqual(shown[1], NEARBY)
+        self.assertIn("[deploy] fix: 컨테이너 시작 순서 고침", shown[2:])
+        self.run_model(call("search_evidence", query="청킹"), answer(item("rag")))  # BM25만 쓰면 표시가 없다
+        self.assertNotIn(NEARBY, self.model.seen[1][-1].content)
 
     def test_search_ignores_one_trailing_letter(self):
         """조사나 어미가 붙은 검색어도 찾는다. 두 글자 낱말은 그대로 찾는다."""
