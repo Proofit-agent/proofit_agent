@@ -6,9 +6,11 @@
        └─ 중복 ───────────────────────────────────────────────┘
 
 한 세션의 한 사용자와 공고가 대화(thread) 하나다. 새 사건이 와도 기다리던 승인이 유효하면 다시 기다린다.
+에이전트가 예상한 이유로 실패하면(AgentFailure) HOLD로 알리고 상태를 실행 전으로 되돌린다. 같은 사건을 다시 보낼 수 있다.
 """
 import hashlib
 import json
+import logging
 from collections.abc import Callable
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -19,12 +21,22 @@ from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from backend.app.agents.base import Agents, call
+from backend.app.agents.base import AgentFailure, Agents, call
 from backend.app.services.outbox import Outbox, Submission
 from contracts import (CHECKPOINT_TYPES, AgentResponse, AgentState, Approval, ApprovalRequest, ApprovalStatus, Decision,
                        Event, EventType, Posting)
 
 MAX_RETRIES = 2
+log = logging.getLogger(__name__)
+
+# 에이전트가 예상한 이유로 실패했을 때 사용자에게 보이는 이유. 모델 답 같은 내부 내용은 기록에만 남긴다
+FAILED = {
+    "posting": "공고 원문에서 요건을 정리하지 못했어요.",
+    "experience": "등록한 작업물을 확인하지 못했어요.",
+    "fit": "요건과 작업물을 대조하지 못했어요.",
+    "strategy": "대비 팩의 문장과 질문을 만들지 못했어요.",
+}
+RETRY_ASK = "잠시 후 같은 요청을 다시 보내 주세요."
 
 
 class ApprovalError(Exception):
@@ -180,16 +192,55 @@ class Orchestrator:
 
     def __init__(self, agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver,
                  now: Callable[[], datetime] = _now):
-        self._graph = build_graph(agents, outbox, checkpointer, now)
+        self._graph, self._checkpointer = build_graph(agents, outbox, checkpointer, now), checkpointer
 
     @staticmethod
     def _config(session_id: str, user_id: str, posting_id: str) -> dict:
         return {"configurable": {"thread_id": json.dumps([session_id, user_id, posting_id])}}
 
     def handle(self, event: Event) -> AgentResponse:
-        config = self._config(event.session_id, event.user_id, event.posting_id)
-        self._graph.invoke({"event": event, "run_id": uuid4().hex}, config)
+        """사건 하나를 처리한다. 에이전트가 예상한 이유로 실패하면 HOLD로 알리고, 상태를 실행 전으로 되돌린다.
+
+        되돌리므로 실패한 사건은 처리 완료로 남지 않고, 기다리던 승인은 바로 다시 누를 수 있다.
+        버그 같은 다른 예외는 되돌리지 않는다. 그 뒤에는 다음 사건이 끝까지 처리될 때까지 승인을 누를 수 없다.
+        """
+        config, run_id = self._config(event.session_id, event.user_id, event.posting_id), uuid4().hex
+        before = self._graph.get_state(config)
+        try:
+            self._graph.invoke({"event": event, "run_id": run_id}, config)
+        except AgentFailure as error:
+            log.warning("run %s: %s 에이전트 실패: %s", run_id, error.agent, error)
+            self._restore(config, before, event, error.agent)
+            return AgentResponse(run_id=run_id, event_id=event.event_id, decision=Decision.HOLD,
+                                 reason=FAILED.get(error.agent, "사건을 처리하지 못했어요."), citations=[],
+                                 ask_user=RETRY_ASK)
         return self._graph.get_state(config).values["response"]
+
+    def _restore(self, config: dict, before, event: Event, failed: str) -> None:
+        """실패한 실행이 중간까지 쓴 값(공고, 근거)을 버리고 실행 전 상태를 최신으로 만든다.
+
+        단, 실패한 실행이 기다리던 승인을 무효화했다면(공고 요건 변경, 승인 문장의 근거 변경) 그 무효화는 남긴다.
+        무효화는 사실이 바뀌었다는 뜻이라, 되돌리면 옛 공고에 맞춘 문장을 승인할 수 있게 된다(S03).
+        새 버전 공고를 읽지 못한 경우도 요건이 바뀌었을 수 있어 무효화한다.
+
+        요청을 하나씩 처리한다고 가정한다. 같은 대화의 다른 요청이 before 이후에 끝나면 되돌리면서 그 결과가 사라진다.
+        API가 요청을 동시에 받게 되면 대화별 잠금이 필요하다.
+        """
+        if not before.values:  # 이 대화의 첫 사건이었다. DB 체크포인터로 바꿀 때 delete_thread를 지원하는지 확인한다
+            self._checkpointer.delete_thread(config["configurable"]["thread_id"])
+            return
+        waiting, now = before.values.get("approval"), self._graph.get_state(config).values.get("approval")
+        pending = waiting is not None and waiting.status == ApprovalStatus.PENDING
+        # 승인 대기 중이었는지는 interrupt가 아니라 승인 상태로 본다. 버그 예외로 멈춘 뒤에는 interrupt가 없다
+        invalidated = pending and now and now.approval_id == waiting.approval_id and now.status == ApprovalStatus.INVALIDATED
+        # 새 버전 공고를 받았는데 읽지 못했다. 요건이 바뀌었는지 모르므로 옛 문장의 승인을 막는다
+        unread = pending and failed == "posting" and event.posting_version > waiting.posting_version
+        if invalidated or unread:  # 무효화만 얹고 승인 대기는 끝낸다
+            self._graph.update_state(before.config, {"approval": _invalidated(waiting)}, as_node="step_respond")
+        elif before.interrupts:  # 승인을 기다리고 있었다. 그 지점을 다시 돌려 다시 기다리게 한다
+            self._graph.invoke(None, before.config)
+        else:  # 끝난 실행 뒤였다. 그때 값으로 새 체크포인트를 만든다
+            self._graph.update_state(before.config, {}, as_node="step_respond")
 
     def state(self, session_id: str, user_id: str, posting_id: str) -> GraphState | None:
         """저장된 상태. 다른 세션의 것이면 없는 것처럼 None이다."""
