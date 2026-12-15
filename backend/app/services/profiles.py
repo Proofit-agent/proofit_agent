@@ -2,6 +2,8 @@
 from collections.abc import Iterable
 from typing import Protocol
 
+from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
 
 from contracts import Evidence, Preparation
@@ -39,4 +41,49 @@ class MemoryProfiles:
         new = {e.evidence_id: e for e in items if e.evidence_id not in saved or saved[e.evidence_id].version != e.version}
         profile.evidence = list((saved | new).values())
         self.put(session_id, user_id, profile)
+        return list(new)
+
+
+def _new(profile: Profile, items: Iterable[Evidence]) -> dict[str, Evidence]:
+    saved = {e.evidence_id: e for e in profile.evidence}
+    return {e.evidence_id: e for e in items if e.evidence_id not in saved or saved[e.evidence_id].version != e.version}
+
+
+class PostgresProfiles:
+    """proofit_private.profiles. 세션과 사용자마다 한 행. 서버를 다시 켜도 남는다."""
+
+    def __init__(self, connections: ConnectionPool) -> None:
+        self._connections = connections
+
+    def get(self, session_id: str, user_id: str) -> Profile:
+        with self._connections.connection() as conn:
+            row = conn.execute("select profile from profiles where session_id = %s and user_id = %s",
+                               (session_id, user_id)).fetchone()
+        return Profile.model_validate(row["profile"]) if row else Profile()
+
+    def put(self, session_id: str, user_id: str, profile: Profile) -> None:
+        """통째로 바꾼다. 근거를 더할 때는 add_evidence를 쓴다. 겹치는 요청이 더한 근거를 덮어쓸 수 있다."""
+        with self._connections.connection() as conn:
+            self._put(conn, session_id, user_id, profile)
+
+    @staticmethod
+    def _put(conn, session_id: str, user_id: str, profile: Profile) -> None:
+        conn.execute("insert into profiles (session_id, user_id, profile) values (%s, %s, %s) "
+                     "on conflict (session_id, user_id) do update set profile = excluded.profile, updated_at = now()",
+                     (session_id, user_id, Jsonb(profile.model_dump(mode="json"))))
+
+    def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence]) -> list[str]:
+        """같은 사용자의 두 요청이 겹쳐도 근거가 빠지지 않게 행을 잠그고 고친다."""
+        items = list(items)
+        with self._connections.connection() as conn, conn.transaction():
+            conn.execute("insert into profiles (session_id, user_id, profile) values (%s, %s, %s) "
+                         "on conflict (session_id, user_id) do nothing",
+                         (session_id, user_id, Jsonb(Profile().model_dump(mode="json"))))
+            row = conn.execute("select profile from profiles where session_id = %s and user_id = %s for update",
+                               (session_id, user_id)).fetchone()
+            profile = Profile.model_validate(row["profile"])
+            new = _new(profile, items)
+            if new:
+                profile.evidence = list(({e.evidence_id: e for e in profile.evidence} | new).values())
+                self._put(conn, session_id, user_id, profile)
         return list(new)
