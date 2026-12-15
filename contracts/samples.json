@@ -115,6 +115,62 @@
     "gap": "벡터 DB 적재·검색을 직접 구현한 기록을 추가해 보세요.",
     "gap_requirement_id": "vector-db"
   },
+  "portfolio_review": {
+    "review_id": "review-001",
+    "posting_id": "edu-ai-service",
+    "posting_version": 1,
+    "document_id": "PORTFOLIO-DOC",
+    "matches": [
+      {
+        "requirement_id": "rag-pipeline",
+        "status": "partial",
+        "evidence_ids": ["RAG-CHUNK", "RAG-TABLE"],
+        "note": "전처리와 청킹은 직접 구현했다. 검색 엔진은 팀원 작업이다.",
+        "documented_ids": []
+      },
+      {
+        "requirement_id": "vector-db",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "팀원 작업만 있다.",
+        "documented_ids": []
+      }
+    ],
+    "suggestions": [
+      {
+        "suggestion_id": "sg-97a3fc9cb178",
+        "kind": "lead",
+        "text": "이 공고에는 RAG 전처리 작업을 첫 번째로 보여 주세요. 청킹과 사양표 복원 커밋이 필수 요건을 증명해요.",
+        "requirement_ids": ["rag-pipeline"],
+        "evidence_ids": ["RAG-CHUNK", "RAG-TABLE"],
+        "document_location": null
+      },
+      {
+        "suggestion_id": "sg-0424b2876b30",
+        "kind": "undocumented",
+        "text": "선 없는 사양표를 행 단위로 복원한 커밋이 있지만 정리한 문서 어디에도 없어요.",
+        "requirement_ids": ["rag-pipeline"],
+        "evidence_ids": ["RAG-TABLE"],
+        "document_location": null
+      },
+      {
+        "suggestion_id": "sg-6742db8c563c",
+        "kind": "trim",
+        "text": "이 공고와 관계없는 항목은 한 줄로 줄여도 돼요.",
+        "requirement_ids": [],
+        "evidence_ids": [],
+        "document_location": "프로젝트 3 · 쇼핑몰 화면"
+      },
+      {
+        "suggestion_id": "sg-58430a14f637",
+        "kind": "new_work",
+        "text": "벡터 DB에 자료를 넣고 검색하는 기록이 없어요. 작은 자료로 직접 구현하고 과정을 정리하면 필수 요건을 증명할 수 있어요.",
+        "requirement_ids": ["vector-db"],
+        "evidence_ids": [],
+        "document_location": null
+      }
+    ]
+  },
   "approval": {
     "approval_id": "approval-001",
     "pack_id": "pack-001",

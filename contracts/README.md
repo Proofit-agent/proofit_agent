@@ -5,7 +5,7 @@
 | 파일 | 내용 |
 |---|---|
 | [event.py](event.py) | 사건 |
-| [response.py](response.py) | 응답, 면접 대비 팩, 승인 |
+| [response.py](response.py) | 응답, 면접 대비 팩, 승인, 포트폴리오 제안 |
 | [state.py](state.py) | LangGraph 단계 사이에 넘기는 공통 상태, 공고, 근거, 준비 기록 |
 | [samples.json](samples.json) | 형식에 맞는 예시 |
 
@@ -45,6 +45,21 @@
 | ACTION | 필수 | 1개 이상 | 승인받을 문장이 있을 때만 | 없음 |
 | SILENT | 없음 | 선택 | 없음 | 없음 |
 | HOLD | 없음 | 선택 | 없음 | 필수 |
+
+## 포트폴리오 제안
+
+`PortfolioReview`는 공고 한 건에 대한 제안 묶음이다. A의 대조 결과(`matches`)를 받아 B가 제안(`suggestions`)을 쓴다.
+
+| 종류(`kind`) | 공고 요건 | 본인 근거 | 형식이 확인하는 것 |
+|---|---|---|---|
+| `lead` 앞세울 작업물 | 필수 | 필수 | 근거는 가리키는 요건의 확인된 근거 |
+| `undocumented` 정리되지 않은 경험 | 필수 | 필수 | 그 요건의 `documented_ids`가 비어 있음 |
+| `emphasize` 강조 | 필수 | 필수 | 근거는 가리키는 요건의 확인된 근거 |
+| `trim` 줄일 것 | 선택 | 없음 | `document_id`(붙여넣은 문서)와 `document_location`이 있음 |
+| `new_work` 새 작업물 | 필수 | 없음 | 가리키는 요건이 모두 `unverified` |
+
+- **`suggestion_id`는 `suggestion_id()`로 만든다.** 종류, 요건, 근거, 문서 위치가 같으면 같은 값이고, 공고 버전과 문구는 넣지 않는다. 거절한 제안을 같은 공고에서 다시 내지 않을 때 이 값으로 찾는다.
+- 정리 문서는 근거가 아니므로 `evidence_ids`에 넣지 않는다. 문서 안의 위치는 `document_location`에 적는다.
 
 ## 사용
 

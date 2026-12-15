@@ -1,4 +1,6 @@
-"""응답: 에이전트의 판단, 면접 대비 팩, 승인."""
+"""응답: 에이전트의 판단, 면접 대비 팩, 승인, 포트폴리오 제안."""
+import hashlib
+import json
 from enum import Enum
 from typing import Optional
 
@@ -117,6 +119,83 @@ class Approval(Contract):
     posting_version: int = Field(ge=1)
     document_hash: str  # 승인받을 문장의 해시. 문장을 고치면 새 승인을 만든다
     status: ApprovalStatus
+
+
+class SuggestionKind(str, Enum):
+    """포트폴리오 제안의 종류. 기획서 "작업물 전체를 종합한 포트폴리오 제안"의 표와 같다."""
+
+    LEAD = "lead"  # 앞세울 작업물: 이 공고의 요건을 가장 잘 증명하는 본인 작업
+    UNDOCUMENTED = "undocumented"  # 정리되지 않은 경험: 근거는 있는데 정리 문서 어디에도 없음
+    EMPHASIZE = "emphasize"  # 강조: 본인이 맡은 일이 설명에 드러나게
+    TRIM = "trim"  # 줄일 것: 붙여넣은 제출용 문서에서 공고와 관계없이 큰 항목
+    NEW_WORK = "new_work"  # 새 작업물: 근거가 없는 요건을 증명할 작업
+
+
+def suggestion_id(kind: SuggestionKind, requirement_ids: list[str], evidence_ids: list[str],
+                  document_location: Optional[str] = None) -> str:
+    """같은 대상을 가리키는 제안이면 같은 ID. 공고 버전과 문구는 넣지 않아 거절한 제안을 다시 알아본다."""
+    key = json.dumps([SuggestionKind(kind).value, sorted(requirement_ids), sorted(evidence_ids), document_location],
+                     ensure_ascii=False)
+    return "sg-" + hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+class PortfolioSuggestion(Contract):
+    """제안 하나. 사용자가 받아들일지 고른다."""
+
+    suggestion_id: str  # suggestion_id()로 만든다
+    kind: SuggestionKind
+    text: str = Field(min_length=1)  # 화면에 보이는 제안
+    requirement_ids: list[str] = []  # 인용하는 공고 요건. 줄일 것만 비어 있을 수 있다
+    evidence_ids: list[str] = []  # 인용하는 본인 근거. 새 작업물과 줄일 것은 비어 있다
+    document_location: Optional[str] = None  # 붙여넣은 문서에서 가리키는 곳. 줄일 것은 필수
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.suggestion_id != suggestion_id(self.kind, self.requirement_ids, self.evidence_ids,
+                                               self.document_location):
+            raise ValueError("suggestion_id는 suggestion_id()로 만든다")
+        uses_evidence = self.kind in (SuggestionKind.LEAD, SuggestionKind.UNDOCUMENTED, SuggestionKind.EMPHASIZE)
+        if uses_evidence != bool(self.evidence_ids):
+            raise ValueError("앞세울 작업물, 정리되지 않은 경험, 강조만 본인 근거를 인용하고, 반드시 인용한다")
+        if self.kind != SuggestionKind.TRIM and not self.requirement_ids:
+            raise ValueError("줄일 것 말고는 공고 요건을 인용한다")
+        if self.kind == SuggestionKind.TRIM and not self.document_location:
+            raise ValueError("줄일 것은 붙여넣은 문서의 위치를 가리킨다")
+        return self
+
+
+class PortfolioReview(Contract):
+    """공고 한 건에 대한 포트폴리오 제안 묶음. matches는 적합도 검증 결과이고, 제안은 이것만 근거로 쓴다."""
+
+    review_id: str
+    posting_id: str
+    posting_version: int = Field(ge=1)
+    document_id: Optional[str] = None  # 붙여넣은 제출용 문서(kind=portfolio)의 evidence_id. 없으면 None
+    matches: list[RequirementMatch]
+    suggestions: list[PortfolioSuggestion] = []
+
+    @model_validator(mode="after")
+    def check(self):
+        matches = {m.requirement_id: m for m in self.matches}
+        ids = [s.suggestion_id for s in self.suggestions]
+        if len(ids) != len(set(ids)):
+            raise ValueError("같은 제안을 두 번 내지 않는다")
+        for s in self.suggestions:
+            if unknown := set(s.requirement_ids) - matches.keys():
+                raise ValueError(f"제안이 matches에 없는 요건을 가리킨다: {sorted(unknown)}")
+            cited = [matches[i] for i in s.requirement_ids]
+            if s.kind == SuggestionKind.NEW_WORK:
+                if any(m.status != MatchStatus.UNVERIFIED for m in cited):
+                    raise ValueError("새 작업물은 근거가 확인되지 않은 요건만 가리킨다")
+            elif s.kind != SuggestionKind.TRIM:
+                confirmed = {i for m in cited if m.status != MatchStatus.UNVERIFIED for i in m.evidence_ids}
+                if set(s.evidence_ids) - confirmed:
+                    raise ValueError("제안은 가리키는 요건의 확인된 본인 근거만 인용한다")
+            if s.kind == SuggestionKind.UNDOCUMENTED and any(m.documented_ids for m in cited):
+                raise ValueError("정리되지 않은 경험은 정리 문서에 없는 요건만 가리킨다")
+            if s.kind == SuggestionKind.TRIM and not self.document_id:
+                raise ValueError("줄일 것은 제출용 문서를 붙여넣었을 때만 낸다")
+        return self
 
 
 class ApprovalRequest(Contract):

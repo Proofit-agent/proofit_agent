@@ -4,8 +4,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from contracts import (AgentResponse, AgentState, Approval, ApprovalRequest, Event, Evidence, PrepPack,
-                       hash_evidence)
+from contracts import (AgentResponse, AgentState, Approval, ApprovalRequest, Event, Evidence, PortfolioReview,
+                       PrepPack, hash_evidence, suggestion_id)
 
 SAMPLES = json.loads((Path(__file__).parent / "samples.json").read_text(encoding="utf-8"))
 
@@ -15,7 +15,7 @@ class ContractsTest(unittest.TestCase):
         cases = [(Event, d) for d in SAMPLES["events"].values()]
         cases += [(AgentResponse, d) for d in SAMPLES["responses"].values()]
         cases += [(PrepPack, SAMPLES["pack"]), (Approval, SAMPLES["approval"]),
-                  (ApprovalRequest, SAMPLES["approval_request"])]
+                  (ApprovalRequest, SAMPLES["approval_request"]), (PortfolioReview, SAMPLES["portfolio_review"])]
         for model, data in cases:
             with self.subTest(model.__name__):
                 self.assertEqual(model.model_validate(data).model_dump(mode="json"), data)
@@ -55,6 +55,44 @@ class ContractsTest(unittest.TestCase):
         read = PrepPack.model_validate(old)  # 새 값이 없는 이전 형식도 읽힌다
         self.assertIsNone(read.gap_requirement_id)
         self.assertEqual([m.documented_ids for m in read.matches], [[], []])
+
+    def test_wrong_portfolio_suggestions_are_rejected(self):
+        """#33: 제안은 공고 요건과 확인된 본인 근거만 인용한다."""
+        review = SAMPLES["portfolio_review"]
+        lead, undocumented, trim, new_work = review["suggestions"]
+
+        def with_suggestion(**changes):
+            s = {**lead, **changes}
+            s["suggestion_id"] = suggestion_id(s["kind"], s["requirement_ids"], s["evidence_ids"],
+                                               s.get("document_location"))
+            return {"suggestions": [s]}
+
+        self.assertRejected(PortfolioReview, review, **with_suggestion(evidence_ids=["TEAM-README"]))  # 확인 안 된 근거
+        self.assertRejected(PortfolioReview, review, **with_suggestion(evidence_ids=[]))  # 근거 없는 앞세우기
+        self.assertRejected(PortfolioReview, review, **with_suggestion(requirement_ids=["no-such-requirement"]))
+        self.assertRejected(PortfolioReview, review, **with_suggestion(  # 근거 없는 요건을 앞세움
+            requirement_ids=["vector-db"], evidence_ids=["RAG-CHUNK"]))
+        self.assertRejected(PortfolioReview, review, **with_suggestion(  # 근거가 있는 요건에 새 작업물
+            kind="new_work", requirement_ids=["rag-pipeline"], evidence_ids=[]))
+        self.assertRejected(PortfolioReview, review, **with_suggestion(kind="trim", requirement_ids=[], evidence_ids=[]))
+        self.assertRejected(PortfolioReview, review, document_id=None)  # 문서 없이 줄일 것
+        self.assertRejected(PortfolioReview, review, suggestions=[lead, lead])  # 같은 제안 두 번
+        self.assertRejected(PortfolioReview, review, suggestions=[{**lead, "suggestion_id": "sg-mine"}])
+        documented = [{**m, "documented_ids": ["PORTFOLIO-DOC"]} for m in review["matches"]]
+        self.assertRejected(PortfolioReview, review, matches=documented)  # 이미 정리된 경험을 정리되지 않았다고 함
+        PortfolioReview.model_validate({**review, "matches": documented, "suggestions": [lead, trim, new_work]})
+        PortfolioReview.model_validate({**review, "document_id": None, "suggestions": [lead, undocumented, new_work]})
+
+    def test_suggestion_id_ignores_version_text_and_order(self):
+        """거절한 제안을 다시 내지 않으려면 같은 대상이면 같은 ID여야 한다."""
+        review = SAMPLES["portfolio_review"]
+        lead = review["suggestions"][0]
+        newer = PortfolioReview.model_validate({**review, "posting_version": 2, "suggestions": [
+            {**lead, "text": "다른 문구", "evidence_ids": lead["evidence_ids"][::-1]}]})
+        self.assertEqual(newer.suggestions[0].suggestion_id, lead["suggestion_id"])
+        self.assertNotEqual(suggestion_id("lead", ["rag-pipeline"], ["RAG-CHUNK"]), lead["suggestion_id"])
+        self.assertNotEqual(suggestion_id("emphasize", ["rag-pipeline"], ["RAG-CHUNK", "RAG-TABLE"]),
+                            lead["suggestion_id"])
 
     def test_evidence_hash_changes_only_with_content(self):
         def ev(i, version="v1"):
