@@ -25,8 +25,10 @@ from pydantic import BaseModel, Field, ValidationError
 
 from backend.app.agents.base import Agent
 from backend.app.agents.posting_extract import MAX_ATTEMPTS, default_llm
-from contracts import (AgentState, Event, Evidence, MatchStatus, PortfolioSentence, PrepPack, Question,
+from contracts import (AgentState, Event, Evidence, EvidenceKind, MatchStatus, PortfolioSentence, PrepPack, Question,
                        RequirementLevel, SourceType)
+
+NOT_EVIDENCE = (EvidenceKind.TEAM_DOC, EvidenceKind.PORTFOLIO)
 
 MAX_SENTENCE = 200  # 포트폴리오 한 문장으로 읽을 수 있는 길이
 
@@ -98,7 +100,8 @@ def _plan(state: AgentState) -> _Plan:
     if unknown := sorted({m.requirement_id for m in state["matches"]} - known):
         raise StrategyError(f"공고 V{posting.version}에 없는 요건 ID가 적합도 결과에 있다: {unknown}")
     cited = {c.source_id for c in state["citations"] if c.source_type == SourceType.EVIDENCE}
-    own = {e.evidence_id for e in state["evidence"]} & cited
+    # 팀 문서와 정리 문서(포트폴리오·노션)는 인용됐더라도 본인 작업의 근거가 아니다 (contracts/README.md)
+    own = {e.evidence_id for e in state["evidence"] if e.kind not in NOT_EVIDENCE} & cited
     targets = [m for m in state["matches"] if own & set(m.evidence_ids)
                and m.status in (MatchStatus.CONFIRMED, MatchStatus.PARTIAL, MatchStatus.SELF_REPORTED)]
     if not targets:
@@ -208,7 +211,8 @@ def _checked(draft: _Draft, state: AgentState, plan: _Plan, before: str) -> Prep
             raise StrategyError("보완점이 비었음")
     posting = state["posting"]
     return PrepPack(pack_id=f"pack-{state['run_id']}", posting_id=posting.posting_id, posting_version=posting.version,
-                    matches=state["matches"], sentence=sentence, questions=questions, gap=gap)
+                    matches=state["matches"], sentence=sentence, questions=questions, gap=gap,
+                    gap_requirement_id=draft.gap_requirement_id if gap else None)
 
 
 def write_pack(state: AgentState, before: str, llm=None) -> PrepPack:
@@ -262,7 +266,7 @@ def main() -> None:
     print("질문")
     for q in pack.questions:
         print(f"  {q.question_id}. {q.text} {q.evidence_ids}")
-    print(f"보완점\n  {pack.gap}")
+    print(f"보완점 ({pack.gap_requirement_id})\n  {pack.gap}")
     print("\n사람이 확인할 금지 문장 (정답지 forbidden_claims)")
     for claim in expected["forbidden_claims"]:
         print(f"  - {claim}")

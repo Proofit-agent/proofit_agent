@@ -11,7 +11,8 @@ from backend.app.agents.strategy import (MAX_ATTEMPTS, StrategyError, _Draft, _Q
                                          write_pack)
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.services.outbox import MemoryOutbox
-from contracts import (Citation, Decision, MatchStatus, Preparation, RequirementMatch, SourceType)
+from contracts import (Citation, Decision, Evidence, EvidenceKind, MatchStatus, Preparation, RequirementMatch,
+                       SourceType)
 
 EXPECTED = json.loads((EXAMPLES / "expected" / "expected.json").read_text(encoding="utf-8"))
 ITEMS = _evidence()
@@ -62,7 +63,33 @@ class WritePackTest(unittest.TestCase):
         self.assertEqual([q.question_id for q in pack.questions], ["q1", "q2", "q3"])
         self.assertEqual((pack.posting_id, pack.posting_version, pack.pack_id), ("edu-ai-service", 1, "pack-r1"))
         self.assertEqual(pack.gap, "벡터 DB 작업은 자료에서 확인되지 않았어요.")
+        self.assertEqual(pack.gap_requirement_id, "vector-db")  # 화면이 공고 원문과 함께 보여준다
         self.assertEqual(len(llm.calls), 1)
+
+    def test_no_gap_candidate_leaves_gap_empty(self):
+        """근거가 없는 필수 요건이 없으면 보완점과 그 요건 ID 모두 비운다."""
+        state = d9_state()
+        state["matches"] = [m.model_copy(update={"status": MatchStatus.SELF_REPORTED})
+                            if m.status == MatchStatus.UNVERIFIED else m for m in state["matches"]]
+        pack = write_pack(state, BEFORE, FakeLLM(draft(gap_id=None, gap=None)))
+        self.assertEqual((pack.gap, pack.gap_requirement_id), (None, None))
+
+    def test_portfolio_and_team_docs_are_never_pack_evidence(self):
+        """정리 문서(포트폴리오·노션)와 팀 문서는 적합도가 인용하고 요건에 붙였더라도 근거로 쓰지 않는다."""
+        note = Evidence(evidence_id="NOTION-RAG", version="v1", kind=EvidenceKind.PORTFOLIO, author_id="author-01",
+                        title="노션 포트폴리오의 RAG 항목", excerpt="RAG 챗봇의 검색 정확도를 높였습니다.",
+                        location="노션 2문단")
+        state = d9_state()
+        state["evidence"] = [*state["evidence"], note]
+        state["citations"] += [Citation(source_type=SourceType.EVIDENCE, source_id=i, source_version="v1",
+                                        location="-", quote="-") for i in ("NOTION-RAG", "TEAM-README")]
+        state["matches"] = [m.model_copy(update={"evidence_ids": [*m.evidence_ids, "NOTION-RAG", "TEAM-README"]})
+                            if m.requirement_id == "rag-pipeline" else m for m in state["matches"]]
+        llm = FakeLLM(draft(ids=["NOTION-RAG"]), draft())
+        write_pack(state, BEFORE, llm)
+        self.assertNotIn("NOTION-RAG", llm.calls[0][1][1])
+        self.assertNotIn("TEAM-README", llm.calls[0][1][1])
+        self.assertIn("NOTION-RAG", llm.calls[1][-1][1])  # 그 근거를 쓴 답은 다시 묻는다
 
     def test_model_sees_only_cited_personal_evidence_and_missing_required(self):
         llm = FakeLLM(draft())
