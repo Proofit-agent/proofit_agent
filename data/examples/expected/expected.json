@@ -49,13 +49,13 @@
       },
       {
         "requirement_id": "python-llm-api",
-        "status": "confirmed",
+        "status": "partial",
         "evidence_ids": [
           "RAG-HOLD",
           "RAG-LOG",
           "MOA-AUTH"
         ],
-        "note": "RAG 서버와 FastAPI 인증 기능을 구현했다."
+        "note": "RAG 서버의 API 응답·요청 기록과 FastAPI 인증 기능을 구현했다. LLM 호출이나 답 생성 줄은 없고, 생성 부분은 팀원 작업이다."
       },
       {
         "requirement_id": "rag-pipeline",
