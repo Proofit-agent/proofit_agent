@@ -2,9 +2,16 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from unittest import TestCase
 
+import httpx
+
+from backend.app.agents.experience import experience_agent
 from backend.app.agents.fake import FAKE_AGENTS, example_event
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
-from backend.app.graph.reassessment import reassess
+from backend.app.graph.reassessment import reassess, reassessment_agent
+from backend.app.services.profiles import MemoryProfiles, Profile
+from backend.app.tools.github import GitHub, authors, parse_link
+from backend.tests.test_github import commit
+from backend.tests.test_orchestrator import OrchestratorTest
 from backend.app.services.outbox import MemoryOutbox
 from contracts.event import Event, EventType
 from contracts.response import ApprovalRequest, ApprovalStatus, Decision, MatchStatus, SourceType
@@ -160,6 +167,14 @@ class ReassessmentTest(TestCase):
         self.assertEqual(result["citations"], [])
 
 
+# 예제 근거용 검색어. 모델 판단으로 바꾸기 전까지만 쓴다
+EXAMPLE_TERMS = {
+    "llm-eval": ["계산 검증에 단위·조건 확인", "평가기 자동 채점"],
+    "ops-monitoring": ["요청별 서버 기록", "토큰/문항"],
+    "rag-pipeline": ["관련 모델·모델군 제목 기준 청킹", "선 없는 사양표를 행 단위로 복원"],
+}
+
+
 class ReassessmentIntegrationTest(TestCase):
     def setUp(self):
         self.outbox = MemoryOutbox()
@@ -173,11 +188,7 @@ class ReassessmentIntegrationTest(TestCase):
             state,
             preferred_positions=[],
             verified_author_ids=["author-01"],
-            requirement_terms={
-                "llm-eval": ["계산 검증에 단위·조건 확인"],
-                "ops-monitoring": ["요청별 서버 기록"],
-                "rag-pipeline": ["관련 모델·모델군 제목 기준 청킹", "선 없는 사양표를 행 단위로 복원"],
-            },
+            requirement_terms=EXAMPLE_TERMS,
             previous_evidence=self.previous_evidence,
             document_only_requirement_ids=["project-docs"],
         )
@@ -255,3 +266,63 @@ class ReassessmentIntegrationTest(TestCase):
         self.assertIsNone(repeat.pack_id)
         self.assertEqual(app.state("session-1", user, job)["pack"].pack_id, action.pack_id)
         self.assertEqual(self.outbox.list("session-1"), [])
+
+    def test_answer_key_with_reassessment(self):
+        """D1~D9: 적합도 자리에 이 코드를 넣어도 판단, 인용, 승인 여부가 정답지와 같다."""
+        suite = OrchestratorTest("test_decisions_match_answer_key")
+        suite.make = lambda **agents: Orchestrator(replace(FAKE_AGENTS, fit=self.fit, **agents), suite.outbox,
+                                                   suite.saver)
+        suite.test_decisions_match_answer_key()
+
+
+USER = "A-start"  # 가짜 지원 전략이 예제 사용자의 이력서 문장을 읽는다
+
+
+class GitHubToFitTest(TestCase):
+    """S08·S09: GitHub에서 가져온 근거가 작성자 확인을 거쳐 같은 공고의 판단을 바꾼다."""
+
+    def setUp(self):
+        self.team = commit("a", "docs: 팀 README", email="mate@example.com", name="팀원", files=[
+            {"filename": "README.md", "patch": "@@ -0,0 +1 @@\n+관련 모델·모델군 제목 기준 청킹을 씁니다"}])
+        self.mine = commit("b", "feat: 문서 처리", files=[{"filename": "chunk.py", "patch": (
+            "@@ -0,0 +1,3 @@\n+def chunk():\n+    # 관련 모델·모델군 제목 기준 청킹\n+    return 1")}])
+        routes = {f"/repos/team/app/commits/{c['sha']}": c for c in (self.team, self.mine)}
+        routes |= {"/repos/team/app": {"private": False, "full_name": "team/app"},
+                   "/repos/team/app/commits": [self.team, self.mine]}
+        self.github = GitHub(transport=httpx.MockTransport(
+            lambda request: httpx.Response(200, json=routes[request.url.path])))
+        self.profiles, self.outbox = MemoryProfiles(), MemoryOutbox()
+        self.app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(self.profiles),
+                                        fit=reassessment_agent(self.profiles, EXAMPLE_TERMS)),
+                                self.outbox, memory_checkpointer())
+
+    def handle(self, event_id, added=()):
+        return self.app.handle(Event(
+            event_id=event_id, session_id="s", user_id=USER, posting_id="edu-ai-service", posting_version=1,
+            type=EventType.EVIDENCE_ADDED if added else EventType.POSTING_RECEIVED, evidence_ids=list(added),
+            evidence_hash=hash_evidence(self.profiles.get("s", USER).evidence),
+            received_at=datetime(2026, 12, 14, tzinfo=timezone.utc)))
+
+    def register(self, sha):
+        items = self.github.evidence(parse_link("https://github.com/team/app"), [sha * 40])
+        self.profiles.add_evidence("s", USER, items)
+        return [e.evidence_id for e in items]
+
+    def test_team_only_hold_then_own_commit_action_then_repeat_silent(self):
+        found = authors(self.github.commits(parse_link("https://github.com/team/app")))
+        mine = next(a.author_id for a in found if a.label == "나")
+        self.profiles.put("s", USER, Profile(confirmed_author_ids=[mine]))
+
+        self.register("a")  # 팀원 커밋만 등록
+        self.assertEqual(self.handle("posting").decision, Decision.HOLD)
+        added = self.register("b")
+        action = self.handle("mine", added)
+        self.assertEqual(action.decision, Decision.ACTION)
+        quotes = [(c.source_id, c.location, c.quote) for c in action.citations if c.source_type == SourceType.EVIDENCE]
+        self.assertEqual(quotes, [(added[0], "chunk.py:2", "    # 관련 모델·모델군 제목 기준 청킹")])
+        # 인용한 줄이 커밋의 그 위치에 원문 그대로 있다 (패치 새 파일의 2번째 줄)
+        self.assertEqual(self.mine["files"][0]["patch"].splitlines()[2], "+" + quotes[0][2])
+
+        repeat = self.handle("again", self.register("b"))
+        self.assertEqual((repeat.decision, repeat.pack_id), (Decision.SILENT, None))
+        self.assertEqual(self.outbox.list("s"), [])

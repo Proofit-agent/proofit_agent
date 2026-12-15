@@ -4,6 +4,9 @@ import re
 import unicodedata
 from collections.abc import Collection, Mapping, Sequence
 
+from backend.app.agents.base import Agent
+from backend.app.services.profiles import Profiles
+
 from contracts.event import EventType
 from contracts.response import Citation, Decision, MatchStatus, RequirementMatch, SourceType
 from contracts.state import AgentState, Evidence, EvidenceKind, Preparation, RequirementLevel
@@ -159,3 +162,28 @@ def reassess(
         **result, "decision": Decision.HOLD, "reason": "필수 요건 또는 본인 작업을 확인할 자료가 부족합니다.",
         "ask_user": "공고의 필수 요건과 직접 구현한 범위를 확인할 수 있는 커밋을 연결해 주세요.",
     }
+
+
+def reassessment_agent(
+    profiles: Profiles,
+    requirement_terms: Mapping[str, Sequence[str]],
+    *,
+    preferred_positions: Collection[str] = (),
+    document_only_requirement_ids: Collection[str] = (),
+) -> Agent:
+    """총괄의 적합도 자리에 넣는다. 본인 작성자는 사용자가 고른 목록에서 읽는다.
+
+    이번에 추가된 근거는 사건의 evidence_ids로 안다. 같은 근거를 다시 보낸 사건은 총괄이 먼저 거른다.
+    검색어 표는 모델 판단으로 바꾸기 전까지 쓰는 임시 표다.
+    """
+    def run(state: AgentState) -> AgentState:
+        event = state["event"]
+        return reassess(
+            state,
+            preferred_positions=preferred_positions,
+            verified_author_ids=profiles.get(event.session_id, event.user_id).confirmed_author_ids,
+            requirement_terms=requirement_terms,
+            document_only_requirement_ids=document_only_requirement_ids,
+        )
+
+    return run
