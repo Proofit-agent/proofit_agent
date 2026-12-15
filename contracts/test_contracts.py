@@ -132,7 +132,8 @@ class ContractsTest(unittest.TestCase):
         self.assertEqual(base, hash_evidence([ev("b"), ev("a")]))
         self.assertNotEqual(base, hash_evidence([ev("a")]))
         self.assertNotEqual(base, hash_evidence([ev("a"), ev("b", "v2")]))
-        self.assertEqual(base, hash_evidence([ev("a"), ev("b"), ev("notion", kind="portfolio")]))  # 정리 문서는 근거가 아니다
+        self.assertEqual(base, hash_evidence([ev("a"), ev("b"), ev("resume", kind="portfolio")]))  # 제출용 포트폴리오는 근거가 아니다
+        self.assertNotEqual(base, hash_evidence([ev("a"), ev("b"), ev("notion-log", kind="til")]))  # 본인 기록은 근거다
 
     def test_readme_lists_every_state_value(self):
         readme = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")

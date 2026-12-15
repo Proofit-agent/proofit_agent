@@ -19,7 +19,7 @@ def evidence(key, excerpt, kind="commit"):
 
 CHUNK = evidence("chunk", "feat: 제목 기준 청킹\n    return split(doc)")
 NOTE = evidence("note", "오늘 LLM 평가 지표를 공부했다", kind="til")
-DOC = evidence("notion", "## 프로젝트\n제목 기준으로 문서를 나눠 검색 품질을 높였다", kind="portfolio")
+DOC = evidence("resume", "## 프로젝트\n제목 기준으로 문서를 나눠 검색 품질을 높였다", kind="portfolio")  # 제출용 포트폴리오
 
 
 class FakeModel(FakeMessagesListChatModel):
@@ -163,31 +163,45 @@ class FitSearchTest(unittest.TestCase):
         self.assertEqual(found[0].match.status, MatchStatus.UNVERIFIED)
 
     def test_documented_ids_come_from_checked_document_lines(self):
-        """정리 문서의 줄과 같은 인용만 documented_ids에 넣는다. 정리 문서는 근거나 상태에 쓰지 않는다."""
+        """제출용 포트폴리오의 줄과 같은 인용만 documented_ids에 넣는다. 포트폴리오는 근거나 상태에 쓰지 않는다."""
         found = self.run_model(
-            call("search_documents", query="청킹 문서"), call("read_document", document_id="notion"),
+            call("search_documents", query="청킹 문서"), call("read_document", document_id="resume"),
             answer(item("rag", ("chunk", "feat: 제목 기준 청킹"),
-                        documented=[("notion", "제목 기준으로 문서를 나눠 검색 품질을 높였다"),
-                                    ("notion", "지어낸 줄"), ("chunk", "feat: 제목 기준 청킹")]),
-                   item("eval", ("notion", "제목 기준으로 문서를 나눠 검색 품질을 높였다"),
-                        documented=[("notion", "제목 기준으로 문서를 나눠 검색 품질을 높였다")])),
+                        documented=[("resume", "제목 기준으로 문서를 나눠 검색 품질을 높였다"),
+                                    ("resume", "지어낸 줄"), ("chunk", "feat: 제목 기준 청킹")]),
+                   item("eval", ("resume", "제목 기준으로 문서를 나눠 검색 품질을 높였다"),
+                        documented=[("resume", "제목 기준으로 문서를 나눠 검색 품질을 높였다")])),
             requirements=(RAG, EVAL), documents=(DOC,))
         tool_results = [m[-1].content for m in self.model.seen[1:3]]
-        self.assertEqual(tool_results[0], "[notion] 제목 기준으로 문서를 나눠 검색 품질을 높였다")
-        self.assertTrue(tool_results[1].startswith("[notion] portfolio | 제목(인용 불가): notion"))
+        self.assertEqual(tool_results[0], "[resume] 제목 기준으로 문서를 나눠 검색 품질을 높였다")
+        self.assertTrue(tool_results[1].startswith("[resume] portfolio | 제목(인용 불가): resume"))
         rag, eval_ = (s.match for s in found)
         self.assertEqual((rag.status, rag.evidence_ids, rag.documented_ids),
-                         (MatchStatus.CONFIRMED, ["chunk"], ["notion"]))
-        # 정리 문서를 근거처럼 인용해도 근거로 쓰지 않는다. 적혀 있는 위치로만 남는다
+                         (MatchStatus.CONFIRMED, ["chunk"], ["resume"]))
+        # 제출용 포트폴리오를 근거처럼 인용해도 근거로 쓰지 않는다. 적혀 있는 위치로만 남는다
         self.assertEqual((eval_.status, eval_.evidence_ids, eval_.documented_ids),
-                         (MatchStatus.UNVERIFIED, [], ["notion"]))
+                         (MatchStatus.UNVERIFIED, [], ["resume"]))
 
     def test_document_tools_only_with_documents(self):
-        """정리 문서를 넘기지 않으면 문서 도구도 없다. 정리 문서가 아닌 자료는 문서로 받지 않는다."""
+        """포트폴리오 문서도 본인 기록도 없으면 문서 도구도 없다. 팀 문서는 정리한 곳으로 받지 않는다."""
         found = self.run_model(call("search_documents", query="청킹"), answer(item("rag", documented=[
-            ("readme", "팀 README")])), documents=(evidence("readme", "팀 README", kind="team_doc"),))
+            ("readme", "팀 README")])), items=(CHUNK,), documents=(evidence("readme", "팀 README", kind="team_doc"),))
         self.assertNotIn("[readme]", self.model.seen[1][-1].content)
         self.assertEqual(found[0].match.documented_ids, [])
+
+    def test_own_record_is_a_documented_place(self):
+        """#37: TIL·노션 기록 같은 본인 기록도 정리한 곳이다. 근거로 인용하면 본인 진술이고, 정리 위치에도 남는다."""
+        log = evidence("notion-log", "## RAG 작업 일지\n제목 기준 청킹으로 문서를 나눴다", kind="til")
+        found = self.run_model(
+            call("search_documents", query="청킹"),
+            answer(item("rag", ("chunk", "feat: 제목 기준 청킹"), documented=[("notion-log", "제목 기준 청킹으로 문서를 나눴다")]),
+                   item("eval", ("notion-log", "제목 기준 청킹으로 문서를 나눴다"))),
+            requirements=(RAG, EVAL), items=(CHUNK, log))
+        self.assertIn("[notion-log] 제목 기준 청킹으로 문서를 나눴다", self.model.seen[1][-1].content)
+        rag, eval_ = (s.match for s in found)
+        self.assertEqual((rag.status, rag.evidence_ids, rag.documented_ids),
+                         (MatchStatus.CONFIRMED, ["chunk"], ["notion-log"]))
+        self.assertEqual((eval_.status, eval_.evidence_ids), (MatchStatus.SELF_REPORTED, ["notion-log"]))
 
     def test_list_shows_every_given_evidence(self):
         """검색어가 원문 낱말과 달라도 어떤 근거가 있는지 볼 수 있다. 넘겨받은 근거만 보인다."""

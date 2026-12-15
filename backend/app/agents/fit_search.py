@@ -4,9 +4,11 @@ Deep Agents로 만든다. 모델은 아래 도구로 넘겨받은 근거만 검�
 - list_evidence: 근거마다 종류, 제목, 첫 줄을 본다. 검색어가 원문 낱말과 달라도 어떤 근거가 있는지 알 수 있다
 - search_evidence: 검색어가 들어간 줄을 찾는다
 - read_evidence: 근거 하나의 모든 줄을 본다
-- search_documents, read_document: 사용자의 정리 문서(포트폴리오·노션 페이지). 정리 문서를 넘겼을 때만 있다
+- search_documents, read_document: 경험을 정리한 곳. 제출용 포트폴리오 문서와 본인 기록(TIL·블로그·노션 기록)이다.
+  둘 다 없으면 이 도구도 없다
 
-정리 문서는 근거가 아니다. 요건의 경험이 이미 어디에 적혀 있는지(documented_ids)를 찾는 데만 쓴다.
+정리한 곳은 요건의 경험이 이미 어디에 적혀 있는지(documented_ids)를 찾는 데 쓴다.
+제출용 포트폴리오 문서는 근거가 아니다. 본인 기록은 근거(본인 진술)이면서 정리한 곳이기도 하다.
 
 모델 답은 그대로 믿지 않고 아래를 확인한다.
 - 근거 ID가 넘겨준 목록에 있는지. 다른 사용자나 팀원의 근거는 넘겨받지 않으므로 쓸 수 없다
@@ -15,7 +17,7 @@ Deep Agents로 만든다. 모델은 아래 도구로 넘겨받은 근거만 검�
 - 모델이 unverified라고 답한 요건은 인용이 있어도 미확인이다
 - 남은 인용은 한 번 더 모델에게 "이 줄이 이 요건의 일을 보여 주는가"만 묻고, 아니라는 인용은 버린다(review)
 - 인용을 하나라도 버리면 모델이 쓴 note를 쓰지 않는다. 버린 인용에 기댄 주장이나 수치가 남지 않게 서버 문구로 바꾼다
-- 정리 문서의 인용도 그 문서의 한 줄과 같아야 documented_ids에 넣는다. 정리 문서는 상태를 바꾸지 않는다
+- 정리한 곳의 인용도 그 글의 한 줄과 같아야 documented_ids에 넣는다. documented는 상태를 바꾸지 않는다
 
 예제로 실제 모델을 확인할 때 (.env에 OPENAI_API_KEY가 있어야 한다):
 
@@ -56,10 +58,12 @@ INSTRUCTIONS = """너는 채용 공고의 요건마다 지원자가 직접 한 �
 - status: 요건 전체를 직접 했다고 볼 수 있으면 confirmed, 일부만 보이면 partial, 찾지 못하면 unverified.
   지원자가 했다고 단정할 수 없거나 관련만 있는 줄은 쓰지 않는다. 없으면 없다고 답한다.
 - note에는 판단 이유를 한 문장으로 적는다.
-- search_documents와 read_document가 있으면, 근거를 찾은 요건마다 search_documents로 그 경험이 지원자의
-  정리 문서(포트폴리오·노션 페이지)에 이미 적혀 있는지 반드시 찾는다. 적혀 있으면 그 줄을 documented에 그대로 옮긴다.
-  같은 일을 다른 말로 적었어도 같은 경험이면 적혀 있는 것이다. 없으면 documented를 비운다.
-  정리 문서는 지원자가 직접 쓴 소개라 근거가 아니다. quotes에 넣지 않고 status 판단에도 쓰지 않는다."""
+- search_documents와 read_document가 있으면, 근거를 찾은 요건마다 search_documents로 그 경험이 지원자가
+  정리한 곳(제출용 포트폴리오 문서, TIL·블로그·노션 같은 본인 기록)에 이미 적혀 있는지 반드시 찾는다.
+  적혀 있으면 그 줄을 documented에 그대로 옮긴다. 같은 일을 다른 말로 적었어도 같은 경험이면 적혀 있는 것이다.
+  없으면 documented를 비운다.
+- 제출용 포트폴리오 문서(portfolio)는 지원자가 직접 쓴 소개라 근거가 아니다. quotes에 넣지 않고 status 판단에도 쓰지 않는다.
+  본인 기록(til)은 근거로 quotes에 넣을 수 있지만 본인 진술일 뿐이다."""
 
 
 class FitSearchError(AgentFailure):
@@ -75,7 +79,7 @@ class _Item(BaseModel):
     requirement_id: str
     status: MatchStatus = Field(description="confirmed, partial, unverified 중 하나")
     quotes: list[_Quote] = []
-    documented: list[_Quote] = Field(default=[], description="정리 문서에 이 요건의 경험을 적은 줄 그대로")
+    documented: list[_Quote] = Field(default=[], description="정리한 곳(포트폴리오 문서, 본인 기록)에 이 요건의 경험을 적은 줄 그대로")
     note: str = ""
 
 
@@ -169,14 +173,14 @@ def _tools(evidence: list[Evidence], documents: list[Evidence]):
 
     if not documents:
         return [list_evidence, search_evidence, read_evidence]
-    search_docs, read_doc = _search_and_read(documents, "그런 정리 문서는 없다.")
+    search_docs, read_doc = _search_and_read(documents, "그런 글은 정리한 곳에 없다.")
 
     def search_documents(query: str) -> str:
-        """지원자의 정리 문서(포트폴리오·노션 페이지)에서 검색어의 낱말이 들어간 줄을 찾는다. 근거가 아니다."""
+        """지원자가 경험을 정리한 곳(제출용 포트폴리오 문서, 본인 기록)에서 검색어의 낱말이 들어간 줄을 찾는다."""
         return search_docs(query)
 
     def read_document(document_id: str) -> str:
-        """정리 문서 하나의 제목과 모든 줄을 본다."""
+        """정리한 곳의 글 하나의 종류, 제목, 모든 줄을 본다."""
         return read_doc(document_id)
 
     return [list_evidence, search_evidence, read_evidence, search_documents, read_document]
@@ -279,13 +283,14 @@ def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=
                  documents: list[Evidence] = ()) -> list[Support]:
     """요건마다 본인 근거의 인용 줄을 찾는다. evidence에는 본인이 작성했다고 확인된 근거만 넘긴다.
 
-    documents에는 사용자가 붙여넣은 정리 문서(kind=portfolio)를 넘긴다. 근거로 쓰지 않고 documented_ids만 채운다.
+    documents에는 사용자가 붙여넣은 제출용 포트폴리오 문서(kind=portfolio)를 넘긴다. 근거로 쓰지 않고 documented_ids만 채운다.
+    정리된 곳을 찾을 때는 포트폴리오 문서와 함께 본인 기록(kind=til)도 본다. 본인 기록은 근거이면서 정리한 곳이다.
     본인 근거가 하나도 없으면 정리할 경험도 없으므로 모델을 부르지 않는다.
     """
     if not requirements:
         return []
     usable = [e for e in evidence if e.kind in (EvidenceKind.COMMIT, EvidenceKind.TIL)]
-    docs = [d for d in documents if d.kind == EvidenceKind.PORTFOLIO]
+    docs = [d for d in documents if d.kind == EvidenceKind.PORTFOLIO] + [e for e in usable if e.kind == EvidenceKind.TIL]
     if not usable:
         return checked(None, requirements, usable)
     from deepagents import create_deep_agent

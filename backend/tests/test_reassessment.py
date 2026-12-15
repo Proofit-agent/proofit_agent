@@ -178,14 +178,14 @@ class ReassessmentTest(TestCase):
         code_line = "# 문서를 주제 단위로 청킹하는 함수를 구현했습니다."
         commit = self.commit.model_copy(update={"excerpt": "feat: 새 문서 처리기\n" + code_line + "\n    return chunks",
                                                 "location": "커밋 메시지, chunk.py:10,15"})
-        find = self.found(("chunking", code_line), documented=["notion"])
+        find = self.found(("chunking", code_line), documented=["resume"])
         result = self.evaluate([commit, self.teammate, self.team_doc], newly_added=["chunking"], changed_ids=[],
                                find=find)
         self.assertEqual(self.seen, [["chunking"]])  # 팀원 커밋과 팀 문서는 모델에 넘기지 않는다
         self.assertEqual(result["decision"], Decision.ACTION)
         match = result["matches"][0]
         self.assertEqual((match.status, match.evidence_ids, match.documented_ids, match.note),
-                         (MatchStatus.CONFIRMED, ["chunking"], ["notion"], "모델 판단"))
+                         (MatchStatus.CONFIRMED, ["chunking"], ["resume"], "모델 판단"))
         self.assertEqual([(c.location, c.quote) for c in result["citations"] if c.source_type == SourceType.EVIDENCE],
                          [("chunk.py:10", code_line)])
 
@@ -383,8 +383,8 @@ class FitAgentTest(TestCase):
         items = {e["evidence_id"]: Evidence(**e) for e in json.loads(
             (EXAMPLES / "portfolios" / "evidence.json").read_text(encoding="utf-8"))["items"]}
         self.items, self.profiles = items, MemoryProfiles()
-        self.doc = Evidence(evidence_id="notion-1", version="1", kind=EvidenceKind.PORTFOLIO, author_id="author-01",
-                            title="노션 포트폴리오", excerpt="설명서를 제목 기준으로 청킹했다", location="노션")
+        self.doc = Evidence(evidence_id="resume-1", version="1", kind=EvidenceKind.PORTFOLIO, author_id="author-01",
+                            title="제출용 포트폴리오", excerpt="설명서를 제목 기준으로 청킹했다", location="붙여넣은 문서")
         self.profiles.put("session-1", "A-start", Profile(evidence=[items["TEAM-README"], self.doc],
                                                           confirmed_author_ids=["author-01"]))
 
@@ -393,7 +393,7 @@ class FitAgentTest(TestCase):
 
         line = "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
         model = FakeModel(responses=[answer(item("rag-pipeline", ("RAG-CHUNK", line), status="partial",
-                                                 documented=[("notion-1", "설명서를 제목 기준으로 청킹했다")])),
+                                                 documented=[("resume-1", "설명서를 제목 기준으로 청킹했다")])),
                                      APPROVE_ALL],
                           seen=[])
         app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(self.profiles),
@@ -410,6 +410,6 @@ class FitAgentTest(TestCase):
         self.assertIn(("RAG-CHUNK", line), {(c.source_id, c.quote) for c in action.citations})
         match = next(m for m in app.state("session-1", "A-start", job)["matches"] if m.requirement_id == "rag-pipeline")
         self.assertEqual((match.status, match.evidence_ids, match.documented_ids),
-                         (MatchStatus.PARTIAL, ["RAG-CHUNK"], ["notion-1"]))
+                         (MatchStatus.PARTIAL, ["RAG-CHUNK"], ["resume-1"]))
         prompt = " ".join(str(m.content) for m in model.seen[0])
-        self.assertNotIn("설명서를 제목 기준으로 청킹했다", prompt)  # 정리 문서는 도구로만 본다
+        self.assertNotIn("설명서를 제목 기준으로 청킹했다", prompt)  # 포트폴리오 문서는 도구로만 본다

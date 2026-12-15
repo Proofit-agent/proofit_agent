@@ -208,7 +208,8 @@ def fit_agent(
 ) -> Agent:
     """총괄의 적합도 자리에 넣는 실제 구현. 요건별 근거는 모델이 찾는다(fit_search).
 
-    사용자가 붙여넣은 정리 문서(kind=portfolio)는 프로필에서 읽어 documented_ids를 찾는 데만 넘긴다.
+    사용자가 붙여넣은 제출용 포트폴리오 문서(kind=portfolio)는 프로필에서 읽어 documented_ids를 찾는 데만 넘긴다.
+    본인 기록(kind=til)은 근거로 넘기고, fit_search가 정리된 곳을 찾을 때도 함께 본다.
     """
     def run(state: AgentState) -> AgentState:
         event = state["event"]
