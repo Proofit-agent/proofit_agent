@@ -17,6 +17,7 @@ Deep Agents로 만든다. 모델은 아래 도구로 넘겨받은 근거만 검�
 - 모델이 unverified라고 답한 요건은 인용이 있어도 미확인이다
 - 남은 인용은 한 번 더 모델에게 "이 줄이 이 요건의 일을 보여 주는가"만 묻고, 아니라는 인용은 버린다(review)
 - 인용을 하나라도 버리면 모델이 쓴 note를 쓰지 않는다. 버린 인용에 기댄 주장이나 수치가 남지 않게 서버 문구로 바꾼다
+- 인용을 다 확인했어도 note의 수치가 남은 인용 줄에 없으면 서버 문구로 바꾼다
 - 정리한 곳의 인용도 그 글의 한 줄과 같아야 documented_ids에 넣는다. documented는 상태를 바꾸지 않는다
 
 예제로 실제 모델을 확인할 때 (.env에 OPENAI_API_KEY가 있어야 한다):
@@ -243,12 +244,24 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
     return result
 
 
+_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _numbers(text: str) -> set[str]:
+    return {n.replace(",", "") for n in _NUMBER.findall(text)}
+
+
 def _note(item: _Item | None, kept: list[Quote], dropped: int) -> str:
-    """모델의 note는 인용을 하나도 버리지 않았을 때만 쓴다. 버린 인용에 기댄 주장이 남지 않게 한다."""
+    """모델의 note는 인용을 하나도 버리지 않았고, note의 수치가 모두 남은 인용 줄에 있을 때만 쓴다.
+
+    버린 인용에 기댄 주장이나 인용에 없는 수치(예: "90% 개선")가 지원 전략의 프롬프트로 넘어가지 않게 한다.
+    """
     if item is None:
         return "모델이 답하지 않은 요건이다."
-    if not dropped:
+    if not dropped and _numbers(item.note) <= set().union(*(_numbers(q.text) for q in kept)):
         return item.note
+    if not dropped:
+        return f"원문에서 확인한 인용 {len(kept)}개로 판단했다."
     if not kept:
         return f"원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 {dropped}개는 뺐다."
     return f"원문에서 확인한 인용 {len(kept)}개로 판단했다. 확인하지 못한 인용 {dropped}개는 뺐다."

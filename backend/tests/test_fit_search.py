@@ -139,6 +139,19 @@ class FitSearchTest(unittest.TestCase):
         kept = {**claim, "note": "제목 기준 청킹을 했다", "quotes": [{"evidence_id": "chunk", "text": "feat: 제목 기준 청킹"}]}
         self.assertEqual(self.run_model(call("_Answer", requirements=[kept]))[0].match.note, "제목 기준 청킹을 했다")
 
+    def test_note_number_must_be_in_kept_quotes(self):
+        """#32 Codex 리뷰(P1): 인용이 모두 확인돼도 note의 수치가 인용 줄에 없으면 서버 문구로 바꾼다."""
+        made_up = {"requirement_id": "rag", "status": "confirmed", "note": "제목 기준 청킹으로 검색 품질을 90% 높였다",
+                   "quotes": [{"evidence_id": "chunk", "text": "feat: 제목 기준 청킹"}]}
+        found = self.run_model(call("_Answer", requirements=[made_up]))[0]
+        self.assertEqual((found.match.status, found.match.evidence_ids), (MatchStatus.CONFIRMED, ["chunk"]))
+        self.assertNotIn("90", found.match.note)
+        cost = evidence("cost", "토큰/문항 5,667 → 2,236")
+        quoted = {**made_up, "note": "토큰을 5667에서 2,236으로 줄였다",
+                  "quotes": [{"evidence_id": "cost", "text": "토큰/문항 5,667 → 2,236"}]}
+        found = self.run_model(call("_Answer", requirements=[quoted]), items=(cost,))[0]
+        self.assertEqual(found.match.note, "토큰을 5667에서 2,236으로 줄였다")  # 인용 줄에 있는 수치는 그대로 쓴다
+
     def test_malformed_review_is_an_agent_failure(self):
         with self.assertRaises(FitSearchError):
             self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"))), reviewed=AIMessage(content="몰라요"))
