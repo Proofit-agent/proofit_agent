@@ -93,8 +93,8 @@
       "kind": "commit",
       "author_id": "author-01",
       "title": "FastAPI로 로그인 토큰 발급·검증과 관리자 권한 구현",
-      "excerpt": "feat: P1 일반 인증 및 관리자 권한 구현\ndef create_access_token(user_id: UUID) -> AccessToken:\ndef decode_access_token(token: str) -> TokenClaims:",
-      "location": "커밋 메시지, backend/src/auth/infrastructure/security.py:39,66",
+      "excerpt": "feat: P1 일반 인증 및 관리자 권한 구현\ndef create_access_token(user_id: UUID) -> AccessToken:\ndef decode_access_token(token: str) -> TokenClaims:\nfrom fastapi import APIRouter, Depends, Response\nrouter = APIRouter(prefix=\"/auth\", tags=[\"auth\"])\n@router.post(\"/login\", response_model=TokenResponse)",
+      "location": "커밋 메시지, backend/src/auth/infrastructure/security.py:39,66, backend/src/auth/presentation/router.py:3,27,58",
       "url": "https://github.com/hiju200208-png/KANT_MOA_develop/commit/6644edda4b1593a05b99ba697b9a23e6a8b620d5"
     },
     {
