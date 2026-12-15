@@ -128,13 +128,15 @@ class ContractsTest(unittest.TestCase):
         self.assertNotEqual(suggestion_id("trim", [], "프로젝트 3"), suggestion_id("trim", [], "프로젝트 4"))
 
     def test_evidence_hash_changes_only_with_content(self):
-        def ev(i, version="v1"):
-            return Evidence(evidence_id=i, version=version, kind="commit", author_id="author-01",
+        def ev(i, version="v1", kind="commit"):
+            return Evidence(evidence_id=i, version=version, kind=kind, author_id="author-01",
                             title="t", excerpt="e", location="l")
         base = hash_evidence([ev("a"), ev("b")])
         self.assertEqual(base, hash_evidence([ev("b"), ev("a")]))
         self.assertNotEqual(base, hash_evidence([ev("a")]))
         self.assertNotEqual(base, hash_evidence([ev("a"), ev("b", "v2")]))
+        self.assertEqual(base, hash_evidence([ev("a"), ev("b"), ev("resume", kind="portfolio")]))  # 제출용 포트폴리오는 근거가 아니다
+        self.assertNotEqual(base, hash_evidence([ev("a"), ev("b"), ev("notion-log", kind="til")]))  # 본인 기록은 근거다
 
     def test_readme_lists_every_state_value(self):
         readme = (Path(__file__).parent / "README.md").read_text(encoding="utf-8")
