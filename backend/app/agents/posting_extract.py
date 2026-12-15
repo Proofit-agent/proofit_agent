@@ -177,7 +177,7 @@ def extract_requirements(raw_text: str, previous: list[Requirement] | None = Non
             return _checked(answer.requirements, raw_text, previous)
         except (ExtractionError, ValidationError, OutputParserException) as error:
             retry = (answer.model_dump_json() if answer else "(형식에 맞는 답이 없었다)", str(error))
-    raise ExtractionError(f"{MAX_ATTEMPTS}번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: {retry[1]}")
+    raise ExtractionError(f"{MAX_ATTEMPTS}번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: {retry[1] if retry else '없음'}")
 
 
 # --- 예제 공고로 실제 모델 확인 ---

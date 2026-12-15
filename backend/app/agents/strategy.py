@@ -230,7 +230,7 @@ def write_pack(state: AgentState, before: str, llm=None) -> PrepPack:
             return _checked(draft, state, plan, before)
         except (StrategyError, ValidationError, OutputParserException) as error:
             retry = (draft.model_dump_json() if draft else "(형식에 맞는 답이 없었다)", str(error))
-    raise StrategyError(f"{MAX_ATTEMPTS}번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: {retry[1]}")
+    raise StrategyError(f"{MAX_ATTEMPTS}번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: {retry[1] if retry else '없음'}")
 
 
 def strategy_agent(current_sentence: Callable[[Event], str], llm=None) -> Agent:

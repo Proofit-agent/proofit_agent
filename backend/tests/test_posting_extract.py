@@ -1,6 +1,7 @@
 """공고 요건 추출. 모델 대신 정해진 답을 돌려주는 가짜를 써서 API 키 없이 돈다."""
 import json
 import unittest
+from unittest import mock
 from unicodedata import normalize
 
 from backend.app.agents.posting_extract import (ExtractionError, MAX_ATTEMPTS, _Extraction, _Item, _body,
@@ -180,6 +181,12 @@ class ExtractRequirementsTest(unittest.TestCase):
         self.assertEqual(role, "ai")
         self.assertIn("공고에 없는 문구", text)
         self.assertIn("원문에 없는 문구", llm.calls[1][-1][1])
+
+    def test_zero_attempts_is_still_an_extraction_error(self):
+        """#31 리뷰: 시도 횟수가 0이어도 TypeError가 아니라 ExtractionError라 총괄이 HOLD로 바꾼다."""
+        with mock.patch("backend.app.agents.posting_extract.MAX_ATTEMPTS", 0):
+            with self.assertRaisesRegex(ExtractionError, "마지막 이유: 없음"):
+                extract_requirements("- Python 경험", llm=FakeLLM())
 
     def test_failure_is_an_agent_failure(self):
         """총괄이 HOLD로 바꿀 수 있게 추출 실패는 AgentFailure다."""

@@ -12,6 +12,10 @@ from backend.app.services.outbox import MemoryOutbox
 from contracts import ApprovalRequest, ApprovalStatus, Decision
 
 JOB = "learning-agent-junior"
+def fail(state):
+    raise AgentFailure("모델이 쓸 수 있는 답을 주지 않음")
+
+
 EXPECTED = json.loads((EXAMPLES / "expected" / "expected.json").read_text(encoding="utf-8"))["decisions"]
 
 
@@ -300,14 +304,30 @@ class OrchestratorTest(unittest.TestCase):
                 self.assertEqual(self.app.handle(example_event("e1", "A", JOB, 2)).reason, FAILED[name])
 
     def test_expected_failure_keeps_earlier_approval(self):
-        """새 사건의 공고 정리가 예상한 이유로 실패해도 다시 보내면 기다리던 승인을 이어서 누를 수 있다."""
+        """#31 리뷰: 승인 대기 중 새 사건이 실패해도 다시 보내지 않고 바로 기다리던 승인을 누를 수 있다."""
         self.app.handle(example_event("e1", "A", JOB, 2))
-        approval = self.state()["approval"]
-        self.app = self.make(posting=lambda s: (_ for _ in ()).throw(AgentFailure("추출 실패")))
+        before, approval = self.state(), self.state()["approval"]
+        self.app = self.make(fit=fail)
         self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 2)).decision, Decision.HOLD)
-        self.app = self.make()
-        self.app.handle(example_event("e2", "A", JOB, 2))
+        self.assertEqual(self.state(), before)
         self.assertEqual(self.click(approval), ApprovalStatus.APPROVED)
+
+    def test_expected_failure_leaves_no_partial_state(self):
+        """#31 리뷰: 공고 정리가 승인을 무효화한 뒤 대비 팩 작성이 실패하면, 새 공고와 무효화를 남기지 않는다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        self.click(self.state()["approval"], approve=False)
+        before = self.state()
+        self.app = self.make(strategy=fail)
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.HOLD)
+        self.assertEqual(self.state(), before)
+        self.app = self.make()
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.ACTION)
+        self.assertEqual(self.state()["posting"].version, 3)
+
+    def test_expected_failure_on_first_event_leaves_nothing(self):
+        self.app = self.make(posting=fail)
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        self.assertIsNone(self.state())
 
     def test_agent_must_return_only_its_values(self):
         self.app = self.make(experience=lambda s: {"evidence": []})

@@ -6,7 +6,7 @@
        └─ 중복 ───────────────────────────────────────────────┘
 
 한 세션의 한 사용자와 공고가 대화(thread) 하나다. 새 사건이 와도 기다리던 승인이 유효하면 다시 기다린다.
-에이전트가 예상한 이유로 실패하면(AgentFailure) HOLD로 알리고, 사건은 처리 완료로 남기지 않아 다시 보낼 수 있다.
+에이전트가 예상한 이유로 실패하면(AgentFailure) HOLD로 알리고 상태를 실행 전으로 되돌린다. 같은 사건을 다시 보낼 수 있다.
 """
 import hashlib
 import json
@@ -192,23 +192,38 @@ class Orchestrator:
 
     def __init__(self, agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSaver,
                  now: Callable[[], datetime] = _now):
-        self._graph = build_graph(agents, outbox, checkpointer, now)
+        self._graph, self._checkpointer = build_graph(agents, outbox, checkpointer, now), checkpointer
 
     @staticmethod
     def _config(session_id: str, user_id: str, posting_id: str) -> dict:
         return {"configurable": {"thread_id": json.dumps([session_id, user_id, posting_id])}}
 
     def handle(self, event: Event) -> AgentResponse:
-        """사건 하나를 처리한다. 에이전트가 예상한 이유로 실패하면 HOLD로 알리고 처리 완료로 남기지 않는다."""
+        """사건 하나를 처리한다. 에이전트가 예상한 이유로 실패하면 HOLD로 알리고, 상태를 실행 전으로 되돌린다.
+
+        되돌리므로 실패한 사건은 처리 완료로 남지 않고, 기다리던 승인은 바로 다시 누를 수 있다.
+        버그 같은 다른 예외는 되돌리지 않는다. 그 뒤에는 다음 사건이 끝까지 처리될 때까지 승인을 누를 수 없다.
+        """
         config, run_id = self._config(event.session_id, event.user_id, event.posting_id), uuid4().hex
+        before = self._graph.get_state(config)
         try:
             self._graph.invoke({"event": event, "run_id": run_id}, config)
         except AgentFailure as error:
             log.warning("run %s: %s 에이전트 실패: %s", run_id, error.agent, error)
+            self._restore(config, before)
             return AgentResponse(run_id=run_id, event_id=event.event_id, decision=Decision.HOLD,
                                  reason=FAILED.get(error.agent, "사건을 처리하지 못했어요."), citations=[],
                                  ask_user=RETRY_ASK)
         return self._graph.get_state(config).values["response"]
+
+    def _restore(self, config: dict, before) -> None:
+        """실패한 실행이 중간까지 쓴 값(공고, 근거, 무효화한 승인)을 버리고 실행 전 상태를 최신으로 만든다."""
+        if not before.values:  # 이 대화의 첫 사건이었다. DB 체크포인터로 바꿀 때 delete_thread를 지원하는지 확인한다
+            self._checkpointer.delete_thread(config["configurable"]["thread_id"])
+        elif before.interrupts:  # 승인을 기다리고 있었다. 그 지점을 다시 돌려 다시 기다리게 한다
+            self._graph.invoke(None, before.config)
+        else:  # 끝난 실행 뒤였다. 그때 값으로 새 체크포인트를 만든다
+            self._graph.update_state(before.config, {}, as_node="step_respond")
 
     def state(self, session_id: str, user_id: str, posting_id: str) -> GraphState | None:
         """저장된 상태. 다른 세션의 것이면 없는 것처럼 None이다."""
