@@ -1,0 +1,202 @@
+"""공개 GitHub 저장소의 커밋을 읽어 근거(Evidence)로 바꾼다.
+
+작성자는 PR을 올린 계정이 아니라 커밋 작성자로 정한다. 이메일은 저장하지 않는다.
+"""
+import hashlib
+import re
+from collections import Counter
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+import httpx
+
+from contracts import Evidence, EvidenceKind
+
+API = "https://api.github.com"
+LINK = re.compile(r"https://github\.com/([\w-]+)/([\w.-]+?)(?:\.git)?"
+                  r"(?:/commit/([0-9a-fA-F]{7,40})|/pull/(\d+)(?:/(?:commits|files|changes))?)?/?(?:[?#].*)?", re.ASCII)
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)")
+SKIP_FILES = re.compile(r"(^|/)(\.env[^/]*|package-lock\.json|[^/]+\.(lock|min\.js|min\.css|map|svg))$")
+MAX_FILES, MAX_LINES, MAX_LINE_LENGTH = 8, 20, 300  # 커밋 하나에서 인용할 코드의 양
+MAX_COMMITS = 1000  # 작성자 목록을 만들 때 읽는 최근 커밋 수. 100개마다 요청을 1번 쓴다
+
+
+class GitHubError(Exception):
+    """사용자에게 그대로 보여줄 수 있는 오류."""
+
+
+@dataclass(frozen=True)
+class Link:
+    owner: str
+    name: str
+    sha: str | None = None
+    pull: int | None = None
+
+
+@dataclass(frozen=True)
+class Commit:
+    sha: str
+    author_id: str | None  # 누구인지 구분할 수 없으면 None
+    author_label: str  # 화면에서 본인을 고를 때만 쓴다
+    title: str
+
+
+class Commits(list[Commit]):
+    """more가 True면 더 오래된 커밋을 읽지 못했다. 화면에서 알리고 커밋 링크로 넣게 한다."""
+    more = False
+
+
+@dataclass(frozen=True)
+class Author:
+    author_id: str
+    label: str
+    commits: int
+
+
+def parse_link(url: str) -> Link:
+    """저장소, 커밋, PR 주소만 받는다."""
+    match = LINK.fullmatch(url.strip())
+    if not match or match[2] in (".", ".."):
+        raise GitHubError("GitHub 저장소, 커밋 또는 PR 주소를 넣어 주세요.")
+    owner, name, sha, pull = match.groups()
+    return Link(owner, name, sha, int(pull) if pull else None)
+
+
+def authors(commits: Iterable[Commit]) -> list[Author]:
+    """사용자가 본인을 고를 목록. 이메일을 여러 개 쓴 사람은 여러 줄로 나온다. 작성자 미확인은 고를 수 없다."""
+    commits = [c for c in commits if c.author_id]
+    counts = Counter(c.author_id for c in commits)
+    labels = {c.author_id: c.author_label for c in commits}
+    return [Author(author_id, labels[author_id], n) for author_id, n in counts.most_common()]
+
+
+def _author(data: dict) -> tuple[str | None, str]:
+    """GitHub 계정과 연결된 커밋은 계정, 아니면 이메일의 해시로 구분한다.
+
+    둘 다 없으면 이름이 같은 다른 사람일 수 있어 미확인(None)으로 둔다.
+    """
+    if data.get("author"):  # 계정 이름은 바뀔 수 있어 번호를 쓴다
+        return f"github:{data['author']['id']}", data["author"]["login"]
+    raw = data["commit"]["author"]
+    email = (raw.get("email") or "").strip().lower()
+    author_id = f"git:{hashlib.sha256(email.encode()).hexdigest()[:16]}" if email else None
+    return author_id, EMAIL.sub("", raw.get("name") or "").strip() or "이름 없음"
+
+
+def _commit(data: dict) -> Commit:
+    author_id, label = _author(data)
+    return Commit(data["sha"], author_id, label, _message(data)[0])
+
+
+def _is_merge(data: dict) -> bool:
+    return len(data["parents"]) > 1
+
+
+def _message(data: dict) -> list[str]:
+    """커밋 메시지. 이메일이 나오면 그 앞까지만 인용한다."""
+    lines = []
+    for line in data["commit"]["message"].splitlines():
+        found = EMAIL.search(line)
+        line = (line[:found.start()].rstrip(" <(") if found else line).rstrip()
+        if line:
+            lines.append(line)
+    return lines or ["(메시지 없음)"]
+
+
+def _added_lines(patch: str) -> list[tuple[int, str]]:
+    """바뀐 파일 기준 줄 번호와 추가한 줄. 빈 줄과 이메일이 있는 줄은 뺀다."""
+    added, number = [], 0
+    for line in patch.splitlines():
+        if hunk := HUNK.match(line):
+            number = int(hunk[1])
+        elif line.startswith("+"):
+            if line[1:].strip() and not EMAIL.search(line):
+                added.append((number, line[1:][:MAX_LINE_LENGTH]))
+            number += 1
+        elif line.startswith(" ") or not line:
+            number += 1
+    return added
+
+
+def _ranges(numbers: list[int]) -> str:
+    """[3, 4, 5, 9] → 3-5,9"""
+    spans: list[list[int]] = []
+    for n in numbers:
+        if spans and n == spans[-1][1] + 1:
+            spans[-1][1] = n
+        else:
+            spans.append([n, n])
+    return ",".join(f"{a}-{b}" if a != b else str(a) for a, b in spans)
+
+
+def to_evidence(repo: str, data: dict) -> Evidence:
+    """커밋 메시지와 추가한 코드 일부를 원문 그대로 담는다."""
+    message = _message(data)
+    excerpt, location = [*message], ["커밋 메시지"]
+    files = [f for f in data.get("files", []) if f.get("patch") and not SKIP_FILES.search(f["filename"])]
+    for file in files[:MAX_FILES]:
+        if lines := _added_lines(file["patch"])[:MAX_LINES]:
+            excerpt += [text for _, text in lines]
+            location.append(f"{file['filename']}:{_ranges([n for n, _ in lines])}")
+    return Evidence(evidence_id=f"{repo.lower()}@{data['sha']}", version=data["sha"], kind=EvidenceKind.COMMIT,
+                    author_id=_author(data)[0], title=message[0], excerpt="\n".join(excerpt),
+                    location=", ".join(location), url=f"https://github.com/{repo}/commit/{data['sha']}")
+
+
+class GitHub:
+    """token은 요청 한도를 늘리는 데만 쓴다. 토큰이 볼 수 있어도 비공개 저장소는 받지 않는다."""
+
+    def __init__(self, token: str | None = None, transport: httpx.BaseTransport | None = None):
+        headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        self._http = httpx.Client(base_url=API, headers=headers, timeout=15, follow_redirects=True, transport=transport)
+
+    def _get(self, url: str, **params) -> httpx.Response:
+        try:
+            response = self._http.get(url, params=params or None)
+        except httpx.HTTPError as error:
+            raise GitHubError("GitHub에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.") from error
+        if response.status_code == 429 or (response.status_code == 403
+                                           and (response.headers.get("x-ratelimit-remaining") == "0"
+                                                or "retry-after" in response.headers)):
+            raise GitHubError("GitHub 요청 한도를 넘었습니다. 잠시 후 다시 시도해 주세요.")
+        if response.status_code in (404, 409, 422):  # 409는 커밋이 없는 저장소
+            raise GitHubError("공개된 저장소나 커밋을 찾을 수 없습니다.")
+        if response.is_error:
+            raise GitHubError(f"GitHub에서 오류가 났습니다. ({response.status_code})")
+        return response
+
+    def _pages(self, url: str, limit: int) -> tuple[list[dict], bool]:
+        """읽은 항목과, 한도 때문에 못 읽은 항목이 남았는지."""
+        items, params = [], {"per_page": min(limit, 100)}
+        while url and len(items) < limit:
+            response = self._get(url, **params)
+            items += response.json()
+            url, params = response.links.get("next", {}).get("url"), {}
+        return items[:limit], bool(url) or len(items) > limit
+
+    def repo(self, link: Link) -> str:
+        """공개 저장소인지 확인하고 정식 이름(owner/name)을 돌려준다."""
+        data = self._get(f"/repos/{link.owner}/{link.name}").json()
+        if data["private"]:
+            raise GitHubError("공개된 저장소나 커밋을 찾을 수 없습니다.")
+        return data["full_name"]
+
+    def commits(self, link: Link, limit: int = MAX_COMMITS) -> Commits:
+        """최근 커밋 또는 PR에 든 커밋. 병합 커밋은 직접 한 작업이 아니라서 뺀다."""
+        repo = self.repo(link)
+        path = f"/repos/{repo}/pulls/{link.pull}/commits" if link.pull else f"/repos/{repo}/commits"
+        data, more = self._pages(path, limit)
+        found = Commits(_commit(c) for c in data if not _is_merge(c))
+        found.more = more
+        return found
+
+    def evidence(self, link: Link, shas: Iterable[str] = ()) -> list[Evidence]:
+        """커밋 링크의 커밋, 또는 commits()에서 고른 커밋을 근거로 바꾼다. 커밋마다 요청을 1번 쓴다."""
+        repo = self.repo(link)
+        data = [self._get(f"/repos/{repo}/commits/{sha}").json() for sha in ([link.sha] if link.sha else shas)]
+        if link.sha and _is_merge(data[0]):
+            raise GitHubError("병합 커밋은 근거로 쓸 수 없습니다. 직접 작성한 커밋을 넣어 주세요.")
+        return [to_evidence(repo, d) for d in data if not _is_merge(d)]
