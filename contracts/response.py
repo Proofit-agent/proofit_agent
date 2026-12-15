@@ -73,7 +73,7 @@ class RequirementMatch(Contract):
     status: MatchStatus
     evidence_ids: list[str] = []
     note: str = ""
-    # 이 요건의 경험이 이미 적혀 있는 정리 문서(kind=portfolio)의 evidence_id.
+    # 이 요건의 경험이 이미 적혀 있는 곳의 evidence_id: 제출용 포트폴리오 문서(kind=portfolio)나 본인 기록(kind=til, #37).
     # 근거는 확인됐는데 비어 있으면 "정리되지 않은 경험"이다
     documented_ids: list[str] = []
 
