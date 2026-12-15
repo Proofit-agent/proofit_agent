@@ -128,6 +128,15 @@
       "url": "https://github.com/KANT-HYUNDAI-MOTOR-VEHICLE-APP/travel-crumbs/commit/57a60b9aad150dc7a50682c0237023047caa7ad4"
     },
     {
+      "evidence_id": "SELF-MAJOR",
+      "version": "c890d3af23940992",
+      "kind": "til",
+      "author_id": "author-01",
+      "title": "사용자가 직접 입력한 전공",
+      "excerpt": "교육공학 전공",
+      "location": "사용자 입력"
+    },
+    {
       "evidence_id": "TEAM-RETRY",
       "version": "ae17a5d9dda32dfdb0edacbe9dce7327f7476247",
       "kind": "commit",
