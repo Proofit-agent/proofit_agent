@@ -3,6 +3,9 @@ import json
 import unittest
 from dataclasses import replace
 
+from langchain_core.exceptions import OutputParserException
+from pydantic import ValidationError
+
 from backend.app.agents.fake import EXAMPLES, FAKE_AGENTS, _evidence, _posting, example_event
 from backend.app.agents.strategy import (MAX_ATTEMPTS, StrategyError, _Draft, _Question, strategy_agent,
                                          write_pack)
@@ -25,9 +28,9 @@ def draft(after=AFTER, ids=("RAG-CHUNK", "RAG-TABLE"), questions=QUESTIONS, gap_
 
 
 class FakeLLM:
-    """정해 둔 답을 차례로 돌려주고, 받은 메시지를 남긴다."""
+    """정해 둔 답을 차례로 돌려주고, 받은 메시지를 남긴다. 예외를 넣으면 그 예외를 던진다."""
 
-    def __init__(self, *answers: _Draft | None):
+    def __init__(self, *answers: _Draft | Exception | None):
         self.answers, self.calls = list(answers), []
 
     def with_structured_output(self, schema):
@@ -36,7 +39,10 @@ class FakeLLM:
 
     def invoke(self, messages, config=None):
         self.calls.append(messages)
-        return self.answers.pop(0)
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
 
 def d9_state(preparation=Preparation(), cited=("RAG-CHUNK", "RAG-TABLE")):
@@ -129,6 +135,75 @@ class WritePackTest(unittest.TestCase):
         llm = FakeLLM(draft())
         write_pack(state, BEFORE, llm)
         self.assertEqual(llm.calls[0][1][1].count("</evidence>"), 1)
+
+
+def split_state(preparation=Preparation()):
+    """요건마다 근거가 다른 상태. rag-pipeline은 RAG-CHUNK, python-llm-api는 RAG-TABLE만 쓴다."""
+    state = d9_state(preparation)
+    state["matches"] = [m.model_copy(update={"evidence_ids": {"rag-pipeline": ["RAG-CHUNK"],
+                                                              "python-llm-api": ["RAG-TABLE"]}[m.requirement_id]})
+                        if m.requirement_id in ("rag-pipeline", "python-llm-api") else m for m in state["matches"]]
+    return state
+
+
+class ReviewFixTest(unittest.TestCase):
+    """PR #25 리뷰에서 나온 경우."""
+
+    def test_posting_numbers_are_not_personal_results(self):
+        """P1: 공고의 "30% 개선 경험 우대"를 본인 성과 문장에 쓰면 거절한다. 질문에는 써도 된다."""
+        state = d9_state()
+        state["posting"] = state["posting"].model_copy(
+            update={"raw_text": state["posting"].raw_text + "\n- 응답 속도 30% 개선 경험 우대"})
+        llm = FakeLLM(draft(after="RAG 응답 속도를 30% 개선했습니다."),
+                      draft(questions=[*QUESTIONS[:2], ("응답 속도를 30% 개선하려면 무엇부터 보겠어요?", ["RAG-CHUNK"])]))
+        pack = write_pack(state, BEFORE, llm)
+        self.assertIn("근거에 없는 수치", llm.calls[1][-1][1])
+        self.assertEqual(pack.sentence.after, AFTER)
+        self.assertIn("30%", pack.questions[2].text)
+
+    def test_prepared_requirement_is_not_sent_for_that_purpose(self):
+        """rag-pipeline 연습을 마쳤으면 질문 대상과 질문 근거에서 빠진다. 문장 대상에는 남는다."""
+        llm = FakeLLM(draft(questions=[(t, ["RAG-TABLE"]) for t, _ in QUESTIONS]))
+        pack = write_pack(split_state(Preparation(practice_done=["rag-pipeline"])), BEFORE, llm)
+        body = llm.calls[0][1][1]
+        sentence_part, question_part = body.split("질문으로 다룰 요건:")
+        self.assertIn("RAG 구조를 이해하고", sentence_part)
+        self.assertNotIn("RAG 구조를 이해하고", question_part.split("</posting>")[0])
+        self.assertIn("쓸 수 있는 근거 ID: RAG-TABLE\n", question_part)
+        self.assertEqual({i for q in pack.questions for i in q.evidence_ids}, {"RAG-TABLE"})
+
+    def test_question_on_prepared_evidence_is_retried(self):
+        llm = FakeLLM(draft(), draft(questions=[(t, ["RAG-TABLE"]) for t, _ in QUESTIONS]))
+        write_pack(split_state(Preparation(practice_done=["rag-pipeline"])), BEFORE, llm)
+        self.assertEqual(len(llm.calls), 2)
+        self.assertIn("질문 1의 근거 ID는 ['RAG-TABLE'] 안에서", llm.calls[1][-1][1])
+
+    def test_requirement_id_missing_from_posting_is_a_strategy_error(self):
+        state = d9_state()
+        state["matches"] = [*state["matches"], RequirementMatch(requirement_id="old-id", status=MatchStatus.PARTIAL,
+                                                                evidence_ids=["RAG-CHUNK"])]
+        with self.assertRaisesRegex(StrategyError, "old-id"):
+            write_pack(state, BEFORE, FakeLLM())
+
+    def test_structured_output_errors_are_retried(self):
+        for error in (OutputParserException("JSON이 아님"), _validation_error()):
+            with self.subTest(type(error).__name__):
+                llm = FakeLLM(error, draft())
+                self.assertEqual(write_pack(d9_state(), BEFORE, llm).sentence.after, AFTER)
+                self.assertEqual(len(llm.calls), 2)
+
+    def test_retry_shows_the_previous_answer(self):
+        bad = draft(after=BEFORE)
+        llm = FakeLLM(bad, draft())
+        write_pack(d9_state(), BEFORE, llm)
+        self.assertEqual(llm.calls[1][-2], ("ai", bad.model_dump_json()))
+
+
+def _validation_error() -> ValidationError:
+    try:
+        _Draft(questions="질문")
+    except ValidationError as error:
+        return error
 
 
 class StrategyInOrchestratorTest(unittest.TestCase):
