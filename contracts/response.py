@@ -73,7 +73,7 @@ class RequirementMatch(Contract):
     status: MatchStatus
     evidence_ids: list[str] = []
     note: str = ""
-    # 이 요건의 경험이 이미 적혀 있는 정리 문서(kind=portfolio)의 evidence_id.
+    # 이 요건의 경험이 이미 적혀 있는 곳의 evidence_id: 제출용 포트폴리오 문서(kind=portfolio)나 본인 기록(kind=til, #37).
     # 근거는 확인됐는데 비어 있으면 "정리되지 않은 경험"이다
     documented_ids: list[str] = []
 
@@ -215,8 +215,9 @@ class PortfolioReview(Contract):
                         raise ValueError("증명 보강은 본인 진술만 있는(self_reported) 요건만 가리킨다")
                 elif any(m.status not in _CONFIRMED for m in cited):
                     raise ValueError("본인 근거를 인용하는 제안은 자료로 확인된(confirmed·partial) 요건만 가리킨다")
-                if set(s.evidence_ids) & documents:
-                    raise ValueError("정리 문서는 근거가 아니다")
+                # 제출용 문서만 근거가 아니다. documented_ids에는 본인 기록(TIL 등)도 들어가며, 그 기록은 근거로 인용할 수 있다
+                if self.document_id in s.evidence_ids:
+                    raise ValueError("제출용 문서는 근거가 아니다")
                 if set(s.evidence_ids) - {i for m in cited for i in m.evidence_ids}:
                     raise ValueError("제안은 가리키는 요건의 본인 근거만 인용한다")
             if s.kind == SuggestionKind.UNDOCUMENTED:
