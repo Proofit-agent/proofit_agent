@@ -219,8 +219,11 @@ class PortfolioReview(Contract):
                     raise ValueError("정리 문서는 근거가 아니다")
                 if set(s.evidence_ids) - {i for m in cited for i in m.evidence_ids}:
                     raise ValueError("제안은 가리키는 요건의 본인 근거만 인용한다")
-            if s.kind == SuggestionKind.UNDOCUMENTED and any(m.documented_ids for m in cited):
-                raise ValueError("정리되지 않은 경험은 정리 문서에 없는 요건만 가리킨다")
+            if s.kind == SuggestionKind.UNDOCUMENTED:
+                if not documents:
+                    raise ValueError("정리 문서를 하나도 받지 않았으면 정리되지 않은 경험을 말하지 않는다")
+                if any(m.documented_ids for m in cited):
+                    raise ValueError("정리되지 않은 경험은 정리 문서에 없는 요건만 가리킨다")
             if s.kind == SuggestionKind.TRIM and not self.document_id:
                 raise ValueError("줄일 것은 제출용 문서를 붙여넣었을 때만 낸다")
         return self

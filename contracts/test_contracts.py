@@ -95,7 +95,8 @@ class ContractsTest(unittest.TestCase):
                                                    "suggestion_id": suggestion_id("back_up", ["vector-db"])}]},
             "근거 없는 증명 보강": {"suggestions": [{**back_up, "evidence_ids": []}]},
             "다른 요건의 근거로 증명 보강": {"suggestions": [{**back_up, "evidence_ids": ["RAG-CHUNK"]}]},
-            "문서 없이 줄일 것": {"document_id": None},
+            "문서 없이 줄일 것": {"document_id": None, "suggestions": [trim]},
+            "정리 문서 없이 정리되지 않은 경험": {"document_id": None, "suggestions": [undocumented]},
             "같은 제안 두 번": {"suggestions": [lead, lead]},
             "직접 만든 ID": {"suggestions": [{**lead, "suggestion_id": "sg-mine"}]},
             "같은 요건 두 번": {"matches": [*review["matches"], review["matches"][0]]},
@@ -105,7 +106,11 @@ class ContractsTest(unittest.TestCase):
                 self.assertRejected(PortfolioReview, review, **case)
         documented = [{**m, "documented_ids": ["PORTFOLIO-DOC"]} for m in review["matches"]]
         PortfolioReview.model_validate({**review, "matches": documented, "suggestions": [lead, trim, new_work]})
-        PortfolioReview.model_validate({**review, "document_id": None, "suggestions": [lead, undocumented, new_work]})
+        PortfolioReview.model_validate({**review, "document_id": None, "suggestions": [lead, new_work, back_up]})
+        other_documented = [{**m, "documented_ids": ["NOTION-NOTE"]} if m["requirement_id"] == "vector-db" else m
+                            for m in review["matches"]]  # 붙여넣은 문서는 없지만 다른 정리 문서는 받음
+        PortfolioReview.model_validate({**review, "document_id": None, "matches": other_documented,
+                                        "suggestions": [undocumented]})
         PortfolioReview.model_validate({**review, **with_suggestion(kind="emphasize", document_location="프로젝트 1")})
 
     def test_suggestion_id_ignores_version_text_and_chosen_evidence(self):
