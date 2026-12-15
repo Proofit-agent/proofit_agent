@@ -7,6 +7,7 @@ from langchain_core.messages import AIMessage
 
 from backend.app.agents.base import AgentFailure
 from backend.app.agents.fit_search import FitSearchError, Quote, find_support, search
+from backend.tests.test_retrieval import FakeEmbeddings
 from contracts import Evidence, MatchStatus, Requirement
 
 RAG = Requirement(requirement_id="rag", text="RAG 자료 전처리", level="required")
@@ -222,6 +223,16 @@ class FitSearchTest(unittest.TestCase):
         self.assertEqual(self.model.seen[1][-1].content,
                          "[chunk] commit | 제목(인용 불가): chunk | 첫 줄: feat: 제목 기준 청킹\n"
                          "[note] til | 제목(인용 불가): note | 첫 줄: 오늘 LLM 평가 지표를 공부했다")
+
+    def test_search_with_embeddings_finds_different_words(self):
+        """#42: 임베딩을 넘기면 벡터+BM25로 찾는다. 낱말이 겹치지 않아도 뜻이 가까운 근거의 줄을 보여 준다."""
+        deploy = evidence("deploy", "fix: 컨테이너 시작 순서 고침")
+        self.assertEqual(search([CHUNK, deploy], "docker 운영"), [])
+        found = search([CHUNK, deploy], "docker 운영", FakeEmbeddings())
+        self.assertEqual(found[0], (deploy, "fix: 컨테이너 시작 순서 고침"))
+        self.model = FakeModel(responses=[call("search_evidence", query="전처리 경험"), answer(item("rag"))], seen=[])
+        find_support([RAG], [deploy, CHUNK], self.model, embeddings=FakeEmbeddings())
+        self.assertTrue(self.model.seen[1][-1].content.startswith("[chunk] feat: 제목 기준 청킹"))
 
     def test_search_ignores_one_trailing_letter(self):
         """조사나 어미가 붙은 검색어도 찾는다. 두 글자 낱말은 그대로 찾는다."""

@@ -2,7 +2,7 @@
 
 Deep Agents로 만든다. 모델은 아래 도구로 넘겨받은 근거만 검색하고 읽는다.
 - list_evidence: 근거마다 종류, 제목, 첫 줄을 본다. 검색어가 원문 낱말과 달라도 어떤 근거가 있는지 알 수 있다
-- search_evidence: 검색어가 들어간 줄을 찾는다
+- search_evidence: 검색어와 가까운 근거 조각(청크)을 벡터+BM25로 찾아 그 줄을 보여 준다(backend/app/retrieval)
 - read_evidence: 근거 하나의 모든 줄을 본다
 - search_documents, read_document: 경험을 정리한 곳. 제출용 포트폴리오 문서와 본인 기록(TIL·블로그·노션 기록)이다.
   둘 다 없으면 이 도구도 없다
@@ -38,10 +38,12 @@ from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field, ValidationError
 
 from backend.app.agents.base import AgentFailure
+from backend.app.retrieval.index import Embeddings, Index, default_embeddings, matching_lines
 from contracts import Evidence, EvidenceKind, MatchStatus, Requirement, RequirementMatch
 
 DEFAULT_MODEL = "gpt-6-luna"  # docs/decisions.md. OPENAI_MODEL로 바꿀 수 있다
 MAX_RESULTS = 8  # 검색 한 번에 돌려주는 줄 수
+MAX_CHUNKS = 5  # 검색 한 번에 보는 근거 조각 수
 RECURSION_LIMIT = 60  # 모델과 도구를 오가는 횟수의 상한
 
 INSTRUCTIONS = """너는 채용 공고의 요건마다 지원자가 직접 한 작업의 근거를 찾는다.
@@ -126,25 +128,34 @@ def _lines(item: Evidence) -> list[str]:
     return [line for line in item.excerpt.splitlines() if line.strip()]
 
 
-def search(evidence: list[Evidence], query: str) -> list[tuple[Evidence, str]]:
-    """검색어의 낱말이 많이 들어간 줄부터. 같은 점수면 근거 순서를 따른다."""
-    words = {w for w in re.split(r"[^\w]+", _key(query)) if len(w) > 1}
-    # 낱말 끝의 조사·어미 한 글자가 달라도 찾는다. 예: 청킹을 → 청킹, 배포한 → 배포
-    stems = [(w, w[:-1] if len(w) > 2 else w) for w in words]
-    scored = []
-    for item in evidence:
-        for line in _lines(item):
-            key = _key(line)
-            if score := sum(w in key or stem in key for w, stem in stems):
-                scored.append((-score, len(scored), item, line))
-    return [(item, line) for *_, item, line in sorted(scored)[:MAX_RESULTS]]
+def _searcher(evidence: list[Evidence], embeddings: Embeddings | None = None):
+    """검색어를 받아 (근거, 줄)을 돌려주는 함수. 색인은 한 번만 만든다.
+
+    가까운 조각부터, 조각 안에서는 검색어와 겹치는 낱말이 많은 줄부터 보여 준다.
+    임베딩이 없으면 BM25만 쓰므로 낱말이 하나도 겹치지 않는 근거는 나오지 않는다.
+    """
+    index, by_id = Index(embeddings), {e.evidence_id: e for e in evidence}
+    index.add(evidence)
+
+    def find(query: str) -> list[tuple[Evidence, str]]:
+        found: list[tuple[Evidence, str]] = []
+        for hit in index.search(query, k=MAX_CHUNKS):
+            item = by_id[hit.chunk.evidence_id]
+            found += [(item, line) for line in matching_lines(hit.chunk, query) if (item, line) not in found]
+        return found[:MAX_RESULTS]
+
+    return find
 
 
-def _search_and_read(items: list[Evidence], missing: str):
-    by_id = {e.evidence_id: e for e in items}
+def search(evidence: list[Evidence], query: str, embeddings: Embeddings | None = None) -> list[tuple[Evidence, str]]:
+    return _searcher(evidence, embeddings)(query)
+
+
+def _search_and_read(items: list[Evidence], missing: str, embeddings: Embeddings | None):
+    by_id, find = {e.evidence_id: e for e in items}, _searcher(items, embeddings)
 
     def search_in(query: str) -> str:
-        found = search(items, query)
+        found = find(query)
         return "\n".join(f"[{e.evidence_id}] {line}" for e, line in found) or "찾은 줄이 없다."
 
     def read_one(evidence_id: str) -> str:
@@ -156,8 +167,8 @@ def _search_and_read(items: list[Evidence], missing: str):
     return search_in, read_one
 
 
-def _tools(evidence: list[Evidence], documents: list[Evidence]):
-    search_in, read_one = _search_and_read(evidence, "그런 근거는 없다.")
+def _tools(evidence: list[Evidence], documents: list[Evidence], embeddings: Embeddings | None = None):
+    search_in, read_one = _search_and_read(evidence, "그런 근거는 없다.", embeddings)
 
     def list_evidence() -> str:
         """지원자 근거마다 ID, 종류, 제목, 첫 줄을 본다. 무엇을 열어 볼지 정할 때 쓴다."""
@@ -165,7 +176,7 @@ def _tools(evidence: list[Evidence], documents: list[Evidence]):
                          f"{(_lines(e) or [''])[0][:120]}" for e in evidence)
 
     def search_evidence(query: str) -> str:
-        """지원자 근거에서 검색어의 낱말이 들어간 줄을 찾는다. 낱말을 바꿔 여러 번 찾아도 된다."""
+        """지원자 근거에서 검색어와 뜻이나 낱말이 가까운 줄을 찾는다. 낱말을 바꿔 여러 번 찾아도 된다."""
         return search_in(query)
 
     def read_evidence(evidence_id: str) -> str:
@@ -174,10 +185,10 @@ def _tools(evidence: list[Evidence], documents: list[Evidence]):
 
     if not documents:
         return [list_evidence, search_evidence, read_evidence]
-    search_docs, read_doc = _search_and_read(documents, "그런 글은 정리한 곳에 없다.")
+    search_docs, read_doc = _search_and_read(documents, "그런 글은 정리한 곳에 없다.", embeddings)
 
     def search_documents(query: str) -> str:
-        """지원자가 경험을 정리한 곳(제출용 포트폴리오 문서, 본인 기록)에서 검색어의 낱말이 들어간 줄을 찾는다."""
+        """지원자가 경험을 정리한 곳(제출용 포트폴리오 문서, 본인 기록)에서 검색어와 뜻이나 낱말이 가까운 줄을 찾는다."""
         return search_docs(query)
 
     def read_document(document_id: str) -> str:
@@ -293,12 +304,15 @@ def default_llm():
 
 
 def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=None,
-                 documents: list[Evidence] = ()) -> list[Support]:
+                 documents: list[Evidence] = (), embeddings: Embeddings | None = None) -> list[Support]:
     """요건마다 본인 근거의 인용 줄을 찾는다. evidence에는 본인이 작성했다고 확인된 근거만 넘긴다.
 
     documents에는 사용자가 붙여넣은 제출용 포트폴리오 문서(kind=portfolio)를 넘긴다. 근거로 쓰지 않고 documented_ids만 채운다.
     정리된 곳을 찾을 때는 포트폴리오 문서와 함께 본인 기록(kind=til)도 본다. 본인 기록은 근거이면서 정리한 곳이다.
     본인 근거가 하나도 없으면 정리할 경험도 없으므로 모델을 부르지 않는다.
+
+    llm을 넘기지 않으면 OpenAI 모델과 임베딩으로 벡터+BM25 검색을 한다.
+    llm만 넘기면(테스트) 임베딩 없이 BM25로 찾는다. 둘 다 넘기면 그대로 쓴다.
     """
     if not requirements:
         return []
@@ -308,8 +322,9 @@ def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=
         return checked(None, requirements, usable)
     from deepagents import create_deep_agent
 
-    llm = llm or default_llm()
-    agent = create_deep_agent(llm, _tools(usable, docs), system_prompt=INSTRUCTIONS,
+    if llm is None:
+        llm, embeddings = default_llm(), embeddings or default_embeddings()
+    agent = create_deep_agent(llm, _tools(usable, docs, embeddings), system_prompt=INSTRUCTIONS,
                               response_format=_Answer, name="fit_search")
     asked = json.dumps([{"requirement_id": r.requirement_id, "text": r.text, "level": r.level.value}
                         for r in requirements], ensure_ascii=False)

@@ -136,5 +136,20 @@ class MatchingLinesTest(unittest.TestCase):
         self.assertEqual(matching_lines(chunk, "운영"), ["fix: 컨테이너 시작 순서 고침", "CMD [\"gunicorn\"]"])
 
 
+class CompareScriptTest(unittest.TestCase):
+    def test_compare_counts_cases_with_gold_only(self):
+        """비교 실험 스크립트가 예제 정답지로 돌아가는지만 본다. 실제 임베딩은 부르지 않는다."""
+        from evals.experiments.retrieval_compare import MODES, RUNS, report, run
+
+        result = run(FakeEmbeddings)
+        self.assertEqual(set(result["summary"]), set(MODES))
+        self.assertGreater(result["cases"], 0)
+        self.assertNotIn("TEAM-VECTOR", result["documents"])  # 팀원 커밋은 문서에 넣지 않는다
+        for mode in MODES:
+            self.assertEqual(len(result["details"][mode]), RUNS)
+            self.assertTrue(all(len(r["top"]) <= 3 for r in result["details"][mode][0]["results"]))
+        self.assertIn("hybrid", report(result))
+
+
 if __name__ == "__main__":
     unittest.main()
