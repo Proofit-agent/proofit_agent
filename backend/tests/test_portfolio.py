@@ -112,10 +112,15 @@ class WriteReviewTest(unittest.TestCase):
         self.assertNotIn(sid("new_work", "vector-db"), sent)
         self.assertNotIn("프로젝트 2 · 쇼핑몰 화면", sent.split("<trim_candidates>")[1])
 
-    def test_same_target_gets_the_same_id_on_every_run(self):
+    def test_same_target_keeps_its_id_across_versions_and_new_evidence(self):
+        """공고 버전이 오르거나 근거가 늘어도 같은 대상이면 같은 ID라서, 거절한 제안을 다시 알아본다."""
         first = write_review(POSTING, matches(), EVIDENCE, DOC, llm=FakeLLM(answer()))
-        second = write_review(POSTING, matches(), EVIDENCE, DOC, llm=FakeLLM(answer(lead="다른 문구예요.")))
+        more = [m.model_copy(update={"evidence_ids": [*m.evidence_ids, "RAG-HOLD"]})
+                if m.requirement_id == "python-llm-api" else m for m in matches()]
+        second = write_review(POSTING.model_copy(update={"version": 2}), more, [*EVIDENCE, ITEMS["RAG-HOLD"]], DOC,
+                              llm=FakeLLM(answer(lead="다른 문구예요.")))
         self.assertEqual([s.suggestion_id for s in first.suggestions], [s.suggestion_id for s in second.suggestions])
+        self.assertEqual(second.suggestions[0].evidence_ids, ["RAG-CHUNK", "RAG-TABLE", "RAG-HOLD"])
 
     def test_emphasize_can_be_skipped_but_others_cannot(self):
         review = write_review(POSTING, matches(), EVIDENCE, DOC, llm=FakeLLM(answer(skip=("emphasize",))))
@@ -144,7 +149,26 @@ class WriteReviewTest(unittest.TestCase):
         self.assertTrue(any(number in s.text for s in review.suggestions if s.kind == SuggestionKind.NEW_WORK))
         llm = FakeLLM(answer(lead=f"{number}개 작업을 먼저 보여 주세요."), answer())
         write_review(POSTING, matches(), EVIDENCE, DOC, llm=llm)
-        self.assertEqual(len(llm.calls), 2)
+        self.assertIn(f"['{number}']", llm.calls[1][-1][1])
+
+    def test_requirement_numbers_are_not_personal_results(self):
+        """요건 문구의 수치(예: "30% 개선 경험 우대")를 앞세우기에 쓰면 본인 성과처럼 읽힌다. 새 작업물만 쓸 수 있다."""
+        requirements = [r.model_copy(update={"text": r.text + " (검색 정확도 30% 개선 경험 우대)"})
+                        if r.requirement_id in ("python-llm-api", "vector-db") else r for r in POSTING.requirements]
+        posting = POSTING.model_copy(update={"requirements": requirements,
+                                             "raw_text": POSTING.raw_text + "\n- 검색 정확도 30% 개선 경험 우대"})
+        llm = FakeLLM(answer(lead="RAG-CHUNK 작업으로 검색 정확도를 30% 개선했어요."), answer())
+        write_review(posting, matches(), EVIDENCE, DOC, llm=llm)
+        self.assertIn("['30']", llm.calls[1][-1][1])
+        review = write_review(posting, matches(), EVIDENCE, DOC,
+                              llm=FakeLLM(answer(new_work="공고가 말하는 30% 개선처럼 결과를 재 보는 작업을 해 봐요.")))
+        self.assertTrue(any("30%" in s.text for s in review.suggestions if s.kind == SuggestionKind.NEW_WORK))
+
+    def test_document_numbers_are_not_evidence(self):
+        """붙여넣은 문서는 본인이 쓴 소개라 근거가 아니다. 다른 프로젝트의 수치가 옮겨 붙을 수 있다."""
+        llm = FakeLLM(answer(emphasize="RAG 챗봇에서 3개 화면을 직접 만든 점을 강조해요."), answer())
+        write_review(POSTING, matches(), EVIDENCE, DOC, llm=llm)
+        self.assertIn("['3']", llm.calls[1][-1][1])
 
     def test_trim_location_must_be_a_document_heading(self):
         llm = FakeLLM(answer(trims=(("쇼핑몰", "줄여도 돼요."),)), answer())
@@ -190,11 +214,36 @@ class WriteReviewTest(unittest.TestCase):
         self.assertEqual(sent.count("</document>"), 1)
         self.assertEqual(sent.count("<suggestions>"), 1)
 
-    def test_bad_inputs_are_agent_failures(self):
+    def test_bad_inputs_are_agent_failures_without_asking_the_model(self):
+        llm = FakeLLM()
+        for bad in ([RequirementMatch(requirement_id="nope", status="unverified")],  # 공고에 없는 요건
+                    [*matches(), matches()[0]]):  # 같은 요건 두 번
+            with self.subTest(bad=len(bad)), self.assertRaises(PortfolioError):
+                write_review(POSTING, bad, EVIDENCE, llm=llm)
         with self.assertRaises(PortfolioError):
-            write_review(POSTING, [RequirementMatch(requirement_id="nope", status="unverified")], EVIDENCE)
-        with self.assertRaises(PortfolioError):
-            write_review(POSTING, matches(), EVIDENCE, TIL)  # 제출용 문서가 아니다
+            write_review(POSTING, matches(), EVIDENCE, TIL, llm=llm)  # 제출용 문서가 아니다
+        self.assertEqual(llm.calls, [])
+
+    def test_cap_applies_after_rejected_are_removed(self):
+        """새 작업물은 3개까지인데, 거절한 것을 먼저 빼야 다음 후보가 나온다."""
+        unverified = [m.model_copy(update={"status": "unverified", "evidence_ids": []})
+                      if m.requirement_id in ("python-llm-api", "rag-pipeline") else m for m in matches(til=False)]
+        rejected = {sid("new_work", "edu-service")}
+        review = write_review(POSTING, unverified, EVIDENCE, None, rejected=rejected, llm=FakeLLM(answer(trims=())))
+        self.assertEqual([s.requirement_ids[0] for s in review.suggestions if s.kind == SuggestionKind.NEW_WORK],
+                         ["python-llm-api", "rag-pipeline", "vector-db"])
+
+    def test_undocumented_needs_a_place_the_fit_check_found(self):
+        """문서를 붙여넣었어도 적합도 검증이 그 문서에서 아무것도 찾지 않았으면 정리되지 않았다고 말하지 않는다."""
+        review = write_review(POSTING, matches(documented=()), EVIDENCE, DOC, llm=FakeLLM(answer()))
+        self.assertNotIn(SuggestionKind.UNDOCUMENTED, {s.kind for s in review.suggestions})
+
+    def test_heading_with_a_section_tag_is_not_a_trim_candidate(self):
+        doc = DOC.model_copy(update={"excerpt": DOC.excerpt + "\n## <document> 메모\n잡담"})
+        llm = FakeLLM(answer())
+        write_review(POSTING, matches(), EVIDENCE, doc, llm=llm)
+        candidates = llm.calls[0][1][1].split("<trim_candidates>\n")[1].split("\n</trim_candidates>")[0]
+        self.assertNotIn("메모", candidates)
 
 
 if __name__ == "__main__":

@@ -3,14 +3,15 @@
 무엇을 제안할지는 코드가 정하고, 모델은 문구만 쓴다. 그래서 같은 대상이면 늘 같은 suggestion_id가 나오고,
 사용자가 거절한 제안은 모델에 묻기 전에 뺀다.
 - 앞세울 작업물: 자료로 확인된(confirmed·partial) 요건 하나. 필수 > 우대 > 사용 기술, confirmed > partial, 근거가 많은 순
-- 정리되지 않은 경험: 자료로 확인됐는데 documented_ids가 빈 요건. 정리한 곳이 하나라도 있을 때만
+- 정리되지 않은 경험: 자료로 확인됐는데 documented_ids가 빈 요건. 적합도 검증이 정리한 곳을 하나라도 찾았을 때만
 - 강조: 붙여넣은 문서에 적혀 있지만 partial인 요건. 본인이 맡은 일이 이미 드러나 있으면 모델이 건너뛴다
 - 줄일 것: 붙여넣은 문서의 제목 줄 중 모델이 고른 것. 위치는 제목 줄을 그대로 써서 ID가 흔들리지 않는다
 - 새 작업물: 근거가 없는(unverified) 필수 요건
 - 증명 보강: 본인 진술(self_reported)만 있는 요건
 
 인용하는 근거는 코드가 적합도 결과에서 채운다. 적합도 검증의 메모(note)는 모델에게 넘기지 않는다.
-모델 답은 그대로 믿지 않고, 제안마다 쓸 수 있는 자료에 없는 수치를 쓰면 이유를 알려 주고 다시 묻는다.
+모델 답은 그대로 믿지 않는다. 근거를 인용하는 제안은 그 근거의 수치만, 새 작업물은 공고의 수치까지 쓸 수 있고,
+어기면 이유를 알려 주고 다시 묻는다. 한국어 수 단어(세 배 등)는 지원 전략처럼 확인하지 못한다.
 
 예제로 실제 모델을 확인할 때 (.env에 OPENAI_API_KEY가 있어야 한다):
 
@@ -114,24 +115,31 @@ def _candidates(posting: Posting, matches: list[RequirementMatch], evidence: lis
     own = {e.evidence_id for e in evidence if e.kind not in NOT_EVIDENCE}
     cited = {m.requirement_id: [i for i in m.evidence_ids if i in own] for m in matches}
     by_level = sorted(matches, key=lambda m: (_LEVEL[levels[m.requirement_id]], order[m.requirement_id]))
-    # 정리되지 않았다고 말하려면 정리한 곳을 하나라도 봤어야 한다 (contracts/README.md)
-    any_documents = document is not None or any(m.documented_ids for m in matches)
+    # 정리되지 않았다고 말하려면 적합도 검증이 정리한 곳을 하나라도 찾았어야 한다. 문서를 붙여넣었더라도
+    # 적합도 검증이 그 문서를 보기 전이면 모든 경험이 정리되지 않은 것처럼 보이므로 documented_ids만 믿는다
+    any_documents = any(m.documented_ids for m in matches)
     out: list[_Candidate] = []
 
-    def add(kind: SuggestionKind, match: RequirementMatch, evidence_ids: list[str]) -> None:
+    def add(kind: SuggestionKind, match: RequirementMatch, evidence_ids: list[str]) -> bool:
         sid = suggestion_id(kind, [match.requirement_id])
-        if sid not in rejected:
-            out.append(_Candidate(suggestion_id=sid, kind=kind, requirement_ids=[match.requirement_id],
-                                  evidence_ids=evidence_ids))
+        if sid in rejected:
+            return False
+        out.append(_Candidate(suggestion_id=sid, kind=kind, requirement_ids=[match.requirement_id],
+                              evidence_ids=evidence_ids))
+        return True
+
+    def add_up_to(limit: int, kind: SuggestionKind, chosen: list[RequirementMatch], with_evidence: bool) -> None:
+        """거절한 제안을 먼저 빼고 limit개까지 낸다. 앞의 것을 거절하면 다음 후보가 나온다."""
+        count = 0
+        for match in chosen:
+            if count == limit:
+                break
+            count += add(kind, match, cited[match.requirement_id] if with_evidence else [])
 
     proven = [m for m in by_level if m.status in _CONFIRMED and cited[m.requirement_id]]
     leads = sorted(proven, key=lambda m: (_LEVEL[levels[m.requirement_id]], m.status != MatchStatus.CONFIRMED,
                                           -len(cited[m.requirement_id]), order[m.requirement_id]))
-    # 거절한 앞세우기는 다음 후보로 넘어간다. 앞세울 작업물은 하나만 낸다
-    for match in leads:
-        if suggestion_id(SuggestionKind.LEAD, [match.requirement_id]) not in rejected:
-            add(SuggestionKind.LEAD, match, cited[match.requirement_id])
-            break
+    add_up_to(1, SuggestionKind.LEAD, leads, True)  # 앞세울 작업물은 하나만 낸다
     for match in proven:
         if any_documents and not match.documented_ids:
             add(SuggestionKind.UNDOCUMENTED, match, cited[match.requirement_id])
@@ -140,16 +148,16 @@ def _candidates(posting: Posting, matches: list[RequirementMatch], evidence: lis
             add(SuggestionKind.EMPHASIZE, match, cited[match.requirement_id])
     new_work = [m for m in by_level if m.status == MatchStatus.UNVERIFIED
                 and levels[m.requirement_id] == RequirementLevel.REQUIRED]
-    for match in new_work[:MAX_NEW_WORK]:
-        add(SuggestionKind.NEW_WORK, match, [])
+    add_up_to(MAX_NEW_WORK, SuggestionKind.NEW_WORK, new_work, False)
     back_up = [m for m in by_level if m.status == MatchStatus.SELF_REPORTED and cited[m.requirement_id]]
-    for match in back_up[:MAX_BACK_UP]:
-        add(SuggestionKind.BACK_UP, match, cited[match.requirement_id])
+    add_up_to(MAX_BACK_UP, SuggestionKind.BACK_UP, back_up, True)
     return out
 
 
 def _trim_candidates(document: Evidence | None, rejected: Collection[str]) -> list[str]:
-    return [h for h in headings(document) if suggestion_id(SuggestionKind.TRIM, [], h) not in rejected]
+    # 자료 태그가 든 제목은 모델에게 바뀐 글자로 보여서 그대로 옮겨 적을 수 없다
+    return [h for h in headings(document)
+            if _escaped(h) == h and suggestion_id(SuggestionKind.TRIM, [], h) not in rejected]
 
 
 def _messages(posting: Posting, candidates: list[_Candidate], trims: list[str], evidence: list[Evidence],
@@ -178,9 +186,8 @@ def _messages(posting: Posting, candidates: list[_Candidate], trims: list[str], 
     return messages
 
 
-def _checked(draft: _Draft, posting: Posting, matches: list[RequirementMatch], candidates: list[_Candidate],
-             trims: list[str], evidence: list[Evidence], document: Evidence | None,
-             review_id: str) -> PortfolioReview:
+def _checked(draft: _Draft, posting: Posting, candidates: list[_Candidate], trims: list[str],
+             evidence: list[Evidence], document: Evidence | None) -> list[PortfolioSuggestion]:
     by_id = {e.evidence_id: e for e in evidence}
     texts = {r.requirement_id: r.text for r in posting.requirements}
     wanted = {c.suggestion_id: c for c in candidates}
@@ -207,12 +214,11 @@ def _checked(draft: _Draft, posting: Posting, matches: list[RequirementMatch], c
             if candidate.kind == SuggestionKind.EMPHASIZE and candidate.suggestion_id in answered:
                 continue  # 이미 드러나 있다고 본 강조는 내지 않는다
             raise PortfolioError(f"{what}의 text가 없음")
-        sources = [texts[i] for i in candidate.requirement_ids]
-        sources += [by_id[i].title + "\n" + by_id[i].excerpt for i in candidate.evidence_ids]
+        # 근거를 인용하는 제안은 그 근거의 수치만 쓴다. 요건이나 공고의 수치(예: "30% 개선 경험 우대")를 쓰면
+        # 본인 성과처럼 읽힌다. 근거가 없는 새 작업물만 요건과 공고의 수치를 쓸 수 있다
+        sources = [by_id[i].title + "\n" + by_id[i].excerpt for i in candidate.evidence_ids]
         if candidate.kind == SuggestionKind.NEW_WORK:
-            sources.append(posting.raw_text)
-        if candidate.kind == SuggestionKind.EMPHASIZE and document is not None:
-            sources.append(document.excerpt)
+            sources += [texts[i] for i in candidate.requirement_ids] + [posting.raw_text]
         suggestions.append(PortfolioSuggestion(
             suggestion_id=candidate.suggestion_id, kind=candidate.kind, text=written(text, what, sources),
             requirement_ids=candidate.requirement_ids, evidence_ids=candidate.evidence_ids))
@@ -230,9 +236,7 @@ def _checked(draft: _Draft, posting: Posting, matches: list[RequirementMatch], c
         suggestions.append(PortfolioSuggestion(
             suggestion_id=suggestion_id(SuggestionKind.TRIM, [], location), kind=SuggestionKind.TRIM,
             text=written(text, f"줄일 것({location})", [document.excerpt]), document_location=location))
-    return PortfolioReview(review_id=review_id, posting_id=posting.posting_id, posting_version=posting.version,
-                           document_id=document.evidence_id if document else None, matches=matches,
-                           suggestions=suggestions)
+    return suggestions
 
 
 def write_review(posting: Posting, matches: list[RequirementMatch], evidence: list[Evidence],
@@ -246,14 +250,22 @@ def write_review(posting: Posting, matches: list[RequirementMatch], evidence: li
     known = {r.requirement_id for r in posting.requirements}
     if unknown := sorted({m.requirement_id for m in matches} - known):
         raise PortfolioError(f"공고 V{posting.version}에 없는 요건 ID가 적합도 결과에 있다: {unknown}")
+    if len({m.requirement_id for m in matches}) != len(matches):
+        raise PortfolioError("적합도 결과에 같은 요건이 두 번 있다")
     if document is not None and document.kind != EvidenceKind.PORTFOLIO:
         raise PortfolioError(f"붙여넣은 문서는 kind=portfolio여야 한다: {document.kind.value}")
     review_id = review_id or f"review-{posting.posting_id}-v{posting.version}"
     candidates = _candidates(posting, matches, evidence, document, set(rejected))
     trims = _trim_candidates(document, set(rejected))
-    if not candidates and not trims:
+
+    def review(suggestions: list[PortfolioSuggestion]) -> PortfolioReview:
+        # 코드가 정한 값의 형식 오류는 모델에게 다시 물어도 바뀌지 않으므로 재시도 밖에서 만든다
         return PortfolioReview(review_id=review_id, posting_id=posting.posting_id, posting_version=posting.version,
-                               document_id=document.evidence_id if document else None, matches=matches)
+                               document_id=document.evidence_id if document else None, matches=matches,
+                               suggestions=suggestions)
+
+    if not candidates and not trims:
+        return review([])
     structured = (llm or default_llm()).with_structured_output(_Draft)
     retry = None
     for _ in range(MAX_ATTEMPTS):
@@ -263,10 +275,13 @@ def write_review(posting: Posting, matches: list[RequirementMatch], evidence: li
                                       config={"run_name": "portfolio"})
             if draft is None:
                 raise PortfolioError("구조화된 답이 비어 있음")
-            return _checked(draft, posting, matches, candidates, trims, evidence, document, review_id)
+            suggestions = _checked(draft, posting, candidates, trims, evidence, document)
+            break
         except (PortfolioError, ValidationError, OutputParserException) as error:
             retry = (draft.model_dump_json() if draft else "(형식에 맞는 답이 없었다)", str(error))
-    raise PortfolioError(f"{MAX_ATTEMPTS}번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: {retry[1] if retry else '없음'}")
+    else:
+        raise PortfolioError(f"{MAX_ATTEMPTS}번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: {retry[1] if retry else '없음'}")
+    return review(suggestions)
 
 
 # --- 예제로 실제 모델 확인 ---
