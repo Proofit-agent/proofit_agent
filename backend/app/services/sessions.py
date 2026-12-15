@@ -1,0 +1,90 @@
+"""게스트 세션. 서버가 발급한 무작위 ID만 쿠키로 주고, 화면이 보낸 session_id는 믿지 않는다.
+
+- 발급: 추측할 수 없는 ID를 만들고 만료 시각과 함께 저장한다
+- 확인: 저장돼 있고 만료되지 않았으면 유효하다. 초기화한 세션은 저장소에 없으므로 무효다
+- 초기화: 그 세션의 대화, 모의 지원함, 근거, 세션 행을 지운다
+"""
+import secrets
+from collections.abc import Callable
+from datetime import datetime, timedelta, timezone
+from typing import Protocol
+
+from langgraph.checkpoint.memory import InMemorySaver
+from psycopg_pool import ConnectionPool
+
+from backend.app import db
+from backend.app.services.outbox import MemoryOutbox
+from backend.app.services.profiles import MemoryProfiles
+
+SESSION_TTL = timedelta(days=7)  # 쿠키와 저장소 행이 함께 끝난다
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def new_session_id() -> str:
+    return secrets.token_urlsafe(32)
+
+
+class Sessions(Protocol):
+    ttl: timedelta
+
+    def create(self) -> str:
+        """새 세션 ID를 저장하고 돌려준다."""
+
+    def valid(self, session_id: str) -> bool:
+        """저장돼 있고 만료되지 않았으면 True."""
+
+    def delete(self, session_id: str) -> None:
+        """그 세션의 모든 기록을 지운다. 없는 세션이면 아무 일도 하지 않는다."""
+
+
+class MemorySessions:
+    """서버를 끄면 사라진다. 로컬 개발과 테스트용이다. 저장소도 모두 메모리여야 초기화할 수 있다."""
+
+    def __init__(self, outbox: MemoryOutbox, profiles: MemoryProfiles, checkpointer: InMemorySaver,
+                 ttl: timedelta = SESSION_TTL, now: Callable[[], datetime] = _now) -> None:
+        self.ttl, self._now = ttl, now
+        self._outbox, self._profiles, self._checkpointer = outbox, profiles, checkpointer
+        self._expires: dict[str, datetime] = {}
+
+    def create(self) -> str:
+        session_id = new_session_id()
+        self._expires[session_id] = self._now() + self.ttl
+        return session_id
+
+    def valid(self, session_id: str) -> bool:
+        expires = self._expires.get(session_id)
+        return expires is not None and expires > self._now()
+
+    def delete(self, session_id: str) -> None:
+        prefix = db.thread_prefix(session_id)
+        for thread in [t for t in self._checkpointer.storage if t.startswith(prefix)]:
+            self._checkpointer.delete_thread(thread)
+        self._outbox.forget(session_id)
+        self._profiles.forget(session_id)
+        self._expires.pop(session_id, None)
+
+
+class PostgresSessions:
+    """proofit_private.sessions. 초기화는 db.delete_session으로 처리 중인 요청이 끝나기를 기다린 뒤 지운다."""
+
+    def __init__(self, connections: ConnectionPool, locks: ConnectionPool, ttl: timedelta = SESSION_TTL) -> None:
+        self.ttl, self._connections, self._locks = ttl, connections, locks
+
+    def create(self) -> str:
+        session_id = new_session_id()
+        with self._connections.connection() as conn:
+            conn.execute("insert into sessions (session_id, expires_at) values (%s, now() + %s)",
+                         (session_id, self.ttl))
+        return session_id
+
+    def valid(self, session_id: str) -> bool:
+        with self._connections.connection() as conn:
+            row = conn.execute("select 1 from sessions where session_id = %s and expires_at > now()",
+                               (session_id,)).fetchone()
+        return row is not None
+
+    def delete(self, session_id: str) -> None:
+        db.delete_session(self._connections, self._locks, session_id)

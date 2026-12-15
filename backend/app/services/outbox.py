@@ -31,6 +31,10 @@ class MemoryOutbox:
     def list(self, session_id: str) -> list[Submission]:
         return [s for s in self._items.values() if s.session_id == session_id]
 
+    def forget(self, session_id: str) -> None:
+        """게스트 초기화. 그 세션의 제출 기록을 지운다."""
+        self._items = {k: v for k, v in self._items.items() if v.session_id != session_id}
+
 
 class PostgresOutbox:
     """proofit_private.submissions. 같은 approval_id는 처음 넣은 1건만 남는다. 서버를 다시 켜도 남는다."""

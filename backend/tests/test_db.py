@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from backend.app.agents.fake import FAKE_AGENTS, example_event
+from backend.tests import test_api as api_base
 from backend.tests import test_orchestrator as base
 from contracts import ApprovalRequest, ApprovalStatus, Decision, Evidence, EvidenceKind
 
@@ -30,6 +31,10 @@ if URL and LOCAL:
     from backend.app.graph.orchestrator import FAILED, ApprovalError, Orchestrator
     from backend.app.services.outbox import PostgresOutbox
     from backend.app.services.profiles import PostgresProfiles
+    from backend.app.services.sessions import PostgresSessions
+    from fastapi.testclient import TestClient
+
+    from backend.app.api import COOKIE, create_app
 
 
 def setUpModule():
@@ -269,6 +274,45 @@ class DatabaseTest(unittest.TestCase):
             self.assertEqual(count(table, "session_id = %s", ("session-1",)), 0, table)
             self.assertEqual(count(table, "session_id = %s", ("session-2",)), 1, table)
         self.assertEqual(count("checkpoints", "thread_id like %s", ('["session-1",%',)), 0)
+
+
+
+class PostgresApiTest(api_base.ApiTest):
+    """API 테스트 전체를 PostgreSQL 세션·체크포인터·모의 지원함과 대화별 잠금으로 다시 돌린다."""
+
+    def setUp(self):
+        clear()
+        self.api = self.make_api(POOL)
+
+    def make_api(self, connections):
+        self.outbox, self.sessions = PostgresOutbox(connections), PostgresSessions(connections, LOCKS)
+        self.orchestrator = db.LockedOrchestrator(
+            Orchestrator(FAKE_AGENTS, self.outbox, db.checkpointer(connections)), LOCKS)
+        return create_app(self.orchestrator, self.outbox, self.sessions, secure_cookie=False)
+
+    def expire(self, session_id):
+        with POOL.connection() as conn:
+            conn.execute("update sessions set expires_at = now() where session_id = %s", (session_id,))
+
+    def test_restart_keeps_session_and_approval(self):
+        """S10: 서버를 새 연결로 다시 띄워도 같은 쿠키로 승인 대기를 이어서 누를 수 있다."""
+        client = self.guest()
+        request = self.pending(client)
+        with db.pool(URL, max_size=2) as fresh:
+            restarted = TestClient(self.make_api(fresh), cookies={COOKIE: client.cookies[COOKIE]})
+            self.assertEqual(restarted.post(f"{api_base.CONVERSATION}/approval", json=request).json()["status"],
+                             ApprovalStatus.APPROVED.value)
+            self.assertEqual(len(restarted.get("/api/outbox").json()), 1)
+
+    def test_reset_removes_session_rows(self):
+        client = self.guest()
+        client.post(f"{api_base.CONVERSATION}/approval", json=self.pending(client))
+        old = client.cookies[COOKIE]
+        client.delete("/api/session")
+        for table, where in (("sessions", "session_id = %s"), ("submissions", "session_id = %s"),
+                             ("checkpoints", "left(thread_id, length(%s)) = %s")):
+            params = (old,) if table != "checkpoints" else (db.thread_prefix(old),) * 2
+            self.assertEqual(count(table, where, params), 0, table)
 
 
 if __name__ == "__main__":

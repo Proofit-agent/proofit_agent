@@ -109,9 +109,14 @@ class LockedOrchestrator:
         return self._inner.state(session_id, user_id, posting_id)
 
 
+def thread_prefix(session_id: str) -> str:
+    """그 세션의 모든 대화 ID가 이 문자열로 시작한다. thread_id는 ["세션", "사용자", "공고"]의 JSON이다."""
+    return json.dumps([session_id])[:-1] + ", "
+
+
 def delete_session(connections: ConnectionPool, locks: ConnectionPool, session_id: str) -> None:
     """게스트 초기화. 그 세션의 요청이 끝나기를 기다린 뒤 모든 대화, 모의 지원함, 근거, 세션 행을 한 번에 지운다."""
-    prefix = json.dumps([session_id])[:-1] + ", "  # thread_id는 ["세션", "사용자", "공고"]의 JSON이다
+    prefix = thread_prefix(session_id)
     with _locked(locks, session_id, None), connections.connection() as conn, conn.transaction():
         for table in ("checkpoints", "checkpoint_blobs", "checkpoint_writes"):
             conn.execute(f"delete from {table} where left(thread_id, %s) = %s", (len(prefix), prefix))
