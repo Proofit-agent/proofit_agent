@@ -77,7 +77,7 @@ class ContractsTest(unittest.TestCase):
             "근거 없는 요건을 앞세움": with_suggestion(requirement_ids=["vector-db"]),
             "미확인 요건을 덧붙임": with_suggestion(requirement_ids=["rag-pipeline", "vector-db"]),
             "본인 진술만 있는 요건(P1)": with_suggestion(matches=status("rag-pipeline", "self_reported")),
-            "정리 문서를 근거로 인용(P1)": with_suggestion(
+            "제출용 문서를 근거로 인용(P1)": with_suggestion(
                 evidence_ids=["PORTFOLIO-DOC"],
                 matches=status("rag-pipeline", "partial", evidence_ids=["RAG-CHUNK", "PORTFOLIO-DOC"])),
             "근거가 있는 요건에 새 작업물": with_suggestion(kind="new_work", evidence_ids=[]),
@@ -112,6 +112,9 @@ class ContractsTest(unittest.TestCase):
         PortfolioReview.model_validate({**review, "document_id": None, "matches": other_documented,
                                         "suggestions": [undocumented]})
         PortfolioReview.model_validate({**review, **with_suggestion(kind="emphasize", document_location="프로젝트 1")})
+        til_documents_other = [{**m, "documented_ids": ["TIL-LEARNING"]} if m["requirement_id"] == "rag-pipeline" else m
+                               for m in review["matches"]]  # #40: 다른 요건의 정리한 곳이 된 본인 기록도 근거다
+        PortfolioReview.model_validate({**review, "matches": til_documents_other, "suggestions": [back_up]})
 
     def test_suggestion_id_ignores_version_text_and_chosen_evidence(self):
         """거절한 제안을 다시 내지 않으려면, 같은 대상이면 모델이 문구나 근거를 다르게 골라도 같은 ID여야 한다."""
