@@ -46,6 +46,15 @@ class ContractsTest(unittest.TestCase):
         self.assertRejected(PrepPack, pack, sentence=None, questions=[])
         self.assertRejected(PrepPack, pack, questions=pack["questions"][:2])
 
+    def test_gap_requirement_needs_gap_and_old_packs_still_read(self):
+        pack = SAMPLES["pack"]
+        self.assertRejected(PrepPack, pack, gap=None)  # 가리키는 요건만 있고 보완점이 없다
+        old = {k: v for k, v in pack.items() if k != "gap_requirement_id"}
+        old["matches"] = [{k: v for k, v in m.items() if k != "documented_ids"} for m in pack["matches"]]
+        read = PrepPack.model_validate(old)  # 새 값이 없는 이전 형식도 읽힌다
+        self.assertIsNone(read.gap_requirement_id)
+        self.assertEqual([m.documented_ids for m in read.matches], [[], []])
+
     def test_evidence_hash_changes_only_with_content(self):
         def ev(i, version="v1"):
             return Evidence(evidence_id=i, version=version, kind="commit", author_id="author-01",
