@@ -62,6 +62,7 @@ class PostgresProfiles:
         return Profile.model_validate(row["profile"]) if row else Profile()
 
     def put(self, session_id: str, user_id: str, profile: Profile) -> None:
+        """통째로 바꾼다. 근거를 더할 때는 add_evidence를 쓴다. 겹치는 요청이 더한 근거를 덮어쓸 수 있다."""
         with self._connections.connection() as conn:
             self._put(conn, session_id, user_id, profile)
 
