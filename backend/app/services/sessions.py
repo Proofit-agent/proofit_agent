@@ -5,6 +5,7 @@
 - 초기화: 그 세션의 대화, 모의 지원함, 근거, 세션 행을 지운다
 """
 import secrets
+import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
@@ -41,17 +42,23 @@ class Sessions(Protocol):
 
 
 class MemorySessions:
-    """서버를 끄면 사라진다. 로컬 개발과 테스트용이다. 저장소도 모두 메모리여야 초기화할 수 있다."""
+    """서버를 끄면 사라진다. 로컬 개발과 테스트용이다. 저장소도 모두 메모리여야 초기화할 수 있다.
+
+    lock은 메모리 총괄(api._Serial)과 함께 쓴다. 초기화는 처리 중인 요청이 끝난 뒤에 하고,
+    요청은 lock을 쥔 뒤 세션이 아직 유효한지 다시 본다.
+    """
 
     def __init__(self, outbox: MemoryOutbox, profiles: MemoryProfiles, checkpointer: InMemorySaver,
                  ttl: timedelta = SESSION_TTL, now: Callable[[], datetime] = _now) -> None:
         self.ttl, self._now = ttl, now
         self._outbox, self._profiles, self._checkpointer = outbox, profiles, checkpointer
         self._expires: dict[str, datetime] = {}
+        self.lock = threading.RLock()
 
     def create(self) -> str:
         session_id = new_session_id()
-        self._expires[session_id] = self._now() + self.ttl
+        with self.lock:
+            self._expires[session_id] = self._now() + self.ttl
         return session_id
 
     def valid(self, session_id: str) -> bool:
@@ -60,11 +67,12 @@ class MemorySessions:
 
     def delete(self, session_id: str) -> None:
         prefix = db.thread_prefix(session_id)
-        for thread in [t for t in self._checkpointer.storage if t.startswith(prefix)]:
-            self._checkpointer.delete_thread(thread)
-        self._outbox.forget(session_id)
-        self._profiles.forget(session_id)
-        self._expires.pop(session_id, None)
+        with self.lock:
+            for thread in [t for t in list(self._checkpointer.storage) if t.startswith(prefix)]:
+                self._checkpointer.delete_thread(thread)
+            self._outbox.forget(session_id)
+            self._profiles.forget(session_id)
+            self._expires.pop(session_id, None)
 
 
 class PostgresSessions:

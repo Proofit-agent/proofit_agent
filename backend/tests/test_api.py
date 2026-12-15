@@ -2,7 +2,9 @@
 
 가짜 에이전트를 쓰므로 판단 결과가 실제 실행 결과는 아니다. PostgreSQL로 같은 테스트를 test_db.py에서 다시 돌린다.
 """
+import threading
 import unittest
+from dataclasses import replace
 
 from fastapi.testclient import TestClient
 
@@ -31,7 +33,7 @@ class ApiTest(unittest.TestCase):
     def setUp(self):
         self.outbox, profiles, saver = MemoryOutbox(), MemoryProfiles(), memory_checkpointer()
         self.sessions = MemorySessions(self.outbox, profiles, saver)
-        self.orchestrator = _Serial(Orchestrator(FAKE_AGENTS, self.outbox, saver))
+        self.orchestrator = _Serial(Orchestrator(FAKE_AGENTS, self.outbox, saver), self.sessions)
         self.api = create_app(self.orchestrator, self.outbox, self.sessions, secure_cookie=False)
 
     def expire(self, session_id: str) -> None:
@@ -151,6 +153,24 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(len(other.get("/api/outbox").json()), 1)
         self.assertEqual(other.get(CONVERSATION).status_code, 200)
 
+    def test_reset_between_session_check_and_request(self):
+        """초기화가 세션 확인과 처리 사이에 끝나면, 요청은 지운 세션에 대화를 다시 쓰지 않고 401이다."""
+        client = self.guest()
+        old, valid = client.cookies[COOKIE], self.sessions.valid
+
+        def reset_after_check(session_id):
+            ok = valid(session_id)
+            self.sessions.delete(session_id)
+            return ok
+
+        self.sessions.valid = reset_after_check
+        try:
+            self.assertEqual(client.post("/api/events", json=body("e1")).status_code, 401)
+        finally:
+            self.sessions.valid = valid
+        self.assertIsNone(self.orchestrator.state(old, "A", JOB))
+        self.assertFalse(self.sessions.valid(old))
+
     def test_reset_without_session_only_clears_cookie(self):
         self.assertEqual(TestClient(self.api).delete("/api/session").status_code, 204)
 
@@ -180,6 +200,40 @@ class ApiTest(unittest.TestCase):
         response = client.post("/api/events", json=body("e1"))
         self.assertEqual(response.status_code, 500)
         self.assertNotIn("secret", response.text)
+
+
+
+class MemoryResetTest(unittest.TestCase):
+    """메모리 모드: 초기화는 처리 중인 요청이 끝나기를 기다리고, 그 뒤에는 대화가 남지 않는다."""
+
+    def test_reset_waits_for_running_request(self):
+        started, release = threading.Event(), threading.Event()
+
+        def slow_strategy(state):
+            started.set()
+            release.wait(5)
+            return FAKE_AGENTS.strategy(state)
+
+        outbox, profiles, saver = MemoryOutbox(), MemoryProfiles(), memory_checkpointer()
+        sessions = MemorySessions(outbox, profiles, saver)
+        serial = _Serial(Orchestrator(replace(FAKE_AGENTS, strategy=slow_strategy), outbox, saver), sessions)
+        client = TestClient(create_app(serial, outbox, sessions, secure_cookie=False))
+        client.post("/api/session")
+        old = client.cookies[COOKIE]
+        results = {}
+        event = threading.Thread(target=lambda: results.update(event=client.post("/api/events", json=body("e1"))))
+        event.start()
+        self.assertTrue(started.wait(5))
+        reset = threading.Thread(target=lambda: results.update(reset=sessions.delete(old) or "done"))
+        reset.start()
+        reset.join(0.3)
+        self.assertTrue(reset.is_alive(), "초기화가 처리 중인 요청을 기다리지 않았다")
+        release.set()
+        event.join(5)
+        reset.join(5)
+        self.assertEqual(results["event"].status_code, 200)
+        self.assertEqual(results["reset"], "done")
+        self.assertIsNone(serial.state(old, "A", JOB))
 
 
 if __name__ == "__main__":

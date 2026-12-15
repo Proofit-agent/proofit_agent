@@ -287,7 +287,7 @@ class PostgresApiTest(api_base.ApiTest):
     def make_api(self, connections):
         self.outbox, self.sessions = PostgresOutbox(connections), PostgresSessions(connections, LOCKS)
         self.orchestrator = db.LockedOrchestrator(
-            Orchestrator(FAKE_AGENTS, self.outbox, db.checkpointer(connections)), LOCKS)
+            Orchestrator(FAKE_AGENTS, self.outbox, db.checkpointer(connections)), LOCKS, check_session=True)
         return create_app(self.orchestrator, self.outbox, self.sessions, secure_cookie=False)
 
     def expire(self, session_id):
@@ -308,11 +308,15 @@ class PostgresApiTest(api_base.ApiTest):
         client = self.guest()
         client.post(f"{api_base.CONVERSATION}/approval", json=self.pending(client))
         old = client.cookies[COOKIE]
+        PostgresProfiles(POOL).add_evidence(old, "A", [Evidence(
+            evidence_id="E1", kind=EvidenceKind.TIL, title="t", author_id="me", version="v1", location="l", excerpt="x")])
+        threads = ("checkpoints", "checkpoint_blobs", "checkpoint_writes")
+        self.assertTrue(all(count(t, "left(thread_id, length(%s)) = %s", (db.thread_prefix(old),) * 2) for t in threads))
         client.delete("/api/session")
-        for table, where in (("sessions", "session_id = %s"), ("submissions", "session_id = %s"),
-                             ("checkpoints", "left(thread_id, length(%s)) = %s")):
-            params = (old,) if table != "checkpoints" else (db.thread_prefix(old),) * 2
-            self.assertEqual(count(table, where, params), 0, table)
+        for table in ("sessions", "submissions", "profiles"):
+            self.assertEqual(count(table, "session_id = %s", (old,)), 0, table)
+        for table in threads:
+            self.assertEqual(count(table, "left(thread_id, length(%s)) = %s", (db.thread_prefix(old),) * 2), 0, table)
 
 
 if __name__ == "__main__":

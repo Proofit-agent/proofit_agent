@@ -9,9 +9,8 @@ DATABASE_URL이 있으면 Supabase PostgreSQL에 상태를 저장하고, 없으�
 에이전트는 agents 인자로 주입한다. 기본은 가짜 에이전트라서 실제 실행 결과가 아니다.
 """
 import os
-import threading
 from collections.abc import Callable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from typing import Annotated, Optional
 
 from fastapi import Body, Cookie, Depends, FastAPI, HTTPException, Request, Response
@@ -23,7 +22,7 @@ from pydantic import BaseModel, ValidationError
 from backend.app.agents.base import Agents
 from backend.app.agents.experience import StaleEvidence
 from backend.app.agents.fake import FAKE_AGENTS
-from backend.app.db import ConversationBusy
+from backend.app.db import ConversationBusy, SessionGone
 from backend.app.graph.orchestrator import ApprovalError, GraphState, Orchestrator, memory_checkpointer
 from backend.app.services.outbox import MemoryOutbox, Submission
 from backend.app.services.profiles import MemoryProfiles, Profiles
@@ -47,17 +46,28 @@ class SessionStarted(BaseModel):
 
 
 class _Serial:
-    """메모리 저장소용. 요청을 하나씩 처리한다. PostgreSQL에서는 db.LockedOrchestrator가 대화별로 나눈다."""
+    """메모리 저장소용. 요청과 초기화를 세션 저장소의 lock 하나로 차례로 처리한다.
 
-    def __init__(self, orchestrator: Orchestrator) -> None:
-        self._inner, self._lock = orchestrator, threading.Lock()
+    lock을 쥔 뒤 세션이 아직 유효한지 다시 본다. 초기화를 기다린 요청이 지운 세션에 대화를 다시 쓰지 않게 한다.
+    PostgreSQL에서는 db.LockedOrchestrator(check_session=True)가 대화별로 나눠 같은 일을 한다.
+    """
+
+    def __init__(self, orchestrator: Orchestrator, sessions: MemorySessions) -> None:
+        self._inner, self._sessions = orchestrator, sessions
+
+    @contextmanager
+    def _turn(self, session_id: str):
+        with self._sessions.lock:
+            if not self._sessions.valid(session_id):
+                raise SessionGone("세션이 초기화됐거나 끝났어요.")
+            yield
 
     def handle(self, event: Event) -> AgentResponse:
-        with self._lock:
+        with self._turn(event.session_id):
             return self._inner.handle(event)
 
     def answer(self, session_id: str, user_id: str, posting_id: str, request: ApprovalRequest) -> Approval:
-        with self._lock:
+        with self._turn(session_id):
             return self._inner.answer(session_id, user_id, posting_id, request)
 
     def state(self, session_id: str, user_id: str, posting_id: str) -> GraphState | None:
@@ -78,6 +88,10 @@ def create_app(orchestrator, outbox, sessions: Sessions, *, secure_cookie: bool 
     @app.exception_handler(ConversationBusy)
     def busy(request: Request, error: ConversationBusy) -> JSONResponse:
         return _detail(409, str(error))
+
+    @app.exception_handler(SessionGone)
+    def gone(request: Request, error: SessionGone) -> JSONResponse:
+        return _detail(401, "세션이 없거나 끝났어요. 새로 시작해 주세요.")
 
     @app.exception_handler(StaleEvidence)
     def stale(request: Request, error: StaleEvidence) -> JSONResponse:
@@ -163,14 +177,16 @@ def create_app_from_env(agents: Callable[[Profiles], Agents] = lambda profiles: 
     url = os.environ.get("DATABASE_URL")
     if not url:
         outbox, profiles, saver = MemoryOutbox(), MemoryProfiles(), memory_checkpointer()
-        orchestrator = _Serial(Orchestrator(agents(profiles), outbox, saver))
-        return create_app(orchestrator, outbox, MemorySessions(outbox, profiles, saver), secure_cookie=secure)
+        sessions = MemorySessions(outbox, profiles, saver)
+        return create_app(_Serial(Orchestrator(agents(profiles), outbox, saver), sessions), outbox, sessions,
+                          secure_cookie=secure)
 
     from backend.app import db
     from backend.app.services.outbox import PostgresOutbox
     from backend.app.services.profiles import PostgresProfiles
     from backend.app.services.sessions import PostgresSessions
 
+    # 잠금용 연결 하나가 요청 하나다. 같은 대화를 기다리는 요청도 쥐고 있어 동시 처리 상한이 된다
     connections, locks = db.pool(url, max_size=5), db.pool(url, max_size=5)
 
     @asynccontextmanager
@@ -181,5 +197,5 @@ def create_app_from_env(agents: Callable[[Profiles], Agents] = lambda profiles: 
 
     outbox = PostgresOutbox(connections)
     inner = Orchestrator(agents(PostgresProfiles(connections)), outbox, db.checkpointer(connections))
-    return create_app(db.LockedOrchestrator(inner, locks), outbox, PostgresSessions(connections, locks),
+    return create_app(db.LockedOrchestrator(inner, locks, check_session=True), outbox, PostgresSessions(connections, locks),
                       secure_cookie=secure, lifespan=lifespan)
