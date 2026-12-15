@@ -131,12 +131,26 @@ class SuggestionKind(str, Enum):
     NEW_WORK = "new_work"  # 새 작업물: 근거가 없는 요건을 증명할 작업
 
 
-def suggestion_id(kind: SuggestionKind, requirement_ids: list[str], evidence_ids: list[str],
-                  document_location: Optional[str] = None) -> str:
-    """같은 대상을 가리키는 제안이면 같은 ID. 공고 버전과 문구는 넣지 않아 거절한 제안을 다시 알아본다."""
-    key = json.dumps([SuggestionKind(kind).value, sorted(requirement_ids), sorted(evidence_ids), document_location],
-                     ensure_ascii=False)
+def suggestion_id(kind: SuggestionKind, requirement_ids: list[str], document_location: Optional[str] = None) -> str:
+    """같은 대상을 가리키는 제안이면 같은 ID. 거절한 제안을 같은 공고에서 다시 알아보는 데 쓴다.
+
+    종류, 요건, 문서 위치만 넣는다. 공고 버전, 문구, 모델이 고른 근거는 넣지 않아서 다시 만들어도 같은 값이다.
+    공고 ID는 넣지 않으므로 거절 기록은 (posting_id, suggestion_id)로 저장한다.
+    """
+    key = json.dumps([SuggestionKind(kind).value, sorted(set(requirement_ids)), document_location], ensure_ascii=False)
     return "sg-" + hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+# 종류별로 쓰는 값. 쓰지 않는 값을 채우면 거절한다(같은 제안의 ID가 달라지지 않게)
+_USES = {  # (공고 요건, 본인 근거, 문서 위치): 필수 True, 선택 None, 금지 False
+    "lead": (True, True, False),
+    "undocumented": (True, True, False),
+    "emphasize": (True, True, None),
+    "trim": (False, False, True),
+    "new_work": (True, False, False),
+}
+# 제안이 인용할 수 있는 근거의 상태. 본인 진술(self_reported)은 자료로 확인된 근거가 아니다
+_CONFIRMED = {MatchStatus.CONFIRMED, MatchStatus.PARTIAL}
 
 
 class PortfolioSuggestion(Contract):
@@ -145,27 +159,31 @@ class PortfolioSuggestion(Contract):
     suggestion_id: str  # suggestion_id()로 만든다
     kind: SuggestionKind
     text: str = Field(min_length=1)  # 화면에 보이는 제안
-    requirement_ids: list[str] = []  # 인용하는 공고 요건. 줄일 것만 비어 있을 수 있다
-    evidence_ids: list[str] = []  # 인용하는 본인 근거. 새 작업물과 줄일 것은 비어 있다
-    document_location: Optional[str] = None  # 붙여넣은 문서에서 가리키는 곳. 줄일 것은 필수
+    requirement_ids: list[str] = []  # 인용하는 공고 요건
+    evidence_ids: list[str] = []  # 인용하는 본인 근거
+    document_location: Optional[str] = None  # 붙여넣은 문서에서 가리키는 곳
 
     @model_validator(mode="after")
     def check(self):
-        if self.suggestion_id != suggestion_id(self.kind, self.requirement_ids, self.evidence_ids,
-                                               self.document_location):
+        for name, values in (("requirement_ids", self.requirement_ids), ("evidence_ids", self.evidence_ids)):
+            if len(values) != len(set(values)):
+                raise ValueError(f"{name}에 같은 값이 두 번 있다")
+        if self.document_location is not None and not self.document_location.strip():
+            raise ValueError("document_location이 비어 있다")
+        for (name, value), rule in zip((("공고 요건을", self.requirement_ids), ("본인 근거를", self.evidence_ids),
+                                        ("문서 위치를", self.document_location)), _USES[self.kind.value]):
+            if rule is not None and rule != bool(value):
+                raise ValueError(f"{self.kind.value} 제안은 {name} {'반드시 채운다' if rule else '채우지 않는다'}")
+        if self.suggestion_id != suggestion_id(self.kind, self.requirement_ids, self.document_location):
             raise ValueError("suggestion_id는 suggestion_id()로 만든다")
-        uses_evidence = self.kind in (SuggestionKind.LEAD, SuggestionKind.UNDOCUMENTED, SuggestionKind.EMPHASIZE)
-        if uses_evidence != bool(self.evidence_ids):
-            raise ValueError("앞세울 작업물, 정리되지 않은 경험, 강조만 본인 근거를 인용하고, 반드시 인용한다")
-        if self.kind != SuggestionKind.TRIM and not self.requirement_ids:
-            raise ValueError("줄일 것 말고는 공고 요건을 인용한다")
-        if self.kind == SuggestionKind.TRIM and not self.document_location:
-            raise ValueError("줄일 것은 붙여넣은 문서의 위치를 가리킨다")
         return self
 
 
 class PortfolioReview(Contract):
-    """공고 한 건에 대한 포트폴리오 제안 묶음. matches는 적합도 검증 결과이고, 제안은 이것만 근거로 쓴다."""
+    """공고 한 건에 대한 포트폴리오 제안 묶음. matches는 적합도 검증 결과이고, 제안은 이것만 근거로 쓴다.
+
+    팀원 작업을 걸러 내는 일은 matches를 만드는 적합도 검증이 맡는다. 여기서는 근거의 작성자를 알 수 없다.
+    """
 
     review_id: str
     posting_id: str
@@ -177,6 +195,9 @@ class PortfolioReview(Contract):
     @model_validator(mode="after")
     def check(self):
         matches = {m.requirement_id: m for m in self.matches}
+        if len(matches) != len(self.matches):
+            raise ValueError("matches에 같은 요건이 두 번 있다")
+        documents = {i for m in self.matches for i in m.documented_ids} | {self.document_id} - {None}
         ids = [s.suggestion_id for s in self.suggestions]
         if len(ids) != len(set(ids)):
             raise ValueError("같은 제안을 두 번 내지 않는다")
@@ -184,12 +205,14 @@ class PortfolioReview(Contract):
             if unknown := set(s.requirement_ids) - matches.keys():
                 raise ValueError(f"제안이 matches에 없는 요건을 가리킨다: {sorted(unknown)}")
             cited = [matches[i] for i in s.requirement_ids]
-            if s.kind == SuggestionKind.NEW_WORK:
-                if any(m.status != MatchStatus.UNVERIFIED for m in cited):
-                    raise ValueError("새 작업물은 근거가 확인되지 않은 요건만 가리킨다")
-            elif s.kind != SuggestionKind.TRIM:
-                confirmed = {i for m in cited if m.status != MatchStatus.UNVERIFIED for i in m.evidence_ids}
-                if set(s.evidence_ids) - confirmed:
+            if s.kind == SuggestionKind.NEW_WORK and any(m.status != MatchStatus.UNVERIFIED for m in cited):
+                raise ValueError("새 작업물은 근거가 확인되지 않은 요건만 가리킨다")
+            if s.evidence_ids:
+                if any(m.status not in _CONFIRMED for m in cited):
+                    raise ValueError("본인 근거를 인용하는 제안은 자료로 확인된(confirmed·partial) 요건만 가리킨다")
+                if set(s.evidence_ids) & documents:
+                    raise ValueError("정리 문서는 근거가 아니다")
+                if set(s.evidence_ids) - {i for m in cited for i in m.evidence_ids}:
                     raise ValueError("제안은 가리키는 요건의 확인된 본인 근거만 인용한다")
             if s.kind == SuggestionKind.UNDOCUMENTED and any(m.documented_ids for m in cited):
                 raise ValueError("정리되지 않은 경험은 정리 문서에 없는 요건만 가리킨다")

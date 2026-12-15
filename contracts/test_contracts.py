@@ -61,38 +61,54 @@ class ContractsTest(unittest.TestCase):
         review = SAMPLES["portfolio_review"]
         lead, undocumented, trim, new_work = review["suggestions"]
 
-        def with_suggestion(**changes):
+        def with_suggestion(matches=None, **changes):
             s = {**lead, **changes}
-            s["suggestion_id"] = suggestion_id(s["kind"], s["requirement_ids"], s["evidence_ids"],
-                                               s.get("document_location"))
-            return {"suggestions": [s]}
+            s["suggestion_id"] = suggestion_id(s["kind"], s["requirement_ids"], s.get("document_location"))
+            return {"suggestions": [s], **({"matches": matches} if matches else {})}
 
-        self.assertRejected(PortfolioReview, review, **with_suggestion(evidence_ids=["TEAM-README"]))  # 확인 안 된 근거
-        self.assertRejected(PortfolioReview, review, **with_suggestion(evidence_ids=[]))  # 근거 없는 앞세우기
-        self.assertRejected(PortfolioReview, review, **with_suggestion(requirement_ids=["no-such-requirement"]))
-        self.assertRejected(PortfolioReview, review, **with_suggestion(  # 근거 없는 요건을 앞세움
-            requirement_ids=["vector-db"], evidence_ids=["RAG-CHUNK"]))
-        self.assertRejected(PortfolioReview, review, **with_suggestion(  # 근거가 있는 요건에 새 작업물
-            kind="new_work", requirement_ids=["rag-pipeline"], evidence_ids=[]))
-        self.assertRejected(PortfolioReview, review, **with_suggestion(kind="trim", requirement_ids=[], evidence_ids=[]))
-        self.assertRejected(PortfolioReview, review, document_id=None)  # 문서 없이 줄일 것
-        self.assertRejected(PortfolioReview, review, suggestions=[lead, lead])  # 같은 제안 두 번
-        self.assertRejected(PortfolioReview, review, suggestions=[{**lead, "suggestion_id": "sg-mine"}])
+        def status(requirement_id, value, **more):
+            return [{**m, "status": value, **more} if m["requirement_id"] == requirement_id else m
+                    for m in review["matches"]]
+
+        for label, case in {
+            "확인 안 된 근거": with_suggestion(evidence_ids=["TEAM-README"]),
+            "근거 없는 앞세우기": with_suggestion(evidence_ids=[]),
+            "없는 요건": with_suggestion(requirement_ids=["no-such-requirement"]),
+            "근거 없는 요건을 앞세움": with_suggestion(requirement_ids=["vector-db"]),
+            "미확인 요건을 덧붙임": with_suggestion(requirement_ids=["rag-pipeline", "vector-db"]),
+            "본인 진술만 있는 요건(P1)": with_suggestion(matches=status("rag-pipeline", "self_reported")),
+            "정리 문서를 근거로 인용(P1)": with_suggestion(
+                evidence_ids=["PORTFOLIO-DOC"],
+                matches=status("rag-pipeline", "partial", evidence_ids=["RAG-CHUNK", "PORTFOLIO-DOC"])),
+            "근거가 있는 요건에 새 작업물": with_suggestion(kind="new_work", evidence_ids=[]),
+            "요건을 붙인 줄일 것": with_suggestion(kind="trim", evidence_ids=[], document_location="프로젝트 3"),
+            "위치 없는 줄일 것": with_suggestion(kind="trim", requirement_ids=[], evidence_ids=[]),
+            "빈 위치": with_suggestion(kind="trim", requirement_ids=[], evidence_ids=[], document_location=" "),
+            "앞세우기에 문서 위치": with_suggestion(document_location="프로젝트 1"),
+            "같은 근거 두 번": with_suggestion(evidence_ids=["RAG-CHUNK", "RAG-CHUNK"]),
+            "문서 없이 줄일 것": {"document_id": None},
+            "같은 제안 두 번": {"suggestions": [lead, lead]},
+            "직접 만든 ID": {"suggestions": [{**lead, "suggestion_id": "sg-mine"}]},
+            "같은 요건 두 번": {"matches": [*review["matches"], review["matches"][0]]},
+            "이미 정리된 경험": {"matches": [{**m, "documented_ids": ["PORTFOLIO-DOC"]} for m in review["matches"]]},
+        }.items():
+            with self.subTest(label):
+                self.assertRejected(PortfolioReview, review, **case)
         documented = [{**m, "documented_ids": ["PORTFOLIO-DOC"]} for m in review["matches"]]
-        self.assertRejected(PortfolioReview, review, matches=documented)  # 이미 정리된 경험을 정리되지 않았다고 함
         PortfolioReview.model_validate({**review, "matches": documented, "suggestions": [lead, trim, new_work]})
         PortfolioReview.model_validate({**review, "document_id": None, "suggestions": [lead, undocumented, new_work]})
+        PortfolioReview.model_validate({**review, **with_suggestion(kind="emphasize", document_location="프로젝트 1")})
 
-    def test_suggestion_id_ignores_version_text_and_order(self):
-        """거절한 제안을 다시 내지 않으려면 같은 대상이면 같은 ID여야 한다."""
+    def test_suggestion_id_ignores_version_text_and_chosen_evidence(self):
+        """거절한 제안을 다시 내지 않으려면, 같은 대상이면 모델이 문구나 근거를 다르게 골라도 같은 ID여야 한다."""
         review = SAMPLES["portfolio_review"]
         lead = review["suggestions"][0]
         newer = PortfolioReview.model_validate({**review, "posting_version": 2, "suggestions": [
-            {**lead, "text": "다른 문구", "evidence_ids": lead["evidence_ids"][::-1]}]})
+            {**lead, "text": "다른 문구", "evidence_ids": ["RAG-TABLE"]}]})
         self.assertEqual(newer.suggestions[0].suggestion_id, lead["suggestion_id"])
-        self.assertNotEqual(suggestion_id("lead", ["rag-pipeline"], ["RAG-CHUNK"]), lead["suggestion_id"])
-        self.assertNotEqual(suggestion_id("emphasize", ["rag-pipeline"], ["RAG-CHUNK", "RAG-TABLE"]),
-                            lead["suggestion_id"])
+        self.assertEqual(suggestion_id("lead", ["rag-pipeline", "rag-pipeline"]), lead["suggestion_id"])
+        self.assertNotEqual(suggestion_id("emphasize", ["rag-pipeline"]), lead["suggestion_id"])
+        self.assertNotEqual(suggestion_id("trim", [], "프로젝트 3"), suggestion_id("trim", [], "프로젝트 4"))
 
     def test_evidence_hash_changes_only_with_content(self):
         def ev(i, version="v1"):
