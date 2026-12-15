@@ -7,8 +7,14 @@ from langchain_core.exceptions import OutputParserException
 from backend.app.agents.base import AgentFailure
 from backend.app.agents.fake import EXAMPLES, _evidence, _posting
 from backend.app.agents.portfolio import (MAX_ATTEMPTS, PortfolioError, _Draft, _Text, _Trim, headings,
-                                          write_review)
+                                          write_review as _write_review)
 from contracts import Evidence, EvidenceKind, RequirementMatch, SuggestionKind, suggestion_id
+
+
+
+def write_review(*args, review_id="review-s1", **kwargs):
+    return _write_review(*args, review_id=review_id, **kwargs)
+
 
 EXPECTED = json.loads((EXAMPLES / "expected" / "expected.json").read_text(encoding="utf-8"))
 ITEMS = _evidence()
@@ -86,7 +92,7 @@ class WriteReviewTest(unittest.TestCase):
             ("trim", [], "프로젝트 2 · 쇼핑몰 화면"),
         ])
         self.assertEqual(review.document_id, "DOC")
-        self.assertEqual((review.review_id, review.posting_version), ("review-edu-ai-service-v1", 1))
+        self.assertEqual((review.review_id, review.posting_version), ("review-s1", 1))
         lead = review.suggestions[0]
         self.assertEqual(lead.evidence_ids, ["RAG-CHUNK", "RAG-TABLE"])  # 팀 문서는 근거가 아니다
         self.assertEqual(len(llm.calls), 1)
@@ -213,6 +219,49 @@ class WriteReviewTest(unittest.TestCase):
         sent = llm.calls[0][1][1]
         self.assertEqual(sent.count("</document>"), 1)
         self.assertEqual(sent.count("<suggestions>"), 1)
+
+    def test_review_id_comes_from_the_caller(self):
+        """공고만으로 ID를 만들면 같은 공고를 보는 다른 세션의 제안과 겹친다."""
+        with self.assertRaises(TypeError):
+            _write_review(POSTING, matches(), EVIDENCE, DOC, llm=FakeLLM())
+
+    def test_evidence_ids_with_digits_are_names_not_numbers(self):
+        """실제 근거 ID는 커밋 SHA라 숫자가 들어 있다. 근거를 ID로 불러도 지어낸 수치가 아니다."""
+        sha = "me/rag@f086dcff9e31a2"
+        renamed = {"RAG-CHUNK": sha}
+        evidence = [e.model_copy(update={"evidence_id": renamed.get(e.evidence_id, e.evidence_id)}) for e in EVIDENCE]
+        moved = [m.model_copy(update={"evidence_ids": [renamed.get(i, i) for i in m.evidence_ids]}) for m in matches()]
+        llm = FakeLLM(answer(lead=f"{sha} 커밋의 청킹 작업을 먼저 보여 주세요."))
+        review = write_review(POSTING, moved, evidence, DOC, llm=llm)
+        self.assertEqual(len(llm.calls), 1)
+        self.assertIn(sha, review.suggestions[0].text)
+
+    def test_requirement_quoted_word_for_word_may_carry_its_number(self):
+        """숫자가 든 요건을 글자 그대로 부르는 것은 괜찮다. 그 수치를 성과처럼 바꿔 쓰면 다시 묻는다."""
+        text = "Python 실무 경험 2년 이상"
+        requirements = [r.model_copy(update={"text": text}) if r.requirement_id == "python-llm-api" else r
+                        for r in POSTING.requirements]
+        posting = POSTING.model_copy(update={"requirements": requirements})
+        llm = FakeLLM(answer(lead=f"'{text}' 요건에 청킹 작업을 먼저 보여 주세요."))
+        write_review(posting, matches(), EVIDENCE, DOC, llm=llm)
+        self.assertEqual(len(llm.calls), 1)
+        llm = FakeLLM(answer(lead="Python으로 2년 동안 청킹 작업을 했어요."), answer())
+        write_review(posting, matches(), EVIDENCE, DOC, llm=llm)
+        self.assertIn("['2']", llm.calls[1][-1][1])
+
+    def test_model_sees_every_requirement_when_choosing_trims(self):
+        """제안이 붙지 않은 요건도 보여야, 그 요건을 증명하는 항목을 줄이라고 하지 않는다."""
+        llm = FakeLLM(answer())
+        write_review(POSTING, matches(), EVIDENCE, DOC, llm=llm)
+        posting_part = llm.calls[0][1][1].split("<posting>")[1].split("</posting>")[0]
+        for requirement in POSTING.requirements:
+            self.assertIn(requirement.text, posting_part)
+
+    def test_headings_skip_code_blocks_and_tell_repeats_apart(self):
+        doc = DOC.model_copy(update={"excerpt": "# 내 포트폴리오\n## 회고\n```python\n# 환경 변수 읽기\nx = 1\n```\n"
+                                                "~~~\n# 이것도 주석\n~~~\n## 회고\n## 회고"})
+        self.assertEqual(headings(doc), ["내 포트폴리오", "회고", "회고 (2번째)", "회고 (3번째)"])
+        self.assertEqual(len({sid("trim", None, h) for h in headings(doc)}), 4)
 
     def test_bad_inputs_are_agent_failures_without_asking_the_model(self):
         llm = FakeLLM()

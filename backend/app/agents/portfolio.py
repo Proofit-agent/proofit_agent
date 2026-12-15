@@ -5,13 +5,15 @@
 - 앞세울 작업물: 자료로 확인된(confirmed·partial) 요건 하나. 필수 > 우대 > 사용 기술, confirmed > partial, 근거가 많은 순
 - 정리되지 않은 경험: 자료로 확인됐는데 documented_ids가 빈 요건. 적합도 검증이 정리한 곳을 하나라도 찾았을 때만
 - 강조: 붙여넣은 문서에 적혀 있지만 partial인 요건. 본인이 맡은 일이 이미 드러나 있으면 모델이 건너뛴다
-- 줄일 것: 붙여넣은 문서의 제목 줄 중 모델이 고른 것. 위치는 제목 줄을 그대로 써서 ID가 흔들리지 않는다
+- 줄일 것: 붙여넣은 문서의 제목 줄 중 모델이 고른 것. 위치는 제목 줄을 그대로 써서 ID가 흔들리지 않는다.
+  같은 제목이 또 나오면 "(2번째)"를 붙여 구분하고, 코드 블록 안의 # 줄은 제목으로 보지 않는다
 - 새 작업물: 근거가 없는(unverified) 필수 요건
 - 증명 보강: 본인 진술(self_reported)만 있는 요건
 
 인용하는 근거는 코드가 적합도 결과에서 채운다. 적합도 검증의 메모(note)는 모델에게 넘기지 않는다.
 모델 답은 그대로 믿지 않는다. 근거를 인용하는 제안은 그 근거의 수치만, 새 작업물은 공고의 수치까지 쓸 수 있고,
-어기면 이유를 알려 주고 다시 묻는다. 한국어 수 단어(세 배 등)는 지원 전략처럼 확인하지 못한다.
+어기면 이유를 알려 주고 다시 묻는다. 근거 ID(커밋 SHA 등)와 그 제안이 가리키는 요건 문구를 글자 그대로 옮긴
+부분은 수치를 확인하기 전에 뺀다. 한국어 수 단어(세 배 등)는 지원 전략처럼 확인하지 못한다.
 
 예제로 실제 모델을 확인할 때 (.env에 OPENAI_API_KEY가 있어야 한다):
 
@@ -51,11 +53,14 @@ INSTRUCTIONS = """너는 취업 준비생에게 지원할 공고에 맞춘 포�
     작게 직접 해 보고 과정을 남길 작업을 제안한다.
   - back_up(증명 보강): 본인이 쓴 기록(TIL 등)에만 남아 있는 요건이다. 기록을 성과로 내세우지 말고,
     커밋이나 작업물로 자료에서 확인되게 할 작은 작업을 제안한다.
-- <trim_candidates>가 있으면 <document>의 제목 중 이 공고의 요건과 관계없는데 분량이 큰 항목을 골라 trims에 적는다.
+- <trim_candidates>가 있으면 <document>의 제목 중 <posting>의 어느 요건과도 관계없는데 분량이 큰 항목을 골라
+  trims에 적는다. 요건을 하나라도 보여 주는 항목은 고르지 않는다.
   location은 <trim_candidates>의 줄을 글자 그대로 옮긴다. 최대 2개. 줄일 것이 없으면 비워 둔다.
 - 근거에 적힌 일만 사용자가 했다고 쓴다. 팀이 한 일, 다른 사람이 한 일, 확인되지 않은 기술은 쓰지 않는다.
 - 수치는 그 제안에 주어진 자료에 있는 값만 그대로 쓴다. 개선율, 건수, 기간을 새로 만들지 않는다.
-  요건을 "1번", "2번"처럼 번호로 부르지 말고 요건 문구로 부른다.
+  요건을 "1번", "2번"처럼 번호로 부르지 말고 요건 문구로 부른다. 숫자가 든 요건은 문구를 글자 그대로 따옴표 안에
+  옮기거나 숫자 없이 부른다. 요건의 수치를 사용자가 이룬 일처럼 쓰지 않는다.
+- 근거는 ID 대신 제목이나 한 일로 부른다.
 - 제안 하나는 300자 이내. 과장하는 말(최고, 혁신적, 획기적 등)을 쓰지 않는다. 해요체로 쓴다."""
 
 
@@ -90,6 +95,7 @@ class _Candidate(BaseModel):
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 _TAG = re.compile(r"<\s*/?\s*(posting|evidence|document|suggestions|trim_candidates)\b[^<>]*>", re.IGNORECASE)
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$")
+_FENCE = re.compile(r"^\s{0,3}(```|~~~)")
 
 
 def _escaped(text: str) -> str:
@@ -104,8 +110,16 @@ def headings(document: Evidence | None) -> list[str]:
     """붙여넣은 문서의 마크다운 제목 줄. 줄일 것의 위치는 이 안에서만 고른다."""
     if document is None:
         return []
-    found = (m.group(1).strip() for line in document.excerpt.splitlines() if (m := _HEADING.match(line)))
-    return list(dict.fromkeys(h for h in found if h))
+    found, seen, fenced = [], {}, False
+    for line in document.excerpt.splitlines():
+        if _FENCE.match(line):
+            fenced = not fenced  # 코드 블록 안의 # 줄은 주석이다
+            continue
+        if fenced or not (m := _HEADING.match(line)) or not (heading := m.group(1).strip()):
+            continue
+        seen[heading] = seen.get(heading, 0) + 1
+        found.append(heading if seen[heading] == 1 else f"{heading} ({seen[heading]}번째)")
+    return found
 
 
 def _candidates(posting: Posting, matches: list[RequirementMatch], evidence: list[Evidence],
@@ -171,7 +185,8 @@ def _messages(posting: Posting, candidates: list[_Candidate], trims: list[str], 
               "requirements": [texts[i] for i in c.requirement_ids], "evidence_ids": c.evidence_ids}
              for c in candidates]
     sections = [
-        f"<posting>\n{_escaped(posting.company)} · {_escaped(posting.position)}\n</posting>",
+        f"<posting>\n{_escaped(posting.company)} · {_escaped(posting.position)}\n"
+        + "".join(f"- ({r.level.value}) {_escaped(r.text)}\n" for r in posting.requirements) + "</posting>",
         f"<evidence>\n{_escaped(json.dumps(items, ensure_ascii=False, indent=1))}\n</evidence>",
         f"<suggestions>\n{_escaped(json.dumps(asked, ensure_ascii=False, indent=1))}\n</suggestions>",
     ]
@@ -199,11 +214,16 @@ def _checked(draft: _Draft, posting: Posting, candidates: list[_Candidate], trim
             raise PortfolioError(f"같은 제안에 두 번 답함: {item.suggestion_id}")
         answered[item.suggestion_id] = item.text.strip() if item.text else None
 
-    def written(text: str, what: str, sources: list[str]) -> str:
+    def written(text: str, what: str, sources: list[str], quoted: list[str] = ()) -> str:
+        """quoted는 글자 그대로 옮겨도 되는 이름(근거 ID, 요건 문구). 그 안의 숫자는 수치가 아니다."""
         if len(text) > MAX_TEXT:
             raise PortfolioError(f"{what}이 {MAX_TEXT}자를 넘음: {len(text)}자")
-        if made_up := sorted(_numbers(text) - _numbers("\n".join(sources))):
-            raise PortfolioError(f"{what}에 주어진 자료에 없는 수치가 있음: {made_up}")
+        rest = text
+        for name in sorted(quoted, key=len, reverse=True):
+            rest = rest.replace(name, " ")
+        if made_up := sorted(_numbers(rest) - _numbers("\n".join(sources))):
+            raise PortfolioError(f"{what}에 주어진 자료에 없는 수치가 있음: {made_up}. 요건 문구의 숫자는 문구를 "
+                                 "글자 그대로 옮길 때만 쓸 수 있고, 근거는 ID나 제목으로 부른다")
         return text
 
     suggestions = []
@@ -220,7 +240,8 @@ def _checked(draft: _Draft, posting: Posting, candidates: list[_Candidate], trim
         if candidate.kind == SuggestionKind.NEW_WORK:
             sources += [texts[i] for i in candidate.requirement_ids] + [posting.raw_text]
         suggestions.append(PortfolioSuggestion(
-            suggestion_id=candidate.suggestion_id, kind=candidate.kind, text=written(text, what, sources),
+            suggestion_id=candidate.suggestion_id, kind=candidate.kind,
+            text=written(text, what, sources, [*candidate.evidence_ids, *(texts[i] for i in candidate.requirement_ids)]),
             requirement_ids=candidate.requirement_ids, evidence_ids=candidate.evidence_ids))
     if len(draft.trims) > MAX_TRIM:
         raise PortfolioError(f"줄일 것은 {MAX_TRIM}개까지: {len(draft.trims)}개")
@@ -240,12 +261,13 @@ def _checked(draft: _Draft, posting: Posting, candidates: list[_Candidate], trim
 
 
 def write_review(posting: Posting, matches: list[RequirementMatch], evidence: list[Evidence],
-                 document: Evidence | None = None, rejected: Collection[str] = (), review_id: str | None = None,
+                 document: Evidence | None = None, rejected: Collection[str] = (), *, review_id: str,
                  llm=None) -> PortfolioReview:
     """공고 한 건의 포트폴리오 제안을 만든다.
 
     matches는 이 공고에 대한 적합도 검증 결과, evidence는 본인 근거 전체, document는 붙여넣은 제출용 문서
     (kind=portfolio, 없으면 None), rejected는 사용자가 이 공고에서 거절한 suggestion_id다.
+    review_id는 부르는 쪽이 세션마다 다르게 정한다. 공고만으로 만들면 다른 세션의 제안과 겹친다.
     """
     known = {r.requirement_id for r in posting.requirements}
     if unknown := sorted({m.requirement_id for m in matches} - known):
@@ -254,7 +276,6 @@ def write_review(posting: Posting, matches: list[RequirementMatch], evidence: li
         raise PortfolioError("적합도 결과에 같은 요건이 두 번 있다")
     if document is not None and document.kind != EvidenceKind.PORTFOLIO:
         raise PortfolioError(f"붙여넣은 문서는 kind=portfolio여야 한다: {document.kind.value}")
-    review_id = review_id or f"review-{posting.posting_id}-v{posting.version}"
     candidates = _candidates(posting, matches, evidence, document, set(rejected))
     trims = _trim_candidates(document, set(rejected))
 
@@ -286,7 +307,7 @@ def write_review(posting: Posting, matches: list[RequirementMatch], evidence: li
 
 # --- 예제로 실제 모델 확인 ---
 
-EXAMPLE_DOCUMENT = """# 노희망 포트폴리오 (예제)
+EXAMPLE_DOCUMENT = """# 예제 사용자 포트폴리오
 
 ## 프로젝트 1 · RAG 챗봇
 팀 프로젝트에서 RAG 챗봇을 개발했습니다. 제품 설명서를 검색해 답하는 서비스입니다.
@@ -311,7 +332,8 @@ def main() -> None:
     matches = [RequirementMatch(**{**m, "documented_ids": [document.evidence_id]
                                    if m["requirement_id"] == "rag-pipeline" else []})
                for m in expected["pack_for_D9"]["matches"]]
-    review = write_review(posting, matches, [items["TEAM-README"], items["RAG-CHUNK"], items["RAG-TABLE"]], document)
+    review = write_review(posting, matches, [items["TEAM-README"], items["RAG-CHUNK"], items["RAG-TABLE"]], document,
+                          review_id="review-example")
     for s in review.suggestions:
         where = f" @ {s.document_location}" if s.document_location else ""
         print(f"[{s.kind.value}] {s.requirement_ids} {s.evidence_ids}{where}\n  {s.text}")
