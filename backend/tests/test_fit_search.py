@@ -42,6 +42,14 @@ def answer(*items):
     return call("_Answer", requirements=list(items))
 
 
+def review(*approved):
+    """인용 확인 단계의 답. approved 번호만 요건의 일을 보여 준다고 답한다."""
+    return call("_Review", verdicts=[{"index": i, "supports": True} for i in approved])
+
+
+APPROVE_ALL = review(*range(20))
+
+
 def item(requirement_id, *quotes, status="confirmed", documented=()):
     return {"requirement_id": requirement_id, "status": status, "note": "이유",
             "quotes": [{"evidence_id": e, "text": t} for e, t in quotes],
@@ -49,15 +57,16 @@ def item(requirement_id, *quotes, status="confirmed", documented=()):
 
 
 class FitSearchTest(unittest.TestCase):
-    def run_model(self, *responses, requirements=(RAG,), items=(CHUNK, NOTE), documents=()):
-        self.model = FakeModel(responses=list(responses), seen=[])
+    def run_model(self, *responses, requirements=(RAG,), items=(CHUNK, NOTE), documents=(), reviewed=APPROVE_ALL):
+        """responses 뒤에 인용 확인 답(reviewed)을 붙인다. 남은 인용이 없으면 확인 단계는 불리지 않는다."""
+        self.model = FakeModel(responses=[*responses, reviewed], seen=[])
         return find_support(list(requirements), list(items), self.model, list(documents))
 
     def test_tools_search_and_read_only_given_evidence(self):
         found = self.run_model(call("search_evidence", query="청킹 전처리"), call("read_evidence", evidence_id="chunk"),
                                call("read_evidence", evidence_id="other"),
                                answer(item("rag", ("chunk", "feat: 제목 기준 청킹"))))
-        tool_results = [m[-1].content for m in self.model.seen[1:]]
+        tool_results = [m[-1].content for m in self.model.seen[1:4]]  # 마지막은 인용 확인 단계
         self.assertEqual(tool_results, ["[chunk] feat: 제목 기준 청킹",
                                         "[chunk] commit | 제목(인용 불가): chunk\nfeat: 제목 기준 청킹\n    return split(doc)",
                                         "그런 근거는 없다."])
@@ -93,10 +102,46 @@ class FitSearchTest(unittest.TestCase):
         self.assertEqual([(s.match.requirement_id, s.match.status) for s in found],
                          [("rag", MatchStatus.UNVERIFIED), ("eval", MatchStatus.UNVERIFIED)])
 
-    def test_unverified_answer_with_quotes_is_partial(self):
-        """인용은 확인됐는데 모델이 unverified라고 하면 근거가 있으므로 일부 확인으로 본다."""
-        found = self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"), status="unverified")))
-        self.assertEqual(found[0].match.status, MatchStatus.PARTIAL)
+    def test_unverified_answer_stays_unverified(self):
+        """#32 리뷰(P1): 모델이 unverified라고 답하면 원문에 있는 줄을 붙였어도 올리지 않는다."""
+        found = self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"), status="unverified")))[0]
+        self.assertEqual((found.match.status, found.match.evidence_ids, found.quotes), (MatchStatus.UNVERIFIED, [], []))
+        self.assertEqual(len(self.model.seen), 1)  # 남은 인용이 없어 확인 단계를 부르지 않는다
+
+    def test_unrelated_quote_is_dropped_by_review(self):
+        """#32 리뷰(P1): 원문에 있어도 요건과 무관한 줄이면 confirmed라도 버리고 미확인이다."""
+        readme = evidence("readme-fix", "docs: update README title")
+        found = self.run_model(answer(item("rag", ("readme-fix", "docs: update README title"))),
+                               items=(CHUNK, readme), reviewed=review())[0]
+        self.assertEqual((found.match.status, found.match.evidence_ids), (MatchStatus.UNVERIFIED, []))
+        asked = self.model.seen[-1][-1].content
+        self.assertIn("RAG 자료 전처리", asked)
+        self.assertIn("docs: update README title", asked)
+
+    def test_review_keeps_only_approved_quotes(self):
+        found = self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"), ("chunk", "return split(doc)"))),
+                               reviewed=review(0))[0]
+        self.assertEqual(found.quotes, [Quote("chunk", "feat: 제목 기준 청킹")])
+        self.assertEqual(found.match.status, MatchStatus.CONFIRMED)
+
+    def test_model_note_is_replaced_when_quotes_are_dropped(self):
+        """#32 리뷰(P1): 인용을 버렸으면 모델이 쓴 성과 문구가 note에 남지 않는다. 다 확인되면 모델 note를 쓴다."""
+        claim = {"requirement_id": "rag", "status": "confirmed", "note": "색인을 구현해 90% 개선했다",
+                 "quotes": [{"evidence_id": "chunk", "text": "벡터 색인을 구현했다"}]}
+        found = self.run_model(call("_Answer", requirements=[claim]))[0]
+        self.assertEqual(found.match.status, MatchStatus.UNVERIFIED)
+        self.assertNotIn("90%", found.match.note)
+        self.assertIn("1개", found.match.note)
+        partly = {**claim, "quotes": [*claim["quotes"], {"evidence_id": "chunk", "text": "feat: 제목 기준 청킹"}]}
+        found = self.run_model(call("_Answer", requirements=[partly]))[0]
+        self.assertEqual(found.match.evidence_ids, ["chunk"])
+        self.assertNotIn("90%", found.match.note)
+        kept = {**claim, "note": "제목 기준 청킹을 했다", "quotes": [{"evidence_id": "chunk", "text": "feat: 제목 기준 청킹"}]}
+        self.assertEqual(self.run_model(call("_Answer", requirements=[kept]))[0].match.note, "제목 기준 청킹을 했다")
+
+    def test_malformed_review_is_an_agent_failure(self):
+        with self.assertRaises(FitSearchError):
+            self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"))), reviewed=AIMessage(content="몰라요"))
 
     def test_no_answer_is_an_agent_failure(self):
         """모델이 답을 내지 않으면 모두 미확인으로 바꾸지 않고 실패로 알린다. 총괄이 HOLD로 다시 보내게 한다."""

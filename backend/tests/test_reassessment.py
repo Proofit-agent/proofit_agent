@@ -389,11 +389,12 @@ class FitAgentTest(TestCase):
                                                           confirmed_author_ids=["author-01"]))
 
     def test_s08_model_found_commit_changes_hold_to_action(self):
-        from backend.tests.test_fit_search import FakeModel, answer, item
+        from backend.tests.test_fit_search import APPROVE_ALL, FakeModel, answer, item
 
         line = "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
         model = FakeModel(responses=[answer(item("rag-pipeline", ("RAG-CHUNK", line), status="partial",
-                                                 documented=[("notion-1", "설명서를 제목 기준으로 청킹했다")]))],
+                                                 documented=[("notion-1", "설명서를 제목 기준으로 청킹했다")])),
+                                     APPROVE_ALL],
                           seen=[])
         app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(self.profiles),
                                    fit=fit_agent(self.profiles, llm=model)), MemoryOutbox(), memory_checkpointer())
