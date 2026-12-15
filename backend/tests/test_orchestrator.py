@@ -4,8 +4,10 @@ import unittest
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
+from backend.app.agents.base import AgentFailure
 from backend.app.agents.fake import EXAMPLES, FAKE_AGENTS, example_event, posting_agent
-from backend.app.graph.orchestrator import ApprovalError, Orchestrator, memory_checkpointer
+from backend.app.agents.strategy import StrategyError
+from backend.app.graph.orchestrator import FAILED, RETRY_ASK, ApprovalError, Orchestrator, memory_checkpointer
 from backend.app.services.outbox import MemoryOutbox
 from contracts import ApprovalRequest, ApprovalStatus, Decision
 
@@ -268,6 +270,41 @@ class OrchestratorTest(unittest.TestCase):
             self.app.handle(example_event("e2", "A", JOB, 2))
         with self.assertRaises(ApprovalError):
             self.click(approval)
+        self.app = self.make()
+        self.app.handle(example_event("e2", "A", JOB, 2))
+        self.assertEqual(self.click(approval), ApprovalStatus.APPROVED)
+
+    def test_expected_agent_failure_is_a_hold(self):
+        """#30: 대비 팩 작성 실패는 500이 아니라 HOLD와 이유로 알린다. 다시 보내면 이어서 처리한다."""
+        def broken(state):
+            raise StrategyError("2번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: 문장에 근거에 없는 수치")
+
+        event = example_event("e1", "A", JOB, 2)
+        self.app = self.make(strategy=broken)
+        response = self.app.handle(event)
+        self.assertEqual((response.decision, response.reason, response.ask_user),
+                         (Decision.HOLD, FAILED["strategy"], RETRY_ASK))
+        self.assertNotIn("수치", response.reason)  # 모델 답 같은 내부 내용은 화면에 보이지 않는다
+        self.assertEqual((response.event_id, response.citations, response.pack_id), ("e1", [], None))
+        self.app = self.make()
+        self.assertEqual(self.app.handle(event).decision, Decision.ACTION)
+        self.assertEqual(self.state()["done_event_ids"], ["e1"])
+
+    def test_agent_failure_names_the_failed_step(self):
+        for name in FAILED:
+            with self.subTest(name):
+                def broken(state):
+                    raise AgentFailure("실패")
+
+                self.app = Orchestrator(replace(FAKE_AGENTS, **{name: broken}), MemoryOutbox(), memory_checkpointer())
+                self.assertEqual(self.app.handle(example_event("e1", "A", JOB, 2)).reason, FAILED[name])
+
+    def test_expected_failure_keeps_earlier_approval(self):
+        """새 사건의 공고 정리가 예상한 이유로 실패해도 다시 보내면 기다리던 승인을 이어서 누를 수 있다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.app = self.make(posting=lambda s: (_ for _ in ()).throw(AgentFailure("추출 실패")))
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 2)).decision, Decision.HOLD)
         self.app = self.make()
         self.app.handle(example_event("e2", "A", JOB, 2))
         self.assertEqual(self.click(approval), ApprovalStatus.APPROVED)

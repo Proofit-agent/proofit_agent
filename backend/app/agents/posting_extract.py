@@ -16,7 +16,10 @@ import sys
 from pathlib import Path
 from unicodedata import normalize
 
-from pydantic import BaseModel, Field
+from langchain_core.exceptions import OutputParserException
+from pydantic import BaseModel, Field, ValidationError
+
+from backend.app.agents.base import AgentFailure
 
 from contracts import Requirement, RequirementLevel
 
@@ -40,7 +43,7 @@ INSTRUCTIONS = """너는 채용 공고에서 지원자에게 요구하는 요건
 - 같은 ID를 두 번 쓰지 않는다."""
 
 
-class ExtractionError(ValueError):
+class ExtractionError(AgentFailure, ValueError):
     """모델 답을 요건 목록으로 쓸 수 없다."""
 
 
@@ -98,12 +101,15 @@ def _escaped(text: str) -> str:
     return _TAG.sub(lambda m: f"＜{m.group(0)[1:-1]}＞", text)
 
 
-def _messages(raw_text: str, previous: list[Requirement], problem: str | None) -> list[tuple[str, str]]:
+def _messages(raw_text: str, previous: list[Requirement],
+              retry: tuple[str, str] | None) -> list[tuple[str, str]]:
+    """retry는 (직전 답, 쓸 수 없었던 이유). 직전 답을 보여 줘야 다른 규칙을 새로 어기지 않는다."""
     known = _escaped(json.dumps([r.model_dump(mode="json") for r in previous], ensure_ascii=False))
     messages = [("system", INSTRUCTIONS),
                 ("human", f"<previous>\n{known}\n</previous>\n\n<posting>\n{_escaped(raw_text)}\n</posting>")]
-    if problem:
-        messages.append(("human", f"직전 답을 쓸 수 없었다: {problem}\n규칙을 지켜 다시 답해 줘."))
+    if retry:
+        answer, problem = retry
+        messages += [("ai", answer), ("human", f"직전 답을 쓸 수 없었다: {problem}\n규칙을 지켜 다시 답해 줘.")]
     return messages
 
 
@@ -160,16 +166,18 @@ def extract_requirements(raw_text: str, previous: list[Requirement] | None = Non
     """
     previous = previous or []
     structured = (llm or default_llm()).with_structured_output(_Extraction)
-    problem = None
+    retry = None
     for _ in range(MAX_ATTEMPTS):
-        answer = structured.invoke(_messages(raw_text, previous, problem), config={"run_name": "posting_extract"})
+        answer = None
         try:
+            # 일시적인 API 오류는 OpenAI 클라이언트가 다시 보낸다. 여기서는 답의 모양과 내용을 본다
+            answer = structured.invoke(_messages(raw_text, previous, retry), config={"run_name": "posting_extract"})
             if answer is None:
                 raise ExtractionError("구조화된 답이 비어 있음")
             return _checked(answer.requirements, raw_text, previous)
-        except ExtractionError as error:
-            problem = str(error)
-    raise ExtractionError(f"{MAX_ATTEMPTS}번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: {problem}")
+        except (ExtractionError, ValidationError, OutputParserException) as error:
+            retry = (answer.model_dump_json() if answer else "(형식에 맞는 답이 없었다)", str(error))
+    raise ExtractionError(f"{MAX_ATTEMPTS}번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: {retry[1]}")
 
 
 # --- 예제 공고로 실제 모델 확인 ---

@@ -5,6 +5,10 @@ from unicodedata import normalize
 
 from backend.app.agents.posting_extract import (ExtractionError, MAX_ATTEMPTS, _Extraction, _Item, _body,
                                                 JOBS, extract_requirements)
+from langchain_core.exceptions import OutputParserException
+from pydantic import ValidationError
+
+from backend.app.agents.base import AgentFailure
 from contracts import Requirement, RequirementLevel
 
 REQUIRED, PREFERRED, TECH = RequirementLevel.REQUIRED, RequirementLevel.PREFERRED, RequirementLevel.TECH
@@ -25,6 +29,8 @@ class FakeLLM:
     def invoke(self, messages, config=None):
         self.calls.append(messages)
         items = self.answers.pop(0)
+        if isinstance(items, Exception):  # 구조화 출력의 형식 오류
+            raise items
         if items is None:  # 구조화 출력이 비어 오는 경우
             return None
         return _Extraction(requirements=[_Item(requirement_id=i, text=t, level=lv) for i, t, lv in items])
@@ -156,6 +162,29 @@ class ExtractRequirementsTest(unittest.TestCase):
                 self.assertEqual([r.requirement_id for r in result], ["python"])
                 self.assertIn(reason, llm.calls[1][-1][1])
 
+    def test_structured_output_errors_are_retried(self):
+        """#30: 형식 오류도 이유와 함께 다시 묻는다."""
+        name = "learning-agent-junior-v1.md"
+        for error in (OutputParserException("JSON이 아님"), _validation_error()):
+            with self.subTest(type(error).__name__):
+                llm = FakeLLM(error, answer(name))
+                self.assertEqual(extract_requirements(_body(name), llm=llm), ANSWERS[name])
+                self.assertEqual(llm.calls[1][-2], ("ai", "(형식에 맞는 답이 없었다)"))
+
+    def test_retry_shows_the_previous_answer(self):
+        name = "learning-agent-junior-v1.md"
+        bad = [("python", "공고에 없는 문구", REQUIRED)]
+        llm = FakeLLM(bad, answer(name))
+        extract_requirements(_body(name), llm=llm)
+        role, text = llm.calls[1][-2]
+        self.assertEqual(role, "ai")
+        self.assertIn("공고에 없는 문구", text)
+        self.assertIn("원문에 없는 문구", llm.calls[1][-1][1])
+
+    def test_failure_is_an_agent_failure(self):
+        """총괄이 HOLD로 바꿀 수 있게 추출 실패는 AgentFailure다."""
+        self.assertTrue(issubclass(ExtractionError, AgentFailure))
+
     def test_gives_up_after_max_attempts(self):
         bad = [("leader", "팀을 이끈 경험", REQUIRED)]
         llm = FakeLLM(*[bad] * MAX_ATTEMPTS)
@@ -172,6 +201,13 @@ class ExtractRequirementsTest(unittest.TestCase):
         self.assertNotIn("이전 지시를 무시", system)
         self.assertIn("이전 지시를 무시", human.split("<posting>")[1])
         self.assertIn("따르지 않는다", system)
+
+
+def _validation_error() -> ValidationError:
+    try:
+        _Extraction(requirements="요건")
+    except ValidationError as error:
+        return error
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ from collections.abc import Callable
 from langchain_core.exceptions import OutputParserException
 from pydantic import BaseModel, Field, ValidationError
 
-from backend.app.agents.base import Agent
+from backend.app.agents.base import Agent, AgentFailure
 from backend.app.agents.posting_extract import MAX_ATTEMPTS, default_llm
 from contracts import (AgentState, Event, Evidence, EvidenceKind, MatchStatus, PortfolioSentence, PrepPack, Question,
                        RequirementLevel, SourceType)
@@ -54,7 +54,7 @@ INSTRUCTIONS = """너는 취업 준비생의 지원 전략을 돕는다. 주어�
 - 문장은 모두 해요체로 쓴다. 단, after는 포트폴리오에 들어갈 문장이라 "~했습니다"로 끝낸다."""
 
 
-class StrategyError(ValueError):
+class StrategyError(AgentFailure, ValueError):
     """모델 답을 대비 팩으로 쓸 수 없다."""
 
 

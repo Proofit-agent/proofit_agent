@@ -6,9 +6,11 @@
        └─ 중복 ───────────────────────────────────────────────┘
 
 한 세션의 한 사용자와 공고가 대화(thread) 하나다. 새 사건이 와도 기다리던 승인이 유효하면 다시 기다린다.
+에이전트가 예상한 이유로 실패하면(AgentFailure) HOLD로 알리고, 사건은 처리 완료로 남기지 않아 다시 보낼 수 있다.
 """
 import hashlib
 import json
+import logging
 from collections.abc import Callable
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -19,12 +21,22 @@ from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from backend.app.agents.base import Agents, call
+from backend.app.agents.base import AgentFailure, Agents, call
 from backend.app.services.outbox import Outbox, Submission
 from contracts import (CHECKPOINT_TYPES, AgentResponse, AgentState, Approval, ApprovalRequest, ApprovalStatus, Decision,
                        Event, EventType, Posting)
 
 MAX_RETRIES = 2
+log = logging.getLogger(__name__)
+
+# 에이전트가 예상한 이유로 실패했을 때 사용자에게 보이는 이유. 모델 답 같은 내부 내용은 기록에만 남긴다
+FAILED = {
+    "posting": "공고 원문에서 요건을 정리하지 못했어요.",
+    "experience": "등록한 작업물을 확인하지 못했어요.",
+    "fit": "요건과 작업물을 대조하지 못했어요.",
+    "strategy": "대비 팩의 문장과 질문을 만들지 못했어요.",
+}
+RETRY_ASK = "잠시 후 같은 요청을 다시 보내 주세요."
 
 
 class ApprovalError(Exception):
@@ -187,8 +199,15 @@ class Orchestrator:
         return {"configurable": {"thread_id": json.dumps([session_id, user_id, posting_id])}}
 
     def handle(self, event: Event) -> AgentResponse:
-        config = self._config(event.session_id, event.user_id, event.posting_id)
-        self._graph.invoke({"event": event, "run_id": uuid4().hex}, config)
+        """사건 하나를 처리한다. 에이전트가 예상한 이유로 실패하면 HOLD로 알리고 처리 완료로 남기지 않는다."""
+        config, run_id = self._config(event.session_id, event.user_id, event.posting_id), uuid4().hex
+        try:
+            self._graph.invoke({"event": event, "run_id": run_id}, config)
+        except AgentFailure as error:
+            log.warning("run %s: %s 에이전트 실패: %s", run_id, error.agent, error)
+            return AgentResponse(run_id=run_id, event_id=event.event_id, decision=Decision.HOLD,
+                                 reason=FAILED.get(error.agent, "사건을 처리하지 못했어요."), citations=[],
+                                 ask_user=RETRY_ASK)
         return self._graph.get_state(config).values["response"]
 
     def state(self, session_id: str, user_id: str, posting_id: str) -> GraphState | None:
