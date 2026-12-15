@@ -122,13 +122,14 @@ class Approval(Contract):
 
 
 class SuggestionKind(str, Enum):
-    """포트폴리오 제안의 종류. 기획서 "작업물 전체를 종합한 포트폴리오 제안"의 표와 같다."""
+    """포트폴리오 제안의 종류. 기획서 "작업물 전체를 종합한 포트폴리오 제안"의 표에 증명 보강을 더했다."""
 
     LEAD = "lead"  # 앞세울 작업물: 이 공고의 요건을 가장 잘 증명하는 본인 작업
     UNDOCUMENTED = "undocumented"  # 정리되지 않은 경험: 근거는 있는데 정리 문서 어디에도 없음
     EMPHASIZE = "emphasize"  # 강조: 본인이 맡은 일이 설명에 드러나게
     TRIM = "trim"  # 줄일 것: 붙여넣은 제출용 문서에서 공고와 관계없이 큰 항목
     NEW_WORK = "new_work"  # 새 작업물: 근거가 없는 요건을 증명할 작업
+    BACK_UP = "back_up"  # 증명 보강: 본인 진술(TIL 등)만 있는 요건을 자료로 확인되게 할 작업
 
 
 def suggestion_id(kind: SuggestionKind, requirement_ids: list[str], document_location: Optional[str] = None) -> str:
@@ -148,6 +149,7 @@ _USES = {  # (공고 요건, 본인 근거, 문서 위치): 필수 True, 선택 
     "emphasize": (True, True, None),
     "trim": (False, False, True),
     "new_work": (True, False, False),
+    "back_up": (True, True, False),
 }
 # 제안이 인용할 수 있는 근거의 상태. 본인 진술(self_reported)은 자료로 확인된 근거가 아니다
 _CONFIRMED = {MatchStatus.CONFIRMED, MatchStatus.PARTIAL}
@@ -208,12 +210,15 @@ class PortfolioReview(Contract):
             if s.kind == SuggestionKind.NEW_WORK and any(m.status != MatchStatus.UNVERIFIED for m in cited):
                 raise ValueError("새 작업물은 근거가 확인되지 않은 요건만 가리킨다")
             if s.evidence_ids:
-                if any(m.status not in _CONFIRMED for m in cited):
+                if s.kind == SuggestionKind.BACK_UP:
+                    if any(m.status != MatchStatus.SELF_REPORTED for m in cited):
+                        raise ValueError("증명 보강은 본인 진술만 있는(self_reported) 요건만 가리킨다")
+                elif any(m.status not in _CONFIRMED for m in cited):
                     raise ValueError("본인 근거를 인용하는 제안은 자료로 확인된(confirmed·partial) 요건만 가리킨다")
                 if set(s.evidence_ids) & documents:
                     raise ValueError("정리 문서는 근거가 아니다")
                 if set(s.evidence_ids) - {i for m in cited for i in m.evidence_ids}:
-                    raise ValueError("제안은 가리키는 요건의 확인된 본인 근거만 인용한다")
+                    raise ValueError("제안은 가리키는 요건의 본인 근거만 인용한다")
             if s.kind == SuggestionKind.UNDOCUMENTED and any(m.documented_ids for m in cited):
                 raise ValueError("정리되지 않은 경험은 정리 문서에 없는 요건만 가리킨다")
             if s.kind == SuggestionKind.TRIM and not self.document_id:

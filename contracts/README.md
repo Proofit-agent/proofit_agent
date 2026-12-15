@@ -57,8 +57,9 @@
 | `emphasize` 강조 | 필수 | 필수 | 선택 | 확인된 근거 |
 | `trim` 줄일 것 | 없음 | 없음 | 필수 | `document_id`(붙여넣은 문서)가 있음 |
 | `new_work` 새 작업물 | 필수 | 없음 | 없음 | 가리키는 요건이 모두 `unverified` |
+| `back_up` 증명 보강 | 필수 | 필수 | 없음 | 가리키는 요건이 모두 `self_reported`이고, 근거는 그 요건의 근거 |
 
-- **확인된 근거:** 가리키는 요건이 모두 `confirmed`나 `partial`이고, 인용한 근거가 그 요건들의 `evidence_ids` 안에 있다. 본인 진술(`self_reported`)만 있는 요건은 앞세우지 않는다.
+- **확인된 근거:** 가리키는 요건이 모두 `confirmed`나 `partial`이고, 인용한 근거가 그 요건들의 `evidence_ids` 안에 있다. 본인 진술(`self_reported`)만 있는 요건은 앞세우지 않고, 자료로 확인되게 할 작업을 `back_up`으로 제안한다. 본인 진술은 증명된 성과가 아니라 증명할 거리로만 인용한다.
 - **정리 문서는 근거가 아니다.** `document_id`나 `documented_ids`에 있는 ID를 `evidence_ids`에 넣으면 거절한다. 문서 안의 위치는 `document_location`에 적는다.
 - **팀원 작업은 적합도 검증이 거른다.** 제안 형식은 근거의 작성자를 모르므로 `matches`를 믿는다.
 - **`suggestion_id`는 `suggestion_id()`로 만든다.** 종류, 요건, 문서 위치가 같으면 같은 값이다. 공고 버전, 문구, 모델이 고른 근거는 넣지 않아서 다시 만들어도 같은 값이 나온다. 공고 ID는 넣지 않으므로 거절 기록은 `(posting_id, suggestion_id)`로 저장한다.

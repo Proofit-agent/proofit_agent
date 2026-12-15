@@ -59,7 +59,7 @@ class ContractsTest(unittest.TestCase):
     def test_wrong_portfolio_suggestions_are_rejected(self):
         """#33: 제안은 공고 요건과 확인된 본인 근거만 인용한다."""
         review = SAMPLES["portfolio_review"]
-        lead, undocumented, trim, new_work = review["suggestions"]
+        lead, undocumented, trim, new_work, back_up = review["suggestions"]
 
         def with_suggestion(matches=None, **changes):
             s = {**lead, **changes}
@@ -86,6 +86,15 @@ class ContractsTest(unittest.TestCase):
             "빈 위치": with_suggestion(kind="trim", requirement_ids=[], evidence_ids=[], document_location=" "),
             "앞세우기에 문서 위치": with_suggestion(document_location="프로젝트 1"),
             "같은 근거 두 번": with_suggestion(evidence_ids=["RAG-CHUNK", "RAG-CHUNK"]),
+            "본인 진술만 있는 요건을 앞세움": with_suggestion(requirement_ids=["learning-science"],
+                                                  evidence_ids=["TIL-LEARNING"]),
+            "본인 진술만 있는 요건에 새 작업물": with_suggestion(kind="new_work", requirement_ids=["learning-science"],
+                                                   evidence_ids=[]),
+            "자료로 확인된 요건에 증명 보강": with_suggestion(kind="back_up"),
+            "근거 없는 요건에 증명 보강": {"suggestions": [{**back_up, "requirement_ids": ["vector-db"],
+                                                   "suggestion_id": suggestion_id("back_up", ["vector-db"])}]},
+            "근거 없는 증명 보강": {"suggestions": [{**back_up, "evidence_ids": []}]},
+            "다른 요건의 근거로 증명 보강": {"suggestions": [{**back_up, "evidence_ids": ["RAG-CHUNK"]}]},
             "문서 없이 줄일 것": {"document_id": None},
             "같은 제안 두 번": {"suggestions": [lead, lead]},
             "직접 만든 ID": {"suggestions": [{**lead, "suggestion_id": "sg-mine"}]},
