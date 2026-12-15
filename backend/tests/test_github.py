@@ -94,7 +94,17 @@ class GitHubTest(unittest.TestCase):
         first = httpx.Response(200, json=[commit("a")], headers={
             "link": '<https://api.github.com/repos/team/app/commits?page=2>; rel="next"'})
         client = self.client({"/repos/team/app/commits": first, "/repos/team/app/commits?page=2": [commit("b")]})
-        self.assertEqual([c.sha[0] for c in client.commits(parse_link(REPO))], ["a", "b"])
+        found = client.commits(parse_link(REPO))
+        self.assertEqual(([c.sha[0] for c in found], found.more), (["a", "b"], False))
+
+    def test_commits_over_limit_are_reported(self):
+        """한도를 넘으면 오래된 커밋이 조용히 빠지지 않고, 더 있다고 알린다."""
+        first = httpx.Response(200, json=[commit("a"), commit("b")], headers={
+            "link": '<https://api.github.com/repos/team/app/commits?page=2>; rel="next"'})
+        client = self.client({"/repos/team/app/commits": first, "/repos/team/app/commits?page=2": [commit("c")]})
+        found = client.commits(parse_link(REPO), limit=2)
+        self.assertEqual(([c.sha[0] for c in found], found.more), (["a", "b"], True))
+        self.assertEqual(client.commits(parse_link(REPO), limit=3).more, False)
 
     def test_evidence_quotes_original_lines(self):
         patch = "@@ -1,2 +1,4 @@ def old():\n keep\n-gone\n+def split():\n+\n+    return 1\n@@ -9 +11,2 @@\n+tail\n end"

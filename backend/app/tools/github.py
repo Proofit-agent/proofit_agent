@@ -19,6 +19,7 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)")
 SKIP_FILES = re.compile(r"(^|/)(\.env[^/]*|package-lock\.json|[^/]+\.(lock|min\.js|min\.css|map|svg))$")
 MAX_FILES, MAX_LINES, MAX_LINE_LENGTH = 8, 20, 300  # 커밋 하나에서 인용할 코드의 양
+MAX_COMMITS = 1000  # 작성자 목록을 만들 때 읽는 최근 커밋 수. 100개마다 요청을 1번 쓴다
 
 
 class GitHubError(Exception):
@@ -39,6 +40,11 @@ class Commit:
     author_id: str | None  # 누구인지 구분할 수 없으면 None
     author_label: str  # 화면에서 본인을 고를 때만 쓴다
     title: str
+
+
+class Commits(list[Commit]):
+    """more가 True면 더 오래된 커밋을 읽지 못했다. 화면에서 알리고 커밋 링크로 넣게 한다."""
+    more = False
 
 
 @dataclass(frozen=True)
@@ -162,13 +168,14 @@ class GitHub:
             raise GitHubError(f"GitHub에서 오류가 났습니다. ({response.status_code})")
         return response
 
-    def _pages(self, url: str, limit: int) -> list[dict]:
+    def _pages(self, url: str, limit: int) -> tuple[list[dict], bool]:
+        """읽은 항목과, 한도 때문에 못 읽은 항목이 남았는지."""
         items, params = [], {"per_page": min(limit, 100)}
         while url and len(items) < limit:
             response = self._get(url, **params)
             items += response.json()
             url, params = response.links.get("next", {}).get("url"), {}
-        return items[:limit]
+        return items[:limit], bool(url) or len(items) > limit
 
     def repo(self, link: Link) -> str:
         """공개 저장소인지 확인하고 정식 이름(owner/name)을 돌려준다."""
@@ -177,11 +184,14 @@ class GitHub:
             raise GitHubError("공개된 저장소나 커밋을 찾을 수 없습니다.")
         return data["full_name"]
 
-    def commits(self, link: Link, limit: int = 300) -> list[Commit]:
+    def commits(self, link: Link, limit: int = MAX_COMMITS) -> Commits:
         """최근 커밋 또는 PR에 든 커밋. 병합 커밋은 직접 한 작업이 아니라서 뺀다."""
         repo = self.repo(link)
         path = f"/repos/{repo}/pulls/{link.pull}/commits" if link.pull else f"/repos/{repo}/commits"
-        return [_commit(c) for c in self._pages(path, limit) if not _is_merge(c)]
+        data, more = self._pages(path, limit)
+        found = Commits(_commit(c) for c in data if not _is_merge(c))
+        found.more = more
+        return found
 
     def evidence(self, link: Link, shas: Iterable[str] = ()) -> list[Evidence]:
         """커밋 링크의 커밋, 또는 commits()에서 고른 커밋을 근거로 바꾼다. 커밋마다 요청을 1번 쓴다."""
