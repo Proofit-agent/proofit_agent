@@ -84,12 +84,12 @@ class AgentState(TypedDict, total=False):
     evidence: list[Evidence]
     preparation: Preparation
 
-    # 적합도 검증 (담당 미정)
+    # 적합도 검증 (A)
     matches: list[RequirementMatch]
     decision: Decision
     reason: str
     citations: list[Citation]
     ask_user: Optional[str]
 
-    # 지원 전략 작성 (담당 미정)
+    # 지원 전략 작성 (B)
     pack: Optional[PrepPack]

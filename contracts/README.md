@@ -12,8 +12,8 @@
 ## 흐름
 
 ```
-사건(Event) → 공고 비교(B) → 근거 조회(A) → 적합도 검증·판단(미정) → 대비 팩 작성(미정) → 승인(함께)
-                                                  └→ 응답(AgentResponse) → 채팅(B), 검토 화면(미정)
+사건(Event) → 공고 비교(B) → 근거 조회(A) → 적합도 검증·판단(A) → 대비 팩 작성(B) → 승인(함께)
+                                                  └→ 응답(AgentResponse) → 채팅(B), 검토 화면(B)
 ```
 
 ## 누가 무엇을 채우나
@@ -24,10 +24,10 @@
 | A (개인 경험 분석) | `evidence`, `preparation` |
 | B (공고 분석) | `posting`, `previous_posting`, `changed_requirement_ids` |
 | 총괄 (함께) | `retry_count`, `approval` |
-| 미정 (적합도 검증) | `matches`, `decision`, `reason`, `citations`, `ask_user` |
-| 미정 (지원 전략 작성) | `pack` |
+| A (적합도 검증) | `matches`, `decision`, `reason`, `citations`, `ask_user` |
+| B (지원 전략 작성) | `pack` |
 
-자기 단계가 아닌 값은 읽기만 한다. 중복이나 과거 버전이면 공고 분석이 `changed_requirement_ids`를 비우고, 적합도 검증이 SILENT로 판단한다. 새 버전으로 요건이 바뀌면 총괄이 이전 `approval`을 `invalidated`로 바꾼다.
+자기 단계가 아닌 값은 읽기만 한다. B는 공고 비교 결과를 `changed_requirement_ids`로 넘기고, A는 해당 요건과 개인 근거·준비 상태를 대조한다. 변경 요건이 없는 공고 수신은 SILENT로 처리한다. 작업물 추가 사건은 변경 목록이 비어 있어도 새 증빙이 관련된 최신 공고 요건을 다시 본다. 새 버전을 가리키는 작업물 사건은 공고의 변경 요건도 함께 본다. 요건이 바뀌면 총괄이 이전 `approval`을 `invalidated`로 바꾼다.
 
 ## 꼭 지킬 것
 
