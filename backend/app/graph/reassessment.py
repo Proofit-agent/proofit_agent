@@ -2,9 +2,10 @@
 
 import re
 import unicodedata
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 
 from backend.app.agents.base import Agent
+from backend.app.agents.fit_search import Support, find_support
 from backend.app.services.profiles import Profiles
 
 from contracts.event import EventType
@@ -58,6 +59,7 @@ def reassess(
     requirement_terms: Mapping[str, Sequence[str]],
     previous_evidence: Sequence[Evidence] = (),
     document_only_requirement_ids: Collection[str] = (),
+    find: Callable[[list[Evidence]], Mapping[str, Support]] | None = None,
 ) -> AgentState:
     """Evaluate one posting using evidence already scoped to the event's user.
 
@@ -69,6 +71,9 @@ def reassess(
     evidence for unchanged requirements. Pass the IDs that only require documents
     (such as submission materials) to waive interview practice for those items.
     Phrase hits identify partial support. A TIL hit records a self-reported claim.
+
+    find를 주면 검색어 표 대신 모델이 찾은 근거를 쓴다. 본인 근거를 받아 요건 ID별 Support를 돌려준다.
+    일찍 SILENT로 끝나는 사건에서는 부르지 않는다. 판단 규칙(ACTION/HOLD/SILENT)은 검색어 표와 같다.
     """
     event = state["event"]
     posting = state["posting"]
@@ -98,33 +103,30 @@ def reassess(
         if item.author_id and item.author_id in verified_author_ids
         and item.kind in (EvidenceKind.COMMIT, EvidenceKind.TIL)
     ]
+    supports = find([item for item, _ in personal_sources]) if find else None
     citations = {}
     required = []
     pending = False
     for requirement in posting.requirements:
         if requirement.level == RequirementLevel.REQUIRED:
             required.append(requirement)
-        terms = {normalized(term) for term in requirement_terms.get(requirement.requirement_id, ())}
-        terms.discard("")
-        hits = []
-        for item, quotes in personal_sources:
-            matching_quotes = [
-                (location, quote) for location, quote in quotes
-                if any(term in normalized(quote) for term in terms)
-            ]
-            if matching_quotes:
-                hits.append((item, matching_quotes))
+        if supports is None:
+            hits = _term_hits(requirement_terms.get(requirement.requirement_id, ()), personal_sources)
+        else:
+            hits = _model_hits(supports.get(requirement.requirement_id), personal_sources)
         commits = [(item, quotes) for item, quotes in hits if item.kind == EvidenceKind.COMMIT]
         status = MatchStatus.UNVERIFIED
         if commits:
             status = MatchStatus.PARTIAL
         elif hits:
             status = MatchStatus.SELF_REPORTED
-        result["matches"].append(RequirementMatch(
-            requirement_id=requirement.requirement_id,
-            status=status,
-            evidence_ids=[item.evidence_id for item, _ in hits],
-        ))
+        match = RequirementMatch(requirement_id=requirement.requirement_id, status=status,
+                                 evidence_ids=[item.evidence_id for item, _ in hits])
+        if supports is not None and (found := supports.get(requirement.requirement_id)):
+            # 모델 판단(confirmed 등)과 정리 위치를 쓴다. 근거는 위에서 원문 위치까지 확인한 것만 남긴다
+            match = found.match.model_copy(update={"evidence_ids": match.evidence_ids,
+                                                   "status": found.match.status if hits else status})
+        result["matches"].append(match)
         if requirement.level != RequirementLevel.REQUIRED or requirement.requirement_id in prepared:
             continue
         changed = requirement.requirement_id in targets
@@ -164,6 +166,71 @@ def reassess(
     }
 
 
+Hits = list[tuple[Evidence, list[tuple[str, str]]]]
+
+
+def _term_hits(phrases: Sequence[str], personal_sources: Hits) -> Hits:
+    terms = {normalized(term) for term in phrases}
+    terms.discard("")
+    hits = []
+    for item, quotes in personal_sources:
+        matching_quotes = [
+            (location, quote) for location, quote in quotes
+            if any(term in normalized(quote) for term in terms)
+        ]
+        if matching_quotes:
+            hits.append((item, matching_quotes))
+    return hits
+
+
+def _model_hits(support: Support | None, personal_sources: Hits) -> Hits:
+    """모델이 고른 인용 줄을 원문 위치(파일:줄)와 함께 돌려준다. 위치를 찾지 못한 줄은 인용하지 않는다."""
+    if support is None:
+        return []
+    hits = []
+    for item, quotes in personal_sources:
+        wanted = {normalized(q.text) for q in support.quotes if q.evidence_id == item.evidence_id}
+        located = []
+        for location, block in quotes:
+            # 커밋은 줄마다 위치가 있다. 위치를 나눌 수 없는 근거는 근거 전체의 위치를 쓴다
+            located += [(location, line) for line in block.splitlines() if normalized(line) in wanted]
+        if located:
+            hits.append((item, list(dict.fromkeys(located))))
+    return hits
+
+
+def fit_agent(
+    profiles: Profiles,
+    *,
+    llm=None,
+    preferred_positions: Collection[str] = (),
+    document_only_requirement_ids: Collection[str] = (),
+) -> Agent:
+    """총괄의 적합도 자리에 넣는 실제 구현. 요건별 근거는 모델이 찾는다(fit_search).
+
+    사용자가 붙여넣은 정리 문서(kind=portfolio)는 프로필에서 읽어 documented_ids를 찾는 데만 넘긴다.
+    """
+    def run(state: AgentState) -> AgentState:
+        event = state["event"]
+        profile = profiles.get(event.session_id, event.user_id)
+        documents = [e for e in profile.evidence if e.kind == EvidenceKind.PORTFOLIO]
+
+        def find(personal: list[Evidence]) -> dict[str, Support]:
+            found = find_support(state["posting"].requirements, personal, llm, documents)
+            return {s.match.requirement_id: s for s in found}
+
+        return reassess(
+            state,
+            preferred_positions=preferred_positions,
+            verified_author_ids=profile.confirmed_author_ids,
+            requirement_terms={},
+            document_only_requirement_ids=document_only_requirement_ids,
+            find=find,
+        )
+
+    return run
+
+
 def reassessment_agent(
     profiles: Profiles,
     requirement_terms: Mapping[str, Sequence[str]],
@@ -174,7 +241,7 @@ def reassessment_agent(
     """총괄의 적합도 자리에 넣는다. 본인 작성자는 사용자가 고른 목록에서 읽는다.
 
     이번에 추가된 근거는 사건의 evidence_ids로 안다. 같은 근거를 다시 보낸 사건은 총괄이 먼저 거른다.
-    검색어 표는 모델 판단으로 바꾸기 전까지 쓰는 임시 표다.
+    검색어 표로 찾는 예전 방식이다. 실제 연결은 모델로 찾는 fit_agent를 쓴다. 이 함수는 정답지 회귀 테스트에 남긴다.
     """
     def run(state: AgentState) -> AgentState:
         event = state["event"]

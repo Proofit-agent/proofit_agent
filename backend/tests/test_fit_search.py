@@ -1,10 +1,12 @@
 """모델 대신 정해진 답을 내는 가짜로 시험한다. 실제로 요청하지 않는다."""
 import unittest
+from unittest import mock
 
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
 
-from backend.app.agents.fit_search import Quote, find_support, search
+from backend.app.agents.base import AgentFailure
+from backend.app.agents.fit_search import FitSearchError, Quote, find_support, search
 from contracts import Evidence, MatchStatus, Requirement
 
 RAG = Requirement(requirement_id="rag", text="RAG 자료 전처리", level="required")
@@ -95,6 +97,19 @@ class FitSearchTest(unittest.TestCase):
         """인용은 확인됐는데 모델이 unverified라고 하면 근거가 있으므로 일부 확인으로 본다."""
         found = self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"), status="unverified")))
         self.assertEqual(found[0].match.status, MatchStatus.PARTIAL)
+
+    def test_no_answer_is_an_agent_failure(self):
+        """모델이 답을 내지 않으면 모두 미확인으로 바꾸지 않고 실패로 알린다. 총괄이 HOLD로 다시 보내게 한다."""
+        from langgraph.errors import GraphRecursionError
+
+        self.assertTrue(issubclass(FitSearchError, AgentFailure))
+        for result in ({"messages": []}, GraphRecursionError("한도")):
+            with self.subTest(type(result).__name__):
+                agent = mock.Mock(**{"invoke.side_effect" if isinstance(result, Exception) else
+                                     "invoke.return_value": result})
+                with mock.patch("deepagents.create_deep_agent", return_value=agent):
+                    with self.assertRaises(FitSearchError):
+                        find_support([RAG], [CHUNK], FakeModel(responses=[]))
 
     def test_no_model_call_without_requirements_or_evidence(self):
         self.assertEqual(find_support([], [CHUNK], FakeModel(responses=[])), [])

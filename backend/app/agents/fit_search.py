@@ -25,8 +25,10 @@ import sys
 from dataclasses import dataclass
 from unicodedata import normalize
 
+from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field
 
+from backend.app.agents.base import AgentFailure
 from contracts import Evidence, EvidenceKind, MatchStatus, Requirement, RequirementMatch
 
 DEFAULT_MODEL = "gpt-6-luna"  # docs/decisions.md. OPENAI_MODEL로 바꿀 수 있다
@@ -47,9 +49,14 @@ INSTRUCTIONS = """너는 채용 공고의 요건마다 지원자가 직접 한 �
 - status: 요건 전체를 직접 했다고 볼 수 있으면 confirmed, 일부만 보이면 partial, 찾지 못하면 unverified.
   지원자가 했다고 단정할 수 없거나 관련만 있는 줄은 쓰지 않는다. 없으면 없다고 답한다.
 - note에는 판단 이유를 한 문장으로 적는다.
-- search_documents와 read_document가 있으면, 요건의 경험이 지원자의 정리 문서(포트폴리오·노션 페이지)에
-  이미 적혀 있는지도 찾는다. 적혀 있으면 그 줄을 documented에 그대로 옮긴다.
+- search_documents와 read_document가 있으면, 근거를 찾은 요건마다 search_documents로 그 경험이 지원자의
+  정리 문서(포트폴리오·노션 페이지)에 이미 적혀 있는지 반드시 찾는다. 적혀 있으면 그 줄을 documented에 그대로 옮긴다.
+  같은 일을 다른 말로 적었어도 같은 경험이면 적혀 있는 것이다. 없으면 documented를 비운다.
   정리 문서는 지원자가 직접 쓴 소개라 근거가 아니다. quotes에 넣지 않고 status 판단에도 쓰지 않는다."""
+
+
+class FitSearchError(AgentFailure):
+    """모델이 정해진 횟수 안에 형식에 맞는 답을 주지 않았다. 총괄이 HOLD로 알리고 다시 보내게 한다."""
 
 
 class _Quote(BaseModel):
@@ -216,9 +223,15 @@ def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=
                               response_format=_Answer, name="fit_search")
     asked = json.dumps([{"requirement_id": r.requirement_id, "text": r.text, "level": r.level.value}
                         for r in requirements], ensure_ascii=False)
-    state = agent.invoke({"messages": [("user", f"<requirements>\n{asked}\n</requirements>")]},
-                         config={"recursion_limit": RECURSION_LIMIT, "run_name": "fit_search"})
-    return checked(state.get("structured_response"), requirements, usable, docs)
+    try:
+        state = agent.invoke({"messages": [("user", f"<requirements>\n{asked}\n</requirements>")]},
+                             config={"recursion_limit": RECURSION_LIMIT, "run_name": "fit_search"})
+    except GraphRecursionError as error:
+        raise FitSearchError(f"모델과 도구를 {RECURSION_LIMIT}번 오가도 답을 내지 않았다") from error
+    if (answer := state.get("structured_response")) is None:
+        # 빈 답을 모두 미확인으로 바꾸면 "자료가 부족하다"는 잘못된 HOLD가 된다
+        raise FitSearchError("구조화된 답이 비어 있음")
+    return checked(answer, requirements, usable, docs)
 
 
 # --- 예제로 실제 모델 확인 ---

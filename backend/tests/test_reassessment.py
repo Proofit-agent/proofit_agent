@@ -7,14 +7,15 @@ import httpx
 from backend.app.agents.experience import experience_agent
 from backend.app.agents.fake import FAKE_AGENTS, example_event
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
-from backend.app.graph.reassessment import reassess, reassessment_agent
+from backend.app.agents.fit_search import Quote, Support
+from backend.app.graph.reassessment import fit_agent, reassess, reassessment_agent
 from backend.app.services.profiles import MemoryProfiles, Profile
 from backend.app.tools.github import GitHub, authors, parse_link
 from backend.tests.test_github import commit
 from backend.tests.test_orchestrator import OrchestratorTest
 from backend.app.services.outbox import MemoryOutbox
 from contracts.event import Event, EventType
-from contracts.response import ApprovalRequest, ApprovalStatus, Decision, MatchStatus, SourceType
+from contracts.response import ApprovalRequest, ApprovalStatus, Decision, MatchStatus, RequirementMatch, SourceType
 from contracts.state import Evidence, EvidenceKind, Posting, Preparation, Requirement, RequirementLevel, hash_evidence
 
 
@@ -39,7 +40,7 @@ class ReassessmentTest(TestCase):
         )
 
     def evaluate(self, items, *, newly_added=(), previous=(), preferred=None, posting_version=None,
-                 changed_ids=None, preparation=None, event_id=None):
+                 changed_ids=None, preparation=None, event_id=None, find=None):
         event = Event(
             event_id=event_id or ("test-add" if newly_added else "test-post"),
             type=EventType.EVIDENCE_ADDED if newly_added else EventType.POSTING_RECEIVED,
@@ -59,6 +60,7 @@ class ReassessmentTest(TestCase):
             verified_author_ids=["candidate"],
             requirement_terms={"preprocessing": ["주제 단위로 청킹"]},
             previous_evidence=previous,
+            find=find,
         )
 
     def test_s08_same_posting_hold_action_silent(self):
@@ -157,6 +159,49 @@ class ReassessmentTest(TestCase):
         silent = self.evaluate([self.commit], changed_ids=["monitoring"], preparation=preparation)
         self.assertEqual(silent["decision"], Decision.SILENT)
         self.assertEqual(silent["citations"], [])
+
+    def found(self, *quotes, status=MatchStatus.CONFIRMED, documented=()):
+        """모델(find_support)이 preprocessing 요건에 대해 돌려준 것처럼 만든다."""
+        match = RequirementMatch(requirement_id="preprocessing", status=status, note="모델 판단",
+                                 evidence_ids=list(dict.fromkeys(e for e, _ in quotes)), documented_ids=list(documented))
+        support = Support(match, [Quote(e, t) for e, t in quotes])
+        self.seen = []
+
+        def find(personal):
+            self.seen.append([e.evidence_id for e in personal])
+            return {"preprocessing": support}
+
+        return find
+
+    def test_model_quotes_are_cited_with_file_line(self):
+        """#23: 모델이 고른 줄을 파일:줄 위치로 인용한다. 모델 판단과 정리 위치는 그대로 남긴다."""
+        code_line = "# 문서를 주제 단위로 청킹하는 함수를 구현했습니다."
+        commit = self.commit.model_copy(update={"excerpt": "feat: 새 문서 처리기\n" + code_line + "\n    return chunks",
+                                                "location": "커밋 메시지, chunk.py:10,15"})
+        find = self.found(("chunking", code_line), documented=["notion"])
+        result = self.evaluate([commit, self.teammate, self.team_doc], newly_added=["chunking"], changed_ids=[],
+                               find=find)
+        self.assertEqual(self.seen, [["chunking"]])  # 팀원 커밋과 팀 문서는 모델에 넘기지 않는다
+        self.assertEqual(result["decision"], Decision.ACTION)
+        match = result["matches"][0]
+        self.assertEqual((match.status, match.evidence_ids, match.documented_ids, match.note),
+                         (MatchStatus.CONFIRMED, ["chunking"], ["notion"], "모델 판단"))
+        self.assertEqual([(c.location, c.quote) for c in result["citations"] if c.source_type == SourceType.EVIDENCE],
+                         [("chunk.py:10", code_line)])
+
+    def test_model_quote_without_own_source_is_not_used(self):
+        """원문 위치를 찾지 못한 줄이나 넘기지 않은 근거의 줄은 인용하지 않고 미확인이다."""
+        find = self.found(("chunking", "지어낸 줄"), ("teammate", self.teammate.excerpt))
+        result = self.evaluate([self.commit, self.teammate], changed_ids=["preprocessing"], find=find)
+        self.assertEqual(result["decision"], Decision.HOLD)
+        self.assertEqual((result["matches"][0].status, result["matches"][0].evidence_ids),
+                         (MatchStatus.UNVERIFIED, []))
+        self.assertEqual(result["citations"], [])
+
+    def test_model_is_not_called_when_silent_early(self):
+        find = self.found(("chunking", self.commit.excerpt))
+        result = self.evaluate([self.commit], preferred=["백엔드 엔지니어"], find=find)
+        self.assertEqual((result["decision"], self.seen), (Decision.SILENT, []))
 
     def test_til_is_self_reported_and_preference_limits_candidates(self):
         result = self.evaluate([self.til])
@@ -326,3 +371,44 @@ class GitHubToFitTest(TestCase):
         repeat = self.handle("again", self.register("b"))
         self.assertEqual((repeat.decision, repeat.pack_id), (Decision.SILENT, None))
         self.assertEqual(self.outbox.list("s"), [])
+
+
+class FitAgentTest(TestCase):
+    """S08: 실제 적합도 자리(fit_agent)를 총괄에 끼워 모델이 찾은 근거로 판단이 바뀐다. 모델은 가짜다."""
+
+    def setUp(self):
+        import json
+        from backend.app.agents.fake import EXAMPLES
+
+        items = {e["evidence_id"]: Evidence(**e) for e in json.loads(
+            (EXAMPLES / "portfolios" / "evidence.json").read_text(encoding="utf-8"))["items"]}
+        self.items, self.profiles = items, MemoryProfiles()
+        self.doc = Evidence(evidence_id="notion-1", version="1", kind=EvidenceKind.PORTFOLIO, author_id="author-01",
+                            title="노션 포트폴리오", excerpt="설명서를 제목 기준으로 청킹했다", location="노션")
+        self.profiles.put("session-1", "A-start", Profile(evidence=[items["TEAM-README"], self.doc],
+                                                          confirmed_author_ids=["author-01"]))
+
+    def test_s08_model_found_commit_changes_hold_to_action(self):
+        from backend.tests.test_fit_search import FakeModel, answer, item
+
+        line = "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+        model = FakeModel(responses=[answer(item("rag-pipeline", ("RAG-CHUNK", line), status="partial",
+                                                 documented=[("notion-1", "설명서를 제목 기준으로 청킹했다")]))],
+                          seen=[])
+        app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(self.profiles),
+                                   fit=fit_agent(self.profiles, llm=model)), MemoryOutbox(), memory_checkpointer())
+        job = "edu-ai-service"
+        self.assertEqual(app.handle(example_event("initial", "A-start", job, 1)).decision, Decision.HOLD)
+        self.assertEqual(model.seen, [])  # 본인 근거가 없으면 모델을 부르지 않는다
+
+        added = tuple(self.profiles.add_evidence("session-1", "A-start", [self.items["RAG-CHUNK"]]))
+        event = example_event("added", "A-start", job, 1, added).model_copy(
+            update={"evidence_hash": hash_evidence(self.profiles.get("session-1", "A-start").evidence)})
+        action = app.handle(event)
+        self.assertEqual(action.decision, Decision.ACTION)
+        self.assertIn(("RAG-CHUNK", line), {(c.source_id, c.quote) for c in action.citations})
+        match = next(m for m in app.state("session-1", "A-start", job)["matches"] if m.requirement_id == "rag-pipeline")
+        self.assertEqual((match.status, match.evidence_ids, match.documented_ids),
+                         (MatchStatus.PARTIAL, ["RAG-CHUNK"], ["notion-1"]))
+        prompt = " ".join(str(m.content) for m in model.seen[0])
+        self.assertNotIn("설명서를 제목 기준으로 청킹했다", prompt)  # 정리 문서는 도구로만 본다
