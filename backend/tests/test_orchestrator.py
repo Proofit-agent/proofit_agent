@@ -324,6 +324,49 @@ class OrchestratorTest(unittest.TestCase):
         self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.ACTION)
         self.assertEqual(self.state()["posting"].version, 3)
 
+    def test_expected_failure_keeps_invalidation(self):
+        """#31 리뷰(S03): 승인 대기 중 공고 요건이 바뀌고 대비 팩 작성이 실패해도, 옛 문장의 승인은 무효로 남는다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.app = self.make(strategy=fail)
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.HOLD)
+        self.assertEqual(self.state()["approval"].status, ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.state()["posting"].version, 2)  # 무효화 말고는 실행 전 그대로다
+        self.assertEqual(self.click(approval), ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.sent(), 0)
+        self.app = self.make()  # 다시 보내면 새 버전으로 새 문장을 만든다
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.ACTION)
+        self.assertEqual(self.state()["approval"].status, ApprovalStatus.PENDING)
+        self.assertEqual(self.state()["pack"].posting_version, 3)
+
+    def test_invalidation_is_kept_after_an_earlier_crash(self):
+        """버그 예외로 멈춰 승인 interrupt가 없는 상태에서도 무효화를 남긴다(독립 리뷰에서 찾음)."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.app = self.make(experience=lambda s: (_ for _ in ()).throw(RuntimeError("버그")))
+        with self.assertRaises(RuntimeError):
+            self.app.handle(example_event("e2", "A", JOB, 2))
+        self.app = self.make(fit=fail)
+        self.app.handle(example_event("e3", "A", JOB, 3))
+        self.assertEqual(self.state()["approval"].status, ApprovalStatus.INVALIDATED)
+        self.app = self.make()
+        self.app.handle(example_event("e1", "A", JOB, 2))  # 중복 사건이 멈춘 단계를 끝내도
+        self.assertEqual(self.click(approval), ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.sent(), 0)
+
+    def test_unread_new_posting_invalidates_waiting_approval(self):
+        """새 버전 공고를 읽지 못하면 요건이 바뀌었는지 모르므로 옛 문장의 승인을 막는다. 같은 버전이면 승인은 그대로다."""
+        for version, expected in ((3, ApprovalStatus.INVALIDATED), (2, ApprovalStatus.APPROVED)):
+            with self.subTest(version=version):
+                self.saver, self.outbox = memory_checkpointer(), MemoryOutbox()
+                self.app = self.make()
+                self.app.handle(example_event("e1", "A", JOB, 2))
+                approval = self.state()["approval"]
+                self.app = self.make(posting=fail)
+                self.app.handle(example_event("e2", "A", JOB, version))
+                self.assertEqual(self.click(approval), expected)
+                self.assertEqual(self.sent(), int(expected == ApprovalStatus.APPROVED))
+
     def test_expected_failure_on_first_event_leaves_nothing(self):
         self.app = self.make(posting=fail)
         self.app.handle(example_event("e1", "A", JOB, 2))

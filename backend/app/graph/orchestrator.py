@@ -210,16 +210,33 @@ class Orchestrator:
             self._graph.invoke({"event": event, "run_id": run_id}, config)
         except AgentFailure as error:
             log.warning("run %s: %s 에이전트 실패: %s", run_id, error.agent, error)
-            self._restore(config, before)
+            self._restore(config, before, event, error.agent)
             return AgentResponse(run_id=run_id, event_id=event.event_id, decision=Decision.HOLD,
                                  reason=FAILED.get(error.agent, "사건을 처리하지 못했어요."), citations=[],
                                  ask_user=RETRY_ASK)
         return self._graph.get_state(config).values["response"]
 
-    def _restore(self, config: dict, before) -> None:
-        """실패한 실행이 중간까지 쓴 값(공고, 근거, 무효화한 승인)을 버리고 실행 전 상태를 최신으로 만든다."""
+    def _restore(self, config: dict, before, event: Event, failed: str) -> None:
+        """실패한 실행이 중간까지 쓴 값(공고, 근거)을 버리고 실행 전 상태를 최신으로 만든다.
+
+        단, 실패한 실행이 기다리던 승인을 무효화했다면(공고 요건 변경, 승인 문장의 근거 변경) 그 무효화는 남긴다.
+        무효화는 사실이 바뀌었다는 뜻이라, 되돌리면 옛 공고에 맞춘 문장을 승인할 수 있게 된다(S03).
+        새 버전 공고를 읽지 못한 경우도 요건이 바뀌었을 수 있어 무효화한다.
+
+        요청을 하나씩 처리한다고 가정한다. 같은 대화의 다른 요청이 before 이후에 끝나면 되돌리면서 그 결과가 사라진다.
+        API가 요청을 동시에 받게 되면 대화별 잠금이 필요하다.
+        """
         if not before.values:  # 이 대화의 첫 사건이었다. DB 체크포인터로 바꿀 때 delete_thread를 지원하는지 확인한다
             self._checkpointer.delete_thread(config["configurable"]["thread_id"])
+            return
+        waiting, now = before.values.get("approval"), self._graph.get_state(config).values.get("approval")
+        pending = waiting is not None and waiting.status == ApprovalStatus.PENDING
+        # 승인 대기 중이었는지는 interrupt가 아니라 승인 상태로 본다. 버그 예외로 멈춘 뒤에는 interrupt가 없다
+        invalidated = pending and now and now.approval_id == waiting.approval_id and now.status == ApprovalStatus.INVALIDATED
+        # 새 버전 공고를 받았는데 읽지 못했다. 요건이 바뀌었는지 모르므로 옛 문장의 승인을 막는다
+        unread = pending and failed == "posting" and event.posting_version > waiting.posting_version
+        if invalidated or unread:  # 무효화만 얹고 승인 대기는 끝낸다
+            self._graph.update_state(before.config, {"approval": _invalidated(waiting)}, as_node="step_respond")
         elif before.interrupts:  # 승인을 기다리고 있었다. 그 지점을 다시 돌려 다시 기다리게 한다
             self._graph.invoke(None, before.config)
         else:  # 끝난 실행 뒤였다. 그때 값으로 새 체크포인트를 만든다
