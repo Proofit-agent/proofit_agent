@@ -119,7 +119,7 @@ def _plan(state: AgentState) -> _Plan:
     status = {m.requirement_id: m.status for m in state["matches"]}
     gaps = {r.requirement_id: r.text for r in posting.requirements if r.level == RequirementLevel.REQUIRED
             and r.requirement_id not in ids
-            and status.get(r.requirement_id, MatchStatus.UNVERIFIED) == MatchStatus.UNVERIFIED}
+            and status.get(r.requirement_id) == MatchStatus.UNVERIFIED}  # 적합도 결과가 없는 요건은 팩이 가리킬 수 없다
     return _Plan(sentence_ids=[m.requirement_id for m in for_sentence],
                  question_ids=[m.requirement_id for m in for_questions],
                  sentence_evidence=evidence_of(for_sentence), question_evidence=evidence_of(for_questions),

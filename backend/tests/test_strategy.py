@@ -74,6 +74,15 @@ class WritePackTest(unittest.TestCase):
         pack = write_pack(state, BEFORE, FakeLLM(draft(gap_id=None, gap=None)))
         self.assertEqual((pack.gap, pack.gap_requirement_id), (None, None))
 
+    def test_gap_candidates_need_a_fit_result(self):
+        """적합도 결과(matches)에 없는 필수 요건은 보완점 후보가 아니다. 팩은 matches에 있는 요건만 가리킨다."""
+        state = d9_state()
+        state["matches"] = [m for m in state["matches"] if m.requirement_id != "vector-db"]
+        llm = FakeLLM(draft(gap_id="edu-service"))
+        pack = write_pack(state, BEFORE, llm)
+        self.assertNotIn("- vector-db:", llm.calls[0][1][1])
+        self.assertEqual(pack.gap_requirement_id, "edu-service")
+
     def test_portfolio_and_team_docs_are_never_pack_evidence(self):
         """정리 문서(포트폴리오·노션)와 팀 문서는 적합도가 인용하고 요건에 붙였더라도 근거로 쓰지 않는다."""
         note = Evidence(evidence_id="NOTION-RAG", version="v1", kind=EvidenceKind.PORTFOLIO, author_id="author-01",
