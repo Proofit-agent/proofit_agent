@@ -115,6 +115,77 @@
     "gap": "벡터 DB 적재·검색을 직접 구현한 기록을 추가해 보세요.",
     "gap_requirement_id": "vector-db"
   },
+  "portfolio_review": {
+    "review_id": "review-001",
+    "posting_id": "edu-ai-service",
+    "posting_version": 1,
+    "document_id": "PORTFOLIO-DOC",
+    "matches": [
+      {
+        "requirement_id": "rag-pipeline",
+        "status": "partial",
+        "evidence_ids": ["RAG-CHUNK", "RAG-TABLE"],
+        "note": "전처리와 청킹은 직접 구현했다. 검색 엔진은 팀원 작업이다.",
+        "documented_ids": []
+      },
+      {
+        "requirement_id": "vector-db",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "팀원 작업만 있다.",
+        "documented_ids": []
+      },
+      {
+        "requirement_id": "learning-science",
+        "status": "self_reported",
+        "evidence_ids": ["TIL-LEARNING"],
+        "note": "TIL에 인지 부하 이론을 정리했다. 작업물에 적용한 기록은 없다.",
+        "documented_ids": []
+      }
+    ],
+    "suggestions": [
+      {
+        "suggestion_id": "sg-8dc37f5d513a",
+        "kind": "lead",
+        "text": "이 공고에는 RAG 전처리 작업을 첫 번째로 보여 주세요. 청킹과 사양표 복원 커밋이 필수 요건을 증명해요.",
+        "requirement_ids": ["rag-pipeline"],
+        "evidence_ids": ["RAG-CHUNK", "RAG-TABLE"],
+        "document_location": null
+      },
+      {
+        "suggestion_id": "sg-569a5e846d18",
+        "kind": "undocumented",
+        "text": "선 없는 사양표를 행 단위로 복원한 커밋이 있지만 정리한 문서 어디에도 없어요.",
+        "requirement_ids": ["rag-pipeline"],
+        "evidence_ids": ["RAG-TABLE"],
+        "document_location": null
+      },
+      {
+        "suggestion_id": "sg-9c17511bb9c4",
+        "kind": "trim",
+        "text": "이 공고와 관계없는 항목은 한 줄로 줄여도 돼요.",
+        "requirement_ids": [],
+        "evidence_ids": [],
+        "document_location": "프로젝트 3 · 쇼핑몰 화면"
+      },
+      {
+        "suggestion_id": "sg-61b03537c0eb",
+        "kind": "new_work",
+        "text": "벡터 DB에 자료를 넣고 검색하는 기록이 없어요. 작은 자료로 직접 구현하고 과정을 정리하면 필수 요건을 증명할 수 있어요.",
+        "requirement_ids": ["vector-db"],
+        "evidence_ids": [],
+        "document_location": null
+      },
+      {
+        "suggestion_id": "sg-15ad65cc8651",
+        "kind": "back_up",
+        "text": "TIL에 인지 부하 이론을 정리했지만 작업물에 적용한 기록이 없어요. 강의 자료 청킹 기준에 적용한 커밋을 남기면 자료로 확인돼요.",
+        "requirement_ids": ["learning-science"],
+        "evidence_ids": ["TIL-LEARNING"],
+        "document_location": null
+      }
+    ]
+  },
   "approval": {
     "approval_id": "approval-001",
     "pack_id": "pack-001",
