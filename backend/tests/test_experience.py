@@ -54,7 +54,7 @@ class ExperienceTest(unittest.TestCase):
         """S09: 팀원 커밋과 팀 문서는 빠진다. 본인을 고르지 않았으면 아무것도 넘기지 않는다."""
         mine = self.agent({"event": example_event("e", "A", JOB, 2)})["evidence"]
         self.assertEqual({e.author_id for e in mine}, {"author-01"})
-        self.assertEqual(len(mine), 12)
+        self.assertEqual(len(mine), 13)  # 본인 커밋 12개와 본인 기록(SELF-MAJOR)
         self.assertEqual(self.agent({"event": example_event("e", "C", JOB, 2)})["evidence"], [])
 
     def test_portfolio_doc_is_not_evidence(self):
@@ -65,7 +65,7 @@ class ExperienceTest(unittest.TestCase):
         self.profiles.add_evidence(SESSION, "A", [doc])
         state = self.agent({"event": before})  # 해시가 그대로라 오래된 사건으로 보지 않는다
         self.assertNotIn("resume-1", {e.evidence_id for e in state["evidence"]})
-        self.assertEqual(len(state["evidence"]), 12)
+        self.assertEqual(len(state["evidence"]), 13)
 
     def test_notion_record_is_evidence(self):
         """#37: 노션·블로그 기록도 본인 기록(til)이라 근거로 넘긴다. 출처는 location과 url에 남는다."""
@@ -90,7 +90,7 @@ class ExperienceTest(unittest.TestCase):
     def test_other_session_is_empty(self):
         self.assertEqual(self.profiles.get("session-2", "A"), Profile())
         self.profiles.get(SESSION, "A").evidence.clear()  # 꺼낸 값을 고쳐도 저장된 값은 그대로다
-        self.assertEqual(len(self.profiles.get(SESSION, "A").evidence), 16)
+        self.assertEqual(len(self.profiles.get(SESSION, "A").evidence), 17)
 
     def test_add_evidence_returns_only_new(self):
         """S08: 같은 근거를 다시 넣으면 새로 추가된 것이 없다."""

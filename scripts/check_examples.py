@@ -29,24 +29,37 @@ def main(root: Path) -> int:
     items = {e["evidence_id"]: e for e in evidence_file["items"]}
     users = {u["user_id"]: u for u in users_file["users"]}
 
-    # 1. 인용한 문구와 코드가 실제 커밋에 있는가
+    # 1. 인용한 문구와 코드가 실제 커밋에 있는가. 본인 기록(til)은 사용자가 입력한 문장 그대로인가
     authors: dict[str, set[str]] = {}
     for key, e in items.items():
+        excerpt = e["excerpt"].splitlines()
+        if e["kind"] == "til":
+            owners = [u for u in users.values() if key in u["registered_evidence_ids"]]
+            errors += [f"{key}: {u['user_id']}가 입력한 문장이 아님: {x}" for u in owners for x in excerpt
+                       if x not in u["self_statements"]]
+            errors += [f"{key}: 본인 기록인데 author-01이 아님"] if e["author_id"] != "author-01" else []
+            continue
         info = evidence_file["source_info"][key]
-        repo, excerpt = root / info["repo"], e["excerpt"].splitlines()
-        file, numbers = e["location"].removeprefix("커밋 메시지, ").rsplit(":", 1)
-        numbers = [int(n) for n in numbers.split(",")]
-        code, said = excerpt[-len(numbers):], excerpt[:-len(numbers)]
-        source = git(repo, "show", f"{e['version']}:{file}").splitlines()
-        errors += [f"{key}: {file}:{n}에 없음: {x}" for n, x in zip(numbers, code) if source[n - 1:n] != [x]]
+        repo = root / info["repo"]
+        # 위치: [커밋 메시지, ]파일:줄,줄[, 파일:줄 ...]. 코드 줄은 excerpt 끝에 파일 순서대로 있다
+        files = [part.rsplit(":", 1) for part in e["location"].removeprefix("커밋 메시지, ").split(", ")]
+        files = [(file, [int(n) for n in numbers.split(",")]) for file, numbers in files]
+        count = sum(len(numbers) for _, numbers in files)
+        code, said = excerpt[len(excerpt) - count:], excerpt[:len(excerpt) - count]
+        added = []
+        for file, numbers in files:
+            lines, code = code[:len(numbers)], code[len(numbers):]
+            source = git(repo, "show", f"{e['version']}:{file}").splitlines()
+            errors += [f"{key}: {file}:{n}에 없음: {x}" for n, x in zip(numbers, lines) if source[n - 1:n] != [x]]
+            if e["kind"] != "team_doc":
+                diff = git(repo, "show", "--format=", e["version"], "--", file).splitlines()
+                news = {line[1:] for line in diff if line.startswith("+")}
+                errors += [f"{key}: 이 커밋이 {file}에 추가한 코드가 아님: {x}" for x in lines if x not in news]
         if e["kind"] == "team_doc":
             errors += [f"{key}: 위치를 알 수 없는 문구: {x}" for x in said]
             continue
         message = git(repo, "show", "-s", "--format=%B", e["version"])
-        added = [line[1:] for line in git(repo, "show", "--format=", e["version"], "--", file).splitlines()
-                 if line.startswith("+")]
         errors += [f"{key}: 커밋 메시지에 없음: {x}" for x in said if x not in message]
-        errors += [f"{key}: 이 커밋이 추가한 코드가 아님: {x}" for x in code if x not in added]
         if info["ai_coauthored"] != ("co-authored-by: claude" in message.lower()):
             errors.append(f"{key}: ai_coauthored 값이 커밋과 다름")
         authors.setdefault(e["author_id"], set()).add(git(repo, "show", "-s", "--format=%an", e["version"]).strip())
@@ -91,7 +104,11 @@ def main(root: Path) -> int:
             if m["requirement_id"] == "ai-coding-tools":
                 errors += [f"{name}/ai-coding-tools: {i}의 인용문에 AI 공동 작성 표시가 없음" for i in m["evidence_ids"]
                            if i in items and "Co-Authored-By: Claude" not in items[i]["excerpt"]]
-            if bool(m["evidence_ids"]) != (m["status"] in ("confirmed", "partial")):
+            # 확인·일부는 근거가 있어야 하고, 미확인은 없어야 한다. 본인 진술은 본인 기록(til)만 가리킨다
+            if m["status"] == "self_reported":
+                if any(items.get(i, {}).get("kind") != "til" for i in m["evidence_ids"]):
+                    errors.append(f"{name}/{m['requirement_id']}: 본인 진술이 본인 기록이 아닌 근거를 가리킴")
+            elif bool(m["evidence_ids"]) != (m["status"] in ("confirmed", "partial")):
                 errors.append(f"{name}/{m['requirement_id']}: 상태와 근거가 맞지 않음")
     pack = expected["pack_for_D9"]
     d9 = next(d for d in expected["decisions"] if d["id"] == "D9")
@@ -135,7 +152,8 @@ def main(root: Path) -> int:
         if path.is_file():
             text = path.read_text(encoding="utf-8")
             errors += [f"{path.name}: 작성자 정보 포함" for p in people if len(p) >= 2 and "://" not in p and p in text]
-            if re.search(r"[\w.+-]+@[\w-]+\.\w+|sk-[A-Za-z0-9]{10,}", text):
+            # JSON의 줄바꿈(\n) 뒤 데코레이터(@router.post)는 이메일이 아니다
+            if re.search(r"(?<!\\)[\w.+-]+@[\w-]+\.\w+|sk-[A-Za-z0-9]{10,}", text):
                 errors.append(f"{path.name}: 이메일 또는 API 키 형태의 문자열 포함")
 
     print("\n".join(errors) if errors else f"통과: 근거 {len(items)}개, 사용자 {len(users)}명, "

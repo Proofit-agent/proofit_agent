@@ -7,7 +7,7 @@
 | `jobs/*-v1.md` | 신입 지원이 가능한 공고 2개 | 실제 공고의 요건을 요약. 회사명은 가림 |
 | `jobs/*-v2.md`, `*-v3.md`, `*-missing.md` | 공고가 바뀌는 상황 | **시연용 가정** |
 | `jobs/requirements.json` | 공고 버전별 요건과 `requirement_id` 기준표 | 공고 요약과 가정 문구 그대로 |
-| `portfolios/evidence.json` | 4개 프로젝트의 커밋 15개와 팀 README 1개 | 실제 |
+| `portfolios/evidence.json` | 4개 프로젝트의 커밋 15개, 팀 README 1개, 본인 기록 1개 | 커밋과 README는 실제. 본인 기록은 A가 입력한 문장 그대로 |
 | `portfolios/users.json` | 사용자 A와 상태를 바꾼 4명 | A의 자료만 실제 |
 | `expected/expected.json` | 요건별 대조, 기대 행동, 10개 시나리오 | **정답지, 에이전트에 넣지 않음** |
 
@@ -28,7 +28,8 @@
 ## 근거와 대비 팩
 
 - `evidence.json`의 `items`는 `Evidence`, `expected.json`의 `pack_for_D9`는 `PrepPack` 형식이다. 그대로 불러올 수 있다.
-- `excerpt`는 원문에서 고른 줄이다. 앞은 커밋 메시지, 뒤는 `location`에 적은 줄의 코드다.
+- `excerpt`는 원문에서 고른 줄이다. 앞은 커밋 메시지, 뒤는 `location`에 적은 줄의 코드다. 파일이 여럿이면 `location`에 적은 순서대로 이어 붙인다.
+- `SELF-MAJOR`는 본인 기록(`til`)이다. A가 직접 입력한 `self_statements`의 문장("교육공학 전공")을 그대로 넣었다. 적합도 검증은 본인 기록만 있는 요건을 본인 진술(`self_reported`)로 본다.
 - `source_info`에는 `contracts/`에 없는 정보(저장소, AI 공동 작성 표시, PR을 올린 사람)를 따로 둔다.
 
 ## 사용자별 차이
