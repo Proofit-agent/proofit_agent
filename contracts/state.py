@@ -24,6 +24,7 @@ class EvidenceKind(str, Enum):
     PR = "pr"
     TIL = "til"
     TEAM_DOC = "team_doc"
+    PORTFOLIO = "portfolio"  # 사용자가 붙여넣은 포트폴리오·노션 페이지. 본인이 정리한 글이라 요건의 근거로 쓰지 않는다
 
 
 class Requirement(Contract):
