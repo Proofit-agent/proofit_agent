@@ -4,12 +4,18 @@ import unittest
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
+from backend.app.agents.base import AgentFailure
 from backend.app.agents.fake import EXAMPLES, FAKE_AGENTS, example_event, posting_agent
-from backend.app.graph.orchestrator import ApprovalError, Orchestrator, memory_checkpointer
+from backend.app.agents.strategy import StrategyError
+from backend.app.graph.orchestrator import FAILED, RETRY_ASK, ApprovalError, Orchestrator, memory_checkpointer
 from backend.app.services.outbox import MemoryOutbox
 from contracts import ApprovalRequest, ApprovalStatus, Decision
 
 JOB = "learning-agent-junior"
+def fail(state):
+    raise AgentFailure("모델이 쓸 수 있는 답을 주지 않음")
+
+
 EXPECTED = json.loads((EXAMPLES / "expected" / "expected.json").read_text(encoding="utf-8"))["decisions"]
 
 
@@ -271,6 +277,100 @@ class OrchestratorTest(unittest.TestCase):
         self.app = self.make()
         self.app.handle(example_event("e2", "A", JOB, 2))
         self.assertEqual(self.click(approval), ApprovalStatus.APPROVED)
+
+    def test_expected_agent_failure_is_a_hold(self):
+        """#30: 대비 팩 작성 실패는 500이 아니라 HOLD와 이유로 알린다. 다시 보내면 이어서 처리한다."""
+        def broken(state):
+            raise StrategyError("2번 물어도 쓸 수 있는 답을 받지 못했다. 마지막 이유: 문장에 근거에 없는 수치")
+
+        event = example_event("e1", "A", JOB, 2)
+        self.app = self.make(strategy=broken)
+        response = self.app.handle(event)
+        self.assertEqual((response.decision, response.reason, response.ask_user),
+                         (Decision.HOLD, FAILED["strategy"], RETRY_ASK))
+        self.assertNotIn("수치", response.reason)  # 모델 답 같은 내부 내용은 화면에 보이지 않는다
+        self.assertEqual((response.event_id, response.citations, response.pack_id), ("e1", [], None))
+        self.app = self.make()
+        self.assertEqual(self.app.handle(event).decision, Decision.ACTION)
+        self.assertEqual(self.state()["done_event_ids"], ["e1"])
+
+    def test_agent_failure_names_the_failed_step(self):
+        for name in FAILED:
+            with self.subTest(name):
+                def broken(state):
+                    raise AgentFailure("실패")
+
+                self.app = Orchestrator(replace(FAKE_AGENTS, **{name: broken}), MemoryOutbox(), memory_checkpointer())
+                self.assertEqual(self.app.handle(example_event("e1", "A", JOB, 2)).reason, FAILED[name])
+
+    def test_expected_failure_keeps_earlier_approval(self):
+        """#31 리뷰: 승인 대기 중 새 사건이 실패해도 다시 보내지 않고 바로 기다리던 승인을 누를 수 있다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        before, approval = self.state(), self.state()["approval"]
+        self.app = self.make(fit=fail)
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 2)).decision, Decision.HOLD)
+        self.assertEqual(self.state(), before)
+        self.assertEqual(self.click(approval), ApprovalStatus.APPROVED)
+
+    def test_expected_failure_leaves_no_partial_state(self):
+        """#31 리뷰: 공고 정리가 승인을 무효화한 뒤 대비 팩 작성이 실패하면, 새 공고와 무효화를 남기지 않는다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        self.click(self.state()["approval"], approve=False)
+        before = self.state()
+        self.app = self.make(strategy=fail)
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.HOLD)
+        self.assertEqual(self.state(), before)
+        self.app = self.make()
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.ACTION)
+        self.assertEqual(self.state()["posting"].version, 3)
+
+    def test_expected_failure_keeps_invalidation(self):
+        """#31 리뷰(S03): 승인 대기 중 공고 요건이 바뀌고 대비 팩 작성이 실패해도, 옛 문장의 승인은 무효로 남는다."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.app = self.make(strategy=fail)
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.HOLD)
+        self.assertEqual(self.state()["approval"].status, ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.state()["posting"].version, 2)  # 무효화 말고는 실행 전 그대로다
+        self.assertEqual(self.click(approval), ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.sent(), 0)
+        self.app = self.make()  # 다시 보내면 새 버전으로 새 문장을 만든다
+        self.assertEqual(self.app.handle(example_event("e2", "A", JOB, 3)).decision, Decision.ACTION)
+        self.assertEqual(self.state()["approval"].status, ApprovalStatus.PENDING)
+        self.assertEqual(self.state()["pack"].posting_version, 3)
+
+    def test_invalidation_is_kept_after_an_earlier_crash(self):
+        """버그 예외로 멈춰 승인 interrupt가 없는 상태에서도 무효화를 남긴다(독립 리뷰에서 찾음)."""
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        approval = self.state()["approval"]
+        self.app = self.make(experience=lambda s: (_ for _ in ()).throw(RuntimeError("버그")))
+        with self.assertRaises(RuntimeError):
+            self.app.handle(example_event("e2", "A", JOB, 2))
+        self.app = self.make(fit=fail)
+        self.app.handle(example_event("e3", "A", JOB, 3))
+        self.assertEqual(self.state()["approval"].status, ApprovalStatus.INVALIDATED)
+        self.app = self.make()
+        self.app.handle(example_event("e1", "A", JOB, 2))  # 중복 사건이 멈춘 단계를 끝내도
+        self.assertEqual(self.click(approval), ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.sent(), 0)
+
+    def test_unread_new_posting_invalidates_waiting_approval(self):
+        """새 버전 공고를 읽지 못하면 요건이 바뀌었는지 모르므로 옛 문장의 승인을 막는다. 같은 버전이면 승인은 그대로다."""
+        for version, expected in ((3, ApprovalStatus.INVALIDATED), (2, ApprovalStatus.APPROVED)):
+            with self.subTest(version=version):
+                self.saver, self.outbox = memory_checkpointer(), MemoryOutbox()
+                self.app = self.make()
+                self.app.handle(example_event("e1", "A", JOB, 2))
+                approval = self.state()["approval"]
+                self.app = self.make(posting=fail)
+                self.app.handle(example_event("e2", "A", JOB, version))
+                self.assertEqual(self.click(approval), expected)
+                self.assertEqual(self.sent(), int(expected == ApprovalStatus.APPROVED))
+
+    def test_expected_failure_on_first_event_leaves_nothing(self):
+        self.app = self.make(posting=fail)
+        self.app.handle(example_event("e1", "A", JOB, 2))
+        self.assertIsNone(self.state())
 
     def test_agent_must_return_only_its_values(self):
         self.app = self.make(experience=lambda s: {"evidence": []})
