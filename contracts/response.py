@@ -71,6 +71,9 @@ class RequirementMatch(Contract):
     status: MatchStatus
     evidence_ids: list[str] = []
     note: str = ""
+    # 이 요건의 경험이 이미 적혀 있는 정리 문서(kind=portfolio)의 evidence_id.
+    # 근거는 확인됐는데 비어 있으면 "정리되지 않은 경험"이다
+    documented_ids: list[str] = []
 
 
 class PortfolioSentence(Contract):
@@ -92,10 +95,15 @@ class PrepPack(Contract):
     matches: list[RequirementMatch]
     sentence: Optional[PortfolioSentence] = None  # 문서 준비가 끝났으면 None
     questions: list[Question] = []  # 3개. 면접 연습이 끝났으면 0개
-    gap: Optional[str] = None  # 보완점 1개
+    gap: Optional[str] = None  # 보완점 1개. 근거가 없는 요건에 새로 만들 작업물을 제안한다
+    gap_requirement_id: Optional[str] = None  # 보완점이 가리키는 요건. matches에 있어야 하고, 화면이 공고 원문과 함께 보여준다
 
     @model_validator(mode="after")
     def check(self):
+        if self.gap_requirement_id and not self.gap:
+            raise ValueError("gap_requirement_id는 gap이 있을 때만 채운다")
+        if self.gap_requirement_id and self.gap_requirement_id not in {m.requirement_id for m in self.matches}:
+            raise ValueError("gap_requirement_id는 같은 팩의 matches에 있는 요건이어야 한다")
         if len(self.questions) not in (0, 3):
             raise ValueError("질문은 3개이거나 없어야 한다")
         if not self.sentence and not self.questions:

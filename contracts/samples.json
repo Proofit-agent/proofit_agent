@@ -79,13 +79,15 @@
         "requirement_id": "rag-pipeline",
         "status": "partial",
         "evidence_ids": ["RAG-CHUNK", "RAG-TABLE"],
-        "note": "전처리와 청킹은 직접 구현했다. 검색 엔진은 팀원 작업이다."
+        "note": "전처리와 청킹은 직접 구현했다. 검색 엔진은 팀원 작업이다.",
+        "documented_ids": []
       },
       {
         "requirement_id": "vector-db",
         "status": "unverified",
         "evidence_ids": [],
-        "note": "팀원 작업만 있다."
+        "note": "팀원 작업만 있다.",
+        "documented_ids": []
       }
     ],
     "sentence": {
@@ -110,7 +112,8 @@
         "evidence_ids": ["RAG-CHUNK"]
       }
     ],
-    "gap": "벡터 DB 적재·검색을 직접 구현한 기록을 추가해 보세요."
+    "gap": "벡터 DB 적재·검색을 직접 구현한 기록을 추가해 보세요.",
+    "gap_requirement_id": "vector-db"
   },
   "approval": {
     "approval_id": "approval-001",
