@@ -79,6 +79,9 @@ git config core.hooksPath .githooks
 ## 테스트
 
 ```
+npm --prefix frontend ci
+npm --prefix frontend test
+npm --prefix frontend run build
 pip install -r backend/requirements.txt
 python -m unittest discover -s scripts
 python -m unittest discover -s contracts -t .
