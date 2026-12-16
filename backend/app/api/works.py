@@ -13,6 +13,8 @@ live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current
 - GET  /api/users/{user_id}/works/reassess        재평가가 도는 중인지, 끝났으면 공고별 결과
 - POST /api/users/{user_id}/works/reassess        재평가가 실패했을 때 다시 돌린다
 - GET  /api/users/{user_id}/works                 등록한 본인 근거. 팀원 커밋과 팀 자료는 넣지 않는다
+- POST /api/users/{user_id}/works/portfolio       제출용 포트폴리오 한 편. 근거가 아니라서 재평가하지 않는다(#67)
+- GET  /api/users/{user_id}/works/portfolio       지금 등록된 제출용 포트폴리오. 없으면 null
 
 재평가 상태는 서버 프로세스 메모리에 둔다. 서버는 프로세스 하나로 띄운다(#62와 같다).
 """
@@ -25,7 +27,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.services.works import MAX_TIL, Added, Works
+from backend.app.services.works import MAX_PORTFOLIO, MAX_TIL, Added, Works
 from backend.app.tools.github import GitHub, GitHubError
 from contracts import AgentResponse, Evidence, EvidenceKind, hash_evidence
 
@@ -48,6 +50,16 @@ class GitHubInput(LinkInput):
 class TilInput(_Input):
     title: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=MAX_TIL + 1000)  # 앞뒤 공백을 뺀 길이는 Works가 확인한다
+
+
+class PortfolioInput(_Input):
+    title: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=MAX_PORTFOLIO + 1000)
+
+
+class PortfolioOut(BaseModel):
+    changed: bool  # 같은 내용을 다시 붙여넣었으면 False
+    portfolio: Evidence
 
 
 class AuthorOut(BaseModel):
@@ -186,6 +198,20 @@ def install(app: FastAPI, github: GitHub) -> None:
         # 같은 작업물을 다시 넣으면 새 근거가 없어 재평가가 일어나지 않는다. 그래서 지금 근거 전체로 다시 돌린다
         schedule(tasks, session_id, user_id)
         return jobs.status((session_id, user_id))
+
+    @app.post("/api/users/{user_id}/works/portfolio")
+    def add_portfolio(session_id: Session, user_id: str, body: PortfolioInput) -> PortfolioOut:
+        try:
+            with app.state.session_guard(session_id, user_id):
+                changed = works.add_portfolio(session_id, user_id, body.title, body.text)
+                saved = works.portfolio(session_id, user_id)  # 잠금 안에서 읽어 초기화와 엇갈리지 않게 한다
+        except ValueError as error:
+            return _rejected(error)
+        return PortfolioOut(changed=changed, portfolio=saved)
+
+    @app.get("/api/users/{user_id}/works/portfolio")
+    def portfolio(session_id: Session, user_id: str) -> Evidence | None:
+        return works.portfolio(session_id, user_id)
 
     @app.get("/api/users/{user_id}/works")
     def listed(session_id: Session, user_id: str) -> list[Evidence]:

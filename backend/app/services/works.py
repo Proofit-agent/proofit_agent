@@ -3,6 +3,7 @@
 1. preview(링크): 커밋 작성자 목록을 보여준다. 이메일은 내보내지 않는다
 2. add_github(링크, 고른 작성자): 고른 작성자의 커밋만 근거로 바꿔 등록한다. 팀원 커밋과 작성자 미확인 커밋은 넣지 않는다
 3. add_til(제목, 본문): 붙여넣은 글을 본인 기록 근거로 등록한다
+   add_portfolio(제목, 본문): 사용자가 만든 제출용 포트폴리오 한 편을 등록한다. 근거가 아니라서 재평가하지 않는다
 4. event(공고, 등록 결과): 그 공고를 다시 보게 하는 evidence_added 사건. 같은 내용이면 같은 event_id라 다시 보내도 SILENT다
 """
 import hashlib
@@ -16,6 +17,8 @@ from contracts import Event, EventType, Evidence, EvidenceKind, hash_evidence
 
 MAX_PICKED = 30  # 한 번에 근거로 바꾸는 커밋 수. 커밋마다 GitHub 요청을 1번 쓴다
 MAX_TIL = 20_000  # 붙여넣은 글의 최대 글자 수
+MAX_PORTFOLIO = 30_000  # 제출용 포트폴리오의 최대 글자 수. 추천(#66)과 제안이 문서 전체를 모델에 넘긴다
+PORTFOLIO_ID = "portfolio"  # 사용자마다 한 편이라 ID가 하나다. 다시 붙여넣으면 같은 ID의 새 버전이 된다
 SELF = "self"  # 사용자가 직접 넣은 기록의 작성자. 본인 작성자로 함께 저장한다
 
 
@@ -98,6 +101,26 @@ class Works:
         item = Evidence(evidence_id=f"til-{digest[:12]}", version=version, kind=EvidenceKind.TIL, author_id=SELF,
                         title=title, excerpt=text, location="사용자 입력")
         return self._add(session_id, user_id, [item], [SELF])
+
+    def add_portfolio(self, session_id: str, user_id: str, title: str, text: str) -> bool:
+        """제출용 포트폴리오를 등록하거나 바꾼다. 바뀌었으면 True다.
+
+        kind=portfolio라서 hash_evidence에 들어가지 않는다. 그래서 공고를 다시 보는 사건을 만들지 않는다(#37).
+        """
+        title, text = title.strip(), text.strip()
+        if not title or not text:
+            raise ValueError("제목과 본문을 모두 넣어 주세요.")
+        if len(text) > MAX_PORTFOLIO:
+            raise ValueError(f"포트폴리오는 {MAX_PORTFOLIO:,}자까지 넣을 수 있어요.")
+        version = hashlib.sha256(f"{title}\n{text}".encode()).hexdigest()[:16]
+        item = Evidence(evidence_id=PORTFOLIO_ID, version=version, kind=EvidenceKind.PORTFOLIO, author_id=SELF,
+                        title=title, excerpt=text, location="붙여넣은 제출용 포트폴리오")
+        return bool(self._profiles.add_evidence(session_id, user_id, [item], [SELF]))
+
+    def portfolio(self, session_id: str, user_id: str) -> Evidence | None:
+        """지금 등록된 제출용 포트폴리오. 지원 전략(#60)과 추천(#66)처럼 마지막 한 편을 읽는다."""
+        items = self._profiles.get(session_id, user_id).evidence
+        return next((e for e in reversed(items) if e.kind == EvidenceKind.PORTFOLIO), None)
 
     def _add(self, session_id: str, user_id: str, items: list[Evidence], author_ids: list[str], left: int = 0) -> Added:
         added = self._profiles.add_evidence(session_id, user_id, items, author_ids)
