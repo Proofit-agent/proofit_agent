@@ -43,6 +43,10 @@ class MemoryProfiles:
         self.put(session_id, user_id, profile)
         return list(new)
 
+    def forget(self, session_id: str) -> None:
+        """게스트 초기화. 그 세션의 모든 사용자 기록을 지운다."""
+        self._items = {k: v for k, v in self._items.items() if k[0] != session_id}
+
 
 def _new(profile: Profile, items: Iterable[Evidence]) -> dict[str, Evidence]:
     saved = {e.evidence_id: e for e in profile.evidence}

@@ -6,7 +6,7 @@ PROOFIT은 다양한 직군의 구직자가 자신에게 맞는 공고를 찾고
 
 첫 데모는 개발 직군의 공개 GitHub 예제로 검증하고, 기획·디자인·마케팅 작업물은 같은 흐름을 적용하는 활용 예시로 보여준다.
 
-> 개발 중이다. 아직 공개 화면이나 서버는 없다. 가짜 에이전트로 전체 흐름을 보는 예시만 실행할 수 있다(`python -m backend.app.demo`).
+> 개발 중이다. 아직 공개 화면은 없다. 가짜 에이전트로 전체 흐름을 보는 예시(`python -m backend.app.demo`)와 API 서버를 실행할 수 있다.
 
 ## 왜 만드는가
 
@@ -120,7 +120,10 @@ PROOFIT은 공고 요건과 경험의 연결을 저장해 두고, 새 공고나 
 | 개인 경험 분석 | GitHub 커밋을 근거로 바꾸고 사용자가 고른 작성자의 작업만 넘긴다. |
 | 공고 분석 | 공고 원문에서 요건 목록을 원문 그대로 뽑는다(OpenAI). 버전 비교는 PR #16에서 검토 중이다. |
 | 적합도 검증 | 작업물 추가 시 보류 공고를 재평가한다. 지금은 요건별 검색어 표를 쓰고, 모델과 Deep Agents로 바꾸는 중이다. |
-| 지원 전략, 화면, DB, 배포 | 아직 없다. |
+| 지원 전략 | 대비 팩의 문장, 면접 질문, 보완점을 모델로 쓴다. |
+| DB | Supabase PostgreSQL에 대화 상태, 모의 지원함, 근거, 세션을 저장하고 대화별로 잠근다. |
+| API 서버 | 게스트 세션 발급과 초기화, 사건 처리, 대화 조회, 승인, 모의 지원함 조회. 에이전트는 아직 가짜다. |
+| 화면, 배포 | 아직 없다. |
 
 ## 폴더
 
@@ -141,6 +144,12 @@ git switch develop
 git config core.hooksPath .githooks
 pip install -r backend/requirements.txt
 python -m backend.app.demo
+```
+
+API 서버는 다음으로 띄운다. `DATABASE_URL`이 없으면 상태를 메모리에 둔다. 로컬 http에서는 `COOKIE_SECURE=0`을 줘야 세션 쿠키가 오간다.
+
+```
+uvicorn --factory backend.app.api:create_app_from_env
 ```
 
 `.env.example`을 `.env`로 복사해 값을 채운다. 작업 규칙과 테스트 명령은 [AGENTS.md](AGENTS.md)에 있다.
