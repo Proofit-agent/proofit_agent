@@ -53,6 +53,9 @@ class GreenhousePosting:
     raw_text: str
     deadline: datetime | None
     updated_at: datetime | None
+    location: str = ""
+    seniority: str = ""
+    employment: str = ""
 
     @property
     def posting_id(self) -> str:
@@ -82,9 +85,16 @@ def list_postings(client: httpx.Client, board: str, job_id: int | None = None) -
         url = urlsplit(row["absolute_url"])
         if url.scheme not in ("https", "http") or not url.hostname:
             raise ValueError("Greenhouse 공고의 원본 URL이 올바르지 않습니다.")
+        fields = {item["name"].strip().casefold(): item["value"].strip()
+                  for item in row.get("metadata") or []
+                  if isinstance(item, dict) and isinstance(item.get("name"), str)
+                  and isinstance(item.get("value"), str)}
         postings.append(GreenhousePosting(
             board, int(row["id"]), row.get("company_name") or board, row["title"], row["absolute_url"],
             _plain_text(row.get("content") or ""), _timestamp(row.get("application_deadline")),
             _timestamp(row.get("updated_at")),
+            (row.get("location") or {}).get("name") or "",
+            fields.get("seniority") or fields.get("experience level", ""),
+            fields.get("employment type") or fields.get("job type", ""),
         ))
     return postings
