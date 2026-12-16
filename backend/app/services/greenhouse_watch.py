@@ -171,6 +171,22 @@ class GreenhouseWatch:
                           response.reason, session_id, posting.deadline))
             return response
 
+    def stale(self, session_id: str, user_id: str, posting_id: str) -> bool:
+        """승인 직전 확인. 수집한 최신 버전을 이 대화가 아직 평가하지 않았으면 True다.
+
+        수집과 재평가 사이에 이전 버전의 문장을 승인하면 바뀐 공고에 지원하게 된다. 그동안은 승인을 막는다.
+        """
+        if not posting_id.startswith("greenhouse-"):
+            return False
+        with self.connections.connection() as conn:
+            row = conn.execute("select (posting_json->>'version')::int as version "
+                               "from proofit_private.greenhouse_postings where posting_id=%s", (posting_id,)).fetchone()
+        if not row:
+            return False
+        graph = Orchestrator(self.agents, self.outbox, self.saver)
+        done = (graph.state(session_id, user_id, posting_id) or {}).get("done_posting")
+        return done is not None and done.version < row["version"]
+
     def pending(self) -> int:
         """수집 성공 여부와 독립적으로 사용자별 미처리 버전을 찾는다."""
         with self.connections.connection() as conn:

@@ -11,13 +11,14 @@ from backend.app import db
 from backend.app.agents.base import AgentFailure
 from backend.app.agents.experience import experience_agent
 from backend.app.agents.fake import FAKE_AGENTS
+from backend.app.graph.orchestrator import Orchestrator
 from backend.app.graph.reassessment import reassessment_agent
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.greenhouse_watch import GreenhouseWatch, collect
 from backend.app.services.profiles import PostgresProfiles, Profile
 from backend.app.tools.greenhouse import GreenhousePosting
 from backend.tests import test_db
-from contracts import Decision, Evidence, EvidenceKind, Requirement
+from contracts import ApprovalRequest, ApprovalStatus, Decision, Evidence, EvidenceKind, Requirement
 
 SOURCE = GreenhousePosting("sample", 10, "Example", "Analyst", "https://example.org/job",
                            "우대 설문 분석", None, datetime(2026, 12, 16, tzinfo=timezone.utc))
@@ -93,6 +94,26 @@ class WatchTest(unittest.TestCase):
         db.delete_session(test_db.POOL, test_db.LOCKS, "first")
         self.assertEqual(test_db.count("greenhouse_alerts"), 0)
         self.assertEqual(test_db.count("greenhouse_watches"), 1)
+
+    def test_stale_until_new_version_is_evaluated(self):
+        """P1: 새 버전을 수집한 뒤 재평가 전에는 이전 버전 승인을 막고, 재평가가 끝나면 그 승인은 무효다."""
+        self.save()
+        self.assertFalse(self.watch.stale("first", "A", KEY))
+        self.sync(replace(SOURCE, raw_text="필수 설문 분석"))
+        self.assertEqual(self.watch.pending(), 0)
+        graph = Orchestrator(self.agents, self.watch.outbox, self.watch.saver)
+        approval = graph.state("first", "A", KEY)["approval"]
+        self.assertEqual((approval.status, approval.posting_version), (ApprovalStatus.PENDING, 2))
+        self.assertFalse(self.watch.stale("first", "A", KEY))
+        self.sync(replace(SOURCE, raw_text="우대 설문 분석 · 요건 수준 변경"))  # 요건 수준이 바뀐 V3
+        self.assertTrue(self.watch.stale("first", "A", KEY))
+        self.assertFalse(self.watch.stale("second", "A", KEY))  # 저장하지 않은 대화는 막을 승인이 없다
+        self.assertFalse(self.watch.stale("first", "A", "manual-job"))
+        self.watch.evaluate("first", "A", KEY)
+        self.assertFalse(self.watch.stale("first", "A", KEY))
+        request = ApprovalRequest(approval_id=approval.approval_id, document_hash=approval.document_hash, approve=True)
+        self.assertEqual(graph.answer("first", "A", KEY, request).status, ApprovalStatus.INVALIDATED)
+        self.assertEqual(self.watch.outbox.list("first"), [])
 
     def test_failure_retries_without_new_source_change(self):
         self.save()

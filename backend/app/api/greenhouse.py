@@ -8,6 +8,7 @@ uvicorn --factory backend.app.api.greenhouse:create_app
 import asyncio
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -17,10 +18,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from backend.app import db
+from backend.app.api import COOKIE
 from backend.app.api.live import create_live_app, live_agents
 from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
 from contracts import AgentResponse
 
+APPROVAL = re.compile(r"/api/conversations/(?P<user>[^/]+)/(?P<posting>greenhouse-[^/]+)/approval")
 INBOX = Path(__file__).resolve().parents[3] / "frontend" / "src" / "app" / "inbox.html"
 log = logging.getLogger(__name__)
 
@@ -40,6 +43,14 @@ async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval
                 await asyncio.wait_for(stop.wait(), timeout=interval)
             except asyncio.TimeoutError:
                 continue
+
+
+async def _evaluate(watch: GreenhouseWatch, session_id: str, user_id: str, posting_id: str) -> None:
+    try:
+        await asyncio.to_thread(watch.evaluate, session_id, user_id, posting_id)
+    except Exception as error:
+        # 다음 수집 주기의 pending()이 다시 시도한다.
+        log.warning("공고 %s 승인 전 재평가 실패 (%s)", posting_id, type(error).__name__)
 
 
 def create_app() -> FastAPI:
@@ -68,6 +79,7 @@ def create_app() -> FastAPI:
 
     app.router.lifespan_context = lifespan
     Session = Annotated[str, Depends(app.state.current_session)]
+    evaluating: set[tuple[str, str, str]] = set()
 
     @app.middleware("http")
     async def reserve_source(request: Request, call_next):
@@ -75,6 +87,20 @@ def create_app() -> FastAPI:
         path = request.url.path.rstrip("/")
         if request.method == "PUT" and "/postings/greenhouse-" in path:
             return JSONResponse({"detail": "Greenhouse 공고는 원본에서 갱신합니다."}, status_code=409)
+        approval = APPROVAL.fullmatch(path) if request.method == "POST" else None
+        session_id = request.cookies.get(COOKIE)
+        watch = getattr(app.state, "watch", None)
+        if approval and session_id and watch:
+            user_id, posting_id = approval["user"], approval["posting"]
+            if await asyncio.to_thread(watch.stale, session_id, user_id, posting_id):
+                # 수집한 새 버전을 아직 평가하지 않았다. 이전 버전 문장은 승인하지 않고 바로 재평가를 시작한다.
+                key = (session_id, user_id, posting_id)
+                if key not in evaluating:  # 여러 번 눌러도 재평가는 하나만 돌린다
+                    evaluating.add(key)
+                    task = asyncio.create_task(_evaluate(watch, *key))
+                    task.add_done_callback(lambda _: evaluating.discard(key))
+                return JSONResponse({"detail": "공고가 바뀌어 다시 평가하고 있어요. 끝난 뒤 다시 확인해 주세요."},
+                                    status_code=409, headers={"Cache-Control": "no-store"})
         response = await call_next(request)
         if path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
