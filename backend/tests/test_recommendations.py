@@ -7,11 +7,11 @@ import httpx
 
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profile
-from backend.app.services.recommendations import Filters, _Pick, _Picks, recommend, recommend_all
+from backend.app.services.recommendations import BatchStats, Filters, _Pick, _Picks, recommend, recommend_all
 from backend.app.tools.greenhouse import list_postings
 from backend.tests import test_db
 from backend.tests.test_fit_search import FakeModel, answer, evidence, item, review
-from contracts import Decision, Posting, Requirement
+from contracts import Decision, MatchStatus, Posting, Requirement
 
 LINE = "브랜드 마케팅에서 설문 분석 업무를 하고 싶습니다."
 DOC = evidence("doc", LINE, "portfolio")
@@ -92,6 +92,19 @@ class RecommendationTest(unittest.TestCase):
         self.assertEqual({c.quote for c in a.fit["citations"]}, {"설문 분석", work.excerpt})
         self.assertEqual(b.fit["decision"], Decision.HOLD)
 
+    def test_interest_is_not_the_action_evidence(self):
+        work = evidence("work", "Created SQL reports")
+        self.profiles.add_evidence("s", "a", [work])
+        sql = Requirement(requirement_id="sql", text="SQL", level="required")
+        job = self.job.model_copy(update={"requirements": [*self.job.requirements, sql],
+                                          "raw_text": self.job.raw_text + " SQL"})
+        model = FakeModel(responses=[answer(item("sql", ("work", work.excerpt))), review(0)])
+        result, = self.run_for(catalog=[(replace(self.source, raw_text=job.raw_text), job)], fit_llm=model)
+        self.assertEqual(result.requirement_id, "survey")
+        self.assertEqual(result.interest_status, MatchStatus.UNVERIFIED)
+        self.assertEqual(result.fit["decision"], Decision.ACTION)
+        self.assertEqual(result.action_requirement_ids, ("sql",))
+
     def test_design_role_and_updated_version(self):
         source = replace(self.source, title="UX Designer")
         job = self.job.model_copy(update={"position": source.title, "version": 2})
@@ -135,6 +148,97 @@ class BatchTest(unittest.TestCase):
         self.invoke.assert_called_once()
         self.assertEqual(test_db.count("checkpoints"), 0)
         self.assertEqual(test_db.count("submissions"), 0)
+
+    def batch(self, stats=None):
+        return list(recommend_all(self.pool, [self.source], checked_at=NOW, llm=self.model, stats=stats))
+
+    def test_history_and_portfolio_change_are_session_scoped(self):
+        self.assertEqual(len(self.batch()), 2)
+        self.assertEqual(self.batch(), [])
+        self.assertEqual(self.invoke.call_count, 2)
+        profiles = PostgresProfiles(self.pool)
+        profiles.put("s", "guest", Profile(evidence=[DOC]))
+        self.assertEqual(self.batch(), [])
+        changed = DOC.model_copy(update={"excerpt": LINE + "\nNew project"})
+        profiles.put("s", "guest", Profile(evidence=[changed]))
+        self.assertEqual([s for s, _, _ in self.batch()], ["s"])
+        self.assertEqual(self.invoke.call_count, 3)
+        profiles.add_evidence("s", "guest", [evidence("note", "work", "til")])
+        self.assertEqual([s for s, _, _ in self.batch()], ["s"])
+        self.assertEqual(self.invoke.call_count, 4)
+
+    def test_negative_results_cached_until_new_version(self):
+        self.invoke.return_value = _Picks(items=[])
+        stats = BatchStats()
+        self.assertEqual(self.batch(stats), [])
+        self.assertEqual((stats.evaluated_users, stats.failed_users), (2, 0))
+        self.assertEqual(self.batch(), [])
+        self.assertEqual(self.invoke.call_count, 2)
+        self.source = replace(self.source, raw_text=self.source.raw_text + " updated")
+        with test_db.psycopg.connect(test_db.URL) as conn:
+            sync_posting(conn, self.source, lambda _, reqs: reqs)
+        self.invoke.return_value = self.picks
+        self.assertEqual([c.posting.version for _, _, c in self.batch()], [2, 2])
+
+    def test_unverifiable_selection_is_not_cached_as_empty(self):
+        self.invoke.return_value = _Picks(items=[self.picks.items[0].model_copy(
+            update={"portfolio_line": "invented"})])
+        stats = BatchStats()
+        with self.assertLogs("backend.app.services.recommendations", level="ERROR"):
+            self.assertEqual(self.batch(stats), [])
+        self.assertEqual(stats.failed_users, 2)
+        self.invoke.return_value = self.picks
+        self.assertEqual(len(self.batch()), 2)
+
+    def test_scan_budget_resumes_unprocessed_jobs_next_cycle(self):
+        sources = [replace(self.source, job_id=i) for i in range(100, 121)]
+        with test_db.psycopg.connect(test_db.URL) as conn:
+            for source in sources:
+                sync_posting(conn, source, lambda *_: [
+                    Requirement(requirement_id="survey", text="설문 분석", level="required")])
+        self.invoke.return_value = _Picks(items=[])
+        for calls in (2, 4, 4):
+            self.assertEqual(list(recommend_all(self.pool, sources, checked_at=NOW, llm=self.model)), [])
+            self.assertEqual(self.invoke.call_count, calls)
+
+    def test_failure_is_reported_and_retried(self):
+        stats = BatchStats()
+        self.invoke.side_effect = RuntimeError("sensitive details")
+        with self.assertLogs("backend.app.services.recommendations", level="ERROR") as logs:
+            self.assertEqual(self.batch(stats), [])
+        self.assertNotIn("sensitive details", str(logs.output))
+        self.assertEqual((stats.failed_users, stats.evaluated_users), (2, 0))
+        self.invoke.side_effect = [RuntimeError(), self.picks]
+        partial = BatchStats()
+        with self.assertLogs("backend.app.services.recommendations", level="WARNING"):
+            self.assertEqual(len(self.batch(partial)), 1)
+        self.assertEqual((partial.failed_users, partial.candidates), (1, 1))
+        self.invoke.side_effect = None
+        self.assertEqual(len(self.batch()), 1)
+
+    def test_overlapping_collection_claims_each_user_once(self):
+        results = []
+
+        def second_collection(*args):
+            self.invoke.side_effect = None
+            results.extend(self.batch())
+            return self.picks
+
+        self.invoke.side_effect = second_collection
+        results.extend(self.batch())
+        self.assertEqual(sorted(s for s, _, _ in results), ["other", "s"])
+        self.assertEqual(self.invoke.call_count, 2)
+
+    def test_profile_change_while_model_runs_does_not_poison_cache(self):
+        def update(*args):
+            for sid in ("s", "other"):
+                PostgresProfiles(self.pool).put(sid, "guest", Profile(evidence=[DOC]))
+            return self.picks
+
+        self.invoke.side_effect = update
+        self.assertEqual(self.batch(), [])
+        self.invoke.side_effect = None
+        self.assertEqual(len(self.batch()), 2)
 
     def test_session_expiry_during_model_call_discards_results(self):
         def expire(*args):
