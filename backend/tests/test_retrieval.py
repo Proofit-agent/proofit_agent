@@ -201,6 +201,14 @@ class CompareScriptTest(unittest.TestCase):
             self.assertTrue(all(len(r["top"]) <= 3 for r in result["details"][mode][0]["results"]))
         self.assertIn("hybrid", report(result))
 
+    def test_compare_passes_projects_to_commit_embeddings_only(self):
+        from evals.experiments.retrieval_compare import run
+
+        fake = FakeEmbeddings()
+        result = run(lambda: fake, {"hiju200208-png/rag_project": "RAG 프로젝트"})
+        self.assertEqual(result["projects"], {"hiju200208-png/rag_project": "RAG 프로젝트"})
+        self.assertTrue(any(t.startswith("[프로젝트: RAG 프로젝트]") for t in fake.documents))
+
 
 if __name__ == "__main__":
     unittest.main()
