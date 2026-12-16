@@ -83,6 +83,7 @@ pip install -r backend/requirements.txt
 python -m unittest discover -s scripts
 python -m unittest discover -s contracts -t .
 python -m unittest discover -s backend/tests -t .
+python -m unittest discover -s evals -t .
 ```
 
 백엔드나 프런트엔드를 처음 만들 때는 그 테스트 명령을 여기와 `.github/workflows/ci.yml`에 함께 추가한다.
