@@ -108,6 +108,34 @@ class WritePackTest(unittest.TestCase):
         self.assertEqual(pack.sentence.after, AFTER)
         self.assertEqual(len(llm.calls), 2)
 
+    def test_portfolio_only_number_is_not_a_verified_result(self):
+        """포트폴리오에만 있는 87%는 근거 ID가 달린 after에 옮길 수 없다. before는 원문 그대로 보여 준다."""
+        before = "RAG 청킹으로 정확도를 87% 개선했습니다."
+        llm = FakeLLM(draft(after="RAG 청킹을 적용 모델 기준으로 나눠 정확도를 87% 개선했습니다."), draft())
+        pack = write_pack(d9_state(), before, llm)
+        self.assertEqual(pack.sentence.before, before)
+        self.assertEqual(pack.sentence.after, AFTER)
+        self.assertEqual(len(llm.calls), 2)
+        self.assertIn("87", llm.calls[1][-1][1])  # 다시 물을 때 이유를 알려 준다
+
+    def test_number_must_come_from_the_cited_evidence(self):
+        """320은 RAG-CHUNK에만 있다. 쓸 수 있는 근거여도 after가 RAG-TABLE만 달았다면 쓸 수 없다."""
+        after = "설명서 320쪽처럼 모델군 제목이 바뀌는 곳에서 청킹을 나눴습니다."
+        llm = FakeLLM(draft(after=after, ids=("RAG-TABLE",)), draft(after=after, ids=("RAG-CHUNK",)))
+        pack = write_pack(d9_state(), BEFORE, llm)
+        self.assertEqual(pack.sentence.evidence_ids, ["RAG-CHUNK"])
+        self.assertEqual(len(llm.calls), 2)
+
+    def test_sentences_without_space_are_split(self):
+        """붙여 넣으며 띄어쓰기가 빠져도 무관한 문장은 before와 모델 입력에 들어가지 않는다."""
+        llm = FakeLLM(draft())
+        pack = write_pack(d9_state(), "RAG 검색을 구현했습니다.행사 배너도 만들었습니다.", llm)
+        self.assertEqual(pack.sentence.before, "RAG 검색을 구현했습니다.")
+        self.assertNotIn("배너", llm.calls[0][1][1])
+        for kept in ("Node.js 3.5 버전으로 RAG 검색을 구현했습니다.", "RAG 검색 정확도를 0.82로 측정했습니다."):
+            with self.subTest(kept=kept):
+                self.assertEqual(write_pack(d9_state(), kept, FakeLLM(draft())).sentence.before, kept)
+
     def test_pack_from_model_answer(self):
         llm = FakeLLM(draft())
         pack = write_pack(d9_state(), BEFORE, llm)

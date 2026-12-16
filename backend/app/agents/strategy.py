@@ -40,7 +40,8 @@ INSTRUCTIONS = """너는 취업 준비생의 지원 전략을 돕는다. 주어�
 - <evidence>는 사용자가 직접 작성했다고 확인된 작업물이다. 여기에 없는 일은 사용자가 했다고 쓰지 않는다.
   팀이 한 일, 다른 사람이 한 일, 확인되지 않은 기술은 쓰지 않는다.
 - 수치는 자료에 있는 값만 그대로 쓴다. 개선율, 건수, 기간을 새로 만들지 않는다.
-  after에는 <before>와 <evidence>의 수치만 쓴다. 공고에 적힌 수치는 사용자의 성과가 아니다.
+  after에는 sentence_evidence_ids로 고른 <evidence>의 수치만 쓴다. <before>에만 있는 수치는 자료로 확인되지
+  않았으니 after에 옮기지 않는다. 공고에 적힌 수치는 사용자의 성과가 아니다.
 - after: <before> 문장을 고친 한국어 포트폴리오 문장 한 개. 사용자가 직접 한 일과 방법이 드러나게 쓴다.
   <before>가 비어 있으면 인용된 본인 근거로 새 문장을 제안한다.
   200자 이내. 과장하는 말(최고, 혁신적, 획기적 등)을 쓰지 않는다.
@@ -168,9 +169,9 @@ def _checked(draft: _Draft, state: AgentState, plan: _Plan, before: str) -> Prep
     def numbers_in(evidence_ids: list[str], *texts: str) -> set[str]:
         return _numbers("\n".join([*texts, *(shown[i].excerpt + "\n" + shown[i].title for i in evidence_ids)]))
 
-    # 본인 성과 문장은 기존 문장과 본인 근거의 수치만 쓴다. 공고의 수치(예: "30% 개선 경험 우대")는
-    # 질문과 보완점에서만 쓸 수 있다.
-    sentence_numbers = numbers_in(plan.sentence_evidence, before)
+    # 본인 성과 문장의 수치는 그 문장에 단 본인 근거에서만 온다. 포트폴리오(before)는 사용자가 쓴 글이라
+    # 거기에만 있는 수치를 근거 ID와 함께 보여 주면 확인된 성과처럼 보인다. 공고의 수치(예: "30% 개선 경험
+    # 우대")는 질문과 보완점에서만 쓸 수 있다.
     other_numbers = numbers_in(plan.question_evidence, before, state["posting"].raw_text)
 
     def grounded(text: str, what: str, allowed: set[str]) -> str:
@@ -187,14 +188,13 @@ def _checked(draft: _Draft, state: AgentState, plan: _Plan, before: str) -> Prep
 
     sentence = None
     if plan.sentence_ids:
-        after = grounded(draft.after or "", "문장", sentence_numbers)
+        cited = evidence_ids(draft.sentence_evidence_ids, plan.sentence_evidence, "문장")
+        after = grounded(draft.after or "", "문장", numbers_in(cited))
         if not after or after == before.strip():
             raise StrategyError("고친 문장이 비었거나 기존 문장과 같음")
         if len(after) > MAX_SENTENCE:
             raise StrategyError(f"문장이 {MAX_SENTENCE}자를 넘음: {len(after)}자")
-        sentence = PortfolioSentence(before=before, after=after,
-                                     evidence_ids=evidence_ids(draft.sentence_evidence_ids, plan.sentence_evidence,
-                                                               "문장"))
+        sentence = PortfolioSentence(before=before, after=after, evidence_ids=cited)
     questions = []
     if plan.question_ids:
         if len(draft.questions) != 3:
@@ -245,7 +245,8 @@ def _select_sentence(state: AgentState, plan: _Plan, document: str) -> str:
         if line.lstrip().startswith("#"):
             continue
         line = re.sub(r"^\s*(?:[-*+•]|\d+[.)])\s+", "", line)
-        for part in re.split(r"(?<=[.!?。！？])\s+", line):
+        # 붙여 넣으며 띄어쓰기가 빠진 "구현했습니다.배너도"도 나눈다. 3.5나 Node.js처럼 뒤가 한글이 아니면 그대로 둔다
+        for part in re.split(r"(?<=[.!?。！？])(?:\s+|(?=[가-힣]))", line):
             sentence = part.strip()
             if not sentence or len(sentence) > MAX_SENTENCE:
                 continue
