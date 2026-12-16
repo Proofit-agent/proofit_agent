@@ -51,6 +51,7 @@ class GraphState(AgentState, total=False):
     past_approvals: list[Approval]  # 새 승인으로 바뀌기 전의 승인
     # 끝까지 처리한 사건의 기록. 중간에 실패한 사건은 남기지 않아 다시 보낼 수 있다.
     done_event_ids: list[str]
+    held: bool  # SILENT(중복·무관한 작업물) 뒤에도 보류 공고를 다시 찾는다
     done_posting: Posting
     done_evidence_hash: str
 
@@ -142,6 +143,11 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
             run_id=state["run_id"], event_id=event.event_id, decision=state["decision"], reason=state["reason"],
             citations=state["citations"], ask_user=state["ask_user"], pack_id=state["pack"].pack_id if action else None,
             approval_status=approval.status if action and approval else None)}
+        if state["decision"] == Decision.SILENT:
+            previous = state.get("response")
+            update["held"] = state.get("held", bool(previous and previous.decision == Decision.HOLD))
+        else:
+            update["held"] = state["decision"] == Decision.HOLD
         if not state["duplicate"]:
             update |= {"done_event_ids": [*state.get("done_event_ids", []), event.event_id],
                        "done_posting": state["posting"], "done_evidence_hash": event.evidence_hash}
