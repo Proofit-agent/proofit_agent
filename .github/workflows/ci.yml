@@ -47,3 +47,4 @@ jobs:
       - run: python -m unittest discover -s scripts
       - run: python -m unittest discover -s contracts -t .
       - run: python -m unittest discover -s backend/tests -t .
+      - run: python -m unittest discover -s evals -t .
