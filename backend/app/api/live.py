@@ -19,6 +19,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 from backend.app import db
 from backend.app.agents.base import Agents
 from backend.app.agents.experience import experience_agent
+from backend.app.agents.fit_search import check_model_config
 from backend.app.agents.strategy import strategy_agent
 from backend.app.api import COOKIE, _Serial, create_app
 from backend.app.api import works as work_routes
@@ -71,6 +72,7 @@ class _Conversation(Orchestrator):
 
 
 def create_live_app() -> FastAPI:
+    check_model_config()  # LLM_PROVIDER 오타나 hybrid 키 누락은 서버를 띄우기 전에 알린다
     url = os.environ.get("DATABASE_URL")
     locks = None
     lifespan = None
