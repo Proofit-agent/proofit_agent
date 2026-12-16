@@ -119,9 +119,10 @@ function card(item) {
   return row;
 }
 
-// 탭 전환(목록)과 15초 배지 갱신의 번호를 따로 둔다. 배지 갱신이 탭 전환 응답을 버리지 않게 한다.
+// 목록을 그릴 요청(탭 전환, 알림 탭에서의 15초 갱신)과 배지 갱신의 번호를 따로 둔다.
+// 공고 탭의 배지 갱신은 목록 번호를 올리지 않아 탭 전환 응답을 버리지 않고, 늦게 온 이전 응답은 목록을 덮지 않는다.
 async function refresh(force = false) {
-  const listed = force ? ++listRevision : listRevision;
+  const listed = force || !showingJobs ? ++listRevision : listRevision;
   const counted = ++badgeRevision;
   const alerts = await request(base + "/alerts");
   const rows = showingJobs && force ? await request(base + "/greenhouse") : alerts;
