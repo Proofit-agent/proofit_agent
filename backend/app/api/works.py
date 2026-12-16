@@ -1,27 +1,36 @@
 """작업물 추가 경로(S08, S09). GitHub 링크와 붙여넣은 TIL을 본인 근거로 등록하고 보류 공고를 다시 본다.
 
-live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current_session으로 받고,
-등록은 app.state.session_guard 안에서 해서 처리 중에 초기화된 세션에 근거가 다시 남지 않게 한다.
-등록이 끝나면 잠금을 놓고 app.state.reassess로 보류 공고마다 evidence_added 사건을 보낸다.
+live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current_session으로 받는다.
+- GitHub 요청은 잠금 밖에서 하고, 저장만 app.state.session_guard 안에서 한다.
+  처리 중에 초기화된 세션에 근거가 다시 남지 않고, GitHub를 기다리는 동안 초기화를 막지 않는다
+- 재평가는 등록 응답을 돌려준 뒤 뒤에서 돌린다. 실제 모델은 공고 하나에 몇 분 걸려서
+  요청 안에서 돌리면 프록시가 끊고, 근거는 저장됐는데 화면에는 실패로 보인다(#58).
+  화면은 GET works/reassess로 끝났는지 보고, 공고별 결과는 대화 조회로 본다
 
 - POST /api/users/{user_id}/works/github/preview  링크의 작성자 목록. 이메일은 내보내지 않는다
 - POST /api/users/{user_id}/works/github          고른 본인 작성자의 커밋만 근거로 넣는다
 - POST /api/users/{user_id}/works/til             붙여넣은 글을 본인 기록(til)으로 넣는다
-- POST /api/users/{user_id}/works/reassess        재평가가 도중에 실패했을 때 지금 근거 전체로 다시 묻는다
+- GET  /api/users/{user_id}/works/reassess        재평가가 도는 중인지, 끝났으면 공고별 결과
+- POST /api/users/{user_id}/works/reassess        재평가가 실패했을 때 다시 돌린다
 - GET  /api/users/{user_id}/works                 등록한 본인 근거. 팀원 커밋과 팀 자료는 넣지 않는다
-"""
-from typing import Annotated
 
-from fastapi import Depends, FastAPI
+재평가 상태는 서버 프로세스 메모리에 둔다. 서버는 프로세스 하나로 띄운다(#62와 같다).
+"""
+import logging
+import threading
+from dataclasses import dataclass, field
+from typing import Annotated, Callable
+
+from fastapi import BackgroundTasks, Depends, FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.db import ConversationBusy
 from backend.app.services.works import MAX_TIL, Added, Works
 from backend.app.tools.github import GitHub, GitHubError
 from contracts import AgentResponse, Evidence, EvidenceKind, hash_evidence
 
 OWN = (EvidenceKind.COMMIT, EvidenceKind.TIL)  # 작업물 추가로 넣는 본인 근거의 종류
+log = logging.getLogger(__name__)
 
 
 class _Input(BaseModel):
@@ -54,10 +63,63 @@ class PreviewOut(BaseModel):
 
 
 class AddedOut(BaseModel):
-    evidence_ids: list[str]  # 이번에 새로 들어가거나 바뀐 근거. 비어 있으면 다시 본 공고도 없다
+    evidence_ids: list[str]  # 이번에 새로 들어가거나 바뀐 근거
     left: int = 0  # 상한 때문에 넣지 못한 본인 커밋 수. 같은 링크를 다시 넣으면 이어서 들어간다
-    results: dict[str, AgentResponse] = {}  # 다시 본 공고 ID별 응답
-    retry: bool = False  # 다른 요청이 같은 공고를 처리 중이라 끝까지 못 봤다. /works/reassess로 다시 묻는다
+    reassessing: bool = False  # 새 근거로 보류 공고를 뒤에서 다시 보는 중이다. GET works/reassess로 끝났는지 본다
+
+
+class ReassessOut(BaseModel):
+    running: bool = False
+    failed: bool = False  # 마지막 재평가가 끝까지 돌지 못했다. POST works/reassess로 다시 돌린다
+    results: dict[str, AgentResponse] = {}  # 마지막 재평가에서 다시 본 공고 ID별 응답
+
+
+@dataclass
+class _Job:
+    running: bool = False
+    again: bool = False  # 도는 중에 근거가 더 들어왔다. 끝나면 한 번 더 돈다
+    failed: bool = False
+    results: dict[str, AgentResponse] = field(default_factory=dict)
+
+
+class _Jobs:
+    """세션·사용자마다 재평가를 하나만 돌린다. 도는 중에 다시 요청하면 끝난 뒤 지금 근거로 한 번 더 돈다."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._jobs: dict[tuple[str, str], _Job] = {}
+
+    def start(self, key: tuple[str, str]) -> bool:
+        """새로 돌려야 하면 True. 이미 돌고 있으면 한 번 더 돌라고 표시만 한다."""
+        with self._lock:
+            job = self._jobs.setdefault(key, _Job())
+            if job.running:
+                job.again = True
+                return False
+            self._jobs[key] = _Job(running=True)
+            return True
+
+    def run(self, key: tuple[str, str], once: Callable[[], dict[str, AgentResponse]]) -> None:
+        while True:
+            try:
+                results, failed = once(), False
+            except Exception as error:  # 뒤에서 돌아서 요청으로 돌려줄 곳이 없다. 상태로 알리고 재시도하게 한다
+                log.warning("작업물 재평가 실패 (%s)", type(error).__name__)
+                results, failed = {}, True
+            with self._lock:
+                job = self._jobs[key]
+                job.results.update(results)
+                job.failed = failed
+                if job.again and not failed:
+                    job.again = False
+                    continue
+                job.running = job.again = False
+                return
+
+    def status(self, key: tuple[str, str]) -> ReassessOut:
+        with self._lock:
+            job = self._jobs.get(key, _Job())
+            return ReassessOut(running=job.running, failed=job.failed, results=dict(job.results))
 
 
 def _rejected(error: Exception) -> JSONResponse:
@@ -66,16 +128,26 @@ def _rejected(error: Exception) -> JSONResponse:
 
 def install(app: FastAPI, github: GitHub) -> None:
     works = Works(app.state.profiles, github)
+    jobs = _Jobs()
+    app.state.work_jobs = jobs
     Session = Annotated[str, Depends(app.state.current_session)]
 
-    def reassess(session_id: str, user_id: str, added: Added) -> AddedOut:
-        out = AddedOut(evidence_ids=added.evidence_ids, left=added.left)
-        try:
-            out.results = app.state.reassess(session_id, user_id, works, added)
-        except ConversationBusy:
-            # 근거는 이미 저장됐다. 끝까지 보지 못한 공고는 재시도에서 다시 본다
-            out.retry = True
-        return out
+    def once(session_id: str, user_id: str) -> dict[str, AgentResponse]:
+        # 지금 근거 전체로 묻는다. 지금 근거로 이미 처리한 공고는 SavedPostings가 건너뛰고,
+        # 사건 ID가 근거 해시로 정해져서 같은 근거로 두 번 처리되지 않는다
+        profile = app.state.profiles.get(session_id, user_id)
+        mine = [e.evidence_id for e in profile.evidence if e.kind in OWN]
+        return app.state.reassess(session_id, user_id, works, Added(mine, hash_evidence(profile.evidence)))
+
+    def schedule(tasks: BackgroundTasks, session_id: str, user_id: str) -> None:
+        key = (session_id, user_id)
+        if jobs.start(key):
+            tasks.add_task(jobs.run, key, lambda: once(session_id, user_id))
+
+    def added_out(tasks: BackgroundTasks, session_id: str, user_id: str, added: Added) -> AddedOut:
+        if added.evidence_ids:
+            schedule(tasks, session_id, user_id)
+        return AddedOut(evidence_ids=added.evidence_ids, left=added.left, reassessing=bool(added.evidence_ids))
 
     @app.post("/api/users/{user_id}/works/github/preview")
     def preview(session_id: Session, user_id: str, body: LinkInput) -> PreviewOut:
@@ -87,32 +159,33 @@ def install(app: FastAPI, github: GitHub) -> None:
             AuthorOut(author_id=a.author_id, label=a.label, commits=a.commits) for a in found.authors])
 
     @app.post("/api/users/{user_id}/works/github")
-    def add_github(session_id: Session, user_id: str, body: GitHubInput) -> AddedOut:
+    def add_github(session_id: Session, user_id: str, body: GitHubInput, tasks: BackgroundTasks) -> AddedOut:
         try:
-            with app.state.session_guard(session_id, user_id):
-                added = works.add_github(session_id, user_id, body.url, body.author_ids)
+            fetched = works.fetch_github(session_id, user_id, body.url, body.author_ids)
         except GitHubError as error:
             return _rejected(error)
-        return reassess(session_id, user_id, added)
+        with app.state.session_guard(session_id, user_id):
+            added = works.save(session_id, user_id, fetched)
+        return added_out(tasks, session_id, user_id, added)
 
     @app.post("/api/users/{user_id}/works/til")
-    def add_til(session_id: Session, user_id: str, body: TilInput) -> AddedOut:
+    def add_til(session_id: Session, user_id: str, body: TilInput, tasks: BackgroundTasks) -> AddedOut:
         try:
             with app.state.session_guard(session_id, user_id):
                 added = works.add_til(session_id, user_id, body.title, body.text)
         except ValueError as error:
             return _rejected(error)
-        return reassess(session_id, user_id, added)
+        return added_out(tasks, session_id, user_id, added)
 
-    @app.post("/api/users/{user_id}/works/reassess")
-    def retry(session_id: Session, user_id: str) -> AddedOut:
-        # 같은 작업물을 다시 넣으면 새 근거가 없어 재평가가 일어나지 않는다. 지금 근거 전체로 다시 묻는다.
-        # 지금 근거로 이미 처리한 공고는 SavedPostings가 건너뛰고, 사건 ID도 같아서 두 번 처리되지 않는다
-        profile = app.state.profiles.get(session_id, user_id)
-        mine = [e.evidence_id for e in profile.evidence if e.kind in OWN]
-        out = reassess(session_id, user_id, Added(mine, hash_evidence(profile.evidence)))
-        out.evidence_ids = []  # 이번 요청으로 새로 들어간 근거는 없다
-        return out
+    @app.get("/api/users/{user_id}/works/reassess")
+    def reassess_status(session_id: Session, user_id: str) -> ReassessOut:
+        return jobs.status((session_id, user_id))
+
+    @app.post("/api/users/{user_id}/works/reassess", status_code=202)
+    def retry(session_id: Session, user_id: str, tasks: BackgroundTasks) -> ReassessOut:
+        # 같은 작업물을 다시 넣으면 새 근거가 없어 재평가가 일어나지 않는다. 그래서 지금 근거 전체로 다시 돌린다
+        schedule(tasks, session_id, user_id)
+        return jobs.status((session_id, user_id))
 
     @app.get("/api/users/{user_id}/works")
     def listed(session_id: Session, user_id: str) -> list[Evidence]:

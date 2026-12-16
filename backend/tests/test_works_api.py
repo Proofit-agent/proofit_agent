@@ -1,6 +1,7 @@
 """작업물 추가 경로(#63). 외부 모델 응답과 GitHub 네트워크만 대체한다. S08, S09."""
 import os
 import unittest
+from contextlib import contextmanager
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -10,6 +11,7 @@ from backend.app.agents.fit_search import Quote, Support
 from backend.app.agents.posting_extract import _Extraction
 from backend.app.agents.strategy import _Draft
 from backend.app.api.live import create_live_app
+from backend.app.api.works import _Jobs
 from backend.tests import test_db
 from backend.tests.test_github import commit
 from backend.tests.test_works import MATE, ME, REPO, github
@@ -32,7 +34,9 @@ class WorksApiTest(unittest.TestCase):
             {"requirement_id": "survey", "text": POSTING["raw_text"], "level": "required"}])
         self.mine = commit("b", QUOTE, account=ME)
         self.team = commit("a", "docs: 팀 README", account=MATE, email="mate@example.com", name="팀원")
-        self.enterContext(patch("backend.app.api.live.GitHub", return_value=github([self.team, self.mine])))
+        self.requests = []
+        self.enterContext(patch("backend.app.api.live.GitHub",
+                                return_value=github([self.team, self.mine], self.requests)))
         self.app = create_live_app()
         self.client = self.enterContext(TestClient(self.app))
         self.client.post("/api/session")
@@ -95,10 +99,10 @@ class WorksApiTest(unittest.TestCase):
     def test_team_commit_is_not_added(self):
         """S09: 고른 본인 작성자의 커밋만 들어간다. 같은 링크를 다시 넣으면 새 근거가 없다."""
         response = self.add_mine().json()
-        self.assertEqual((len(response["evidence_ids"]), response["left"], response["results"]), (1, 0, {}))
+        self.assertEqual((len(response["evidence_ids"]), response["left"], response["reassessing"]), (1, 0, True))
         listed = self.client.get(WORKS).json()
         self.assertEqual([e["excerpt"].splitlines()[0] for e in listed], [QUOTE])
-        self.assertEqual(self.add_mine().json()["evidence_ids"], [])
+        self.assertEqual(self.add_mine().json(), {"evidence_ids": [], "left": 0, "reassessing": False})
 
     def test_til_is_own_record(self):
         body = {"title": "노션 작업 일지", "text": "설문 응답을 집계했다"}
@@ -110,24 +114,59 @@ class WorksApiTest(unittest.TestCase):
     def test_s08_hold_then_action_then_silent(self):
         self.assertEqual(self.client.put(JOB, json=POSTING).json()["decision"], "HOLD")
         self.model_finds()
-        first = self.add_mine().json()
-        self.assertEqual(first["results"]["survey"]["decision"], "ACTION")
-        self.assertEqual(self.add_mine().json()["results"], {})  # 같은 작업물은 다시 보지 않는다
-        self.assertEqual(self.client.post(WORKS + "/reassess").json()["results"], {})  # 이미 지금 근거로 봤다
+        self.assertTrue(self.add_mine().json()["reassessing"])  # 응답은 재평가를 기다리지 않는다
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["running"], status["failed"], status["results"]["survey"]["decision"]),
+                         (False, False, "ACTION"))
+        self.assertFalse(self.add_mine().json()["reassessing"])  # 같은 작업물은 다시 보지 않는다
+        self.assertEqual(self.client.post(WORKS + "/reassess").status_code, 202)
+        self.assertEqual(self.client.get(WORKS + "/reassess").json()["results"], {})  # 이미 지금 근거로 봤다
         conversation = self.client.get("/api/conversations/guest/survey").json()
         self.assertEqual(conversation["response"]["decision"], "ACTION")
         self.assertEqual(len(conversation["pack"]["questions"]), 3)
 
-    def test_retry_after_busy_conversation(self):
-        """재평가 중 다른 요청이 대화를 쥐고 있으면 근거는 남기고 retry를 알린다. 재시도로 이어서 본다."""
+    def test_retry_after_failed_reassess(self):
+        """재평가가 실패해도 근거는 남고 상태에 failed가 남는다. 재시도로 이어서 본다."""
         self.client.put(JOB, json=POSTING)
         self.model_finds()
         with patch.object(self.app.state, "reassess", side_effect=db.ConversationBusy("처리 중")):
-            first = self.add_mine().json()
-        self.assertEqual((len(first["evidence_ids"]), first["results"], first["retry"]), (1, {}, True))
-        again = self.client.post(WORKS + "/reassess").json()
-        self.assertEqual((again["evidence_ids"], again["results"]["survey"]["decision"], again["retry"]),
-                         ([], "ACTION", False))
+            first = self.add_mine()
+        self.assertEqual((first.status_code, len(first.json()["evidence_ids"])), (200, 1))
+        self.assertEqual(self.client.get(WORKS + "/reassess").json(), {"running": False, "failed": True, "results": {}})
+        self.client.post(WORKS + "/reassess")
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["failed"], status["results"]["survey"]["decision"]), (False, "ACTION"))
+
+    def test_github_requests_are_outside_the_session_lock(self):
+        """GitHub를 기다리는 동안 세션 잠금을 쥐지 않는다. 잠금 안에서는 저장만 한다."""
+        me = self.me()
+        guard, seen = self.app.state.session_guard, []
+
+        @contextmanager
+        def watched(session_id, user_id):
+            with guard(session_id, user_id):
+                seen.append(len(self.requests))
+                yield
+                seen.append(len(self.requests))
+
+        with patch.object(self.app.state, "session_guard", watched):
+            self.client.post(WORKS + "/github", json={"url": REPO, "author_ids": [me]})
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[0], seen[1])  # 잠금을 쥔 동안 GitHub 요청이 없다
+
+    def test_jobs_run_again_when_asked_while_running(self):
+        """도는 중에 근거가 더 들어오면 끝난 뒤 한 번 더 돈다. 동시에 두 개를 돌리지 않는다."""
+        jobs, key, runs = _Jobs(), ("s", "u"), []
+
+        def once():
+            runs.append(1)
+            if len(runs) == 1:
+                self.assertFalse(jobs.start(key))  # 도는 중에 들어온 요청
+            return {}
+
+        self.assertTrue(jobs.start(key))
+        jobs.run(key, once)
+        self.assertEqual((len(runs), jobs.status(key).running), (2, False))
 
     def test_reset_session_gets_no_evidence(self):
         """초기화를 기다린 등록은 지운 세션에 근거를 다시 남기지 않는다."""
