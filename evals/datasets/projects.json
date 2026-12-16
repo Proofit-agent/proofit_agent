@@ -1,0 +1,10 @@
+{
+ "note": "예제 사용자 A 커밋이 속한 저장소의 설명. GitHub.describe()로 받은 값 그대로다(description, 없으면 README 제목과 첫 문장). 커밋 임베딩에만 붙인다(#73).",
+ "fetched_at": "2026-12-16",
+ "projects": {
+  "hiju200208-png/rag_project": "Brother 기술지원 RAG Agent. Brother 프린터·복합기 10개 모델의 기술지원 질문에 공식 한국어 설명서(PDF 2종)를 근거로 답하는 RAG Agent입니다.",
+  "hiju200208-png/KANT_MOA_develop": "아이돌 굿즈샵 KANT MOA — Next.js 16 · Supabase · Tailwind CSS 팀 프로젝트 (https://kant-moa.vercel.app)",
+  "KANT-2/review-system": "AX Evaluation Console. AX Evaluation Console is a Django + PostgreSQL web application for managing recurring student project evaluations.",
+  "KANT-HYUNDAI-MOTOR-VEHICLE-APP/travel-crumbs": "여행 부스러기"
+ }
+}
