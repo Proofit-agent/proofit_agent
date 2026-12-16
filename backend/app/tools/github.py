@@ -185,10 +185,13 @@ class GitHub:
         return data["full_name"]
 
     def commits(self, link: Link, limit: int = MAX_COMMITS) -> Commits:
-        """최근 커밋 또는 PR에 든 커밋. 병합 커밋은 직접 한 작업이 아니라서 뺀다."""
+        """최근 커밋, PR에 든 커밋, 또는 커밋 링크의 커밋 1개. 병합 커밋은 직접 한 작업이 아니라서 뺀다."""
         repo = self.repo(link)
-        path = f"/repos/{repo}/pulls/{link.pull}/commits" if link.pull else f"/repos/{repo}/commits"
-        data, more = self._pages(path, limit)
+        if link.sha:
+            data, more = [self._get(f"/repos/{repo}/commits/{link.sha}").json()], False
+        else:
+            path = f"/repos/{repo}/pulls/{link.pull}/commits" if link.pull else f"/repos/{repo}/commits"
+            data, more = self._pages(path, limit)
         found = Commits(_commit(c) for c in data if not _is_merge(c))
         found.more = more
         return found

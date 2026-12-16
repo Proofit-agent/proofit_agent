@@ -2,12 +2,12 @@
 from typing import Protocol
 
 from psycopg_pool import ConnectionPool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Submission(BaseModel):
     approval_id: str
-    session_id: str
+    session_id: str = Field(exclude=True)  # 서버의 조회·저장용 쿠키 값은 응답에 담지 않는다
     user_id: str
     posting_id: str
     posting_version: int
@@ -30,6 +30,10 @@ class MemoryOutbox:
 
     def list(self, session_id: str) -> list[Submission]:
         return [s for s in self._items.values() if s.session_id == session_id]
+
+    def forget(self, session_id: str) -> None:
+        """게스트 초기화. 그 세션의 제출 기록을 지운다."""
+        self._items = {k: v for k, v in self._items.items() if v.session_id != session_id}
 
 
 class PostgresOutbox:
