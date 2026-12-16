@@ -37,16 +37,21 @@ function postingId() {
 }
 
 export async function submitPosting(pending, { company, position, raw_text }) {
-  const previous = pending.current;
-  if (!previous || previous.company !== company || previous.position !== position || previous.raw_text !== raw_text) {
-    pending.current = { id: postingId(), company, position, raw_text };
+  const matches = (p) => p.company === company && p.position === position && p.raw_text === raw_text;
+  // 새 대화·새로고침 후에도 현재 세션에서 완료된 분석은 다시 실행하지 않는다.
+  const saved = (await api(user + "/postings")).find(matches);
+  let attempt = pending.current;
+  if (!saved) {
+    if (!attempt || !matches(attempt)) {
+      attempt = { id: postingId(), company, position, raw_text };
+      pending.current = attempt;
+    }
+    await api(user + "/postings/" + attempt.id, "PUT", { company, position, raw_text, expected_version: 0 });
   }
-  // 서버에 이미 반영됐을 수 있으므로 대화까지 읽은 뒤에만 재시도 ID를 해제한다.
-  const attempt = pending.current;
-  await api(user + "/postings/" + attempt.id, "PUT", { company, position, raw_text, expected_version: 0 });
-  const data = await api(conversation(attempt.id));
-  if (data?.posting?.posting_id !== attempt.id) throw Error("공고를 다시 확인해 주세요.");
-  if (pending.current === attempt) pending.current = null;
+  const id = saved ? saved.posting_id : attempt.id;
+  const data = await api(conversation(id));
+  if (data?.posting?.posting_id !== id) throw Error("공고를 다시 확인해 주세요.");
+  if (attempt && pending.current === attempt && matches(attempt)) pending.current = null;
   return data;
 }
 

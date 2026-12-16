@@ -305,7 +305,11 @@ export default function Home() {
         const company = fields.get("company").trim(),
           position = fields.get("position").trim();
         const data = await submitPosting(pendingPosting, { company, position, raw_text: value });
-        append({ mine: company + " · " + position + " 공고를 분석해 주세요." }, { data });
+        setChat((old) => [
+          ...old.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id),
+          { mine: company + " · " + position + " 공고를 분석해 주세요." },
+          { data },
+        ]);
         setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== data.posting.posting_id)]);
       } else {
         const payload =
