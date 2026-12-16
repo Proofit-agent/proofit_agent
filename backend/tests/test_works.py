@@ -80,10 +80,16 @@ class WorksTest(unittest.TestCase):
             self.works.event("s", USER, "edu-ai-service", 1, again)
 
     def test_author_must_be_chosen(self):
-        for chosen in ([], [""], [SELF]):
+        for chosen in ([], [""], [SELF], ["github:999"]):
             with self.subTest(chosen), self.assertRaises(GitHubError):
                 self.works.add_github("s", USER, REPO, chosen)
         self.assertEqual(self.profiles.get("s", USER).confirmed_author_ids, [])
+
+    def test_author_not_in_link_is_not_saved(self):
+        """#56 리뷰: 목록에 없던 작성자 ID를 함께 보내도 본인 작성자로 남지 않는다."""
+        me = self.me()
+        self.works.add_github("s", USER, REPO, [me, "github:999"])
+        self.assertEqual(self.profiles.get("s", USER).confirmed_author_ids, [me])
 
     def test_commits_over_limit_are_left_for_next_time(self):
         more = [commit(c, f"feat: {c}", account=ME) for c in "def"]
@@ -103,7 +109,16 @@ class WorksTest(unittest.TestCase):
                          (EvidenceKind.TIL, SELF, "인지 부하 정리", "인지 부하 이론을 강의 자료 청킹에 적용했다"))
         self.assertEqual(added.evidence_ids, [item.evidence_id])
         self.assertEqual(profile.confirmed_author_ids, [SELF])
-        self.assertEqual(self.works.add_til("s", USER, "다른 제목", "인지 부하 이론을 강의 자료 청킹에 적용했다").evidence_ids, [])
+        self.assertEqual(self.works.add_til("s", USER, "인지 부하 정리", "인지 부하 이론을 강의 자료 청킹에 적용했다").evidence_ids,
+                         [])
+
+    def test_til_title_change_updates_same_evidence(self):
+        """#56 리뷰: 본문이 같고 제목만 바꾸면 같은 근거가 새 버전으로 바뀐다."""
+        first = self.works.add_til("s", USER, "첫 제목", "본문")
+        renamed = self.works.add_til("s", USER, "고친 제목", "본문")
+        self.assertEqual(renamed.evidence_ids, first.evidence_ids)
+        self.assertNotEqual(renamed.evidence_hash, first.evidence_hash)
+        self.assertEqual([e.title for e in self.profiles.get("s", USER).evidence], ["고친 제목"])
 
     def test_til_needs_title_and_text_within_limit(self):
         for title, text in (("", "본문"), ("제목", "  "), ("제목", "가" * (works.MAX_TIL + 1))):

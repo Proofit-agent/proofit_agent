@@ -55,22 +55,31 @@ class Works:
         if not author_ids:
             raise GitHubError("본인 작성자를 하나 이상 골라 주세요.")
         link = parse_link(url)
+        commits = self._github.commits(link)
+        # 이 링크에 커밋이 없는 작성자는 본인으로 저장하지 않는다. 화면이 목록에 없던 ID를 보내도 남지 않게 한다
+        author_ids = [a for a in author_ids if a in {c.author_id for c in commits}]
+        if not author_ids:
+            raise GitHubError("고른 작성자의 커밋이 이 링크에 없어요. 작성자 목록을 다시 불러와 주세요.")
         saved = {e.version for e in self._profiles.get(session_id, user_id).evidence if e.kind == EvidenceKind.COMMIT}
-        mine = [c.sha for c in self._github.commits(link) if c.author_id in author_ids and c.sha not in saved]
+        mine = [c.sha for c in commits if c.author_id in author_ids and c.sha not in saved]
         items = self._github.evidence(replace(link, sha=None), mine[:MAX_PICKED]) if mine else []
         # 목록과 상세가 어긋나도 팀원 커밋이 들어가지 않게 상세의 작성자로 다시 거른다
         items = [e for e in items if e.author_id in author_ids]
         return self._add(session_id, user_id, items, author_ids, left=max(len(mine) - MAX_PICKED, 0))
 
     def add_til(self, session_id: str, user_id: str, title: str, text: str) -> Added:
-        """같은 글을 다시 넣으면 새 근거가 없다. 글을 고치면 새 근거가 되고 이전 글도 남는다."""
+        """근거 ID는 본문으로 정한다. 같은 글을 다시 넣으면 새 근거가 없다.
+
+        본문이 같고 제목만 바꾸면 같은 근거의 새 버전이 되어 제목이 바뀐다. 본문을 고치면 새 근거가 되고 이전 글도 남는다.
+        """
         title, text = title.strip(), text.strip()
         if not title or not text:
             raise ValueError("제목과 본문을 모두 넣어 주세요.")
         if len(text) > MAX_TIL:
             raise ValueError(f"본문은 {MAX_TIL:,}자까지 넣을 수 있어요.")
         digest = hashlib.sha256(text.encode()).hexdigest()
-        item = Evidence(evidence_id=f"til-{digest[:12]}", version=digest[:16], kind=EvidenceKind.TIL, author_id=SELF,
+        version = hashlib.sha256(f"{title}\n{text}".encode()).hexdigest()[:16]
+        item = Evidence(evidence_id=f"til-{digest[:12]}", version=version, kind=EvidenceKind.TIL, author_id=SELF,
                         title=title, excerpt=text, location="사용자 입력")
         return self._add(session_id, user_id, [item], [SELF])
 
