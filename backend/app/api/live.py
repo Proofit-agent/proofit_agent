@@ -3,13 +3,14 @@
 공고 등록·정정은 PUT /api/users/{user_id}/postings/{posting_id}로 보낸다.
 최초 expected_version은 0이다. 대화 조회, 승인과 초기화는 기존 API를 쓴다.
 
-작업물 라우터에서는 Depends(app.state.current_session)으로 세션을 받고,
-Works(app.state.profiles, github)로 등록한 뒤 아래 함수를 호출한다.
+작업물 경로(/api/users/{user_id}/works...)는 backend/app/api/works.py가 붙인다(#63).
+등록은 app.state.session_guard 안에서 하고, 등록 직후 아래 함수로 보류 공고를 다시 본다.
     results = app.state.reassess(session_id, user_id, works, added)
 results는 공고 ID별 AgentResponse다. 새 작업물이 없으면 빈 사전이다.
 """
+import json
 import os
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Annotated
 
 from fastapi import Cookie, Depends, FastAPI, HTTPException
@@ -20,12 +21,14 @@ from backend.app.agents.base import Agents
 from backend.app.agents.experience import experience_agent
 from backend.app.agents.strategy import strategy_agent
 from backend.app.api import COOKIE, _Serial, create_app
+from backend.app.api import works as work_routes
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import fit_agent
 from backend.app.services.outbox import MemoryOutbox, PostgresOutbox
 from backend.app.services.postings import SavedPostings
 from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profiles
 from backend.app.services.sessions import MemorySessions, PostgresSessions
+from backend.app.tools.github import GitHub
 from contracts import AgentResponse, AgentState, Event, EvidenceKind, Posting
 
 if TYPE_CHECKING:
@@ -118,10 +121,25 @@ def create_live_app() -> FastAPI:
         except PermissionError:
             raise db.SessionGone() from None
 
+    @contextmanager
+    def session_guard(session_id: str, user_id: str):
+        """근거를 쓰는 동안 세션 초기화를 기다리게 하고, 잠금을 쥔 뒤 세션이 아직 있는지 본다."""
+        if locks:
+            with db._locked(locks, session_id, json.dumps(["works", session_id, user_id]), check_session=True):
+                yield
+        else:
+            with sessions.lock:
+                if not sessions.valid(session_id):
+                    raise db.SessionGone()
+                yield
+
     # 작업물 라우터도 같은 쿠키 의존성과 근거 저장소를 사용한다.
     app.state.current_session = current
     app.state.profiles = profiles
     app.state.reassess = reassess
+    app.state.session_guard = session_guard
+    # 토큰은 GitHub 요청 한도를 늘리는 데만 쓴다. 없으면 서버 전체가 시간당 60회를 나눠 쓴다
+    work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None))
     Session = Annotated[str, Depends(current)]
 
     @app.get("/api/users/{user_id}/postings")
