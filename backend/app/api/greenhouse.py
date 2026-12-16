@@ -24,12 +24,14 @@ from psycopg_pool import PoolTimeout
 from backend.app import db
 from backend.app.api import COOKIE
 from backend.app.api.live import create_live_app, live_agents
+from backend.app.api.work_jobs import hold
 from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
 from contracts import AgentResponse
 
 APPROVAL = re.compile(r"/api/conversations/(?P<user>[^/]+)/(?P<posting>greenhouse-[^/]+)/approval")
 INBOX = Path(__file__).resolve().parents[3] / "frontend" / "src" / "app" / "inbox.html"
 log = logging.getLogger(__name__)
+CRON_JOBS = 3  # cron 한 번에 이어서 돌릴 남은 작업물 재평가 수. 함수 시간 한도 안에 수집까지 끝내기 위해서다
 
 
 async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval: int, stop: asyncio.Event):
@@ -108,8 +110,8 @@ def create_app(*, serverless=False) -> FastAPI:
             with psycopg.connect(url, connect_timeout=10) as lock:
                 if not lock.execute("select pg_try_advisory_xact_lock(80, 1)").fetchone()[0]:
                     return {"skipped": True}
-                for key in app.state.work_jobs.pending():
-                    app.state.run_work_job(key)
+                hold(lock)
+                # 공고 수집과 알림을 먼저 한다. 남은 작업물 재평가가 시간 한도를 다 써서 수집이 밀리지 않게 한다
                 watch = app.state.watch
                 watch.recover()
                 try:
@@ -119,6 +121,14 @@ def create_app(*, serverless=False) -> FastAPI:
                     log.warning("Greenhouse 수집 실패 (%s)", type(error).__name__)
                     failures = 1
                 failures += watch.pending()
+                # 화면을 닫아 남은 재평가. 열려 있으면 상태 조회가 먼저 끝낸다. 한 번에 몇 개만 하고 나머지는 다음 cron
+                for key in app.state.work_jobs.pending()[:CRON_JOBS]:
+                    try:
+                        app.state.run_work_job(key)
+                    except Exception as error:
+                        log.warning("남은 작업물 재평가 실패 (%s)", type(error).__name__)
+                        failures += 1
+                # Vercel cron은 실패를 다시 부르지 않는다. 503은 로그에 남기는 표시이고, 재시도는 다음 cron이다
                 return JSONResponse({"failures": failures}, status_code=503 if failures else 200)
 
     Session = Annotated[str, Depends(app.state.current_session)]
@@ -134,6 +144,10 @@ def create_app(*, serverless=False) -> FastAPI:
         approval = APPROVAL.fullmatch(path) if request.method == "POST" else None
         session_id = request.cookies.get(COOKIE)
         watch = getattr(app.state, "watch", None)
+        if approval and session_id and serverless and watch is None:
+            # 시작 단계(lifespan)가 돌지 않았다. 바뀐 공고 확인 없이 승인하면 이전 버전 문장이 제출될 수 있어 막는다
+            return JSONResponse({"detail": "서버가 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요."}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
         if approval and session_id and watch and await _approving(request):
             return await approve(request, call_next, watch, session_id, approval["user"], approval["posting"])
         response = await call_next(request)

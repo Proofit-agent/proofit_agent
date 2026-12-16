@@ -13,6 +13,13 @@ from backend.app import db
 from backend.app.api.works import ReassessOut
 
 log = logging.getLogger(__name__)
+# 잠금을 쥔 연결이 끊기지 않고 멈춰도(인스턴스 정지) DB가 이 시간 뒤 끊어 잠금을 푼다. Pro 함수 최대 800초보다 길다
+HOLD_MS = 15 * 60 * 1000
+
+
+def hold(conn) -> None:
+    """지금 트랜잭션이 쉬는 채로 HOLD_MS를 넘기면 DB가 연결을 끊게 한다. db._locked의 LOCK_HOLD와 같은 이유다."""
+    conn.execute("select set_config('idle_in_transaction_session_timeout', %s, true)", (f"{HOLD_MS}ms",))
 
 
 class PostgresJobs:
@@ -61,6 +68,7 @@ class PostgresJobs:
                 if not lock.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 80)) as ok",
                                     (json.dumps(key),)).fetchone()["ok"]:
                     return
+                hold(lock)
                 row = lock.execute("""
                     select generation from proofit_private.work_reassessments
                     join proofit_private.sessions using (session_id)

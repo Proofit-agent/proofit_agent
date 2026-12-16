@@ -86,9 +86,42 @@ class CronTest(unittest.TestCase):
             self.assertEqual(self.cron().json(), {"skipped": True})
         self.collect.assert_not_called()
 
-    def test_collection_failure_is_503_for_retry(self):
+    def test_collection_failure_is_503(self):
+        """Vercel cron은 실패해도 다시 부르지 않는다. 503은 로그 표시이고 다음 cron이 이어서 한다."""
         self.collect.return_value = 2
         self.assertEqual(self.cron().status_code, 503)
+
+    def test_collects_before_leftover_jobs_and_caps_them(self):
+        """남은 재평가가 시간을 다 써서 수집이 밀리지 않게 수집을 먼저 하고, 재평가는 한 번에 몇 개만 돌린다."""
+        from fastapi.testclient import TestClient
+
+        from backend.app.api import greenhouse
+
+        jobs, order = self.app.state.work_jobs, []
+        for _ in range(greenhouse.CRON_JOBS + 2):
+            other = TestClient(self.app)
+            other.post("/api/session")
+            jobs.start((other.cookies["proofit_session"], "guest"))
+        self.collect.side_effect = lambda *_: order.append("collect") or 0
+
+        def run(key):
+            order.append("job")
+            if order.count("job") == 1:
+                raise RuntimeError("잠금 연결 실패")  # 하나가 실패해도 나머지는 돈다
+
+        with patch.object(self.app.state, "run_work_job", side_effect=run):
+            response = self.cron()
+        self.assertEqual(order, ["collect"] + ["job"] * greenhouse.CRON_JOBS)
+        self.assertEqual((response.status_code, response.json()), (503, {"failures": 1}))
+        self.assertEqual(len(jobs.pending()), greenhouse.CRON_JOBS + 2)  # 나머지는 다음 cron이나 상태 조회가 한다
+
+    def test_approval_is_refused_when_lifespan_did_not_run(self):
+        """시작 단계가 돌지 않아 공고 감시가 없으면 바뀐 공고 확인 없이 승인하지 않는다."""
+        self.client.post("/api/session")
+        with patch.object(self.app.state, "watch", None):
+            response = self.client.post("/api/conversations/guest/greenhouse-sample-1/approval",
+                                        json={"approval_id": "a", "document_hash": "h", "approve": True})
+        self.assertEqual(response.status_code, 503)
 
     def test_runs_unfinished_work_reassessments(self):
         """화면을 닫아 아무도 상태를 묻지 않은 재평가도 cron이 끝낸다."""

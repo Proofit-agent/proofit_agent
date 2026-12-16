@@ -267,6 +267,33 @@ class ServerlessWorksApiTest(PostgresWorksApiTest):
         jobs.run(key, once)
         self.assertEqual((len(runs), jobs.status(key).running), (2, False))
 
+    def test_stuck_lock_connection_is_cut_by_the_database(self):
+        """잠금을 쥔 인스턴스가 연결을 끊지 않고 멈춰도 DB가 정해진 시간 뒤 끊어 다른 곳이 이어받는다."""
+        import json
+        import time
+        from contextlib import suppress
+
+        import psycopg
+
+        from backend.app.api import work_jobs
+
+        jobs = self.app.state.work_jobs
+        key = (self.client.cookies["proofit_session"], "guest")
+        name = json.dumps(list(key))
+        taken = []
+
+        def once():
+            time.sleep(1.5)  # 잠금 연결은 트랜잭션 안에서 쉬고 있다
+            with psycopg.connect(test_db.URL) as other:
+                taken.append(other.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 80))",
+                                           (name,)).fetchone()[0])
+            return {}
+
+        jobs.start(key)
+        with patch.object(work_jobs, "HOLD_MS", 500), suppress(psycopg.Error):
+            jobs.run(key, once)
+        self.assertEqual(taken, [True])
+
     def test_reset_removes_job_state(self):
         self.client.put(JOB, json=POSTING)
         with patch.object(self.app.state.work_jobs, "run"):
