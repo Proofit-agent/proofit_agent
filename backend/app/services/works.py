@@ -33,6 +33,14 @@ class Added:
     left: int = 0  # 상한 때문에 이번에 넣지 못한 본인 커밋 수. 화면이 다시 넣으라고 안내한다
 
 
+@dataclass(frozen=True)
+class Fetched:
+    """GitHub에서 받아 둔 본인 커밋. 저장은 save로 따로 해서, GitHub 요청 동안 세션 잠금을 쥐지 않게 한다."""
+    items: list[Evidence]
+    author_ids: list[str]
+    left: int = 0
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -51,6 +59,10 @@ class Works:
 
         이미 등록한 커밋은 다시 받지 않아서, 같은 링크를 다시 넣으면 남은 커밋이 이어서 들어간다.
         """
+        return self.save(session_id, user_id, self.fetch_github(session_id, user_id, url, author_ids))
+
+    def fetch_github(self, session_id: str, user_id: str, url: str, author_ids: Collection[str]) -> Fetched:
+        """GitHub에서 고른 작성자의 커밋을 받는다. 저장하지 않는다. 이미 저장한 커밋은 받지 않는다."""
         author_ids = [a for a in dict.fromkeys(author_ids) if a and a != SELF]
         if not author_ids:
             raise GitHubError("본인 작성자를 하나 이상 골라 주세요.")
@@ -65,7 +77,11 @@ class Works:
         items = self._github.evidence(replace(link, sha=None), mine[:MAX_PICKED]) if mine else []
         # 목록과 상세가 어긋나도 팀원 커밋이 들어가지 않게 상세의 작성자로 다시 거른다
         items = [e for e in items if e.author_id in author_ids]
-        return self._add(session_id, user_id, items, author_ids, left=max(len(mine) - MAX_PICKED, 0))
+        return Fetched(items, author_ids, left=max(len(mine) - MAX_PICKED, 0))
+
+    def save(self, session_id: str, user_id: str, fetched: Fetched) -> Added:
+        """받아 둔 커밋을 근거로 저장한다. 그사이 다른 요청이 같은 커밋을 넣었어도 새 근거로 다시 세지 않는다."""
+        return self._add(session_id, user_id, fetched.items, fetched.author_ids, left=fetched.left)
 
     def add_til(self, session_id: str, user_id: str, title: str, text: str) -> Added:
         """근거 ID는 본문으로 정한다. 같은 글을 다시 넣으면 새 근거가 없다.
