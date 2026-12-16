@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { Flight } from "../components/Flight";
 import { Result } from "../components/Result";
-import { api, user, works, conversation, statuses, approvalBody } from "../lib/api.mjs";
+import { api, user, works, conversation, statuses, approvalBody, submitPosting } from "../lib/api.mjs";
 
 const modes = {
   job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
@@ -106,6 +106,7 @@ export default function Home() {
   const [checking, setChecking] = useState(false);
   const input = useRef(null),
     bottom = useRef(null);
+  const pendingPosting = useRef(null);
   const runId = useRef(0),
     reading = useRef(0),
     session = useRef(null);
@@ -116,6 +117,7 @@ export default function Home() {
     setChat((old) => [...old, ...messages]);
   }
   function clear() {
+    pendingPosting.current = null;
     runId.current++;
     reading.current++;
     setChat([]);
@@ -233,6 +235,7 @@ export default function Home() {
     input.current?.focus();
   }
   function home() {
+    pendingPosting.current = null;
     setChat([]);
     setDrafts({});
     setSide(false);
@@ -296,18 +299,11 @@ export default function Home() {
     task(mode === "job" ? "공고와 내 경험을 대조하고 있어요." : "작업물을 저장하고 있어요.", async () => {
       const value = text.trim();
       if (mode === "job") {
-        const id = crypto.randomUUID();
         const company = fields.get("company").trim(),
           position = fields.get("position").trim();
-        await api(user + "/postings/" + id, "PUT", {
-          company,
-          position,
-          raw_text: value,
-          expected_version: 0,
-        });
-        const data = await api(conversation(id));
+        const data = await submitPosting(pendingPosting, { company, position, raw_text: value });
         append({ mine: company + " · " + position + " 공고를 분석해 주세요." }, { data });
-        setPosts((old) => [data.posting, ...old]);
+        setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== data.posting.posting_id)]);
       } else {
         const payload =
           mode === "github"

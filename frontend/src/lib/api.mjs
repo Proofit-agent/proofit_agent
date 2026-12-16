@@ -28,6 +28,28 @@ export async function api(path, method = "GET", body) {
   return data;
 }
 
+function postingId() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  // 로컬 네트워크의 HTTP 시연에서는 randomUUID가 제공되지 않을 수 있다.
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
+    n.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
+export async function submitPosting(pending, { company, position, raw_text }) {
+  const previous = pending.current;
+  if (!previous || previous.company !== company || previous.position !== position || previous.raw_text !== raw_text) {
+    pending.current = { id: postingId(), company, position, raw_text };
+  }
+  // 서버에 이미 반영됐을 수 있으므로 대화까지 읽은 뒤에만 재시도 ID를 해제한다.
+  const attempt = pending.current;
+  await api(user + "/postings/" + attempt.id, "PUT", { company, position, raw_text, expected_version: 0 });
+  const data = await api(conversation(attempt.id));
+  if (data?.posting?.posting_id !== attempt.id) throw Error("공고를 다시 확인해 주세요.");
+  if (pending.current === attempt) pending.current = null;
+  return data;
+}
+
 export function reviewable({ posting, pack, approval, response }) {
   return Boolean(
     pack?.sentence &&
