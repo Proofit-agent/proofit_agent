@@ -1,0 +1,125 @@
+{
+  "note": "가상 공고. 체육·마케팅·번역 직군. 요건은 [requirement_id, level, skill, 공고 원문, 동의어로 바꾼 문장] 순서다.",
+  "postings": [
+    {"posting_id": "P21-spt-personal-trainer", "company": "가상기업 핏라인짐", "position": "퍼스널 트레이너", "family": "spt", "role": "core", "requirements": [
+      ["r1", "required", "spt.cert", "생활스포츠지도사 2급(보디빌딩) 이상 자격 소지자", "생활체육 지도 국가 자격(근력 운동 종목)을 가진 분"],
+      ["r2", "required", "spt.program", "회원 목표에 맞는 개인 운동 프로그램 설계 경험", "고객 목적에 맞춰 개인별 운동 계획을 짠 경험"],
+      ["r3", "required", "spt.measure", "체성분·체력 측정과 결과 상담 경험", "몸 구성과 체력을 재고 결과를 설명해 준 경험"],
+      ["r4", "required", "spt.member", "회원 관리와 재등록 상담 경험", "고객을 꾸준히 챙기고 연장 등록을 상담한 경험"],
+      ["r5", "preferred", "spt.injury", "부상 예방 및 재활 운동 지도 경험", "다치지 않게 하고 회복 운동을 가르친 경험"],
+      ["r6", "preferred", "spt.nutrition", "식단 관리 지도 경험", "먹는 것을 관리하도록 도와준 경험"],
+      ["r7", "preferred", "mkt.sns", "운동 콘텐츠로 개인 SNS를 운영한 경험", "운동 관련 게시물로 소셜 계정을 운영한 경험"],
+      ["r8", "tech", "spt.measure", "인바디 측정 장비", "체성분 분석기"]
+    ]},
+    {"posting_id": "P22-spt-youth-coach", "company": "가상기업 꿈나무스포츠클럽", "position": "유소년 체육 지도자", "family": "spt", "role": "core", "requirements": [
+      ["r1", "required", "spt.cert", "생활스포츠지도사 또는 유소년스포츠지도사 자격", "생활체육이나 어린이 체육 지도 국가 자격"],
+      ["r2", "required", "spt.youth", "초등학생 대상 체육 수업을 진행한 경험", "어린 학생들에게 체육 시간을 운영한 경험"],
+      ["r3", "required", "spt.group", "10명 이상 그룹 수업 운영 능력", "여러 명을 한꺼번에 가르치는 수업 진행 능력"],
+      ["r4", "required", "spt.safety", "수업 중 안전 관리와 응급 대처 능력", "운동 중 사고를 막고 위급 상황에 대응하는 능력"],
+      ["r5", "preferred", "spt.program", "연령별 커리큘럼을 만든 경험", "나이에 맞는 수업 과정을 짠 경험"],
+      ["r6", "preferred", "nur.bls", "심폐소생술(CPR) 교육 이수", "심장 멈춤 응급처치 교육을 마친 분"],
+      ["r7", "preferred", "gen.communication", "학부모 상담 경험", "보호자와 아이 상황을 이야기한 경험"],
+      ["r8", "tech", "spt.youth", "뉴스포츠, 협동 놀이 체육", "새로운 생활 종목, 함께하는 놀이형 체육"]
+    ]},
+    {"posting_id": "P23-spt-center-manager", "company": "가상기업 시티스포렉스", "position": "스포츠센터 운영 매니저", "family": "spt", "role": "adjacent", "requirements": [
+      ["r1", "required", "spt.member", "회원 등록·환불·민원 응대 경험", "가입과 환불을 처리하고 불만을 응대한 경험"],
+      ["r2", "required", "spt.ops", "강사 스케줄과 프로그램 시간표 운영 경험", "강사 근무표와 수업 시간표를 관리한 경험"],
+      ["r3", "required", "gen.excel", "엑셀로 매출·회원 현황을 관리한 경험", "표 계산 프로그램으로 매출과 회원 수를 관리한 경험"],
+      ["r4", "required", "spt.facility", "시설 안전 점검 경험", "설비가 안전한지 확인해 본 경험"],
+      ["r5", "preferred", "spt.cert", "체육 관련 자격증 소지자", "운동 지도 관련 자격을 가진 분"],
+      ["r6", "preferred", "mkt.campaign", "회원 모집 이벤트 기획 경험", "새 회원을 모으는 행사를 기획한 경험"],
+      ["r7", "preferred", "mkt.crm", "회원 대상 문자·카카오 알림 발송 운영", "고객에게 단체 메시지를 보내 관리한 경험"],
+      ["r8", "tech", "spt.ops", "센터 관리 프로그램(예약·출결 시스템)", "체육관 예약과 출석 관리 소프트웨어"]
+    ]},
+    {"posting_id": "P24-spt-rehab-coordinator", "company": "가상기업 바른재활병원", "position": "재활 운동 코디네이터", "family": "spt", "role": "fusion", "fusion_with": "nur", "requirements": [
+      ["r1", "required", "spt.injury", "근골격계 손상 환자의 재활 운동을 지도한 경험", "근육과 뼈를 다친 사람의 회복 운동을 가르친 경험"],
+      ["r2", "required", "spt.program", "단계별 재활 운동 프로그램 설계 능력", "회복 단계에 맞춘 운동 계획을 짜는 능력"],
+      ["r3", "required", "nur.clinical", "병원 진료 흐름과 의료진 협업에 대한 이해", "병원 진료 과정과 의사·간호사와 일하는 방식을 아는 분"],
+      ["r4", "required", "nur.vital", "운동 중 활력징후(혈압, 맥박)를 확인할 수 있는 분", "운동하며 혈압과 맥을 재고 살필 수 있는 분"],
+      ["r5", "preferred", "nur.patient-edu", "환자에게 자가 운동법을 교육한 경험", "환자가 혼자 할 운동을 알려 준 경험"],
+      ["r6", "preferred", "nur.emr", "의무기록에 운동 경과를 기록한 경험", "병원 기록지에 운동 진행 상황을 적은 경험"],
+      ["r7", "preferred", "spt.cert", "건강운동관리사 자격", "건강 운동을 처방하는 국가 자격"],
+      ["r8", "tech", "spt.measure", "등속성 근력 측정기", "일정 속도로 근력을 재는 장비"]
+    ]},
+    {"posting_id": "P25-mkt-content-marketer", "company": "가상기업 라이트풀", "position": "콘텐츠 마케터(신입)", "family": "mkt", "role": "core", "requirements": [
+      ["r1", "required", "mkt.sns", "인스타그램 등 브랜드 SNS 콘텐츠를 기획·운영한 경험", "회사 소셜 미디어 게시물을 구상하고 운영한 경험"],
+      ["r2", "required", "mkt.copy", "타깃에 맞는 카피라이팅 능력", "대상 고객에 맞춘 홍보 문장 작성 능력"],
+      ["r3", "required", "mkt.campaign", "시즌 캠페인을 기획하고 실행한 경험", "계절 행사 홍보를 구상하고 진행한 경험"],
+      ["r4", "required", "mkt.ga", "GA4 등으로 콘텐츠 성과를 분석한 경험", "웹 분석 도구로 게시물 효과를 살펴본 경험"],
+      ["r5", "preferred", "mkt.influencer", "인플루언서 협업을 진행한 경험", "영향력 있는 개인 창작자와 함께 홍보한 경험"],
+      ["r6", "preferred", "vid.shortform", "숏폼 영상 기획·편집 경험", "짧은 세로 영상을 구상하고 편집한 경험"],
+      ["r7", "preferred", "ux.figma", "Figma·Canva로 간단한 이미지 제작 가능", "디자인 툴로 간단한 그림을 만들 수 있는 분"],
+      ["r8", "tech", "mkt.ga", "GA4, Meta Business Suite", "구글 애널리틱스4, 메타 비즈니스 관리 도구"]
+    ]},
+    {"posting_id": "P26-mkt-performance", "company": "가상기업 그로스핏", "position": "퍼포먼스 마케터", "family": "mkt", "role": "core", "requirements": [
+      ["r1", "required", "mkt.perf-ads", "Meta·Google 광고를 직접 집행하고 최적화한 경험", "메타와 구글 광고를 직접 돌리고 효율을 높인 경험"],
+      ["r2", "required", "mkt.ga", "전환 추적 설정과 성과 분석 경험", "구매·가입 같은 성과 측정을 설정하고 분석한 경험"],
+      ["r3", "required", "da.stats", "광고 소재 A/B 테스트 경험", "광고 시안 두 개를 비교 실험한 경험"],
+      ["r4", "required", "gen.excel", "엑셀로 ROAS·CPA를 계산하고 리포팅한 경험", "표 계산 프로그램으로 광고 수익률과 획득 단가를 계산해 보고한 경험"],
+      ["r5", "preferred", "da.sql", "SQL 활용 가능자", "질의 언어로 데이터를 뽑을 수 있는 분"],
+      ["r6", "preferred", "mkt.crm", "CRM 마케팅(푸시, 이메일) 경험", "앱 알림과 메일로 고객 재방문을 이끈 경험"],
+      ["r7", "preferred", "mkt.copy", "광고 문구 작성 경험", "광고 카피를 써 본 경험"],
+      ["r8", "tech", "mkt.perf-ads", "Meta Ads Manager, Google Ads", "메타 광고 관리자, 구글 애즈"]
+    ]},
+    {"posting_id": "P27-mkt-pr", "company": "가상기업 소통컴퍼니", "position": "홍보(PR) 담당자", "family": "mkt", "role": "adjacent", "requirements": [
+      ["r1", "required", "pr.press", "보도자료를 작성하고 배포한 경험", "언론에 보낼 소식 문서를 쓰고 돌린 경험"],
+      ["r2", "required", "pr.media", "기자·언론사 관계 관리 경험", "기자들과 꾸준히 관계를 유지한 경험"],
+      ["r3", "required", "trn.proofread", "정확한 문장과 맞춤법을 갖춘 글쓰기 능력", "틀린 데 없이 바른 문장을 쓰는 능력"],
+      ["r4", "required", "pr.crisis", "이슈 발생 시 대응 문안을 준비한 경험", "문제가 생겼을 때 대응 입장문을 준비한 경험"],
+      ["r5", "preferred", "mkt.brand", "브랜드 메시지를 정리한 경험", "브랜드가 전할 핵심 말을 정리한 경험"],
+      ["r6", "preferred", "mkt.sns", "공식 SNS 채널 운영 경험", "공식 소셜 계정을 맡아 본 경험"],
+      ["r7", "preferred", "gen.english", "영문 보도자료 작성 가능자", "영어로 언론 배포 문서를 쓸 수 있는 분"],
+      ["r8", "tech", "pr.media", "뉴스 모니터링 도구", "기사 추적 서비스"]
+    ]},
+    {"posting_id": "P28-mkt-healthcare", "company": "가상기업 메디브랜드", "position": "헬스케어 마케팅 매니저", "family": "mkt", "role": "fusion", "fusion_with": "nur", "requirements": [
+      ["r1", "required", "mkt.campaign", "건강·의료 제품 캠페인을 기획한 경험", "건강이나 의료 상품 홍보를 구상한 경험"],
+      ["r2", "required", "mkt.copy", "의료 광고 심의 기준에 맞는 문구 작성 능력", "의료 광고 규정을 지키는 홍보 문장 작성 능력"],
+      ["r3", "required", "nur.clinical", "질환과 치료 과정에 대한 의학적 이해", "병과 치료 흐름에 대한 의료 지식"],
+      ["r4", "required", "nur.patient-edu", "환자 눈높이의 건강 정보 콘텐츠를 만든 경험", "환자가 이해하기 쉬운 건강 자료를 만든 경험"],
+      ["r5", "preferred", "nur.license", "간호사·약사 등 보건의료 면허 소지자", "간호사나 약사 같은 의료 면허를 가진 분"],
+      ["r6", "preferred", "mkt.sns", "건강 정보 SNS 채널 운영 경험", "건강 소식을 다루는 소셜 계정을 운영한 경험"],
+      ["r7", "preferred", "mkt.ga", "캠페인 성과 분석 경험", "홍보 활동 효과를 분석한 경험"],
+      ["r8", "tech", "mkt.ga", "GA4", "구글 애널리틱스4"]
+    ]},
+    {"posting_id": "P29-trn-game-localization", "company": "가상기업 레벨업로컬", "position": "게임 현지화 번역가(영한)", "family": "trn", "role": "core", "requirements": [
+      ["r1", "required", "trn.en-ko", "영어 원문을 자연스러운 한국어로 번역하는 능력", "영문을 우리말답게 옮기는 능력"],
+      ["r2", "required", "trn.localization", "게임·앱 UI 문자열 현지화 경험", "게임이나 앱 화면 글자를 그 나라에 맞게 바꾼 경험"],
+      ["r3", "required", "trn.termbase", "용어집과 스타일 가이드를 지켜 번역한 경험", "정해진 낱말표와 문체 규칙을 지키며 옮긴 경험"],
+      ["r4", "required", "trn.cat", "Trados, memoQ 등 CAT 툴 사용 경험", "번역 메모리 지원 도구를 써 본 경험"],
+      ["r5", "preferred", "trn.proofread", "번역 검수(LQA) 경험", "옮긴 글의 품질을 점검한 경험"],
+      ["r6", "preferred", "trn.game", "게임 장르와 용어에 대한 이해", "게임 종류와 게임에서 쓰는 말을 아는 분"],
+      ["r7", "preferred", "trn.ko-en", "한영 번역 가능자", "우리말을 영어로 옮길 수 있는 분"],
+      ["r8", "tech", "trn.cat", "memoQ, Crowdin", "메모큐, 크라우딘"]
+    ]},
+    {"posting_id": "P30-trn-book-editor", "company": "가상기업 책보리출판", "position": "단행본 편집자", "family": "trn", "role": "core", "requirements": [
+      ["r1", "required", "trn.book-edit", "단행본 기획부터 출간까지 편집한 경험", "책 한 권을 구상 단계부터 펴낼 때까지 편집한 경험"],
+      ["r2", "required", "trn.proofread", "교정·교열 능력", "원고의 틀린 글자와 어색한 문장을 바로잡는 능력"],
+      ["r3", "required", "trn.author", "저자·역자와 원고 일정을 조율한 경험", "글쓴이와 옮긴이와 원고 마감을 맞춘 경험"],
+      ["r4", "required", "trn.en-ko", "번역서 원문 대조 검토 능력(영어)", "번역된 책을 영어 원문과 맞대어 검토하는 능력"],
+      ["r5", "preferred", "mkt.copy", "보도자료와 책 소개 문구 작성 경험", "신간 홍보 문서와 책 소개 글을 쓴 경험"],
+      ["r6", "preferred", "trn.indesign", "InDesign 기본 사용", "편집 디자인 프로그램 기초 사용"],
+      ["r7", "preferred", "trn.planning", "출간 기획안 작성 경험", "책을 내자는 제안서를 쓴 경험"],
+      ["r8", "tech", "trn.indesign", "Adobe InDesign", "어도비 인디자인"]
+    ]},
+    {"posting_id": "P31-trn-web-editor", "company": "가상기업 위클리매거진", "position": "웹매거진 콘텐츠 에디터", "family": "trn", "role": "adjacent", "requirements": [
+      ["r1", "required", "edit.feature", "인터뷰·기획 기사를 취재하고 작성한 경험", "사람을 만나 묻고 특집 글을 쓴 경험"],
+      ["r2", "required", "trn.proofread", "글 교정과 제목 작성 능력", "문장을 다듬고 헤드라인을 짓는 능력"],
+      ["r3", "required", "mkt.sns", "콘텐츠를 SNS용으로 재가공한 경험", "글을 소셜 미디어에 맞게 다시 만든 경험"],
+      ["r4", "required", "edit.cms", "워드프레스 등 CMS로 기사를 발행한 경험", "콘텐츠 관리 시스템으로 글을 올린 경험"],
+      ["r5", "preferred", "trn.en-ko", "해외 기사 번역·요약 가능자", "외국 기사를 옮기고 줄일 수 있는 분"],
+      ["r6", "preferred", "mkt.ga", "조회수 데이터로 주제를 고른 경험", "읽힌 횟수를 보고 다룰 주제를 정한 경험"],
+      ["r7", "preferred", "vid.shoot", "인터뷰 사진 촬영 가능자", "인터뷰 사진을 찍을 수 있는 분"],
+      ["r8", "tech", "edit.cms", "WordPress", "워드프레스"]
+    ]},
+    {"posting_id": "P32-trn-medical-translator", "company": "가상기업 메디링구아", "position": "의료 문서 번역가", "family": "trn", "role": "fusion", "fusion_with": "nur", "requirements": [
+      ["r1", "required", "trn.en-ko", "영문 의료 문서를 한국어로 번역한 경험", "영어 의료 문서를 우리말로 옮긴 경험"],
+      ["r2", "required", "trn.termbase", "전문 용어집을 구축하고 관리한 경험", "분야 낱말표를 만들고 관리한 경험"],
+      ["r3", "required", "nur.clinical", "의학 용어와 임상 지식", "의료 낱말과 진료 현장 지식"],
+      ["r4", "required", "nur.emr", "진료 기록·간호 기록의 구성 이해", "진료 기록지와 간호 기록지가 어떻게 짜여 있는지 아는 분"],
+      ["r5", "preferred", "trn.cat", "CAT 툴 사용 경험", "번역 지원 도구 사용 경험"],
+      ["r6", "preferred", "nur.license", "보건의료 분야 면허 또는 전공", "의료 분야 면허나 전공"],
+      ["r7", "preferred", "trn.proofread", "번역 품질 검수 경험", "옮긴 글을 검토한 경험"],
+      ["r8", "tech", "trn.cat", "Trados", "트라도스"]
+    ]}
+  ]
+}
