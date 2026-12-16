@@ -253,3 +253,27 @@ class ApprovalHttpTest(unittest.TestCase):
             results = list(pool.map(lambda _: self.approve(), range(4)))
         self.assertEqual({r.status_code for r in results}, {200})
         self.assertEqual(self.submitted(), 1)
+
+    def test_reject_old_draft_after_new_version(self):
+        """거절은 최신 버전 확인을 거치지 않는다. 재평가 전이나 재평가가 계속 실패해도 거절할 수 있다."""
+        WatchTest.sync(self, replace(SOURCE, raw_text="우대 설문 분석"))
+        response = self.client.post(self.conversation + "/approval", json={**self.request, "approve": False})
+        self.assertEqual((response.status_code, response.json()["status"]), (200, "rejected"))
+        self.assertEqual(self.submitted(), 0)
+        self.assertNotEqual(self.approve().json().get("status"), "approved")  # 거절한 뒤 승인해도 제출되지 않는다
+        self.assertEqual(self.submitted(), 0)
+
+    def test_pool_timeout_while_waiting_is_503(self):
+        from contextlib import contextmanager
+        from psycopg_pool import PoolTimeout
+
+        @contextmanager
+        def crowded(*args):
+            raise PoolTimeout("couldn't get a connection")
+            yield
+
+        with patch.object(GreenhouseWatch, "approving", crowded):
+            response = self.approve()
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(self.submitted(), 0)

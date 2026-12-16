@@ -6,6 +6,7 @@ uvicorn --factory backend.app.api.greenhouse:create_app
 기본은 DB에 등록된 공고를 갱신한다. 신규 공고도 추출할 보드는 GREENHOUSE_BOARDS에 쉼표로 구분한다.
 """
 import asyncio
+import json
 import logging
 import os
 import re
@@ -16,6 +17,7 @@ from typing import Annotated
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
+from psycopg_pool import PoolTimeout
 
 from backend.app import db
 from backend.app.api import COOKIE
@@ -43,6 +45,18 @@ async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval
                 await asyncio.wait_for(stop.wait(), timeout=interval)
             except asyncio.TimeoutError:
                 continue
+
+
+async def _approving(request: Request) -> bool:
+    """승인(approve=true)만 최신 버전 확인을 거친다. 거절은 이전 버전 문장이라도 언제든 할 수 있어야 한다.
+
+    본문을 읽을 수 없으면 확인을 거치게 한다. 형식 오류는 뒤의 경로가 422로 돌려준다.
+    """
+    try:
+        body = json.loads(await request.body())
+    except ValueError:
+        return True
+    return not (isinstance(body, dict) and body.get("approve") is False)
 
 
 async def _evaluate(watch: GreenhouseWatch, session_id: str, user_id: str, posting_id: str) -> None:
@@ -79,7 +93,8 @@ def create_app() -> FastAPI:
 
     app.router.lifespan_context = lifespan
     Session = Annotated[str, Depends(app.state.current_session)]
-    evaluating: set[tuple[str, str, str]] = set()
+    # 여러 번 눌러도 재평가는 대화마다 하나만 돌린다. task를 쥐고 있어야 도중에 사라지지 않는다
+    evaluating: dict[tuple[str, str, str], asyncio.Task] = {}
 
     @app.middleware("http")
     async def reserve_source(request: Request, call_next):
@@ -90,7 +105,7 @@ def create_app() -> FastAPI:
         approval = APPROVAL.fullmatch(path) if request.method == "POST" else None
         session_id = request.cookies.get(COOKIE)
         watch = getattr(app.state, "watch", None)
-        if approval and session_id and watch:
+        if approval and session_id and watch and await _approving(request):
             return await approve(request, call_next, watch, session_id, approval["user"], approval["posting"])
         response = await call_next(request)
         if path.startswith("/api/"):
@@ -105,14 +120,17 @@ def create_app() -> FastAPI:
             stale = await asyncio.to_thread(guard.__enter__)
         except db.ConversationBusy as error:
             return JSONResponse({"detail": str(error)}, status_code=409, headers={"Cache-Control": "no-store"})
+        except PoolTimeout:
+            # 미들웨어에서 난 예외는 앱의 PoolTimeout 처리기를 거치지 않아 500이 된다. 같은 503으로 돌려준다
+            return JSONResponse({"detail": "요청이 많아요. 잠시 후 다시 시도해 주세요."}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
         try:
             if stale:
                 # 수집한 새 버전을 아직 평가하지 않았다. 이전 버전 문장은 승인하지 않고 바로 재평가를 시작한다.
                 key = (session_id, user_id, posting_id)
-                if key not in evaluating:  # 여러 번 눌러도 재평가는 하나만 돌린다
-                    evaluating.add(key)
-                    task = asyncio.create_task(_evaluate(watch, *key))
-                    task.add_done_callback(lambda _: evaluating.discard(key))
+                if key not in evaluating:
+                    evaluating[key] = asyncio.create_task(_evaluate(watch, *key))
+                    evaluating[key].add_done_callback(lambda _: evaluating.pop(key, None))
                 response = JSONResponse({"detail": "공고가 바뀌어 다시 평가하고 있어요. 끝난 뒤 다시 확인해 주세요."},
                                         status_code=409)
             else:

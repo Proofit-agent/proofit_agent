@@ -44,7 +44,7 @@ const user = new URLSearchParams(location.search).get("user") || "guest";
 const base = "/api/users/" + encodeURIComponent(user);
 let showingJobs = false;
 let unread = "";
-let revision = 0;
+let listRevision = 0, badgeRevision = 0;
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -98,7 +98,7 @@ function card(item) {
   row.append(element("small", item.company), element("h2", item.position));
   if (showingJobs) {
     const link = element("a", "원문 보기 ↗");
-    link.href = item.source_url;
+    if (/^https:\/\//.test(item.source_url)) link.href = item.source_url;  // javascript: 같은 주소는 링크로 만들지 않는다
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     foot.append(link, item.saved ? action("저장한 공고 보기", () => show(item)) : action("저장하고 분석", async () => {
@@ -119,15 +119,19 @@ function card(item) {
   return row;
 }
 
+// 탭 전환(목록)과 15초 배지 갱신의 번호를 따로 둔다. 배지 갱신이 탭 전환 응답을 버리지 않게 한다.
 async function refresh(force = false) {
-  const current = ++revision;
+  const listed = force ? ++listRevision : listRevision;
+  const counted = ++badgeRevision;
   const alerts = await request(base + "/alerts");
   const rows = showingJobs && force ? await request(base + "/greenhouse") : alerts;
-  if (current !== revision) return;
   const fresh = alerts.filter(item => !item.read_at);
   const key = fresh.map(item => item.id).join(",");
-  byId("alerts").textContent = "새 소식 " + fresh.length;
-  document.title = (fresh.length ? "(" + fresh.length + ") " : "") + "알림함 · Proofit";
+  if (counted === badgeRevision) {
+    byId("alerts").textContent = "새 소식 " + fresh.length;
+    document.title = (fresh.length ? "(" + fresh.length + ") " : "") + "알림함 · Proofit";
+  }
+  if (listed !== listRevision) return;
   if (!force && key === unread) return;
   byId("status").textContent = !force && fresh.length ? "저장한 공고에 새로 준비할 일이 있어요." : "";
   unread = key;
