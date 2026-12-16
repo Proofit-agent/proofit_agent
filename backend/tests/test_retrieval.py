@@ -2,7 +2,7 @@
 import unittest
 
 from backend.app.retrieval.chunks import split
-from backend.app.retrieval.index import CachedEmbeddings, Index, matching_lines, terms
+from backend.app.retrieval.index import CachedEmbeddings, Index, matching_lines, project_of, terms, with_project
 from contracts import Evidence
 
 # 가짜 임베딩의 축. 같은 뜻의 낱말을 같은 축에 둬서 낱말이 달라도 가깝게 만든다
@@ -124,6 +124,57 @@ class IndexTest(unittest.TestCase):
         Index(cached).add([COMMIT])
         Index(cached).add([COMMIT, DEPLOY])
         self.assertEqual(len(fake.documents), len(set(fake.documents)))
+
+
+class ProjectContextTest(unittest.TestCase):
+    """저장소 설명은 커밋 청크의 임베딩용 글에만 들어간다(#73)."""
+
+    URL = "https://github.com/Me/rag_project/commit/" + "a" * 40
+    PROJECTS = {"me/RAG_project": "문서 근거로 답하는 RAG 챗봇 평가 배포", "other/app": "다른 저장소"}
+
+    def items(self):
+        return [COMMIT.model_copy(update={"url": self.URL}), DEPLOY, NOTE.model_copy(update={"url": self.URL})]
+
+    def test_project_of_reads_commit_url_only(self):
+        self.assertEqual(project_of(self.items()[0]), "me/rag_project")
+        self.assertIsNone(project_of(DEPLOY))  # 주소 없음
+        self.assertIsNone(project_of(self.items()[2]))  # 커밋이 아님
+
+    def test_description_goes_to_embedding_text_only(self):
+        plain, with_desc = FakeEmbeddings(), FakeEmbeddings()
+        before, after = Index(plain), Index(with_desc)
+        before.add(self.items())
+        after.add(self.items(), projects=self.PROJECTS)
+        prefix = "[프로젝트: 문서 근거로 답하는 RAG 챗봇 평가 배포]\n"
+        self.assertEqual(with_desc.documents, [prefix + t if n < 3 else t for n, t in enumerate(plain.documents)])
+        self.assertEqual(len(plain.documents), 7)  # 주소 있는 커밋 청크 3개, 주소 없는 커밋 2개, TIL 2개
+        self.assertEqual([c.text for c in after._chunks], [c.text for c in before._chunks])  # 청크 원문은 그대로
+        for query in ("청킹", "RAG 챗봇", "배포", "평가 채점"):
+            self.assertEqual([(h.chunk, h.score) for h in after.search(query, k=10, mode="bm25")],
+                             [(h.chunk, h.score) for h in before.search(query, k=10, mode="bm25")])
+
+    def test_description_changes_vector_ranking(self):
+        """설명의 낱말(컨테이너 배포)이 커밋 메시지 청크를 벡터 검색에서 끌어올린다. 설명이 없으면 지금과 같다."""
+        def rank(projects):
+            index = Index(FakeEmbeddings())
+            index.add(self.items(), projects=projects)
+            found = [(h.chunk.evidence_id, h.chunk.location) for h in index.search("컨테이너", k=10, mode="vector")]
+            return found.index(("chunk", "커밋 메시지"))
+        self.assertLess(rank({"me/rag_project": "도커 컨테이너 배포"}), rank(None))
+        unchanged = FakeEmbeddings()
+        Index(unchanged).add(self.items(), projects={"other/app": "도커"})
+        self.assertNotIn("[프로젝트:", "".join(unchanged.documents))
+
+    def test_blank_description_is_ignored(self):
+        self.assertEqual(with_project("글", "  "), "글")
+        self.assertEqual(with_project("글", " 두 줄\n설명 "), "[프로젝트: 두 줄 설명]\n글")
+
+    def test_vector_query_is_used_for_vector_side_only(self):
+        index = Index(FakeEmbeddings())
+        index.add([COMMIT, DEPLOY, NOTE])
+        self.assertEqual(index.search("청킹", mode="bm25", vector_query="docker"), index.search("청킹", mode="bm25"))
+        self.assertEqual(index.search("청킹", k=1, mode="vector", vector_query="docker")[0].chunk.evidence_id, "deploy")
+        self.assertEqual(index.search("청킹", mode="hybrid", vector_query="청킹"), index.search("청킹", mode="hybrid"))
 
 
 class MatchingLinesTest(unittest.TestCase):

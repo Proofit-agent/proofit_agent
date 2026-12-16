@@ -2,6 +2,8 @@
 
 작성자는 PR을 올린 계정이 아니라 커밋 작성자로 정한다. 이메일은 저장하지 않는다.
 """
+import base64
+import binascii
 import hashlib
 import re
 from collections import Counter
@@ -144,6 +146,29 @@ def to_evidence(repo: str, data: dict) -> Evidence:
                     location=", ".join(location), url=f"https://github.com/{repo}/commit/{data['sha']}")
 
 
+def readme_summary(text: str) -> str | None:
+    """README의 첫 제목과 첫 문단의 첫 문장. 예: "Brother 기술지원 RAG Agent. Brother 프린터·…에 답하는 RAG Agent입니다."
+
+    제목이나 문장 중 하나만 있으면 그것만. 둘 다 없으면 None. 목록, 표, 코드, 그림, 링크만 있는 줄은 문장으로 보지 않는다.
+    """
+    title = sentence = None
+    fenced = False
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced or not line or line.startswith(("<", "[", "!", "|", ">", "-", "*", "+")) or re.match(r"\d+\.\s", line):
+            continue
+        if line.startswith("#"):
+            title = title or line.lstrip("#").strip() or None
+            continue
+        sentence = re.split(r"(?<=[.!?。])\s", line, maxsplit=1)[0]
+        break
+    title = title.rstrip(".") if title else None
+    return ". ".join(part for part in (title, sentence) if part) or None
+
+
 class GitHub:
     """token은 요청 한도를 늘리는 데만 쓴다. 토큰이 볼 수 있어도 비공개 저장소는 받지 않는다."""
 
@@ -183,6 +208,20 @@ class GitHub:
         if data["private"]:
             raise GitHubError("공개된 저장소나 커밋을 찾을 수 없습니다.")
         return data["full_name"]
+
+    def describe(self, repo: str) -> str | None:
+        """저장소 설명. GitHub의 description, 없으면 README의 제목과 첫 문장. 둘 다 없으면 None.
+
+        repo는 repo()가 돌려준 정식 이름이다. 커밋 임베딩에 프로젝트 맥락으로 붙인다(#73).
+        """
+        if description := " ".join((self._get(f"/repos/{repo}").json().get("description") or "").split()):
+            return description
+        try:
+            data = self._get(f"/repos/{repo}/readme").json()
+            text = base64.b64decode(data.get("content", "")).decode("utf-8", errors="replace")
+        except (GitHubError, binascii.Error, ValueError):
+            return None
+        return readme_summary(text)
 
     def commits(self, link: Link, limit: int = MAX_COMMITS) -> Commits:
         """최근 커밋, PR에 든 커밋, 또는 커밋 링크의 커밋 1개. 병합 커밋은 직접 한 작업이 아니라서 뺀다."""
