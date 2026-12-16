@@ -304,6 +304,21 @@ class PostgresApiTest(api_base.ApiTest):
                              ApprovalStatus.APPROVED.value)
             self.assertEqual(len(restarted.get("/api/outbox").json()), 1)
 
+    def test_lock_pool_needs_no_search_path(self):
+        """잠금용 연결은 search_path 없이도 세션을 확인하고 초기화한다(#54 리뷰)."""
+        with unittest.mock.patch.object(db, "_configure", lambda conn: None):
+            bare = db.pool(URL, max_size=2)
+        with bare:
+            self.outbox, self.sessions = PostgresOutbox(POOL), PostgresSessions(POOL, bare)
+            self.orchestrator = db.LockedOrchestrator(
+                Orchestrator(FAKE_AGENTS, self.outbox, db.checkpointer(POOL)), bare, check_session=True)
+            client = TestClient(create_app(self.orchestrator, self.outbox, self.sessions, secure_cookie=False))
+            client.post("/api/session")
+            self.pending(client)
+            old = client.cookies[COOKIE]
+            self.assertEqual(client.delete("/api/session").status_code, 204)
+            self.assertEqual(count("sessions", "session_id = %s", (old,)), 0)
+
     def test_reset_removes_session_rows(self):
         client = self.guest()
         client.post(f"{api_base.CONVERSATION}/approval", json=self.pending(client))

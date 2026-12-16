@@ -84,13 +84,13 @@ class PostgresSessions:
     def create(self) -> str:
         session_id = new_session_id()
         with self._connections.connection() as conn:
-            conn.execute("insert into sessions (session_id, expires_at) values (%s, now() + %s)",
+            conn.execute(f"insert into {db.SCHEMA}.sessions (session_id, expires_at) values (%s, now() + %s)",
                          (session_id, self.ttl))
         return session_id
 
     def valid(self, session_id: str) -> bool:
         with self._connections.connection() as conn:
-            row = conn.execute("select 1 from sessions where session_id = %s and expires_at > now()",
+            row = conn.execute(f"select 1 from {db.SCHEMA}.sessions where session_id = %s and expires_at > now()",
                                (session_id,)).fetchone()
         return row is not None
 

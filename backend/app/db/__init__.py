@@ -1,7 +1,9 @@
 """Supabase PostgreSQL 연결. 서버만 DATABASE_URL로 접속하고, 상태는 proofit_private 스키마에 둔다.
 
 - pool(): 연결 묶음. 연결마다 search_path를 proofit_private로 맞춘다. LangGraph 체크포인터가 테이블 이름을
-  스키마 없이 쓰기 때문이다. Supabase 풀러에서도 쓰도록 미리 준비한 문장(prepared statement)은 쓰지 않는다
+  스키마 없이 쓰기 때문이다. Supabase 풀러에서도 쓰도록 미리 준비한 문장(prepared statement)은 쓰지 않는다.
+  우리 테이블은 스키마를 붙여 쓴다. 체크포인터는 search_path가 연결에 남아야 하므로 DATABASE_URL은 직접 연결이나
+  세션 풀러(5432)여야 하고, 트랜잭션 풀러(6543)는 쓰지 않는다
 - checkpointer(): LangGraph 체크포인트 저장소. 테이블은 supabase/migrations가 만든다
 - LockedOrchestrator: 대화(세션·사용자·공고) 하나에 요청 하나씩. 다른 서버 프로세스와도 advisory lock으로 나눈다.
   잠금은 작업용과 다른 연결 묶음(locks)에서 쥔다. 잠금을 기다리는 요청이 작업용 연결을 다 쥐면
@@ -86,7 +88,7 @@ def _locked(locks: ConnectionPool, session_id: str, conversation: str | None, ch
                 else:
                     conn.execute("select pg_advisory_xact_lock_shared(hashtextextended(%s, 0)), "
                                  "pg_advisory_xact_lock(hashtextextended(%s, 0))", (session, conversation))
-                    if check_session and conn.execute("select 1 from sessions where session_id = %s and "
+                    if check_session and conn.execute(f"select 1 from {SCHEMA}.sessions where session_id = %s and "
                                                       "expires_at > now()", (session_id,)).fetchone() is None:
                         raise SessionGone("세션이 초기화됐거나 끝났어요.")
                 yield
@@ -131,4 +133,4 @@ def delete_session(connections: ConnectionPool, locks: ConnectionPool, session_i
         for table in ("checkpoints", "checkpoint_blobs", "checkpoint_writes"):
             conn.execute(f"delete from {table} where left(thread_id, %s) = %s", (len(prefix), prefix))
         for table in ("submissions", "profiles", "sessions"):
-            conn.execute(f"delete from {table} where session_id = %s", (session_id,))
+            conn.execute(f"delete from {SCHEMA}.{table} where session_id = %s", (session_id,))
