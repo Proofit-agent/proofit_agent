@@ -56,6 +56,58 @@ def d9_state(preparation=Preparation(), cited=("RAG-CHUNK", "RAG-TABLE")):
 
 
 class WritePackTest(unittest.TestCase):
+    def test_shared_verb_alone_is_not_a_match(self):
+        state = d9_state()
+        for req in state["posting"].requirements:
+            if req.requirement_id in ("rag-pipeline", "python-llm-api"):
+                req.text = "설문 분석 경험"
+        pack = write_pack(state, "매출 분석을 맡았습니다.", FakeLLM(draft()))
+        self.assertEqual(pack.sentence.before, "")
+
+    def test_cited_personal_quote_breaks_tie(self):
+        state = d9_state()
+        state["citations"][0] = state["citations"][0].model_copy(update={"quote": "제품 설명서 청킹"})
+        line = "RAG 제품 설명서 청킹을 맡았습니다."
+        pack = write_pack(state, "RAG 챗봇을 만들었습니다. " + line, FakeLLM(draft()))
+        self.assertEqual(pack.sentence.before, line)
+
+    def test_long_portfolio_does_not_grow_prompt_or_change_original(self):
+        line = "ＲＡＧ  검색과 전처리를 맡았습니다."
+        prefix = "상품 사진을 촬영했습니다. "
+        text = prefix + line + " 다른 업무도 했습니다.\n"
+        text += "가" * (30000 - len(text))
+        short, long = FakeLLM(draft()), FakeLLM(draft())
+        write_pack(d9_state(), line, short)
+        pack = write_pack(d9_state(), text, long)
+        self.assertEqual(pack.sentence.before, line)
+        self.assertIn(pack.sentence.before, text)
+        self.assertEqual(short.calls, long.calls)
+
+    def test_no_matching_sentence_means_new_sentence(self):
+        for text in ("상품 촬영 경험이 있습니다. 팀 프로젝트를 진행했습니다.",
+                     "RAG " + "가" * 297 + ".", "# RAG 검색\n- 상품 사진을 촬영했습니다.", ""):
+            with self.subTest(text=text[:12]):
+                llm = FakeLLM(draft())
+                pack = write_pack(d9_state(), text, llm)
+                self.assertEqual(pack.sentence.before, "")
+                self.assertIn("<before>\n\n</before>", llm.calls[0][1][1])
+
+    def test_skip_completed_and_question_only_requirements(self):
+        text = "RAG 검색 구조를 구축했습니다. Python으로 API를 만들었습니다."
+        state = split_state(Preparation(document_done=["rag-pipeline"]))
+        pack = write_pack(state, text, FakeLLM(draft(ids=("RAG-TABLE",))))
+        self.assertEqual(pack.sentence.before, "Python으로 API를 만들었습니다.")
+        llm = FakeLLM(draft())
+        write_pack(d9_state(Preparation(document_done=["python-llm-api", "rag-pipeline"])), text, llm)
+        self.assertIn("<before>\n\n</before>", llm.calls[0][1][1])
+
+    def test_only_selected_sentence_can_supply_numbers(self):
+        llm = FakeLLM(draft(after="RAG 검색 정확도를 87% 개선했습니다."), draft())
+        pack = write_pack(d9_state(), "판매량이 87% 늘었습니다. " + BEFORE, llm)
+        self.assertEqual(pack.sentence.before, BEFORE)
+        self.assertEqual(pack.sentence.after, AFTER)
+        self.assertEqual(len(llm.calls), 2)
+
     def test_pack_from_model_answer(self):
         llm = FakeLLM(draft())
         pack = write_pack(d9_state(), BEFORE, llm)

@@ -19,12 +19,14 @@ import json
 import re
 import sys
 from collections.abc import Callable
+from unicodedata import normalize
 
 from langchain_core.exceptions import OutputParserException
 from pydantic import BaseModel, Field, ValidationError
 
 from backend.app.agents.base import Agent, AgentFailure
 from backend.app.agents.posting_extract import MAX_ATTEMPTS, default_llm
+from backend.app.retrieval.index import terms
 from contracts import (AgentState, Event, Evidence, EvidenceKind, MatchStatus, PortfolioSentence, PrepPack, Question,
                        RequirementLevel, SourceType)
 
@@ -40,6 +42,7 @@ INSTRUCTIONS = """너는 취업 준비생의 지원 전략을 돕는다. 주어�
 - 수치는 자료에 있는 값만 그대로 쓴다. 개선율, 건수, 기간을 새로 만들지 않는다.
   after에는 <before>와 <evidence>의 수치만 쓴다. 공고에 적힌 수치는 사용자의 성과가 아니다.
 - after: <before> 문장을 고친 한국어 포트폴리오 문장 한 개. 사용자가 직접 한 일과 방법이 드러나게 쓴다.
+  <before>가 비어 있으면 인용된 본인 근거로 새 문장을 제안한다.
   200자 이내. 과장하는 말(최고, 혁신적, 획기적 등)을 쓰지 않는다.
 - after는 "문장으로 다룰 요건", questions는 "질문으로 다룰 요건"만 다룬다. 목록에 없는 요건은 준비가 끝난 것이다.
 - sentence_evidence_ids: after가 기대는 근거 ID. "문장으로 다룰 요건"의 쓸 수 있는 근거 ID만 쓴다.
@@ -215,9 +218,53 @@ def _checked(draft: _Draft, state: AgentState, plan: _Plan, before: str) -> Prep
                     gap_requirement_id=draft.gap_requirement_id if gap else None)
 
 
+_GENERAL = set("""
+경험 관련 업무 프로젝트 참여 담당 진행 수행 개발 구축 서비스 자료 역량 기초 이해 활용 우대 필수 지원
+있는 하는 위한 통해 또는 이상 가능 필요 능력 관리 기술 작업 사용 기반 실무 경력 구조 깊은 관심
+the and for with experience required skills ability work working knowledge of in to an or
+""".split())
+
+
+def _keywords(text: str) -> set[str]:
+    # 검색용 두 글자 조각만 우연히 겹쳐도 다른 문장을 고르지 않도록 요건은 낱말로 비교한다.
+    words = re.findall(r"[^\W_]+", normalize("NFKC", text).casefold())
+    stems = {re.sub(r"(?<=..)(?:부터|까지|으로|에서|했습니다|하고|하는|할|한|과|와|을|를|은|는|에|의|로)$", "", w)
+             for w in words}
+    return {w for w in stems if len(w) >= 2 and not w.isnumeric()} - _GENERAL
+
+
+def _select_sentence(state: AgentState, plan: _Plan, document: str) -> str:
+    """문서 준비가 남은 요건과 겹치는 원문 중 한 문장을 고른다. 동점이면 본인 인용과의 겹침을 본다."""
+    targets = [_keywords(r.text) for r in state["posting"].requirements if r.requirement_id in plan.sentence_ids]
+    if not targets or not document:
+        return ""
+    quotes = set(terms(" ".join(c.quote for c in state["citations"]
+                                if c.source_type == SourceType.EVIDENCE and c.source_id in plan.sentence_evidence)))
+    best, score = "", (0, 0)
+    for line in document.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        line = re.sub(r"^\s*(?:[-*+•]|\d+[.)])\s+", "", line)
+        for part in re.split(r"(?<=[.!?。！？])\s+", line):
+            sentence = part.strip()
+            if not sentence or len(sentence) > MAX_SENTENCE:
+                continue
+            words = _keywords(sentence)
+            # '설문 분석'에 '매출 분석'이 선택되는 등 동작만 같은 경우는 피한다.
+            hits = max((len(target & words) for target in targets
+                        if len(target) == 1 or (target & words) - {"분석", "설계", "운영", "개선", "제작"}), default=0)
+            if not hits:
+                continue
+            rank = (hits, len(set(terms(sentence)) & quotes))
+            if rank > score:
+                best, score = sentence, rank
+    return best
+
+
 def write_pack(state: AgentState, before: str, llm=None) -> PrepPack:
-    """적합도 검증까지 끝난 상태로 대비 팩을 만든다. before는 사용자의 지금 포트폴리오 문장이다."""
+    """전달받은 포트폴리오에서 원문 한 문장만 골라 모델 입력과 승인 화면에 동일하게 쓴다."""
     plan = _plan(state)
+    before = _select_sentence(state, plan, before)
     structured = (llm or default_llm()).with_structured_output(_Draft)
     retry = None
     for _ in range(MAX_ATTEMPTS):
@@ -234,7 +281,7 @@ def write_pack(state: AgentState, before: str, llm=None) -> PrepPack:
 
 
 def strategy_agent(current_sentence: Callable[[Event], str], llm=None) -> Agent:
-    """총괄의 지원 전략 자리에 넣는다. current_sentence는 사건의 사용자가 지금 쓰는 포트폴리오 문장을 돌려준다."""
+    """current_sentence는 해당 사용자의 포트폴리오 원문 또는 기존 한 문장을 돌려준다."""
     def run(state: AgentState) -> AgentState:
         return {"pack": write_pack(state, current_sentence(state["event"]), llm)}
 

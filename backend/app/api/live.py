@@ -55,12 +55,13 @@ def live_agents(profiles: Profiles) -> Agents:
             raise LookupError("저장된 공고 버전을 찾을 수 없어요.")
         return {"posting": previous, "changed_requirement_ids": []}
 
-    def sentence(event: Event) -> str:
+    def portfolio_text(event: Event) -> str:
+        # 문장 선택은 적합도 판단과 준비 상태를 함께 볼 수 있는 지원 전략 단계에서 한다.
         items = profiles.get(event.session_id, event.user_id).evidence
         return next((item.excerpt for item in reversed(items) if item.kind == EvidenceKind.PORTFOLIO), "")
 
     return Agents(posting=saved, experience=experience_agent(profiles), fit=fit_agent(profiles),
-                  strategy=strategy_agent(sentence))
+                  strategy=strategy_agent(portfolio_text))
 
 
 class _Conversation(Orchestrator):
