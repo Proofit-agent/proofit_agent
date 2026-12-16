@@ -28,12 +28,11 @@ class VercelConfigTest(unittest.TestCase):
         targets = [(r["source"], r["destination"]["service"]) for r in self.config["rewrites"]]
         self.assertEqual(targets, [("/api/(.*)", "api"), ("/(.*)", "web")])  # 순서가 바뀌면 /api가 화면으로 간다
 
-    def test_cron_is_daily_so_hobby_can_deploy(self):
-        """Hobby 요금제는 하루 한 번보다 잦은 cron이 있으면 배포가 실패한다. 더 잦게는 Pro에서 바꾼다."""
+    def test_cron_matches_the_server_collection_interval(self):
+        """팀은 Pro 요금제라 30분 cron을 쓴다(GREENHOUSE_INTERVAL_SECONDS 기본 1800초와 같다).
+        Hobby로 옮기면 하루 한 번보다 잦은 cron 때문에 배포가 실패하니 schedule을 하루 한 번으로 바꾼다."""
         cron, = self.config["crons"]
-        self.assertEqual(cron["path"], CRON)
-        minute, hour, *rest = cron["schedule"].split()
-        self.assertTrue(minute.isdigit() and hour.isdigit() and rest == ["*", "*", "*"], cron["schedule"])
+        self.assertEqual((cron["path"], cron["schedule"]), (CRON, "*/30 * * * *"))
 
     def test_root_requirements_point_to_backend(self):
         self.assertEqual((ROOT / "requirements.txt").read_text(encoding="utf-8").split(),
