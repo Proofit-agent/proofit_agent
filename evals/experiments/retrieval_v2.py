@@ -7,8 +7,9 @@
 
 평가 ② 근거 찾기: 관련도 1 이상인 사용자–공고 쌍의 요건으로 그 사용자의 본인 근거를 찾는다
 - 질문은 공고 원문(original)과 동의어로 바꾼 문장(paraphrase) 두 가지
-- 지표: Hit@3, Recall@3(정답 근거가 여럿이면 상위 3개에 든 비율, 분모는 min(3, 정답 수)), MRR@10, 상위 3개 안의 함정 문서 비율
-- hybrid와 다른 방식의 차이는 같은 질문끼리 짝지은 부트스트랩 95% 신뢰구간으로 본다
+- 지표: Hit@3, Recall@3(상위 3개에 든 정답 근거 수 / 정답 근거 수), MRR@10, 상위 3개 안의 함정 문서 비율
+- hybrid와 다른 방식의 차이는 짝을 유지한 채 사용자 단위로 다시 뽑는 부트스트랩 95% 신뢰구간으로 본다.
+  같은 사용자의 질문들은 서로 독립이 아니어서 질문 단위로 뽑으면 구간이 좁아진다. 사용자가 10명이라 구간이 넓다
 
 정답 기준: 관련도는 skill 정답(skill)과 재라벨을 반영한 것(relabel) 두 가지로, 근거 정답은 skill·strict·lenient
 세 가지로 각각 계산한다(evals/datasets/retrieval_v2.py).
@@ -109,7 +110,7 @@ def top_evidence(index: Index, query: str, mode: str) -> list[str]:
 def evidence_metrics(top: list[str], gold: list[str], traps: set[str]) -> dict:
     found = [n for n, i in enumerate(top, 1) if i in gold]
     return {"hit3": float(bool(set(top[:TOP]) & set(gold))),
-            "recall3": len(set(top[:TOP]) & set(gold)) / min(TOP, len(gold)),
+            "recall3": len(set(top[:TOP]) & set(gold)) / len(gold),
             "rr10": 1 / found[0] if found else 0.0,
             "trap3": float(bool(set(top[:TOP]) & traps))}
 
@@ -182,9 +183,14 @@ def _avg(values) -> float | None:
     return round(mean(values), 4) if values else None
 
 
-def bootstrap(diffs: list[float], seed: int = 69) -> list[float]:
+def bootstrap(diffs: list[float], users: list[str], seed: int = 69) -> list[float]:
+    """사용자 단위 부트스트랩. 사용자를 복원 추출하고 뽑힌 사용자의 차이를 모두 모아 평균한다."""
+    by_user: dict[str, list[float]] = defaultdict(list)
+    for diff, user in zip(diffs, users):
+        by_user[user].append(diff)
+    groups = list(by_user.values())
     rng = random.Random(seed)
-    means = sorted(mean(rng.choices(diffs, k=len(diffs))) for _ in range(BOOTSTRAP))
+    means = sorted(mean(d for g in rng.choices(groups, k=len(groups)) for d in g) for _ in range(BOOTSTRAP))
     return [round(means[int(BOOTSTRAP * 0.025)], 4), round(means[int(BOOTSTRAP * 0.975) - 1], 4)]
 
 
@@ -206,10 +212,10 @@ def summarize(runs: list[dict], modes, cases) -> dict:
             for other in (m for m in modes if m != "hybrid"):
                 pick = lambda mode: [r for r in zip(*(run["postings"][mode] for run in runs))  # noqa: E731
                                      if r[0]["basis"] == basis]
-                diffs = [mean(x["ndcg10"] for x in a) - mean(x["ndcg10"] for x in b)
-                         for a, b in zip(pick("hybrid"), pick(other))]
-                summary["compare"][f"[{basis}] hybrid-{other}:ndcg10"] = {"mean": round(mean(diffs), 4),
-                                                                         "ci95": bootstrap(diffs)}
+                pairs = list(zip(pick("hybrid"), pick(other)))
+                diffs = [mean(x["ndcg10"] for x in a) - mean(x["ndcg10"] for x in b) for a, b in pairs]
+                summary["compare"][f"[{basis}] hybrid-{other}:ndcg10"] = {
+                    "mean": round(mean(diffs), 4), "ci95": bootstrap(diffs, [a[0]["user"] for a, _ in pairs])}
     for name in data.GOLDS:
         gold = [n for n, c in enumerate(cases) if c["gold"][name]]
         per_case = {mode: {n: {k: mean(run["evidence"][mode][n][name][k] for run in runs)
@@ -228,8 +234,8 @@ def summarize(runs: list[dict], modes, cases) -> dict:
             for other in (m for m in modes if m != "hybrid"):
                 for k in ("hit3", "rr10"):
                     diffs = [per_case["hybrid"][n][k] - per_case[other][n][k] for n in gold]
-                    summary["compare"][f"[{name}] hybrid-{other}:{k}"] = {"mean": round(mean(diffs), 4),
-                                                                        "ci95": bootstrap(diffs)}
+                    summary["compare"][f"[{name}] hybrid-{other}:{k}"] = {
+                        "mean": round(mean(diffs), 4), "ci95": bootstrap(diffs, [cases[n]["user"] for n in gold])}
     nogold = [n for n, c in enumerate(cases) if not c["gold"]["lenient"]]
     summary["nogold_trap3"] = {mode: _avg(run["evidence"][mode][n]["trap3"] for run in runs for n in nogold)
                                for mode in modes}
@@ -258,6 +264,24 @@ def run(embeddings_factory, runs: int) -> dict:
                         "evidence_queries_with_gold": {g: sum(bool(c["gold"][g]) for c in cases) for g in data.GOLDS}},
             "runs": runs, "modes": list(modes), "summary": summarize(results, modes, cases),
             "relevance": grades, "cases": cases, "details": results}
+
+
+def resummarize(result: dict) -> dict:
+    """저장한 결과의 검색 순위로 지표를 다시 계산한다. 임베딩을 다시 부르지 않는다.
+
+    MRR@10은 실행 때 계산한 값을 그대로 쓴다(저장한 순위는 상위 3개뿐이다).
+    """
+    cases, users = result["cases"], {u.user_id: u for u in data.users()}
+    for run_ in result["details"]:
+        for rows in run_["evidence"].values():
+            for case, row in zip(cases, rows):
+                for name, gold in case["gold"].items():
+                    if gold:
+                        fresh = evidence_metrics(row["top"], gold, set(users[case["user"]].traps))
+                        row[name] = {**fresh, "rr10": row[name]["rr10"]}
+    result["summary"] = summarize(result["details"], result["modes"], cases)
+    result["resummarized_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return result
 
 
 def report(result: dict) -> str:
@@ -301,7 +325,13 @@ def main() -> None:
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--out", type=Path, help="결과 JSON을 남길 경로")
     parser.add_argument("--bm25-only", action="store_true", help="임베딩 없이 BM25만")
+    parser.add_argument("--resummarize", type=Path, help="저장한 결과 JSON의 지표만 다시 계산해 덮어쓴다")
     args = parser.parse_args()
+    if args.resummarize:
+        result = resummarize(json.loads(args.resummarize.read_text(encoding="utf-8")))
+        args.resummarize.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(report(result))
+        return
     factory = None
     if not args.bm25_only:
         from backend.app.agents.posting_extract import _load_env

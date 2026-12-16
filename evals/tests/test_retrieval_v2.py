@@ -89,6 +89,13 @@ class MetricTest(unittest.TestCase):
     def test_evidence_metrics(self):
         m = experiment.evidence_metrics(["x", "g1", "t", "g2"], ["g1", "g2"], {"t"})
         self.assertEqual(m, {"hit3": 1.0, "recall3": 0.5, "rr10": 0.5, "trap3": 1.0})
+        # 정답 5개 중 3개를 찾으면 0.6이다(분모는 정답 수)
+        self.assertEqual(experiment.evidence_metrics(["a", "b", "c"], list("abcde"), set())["recall3"], 0.6)
+
+    def test_bootstrap_resamples_users(self):
+        # 사용자 둘 중 하나만 차이가 있으면 구간이 0과 1을 모두 포함할 만큼 넓다
+        low, high = experiment.bootstrap([0.0] * 50 + [1.0] * 50, ["a"] * 50 + ["b"] * 50)
+        self.assertEqual((low, high), (0.0, 1.0))
         self.assertEqual(experiment.evidence_metrics(["x"], ["g"], set())["rr10"], 0.0)
 
     def test_bm25_run(self):
