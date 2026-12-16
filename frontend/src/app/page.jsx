@@ -1,0 +1,765 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Bell,
+  BookOpen,
+  BriefcaseBusiness,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleHelp,
+  FileText,
+  FolderOpen,
+  GitBranch,
+  Inbox,
+  Menu,
+  MessageSquareText,
+  NotebookPen,
+  PanelLeft,
+  Plus,
+  RotateCcw,
+  Search,
+  SquarePen,
+  UserRound,
+  X,
+} from "lucide-react";
+import { Flight } from "../components/Flight";
+import { Result } from "../components/Result";
+import { api, user, works, conversation, statuses, approvalBody } from "../lib/api.mjs";
+
+const modes = {
+  job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
+  til: ["작업 기록", NotebookPen, "오늘 맡은 일과 결과를 적어 주세요."],
+  portfolio: ["포트폴리오", FileText, "현재 작성한 포트폴리오 내용을 붙여넣어 주세요."],
+  github: ["GitHub", GitBranch, "공개 GitHub 저장소 또는 커밋 주소를 입력하세요."],
+};
+const sections = {
+  jobs: ["공고 찾기", Search],
+  saved: ["저장한 공고", BookOpen],
+  library: ["내 작업물", FolderOpen],
+  outbox: ["모의 지원함", Inbox],
+  alerts: ["새 소식", Bell],
+  guide: ["사용 가이드", CircleHelp],
+  reset: ["기록 초기화", RotateCcw],
+};
+const shortcuts = [
+  ["jobs", Search, "채용 공고 찾기", "수집된 공고 둘러보기"],
+  ["til", NotebookPen, "작업 기록 추가", "보류한 공고 다시 검토하기"],
+  ["portfolio", FileText, "포트폴리오 등록", "지원할 문장 준비하기"],
+];
+const limits = { til: 20000, portfolio: 30000, github: 500 };
+const failure = "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
+
+function Dialog({ title, close, children }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const element = ref.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close();
+      }}
+    >
+      <div className="sheet">
+        <div className="sheetTitle">
+          <h2>{title}</h2>
+          <button className="icon" aria-label="닫기" onClick={close}>
+            <X />
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+
+export default function Home() {
+  const [side, setSide] = useState(false);
+  const [mode, setMode] = useState("job");
+  const [drafts, setDrafts] = useState({});
+  const text = drafts[mode] || "";
+  function setText(value) {
+    setDrafts((old) => ({ ...old, [mode]: value }));
+  }
+  const [panel, setPanel] = useState("");
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState("");
+  const [online, setOnline] = useState(null);
+  const [posts, setPosts] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [items, setItems] = useState([]);
+  const [chat, setChat] = useState([]);
+  const [authors, setAuthors] = useState(null);
+  const [retry, setRetry] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [checking, setChecking] = useState(false);
+  const input = useRef(null),
+    bottom = useRef(null);
+  const runId = useRef(0),
+    reading = useRef(0),
+    session = useRef(null);
+  const count = alerts.filter((a) => !a.read_at).length;
+  const [modeLabel, ModeIcon, placeholder] = modes[mode];
+
+  function append(...messages) {
+    setChat((old) => [...old, ...messages]);
+  }
+  function clear() {
+    runId.current++;
+    reading.current++;
+    setChat([]);
+    setAlerts([]);
+    setPosts([]);
+    setItems([]);
+    setChecking(false);
+    setRetry(false);
+    setDrafts({});
+    setMode("job");
+    setPanel("");
+    setSide(false);
+    setProblem("");
+    setAuthors(null);
+  }
+  async function syncAlerts() {
+    const n = ++reading.current;
+    try {
+      const data = await api(user + "/alerts");
+      if (n === reading.current) setAlerts(data);
+    } catch (e) {
+      if (n !== reading.current) return;
+      if (e.status === 401) {
+        clear();
+        setOnline(false);
+      }
+      if (e.status !== 404) throw e;
+    }
+  }
+  async function start() {
+    setOnline(null);
+    setProblem("");
+    try {
+      session.current ??= api("/session", "POST");
+      await session.current;
+      setPosts(await api(user + "/postings"));
+      setOnline(true);
+      syncAlerts().catch(() => {});
+      const state = await api(works + "/reassess").catch(() => null);
+      if (state) {
+        setChecking(state.running);
+        setRetry(state.failed);
+      }
+    } catch {
+      session.current = null;
+      setOnline(false);
+    }
+  }
+  useEffect(() => {
+    start();
+    const timer = setInterval(() => {
+      if (!document.hidden) syncAlerts().catch(() => {});
+    }, 15000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (!checking) return;
+    const n = runId.current;
+    let timer;
+    async function poll() {
+      try {
+        const state = await api(works + "/reassess");
+        if (n !== runId.current) return;
+        if (state.running) {
+          timer = setTimeout(poll, 2200);
+          return;
+        }
+        const ids = Object.keys(state.results);
+        const results = await Promise.all(ids.map((id) => api(conversation(id))));
+        if (n !== runId.current) return;
+        setChecking(false);
+        setRetry(state.failed);
+        if (results.length)
+          append(
+            { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
+            ...results.map((data) => ({ data })),
+          );
+        else if (!state.failed) append({ note: "지금 다시 검토할 보류 공고가 없어요." });
+      } catch {
+        if (n === runId.current) {
+          setChecking(false);
+          setRetry(true);
+        }
+      }
+    }
+    timer = setTimeout(poll, 800);
+    return () => clearTimeout(timer);
+  }, [checking]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [chat, checking]);
+
+  async function task(label, fn) {
+    if (busy) return;
+    setBusy(label);
+    setProblem("");
+    try {
+      await fn();
+    } catch (e) {
+      if (e.status === 401) {
+        clear();
+        setOnline(false);
+      }
+      setProblem(e.status ? e.message : failure);
+    } finally {
+      setBusy("");
+    }
+  }
+  function choose(key) {
+    setMode(key);
+    setPanel("");
+    setSide(false);
+    setProblem("");
+    setAuthors(null);
+    input.current?.focus();
+  }
+  function home() {
+    setChat([]);
+    setDrafts({});
+    setSide(false);
+    setPanel("");
+    setMode("job");
+    setProblem("");
+    input.current?.focus();
+  }
+  function open(key) {
+    setItems([]);
+    setFilter("");
+    setProblem("");
+    setPanel(key);
+    setSide(false);
+    if (key === "alerts") task("알림 확인 중", syncAlerts);
+    if (key === "saved") task("공고 확인 중", async () => setPosts(await api(user + "/postings")));
+    if (key === "jobs") task("공고를 불러오는 중", async () => setItems(await api(user + "/greenhouse")));
+    if (key === "outbox") task("지원함 확인 중", async () => setItems(await api("/outbox")));
+    if (key === "library")
+      task("작업물 확인 중", async () => {
+        const [list, doc] = await Promise.all([api(works), api(works + "/portfolio")]);
+        setItems(doc ? [doc, ...list] : list);
+      });
+  }
+  async function view(id, alertId) {
+    const data = await api(conversation(id));
+    if (alertId) {
+      await api(user + "/alerts/" + alertId + "/read", "PUT");
+      await syncAlerts();
+    }
+    setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== id)]);
+    setPanel("");
+    setSide(false);
+    setChat([{ data }]);
+  }
+  function selectPosting(item) {
+    task("공고를 확인하고 있어요.", async () => {
+      if (panel === "jobs" && !item.saved) {
+        await api(user + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
+        setPosts(await api(user + "/postings"));
+      }
+      await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null);
+    });
+  }
+  function send() {
+    if (!text.trim()) {
+      input.current?.focus();
+      return;
+    }
+    setProblem("");
+    if (mode === "github") {
+      task("저장소의 작성자를 확인하고 있어요.", async () => {
+        setAuthors(await api(works + "/github/preview", "POST", { url: text.trim() }));
+        setPanel("submit");
+      });
+    } else setPanel("submit");
+  }
+  function submit(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    task(mode === "job" ? "공고와 내 경험을 대조하고 있어요." : "작업물을 저장하고 있어요.", async () => {
+      const value = text.trim();
+      if (mode === "job") {
+        const id = crypto.randomUUID();
+        const company = fields.get("company").trim(),
+          position = fields.get("position").trim();
+        await api(user + "/postings/" + id, "PUT", {
+          company,
+          position,
+          raw_text: value,
+          expected_version: 0,
+        });
+        const data = await api(conversation(id));
+        append({ mine: company + " · " + position + " 공고를 분석해 주세요." }, { data });
+        setPosts((old) => [data.posting, ...old]);
+      } else {
+        const payload =
+          mode === "github"
+            ? { url: value, author_ids: fields.getAll("authors") }
+            : { title: fields.get("title").trim(), text: value };
+        if (mode === "github" && !payload.author_ids.length) {
+          setProblem("본인 작성자를 선택해 주세요.");
+          return;
+        }
+        const result = await api(works + "/" + mode, "POST", payload);
+        append({ mine: modeLabel + " · " + (payload.title || authors.repo) });
+        if (mode === "portfolio")
+          append({
+            note: result.changed
+              ? "포트폴리오를 저장했어요. 다음 문장 제안에 참고할게요."
+              : "이미 같은 문서가 등록돼 있어요.",
+          });
+        else {
+          append({
+            note:
+              (result.evidence_ids.length
+                ? "작업물 " + result.evidence_ids.length + "건을 추가했어요."
+                : "새로 추가된 작업물이 없어요.") +
+              (result.left ? " 남은 커밋은 같은 링크로 이어서 등록할 수 있어요." : ""),
+          });
+          if (result.reassessing) {
+            setRetry(false);
+            setChecking(true);
+          }
+        }
+      }
+      setPanel("");
+      setText("");
+      setMode("job");
+      setAuthors(null);
+    });
+  }
+  function answer(data, approve) {
+    task("승인 상태를 확인하고 있어요.", async () => {
+      const path = conversation(data.posting.posting_id);
+      let result;
+      try {
+        result = await api(path + "/approval", "POST", approvalBody(data.approval, approve));
+      } catch (e) {
+        if (e.status === 409) await view(data.posting.posting_id);
+        throw e;
+      }
+      setChat((old) =>
+        old.map((m) =>
+          m.data?.approval?.approval_id === result.approval_id
+            ? { data: { ...m.data, approval: result } }
+            : m,
+        ),
+      );
+      append({ note: statuses[result.status] || "최신 공고를 확인해 주세요." });
+    });
+  }
+  function close() {
+    if (!busy) {
+      setPanel("");
+      setProblem("");
+    }
+  }
+  const tip = problem && (
+    <p role="alert" className="error">
+      {problem}
+    </p>
+  );
+  const pending = busy && (
+    <p role="status" className="pending">
+      {busy}
+    </p>
+  );
+  const list = panel === "alerts" ? alerts : panel === "saved" ? posts : items;
+  const visible = list.filter((i) =>
+    [i.company, i.position].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
+  );
+  const recent = posts.slice(0, 5);
+  const nav = (key) => {
+    const [name, Icon] = sections[key];
+    return (
+      <button key={key} disabled={!!busy} onClick={() => open(key)}>
+        <Icon />
+        {name}
+      </button>
+    );
+  };
+  return (
+    <div className={"shell" + (side ? " switched" : "")}>
+      {side && <button className="scrim" aria-label="메뉴 닫기" onClick={() => setSide(false)} />}
+      <aside>
+        <div className="brand">
+          <img alt="" src="/icon.svg" width="34" height="34" />
+          Proofit
+          <button className="icon" aria-label="사이드바 접기" onClick={() => setSide(!side)}>
+            <PanelLeft />
+          </button>
+        </div>
+        <button className="new" onClick={home} disabled={!!busy}>
+          <SquarePen />새 대화
+          <Plus />
+        </button>
+        <nav>{["jobs", "saved", "library", "outbox"].map(nav)}</nav>
+        <div className="recent">
+          <small>공고별 대화</small>
+          {recent.length ? (
+            recent.map((p) => (
+              <button key={p.posting_id} disabled={!!busy} onClick={() => selectPosting(p)}>
+                <MessageSquareText />
+                <span>
+                  {p.company} · {p.position}
+                </span>
+              </button>
+            ))
+          ) : (
+            <p>
+              공고를 분석하면 여기에
+              <br />
+              대화가 저장돼요.
+            </p>
+          )}
+        </div>
+        <nav className="bottom">
+          {nav("guide")}
+          {nav("reset")}
+        </nav>
+        <div className="profile">
+          <span>
+            <UserRound />
+          </span>
+          <div>
+            게스트<small>개인 워크스페이스</small>
+          </div>
+        </div>
+      </aside>
+      <main>
+        <header>
+          <button className="icon toggle" aria-label="메뉴 열기" onClick={() => setSide(!side)}>
+            <Menu />
+          </button>
+          <div className="mainTitle">
+            <span>Proofit</span> 커리어 코치
+          </div>
+          <button
+            className="icon bell"
+            onClick={() => open("alerts")}
+            disabled={!!busy}
+            aria-label={"새 소식 " + count + "건"}
+          >
+            <Bell />
+            {count > 0 && <b>{count}</b>}
+          </button>
+        </header>
+        <div className={chat.length ? "stage active" : "stage"}>
+          {!chat.length ? (
+            <div className="welcome">
+              <Flight />
+              <h1>
+                오늘은 어떤 <em>준비</em>를 해볼까요?
+              </h1>
+              <p>
+                채용 공고와 내 경험을 비교하고, <span>다음에 할 일을 함께 찾아봐요.</span>
+              </p>
+            </div>
+          ) : (
+            <div className="thread" aria-live="polite">
+              {chat.map((m, i) =>
+                m.data ? (
+                  <Result key={i} data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
+                ) : (
+                  <div key={i} className={m.mine ? "mine" : "note"}>
+                    {m.mine || m.note}
+                  </div>
+                ),
+              )}
+              {checking && <p className="pending">추가한 작업물로 보류 공고를 다시 검토하고 있어요.</p>}
+              <div ref={bottom} />
+            </div>
+          )}
+          <div className="composeWrap">
+            {!panel && (
+              <>
+                {pending}
+                {tip}
+              </>
+            )}
+            {online === false && (
+              <p className="error">
+                세션에 연결하지 못했어요.{" "}
+                <button
+                  onClick={() => {
+                    session.current = null;
+                    start();
+                  }}
+                >
+                  다시 연결
+                </button>
+              </p>
+            )}
+            {retry && (
+              <button
+                className="plain"
+                onClick={() =>
+                  task("재평가 요청 중", async () => {
+                    await api(works + "/reassess", "POST");
+                    setRetry(false);
+                    setChecking(true);
+                  })
+                }
+              >
+                재평가 다시 시도
+              </button>
+            )}
+            <div className="composer">
+              <textarea
+                ref={input}
+                aria-label={modeLabel}
+                placeholder={placeholder}
+                value={text}
+                maxLength={limits[mode]}
+                disabled={!!busy}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && online)
+                    send();
+                }}
+              />
+              <div className="tools">
+                <button
+                  className="plus"
+                  aria-label="작업물 추가"
+                  disabled={!!busy}
+                  onClick={() => open("add")}
+                >
+                  <Plus />
+                </button>
+                <button className="mode" disabled={!!busy} onClick={() => open("modes")}>
+                  <ModeIcon />
+                  {modeLabel}
+                  <ChevronDown />
+                </button>
+                <button className="send" disabled={!online || !!busy} onClick={send} aria-label="입력 보내기">
+                  <ArrowUp />
+                </button>
+              </div>
+            </div>
+            {!chat.length && (
+              <div className="shortcuts">
+                {shortcuts.map(([key, Icon, title, desc]) => (
+                  <button
+                    key={key}
+                    disabled={!!busy}
+                    onClick={() => (key === "jobs" ? open(key) : choose(key))}
+                  >
+                    <span className={key}>
+                      <Icon />
+                    </span>
+                    <ArrowUpRight className="out" />
+                    <strong>{title}</strong>
+                    <small>{desc}</small>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <footer>Proofit은 지원 준비를 도와드려요. 실제 지원은 직접 진행해 주세요.</footer>
+      </main>
+      {panel && (
+        <Dialog
+          title={
+            sections[panel]?.[0] ||
+            (panel === "add" ? "작업물 추가" : panel === "modes" ? "무엇을 입력할까요?" : modeLabel)
+          }
+          close={close}
+        >
+          {["modes", "add"].includes(panel) &&
+            Object.entries(modes)
+              .filter(([k]) => panel === "modes" || k !== "job")
+              .map(([k, [title, Icon, desc]]) => (
+                <button className="item" key={k} onClick={() => choose(k)}>
+                  <Icon />
+                  <span>
+                    {title}
+                    <small>{desc}</small>
+                  </span>
+                  {k === mode && <Check />}
+                </button>
+              ))}
+          {panel === "submit" && (
+            <form onSubmit={submit}>
+              {mode === "job" ? (
+                <>
+                  <label>
+                    기업명
+                    <input name="company" required pattern=".*\S.*" placeholder="예) 프루핏" />
+                  </label>
+                  <label>
+                    직무명
+                    <input name="position" required pattern=".*\S.*" placeholder="예) 콘텐츠 마케터" />
+                  </label>
+                </>
+              ) : mode === "github" ? (
+                <>
+                  <p>본인이 작성한 커밋의 작성자만 선택하세요.</p>
+                  {authors.authors.map((a) => (
+                    <label className="author" key={a.author_id}>
+                      <input type="checkbox" name="authors" value={a.author_id} />
+                      {a.label} · {a.commits}건<small>{a.author_id}</small>
+                    </label>
+                  ))}
+                  {authors.more && (
+                    <p>일부 작성자만 표시돼요. 찾는 사람이 없으면 커밋 주소로 시도해 주세요.</p>
+                  )}
+                </>
+              ) : (
+                <>
+                  <label>
+                    제목
+                    <input
+                      name="title"
+                      required
+                      pattern=".*\S.*"
+                      placeholder={mode === "til" ? "예) 고객 인터뷰 분석" : "예) 콘텐츠 마케팅 포트폴리오"}
+                      maxLength={200}
+                    />
+                  </label>
+                  <p>
+                    {mode === "portfolio"
+                      ? "저장하면 기존 제출용 문서가 교체됩니다. 문서 자체는 성과를 입증하는 근거가 되지 않아요."
+                      : "개인 기록은 본인 진술로 표시돼요. 새 기록을 추가하면 보류 공고를 다시 검토합니다."}
+                  </p>
+                </>
+              )}
+              <p className="preview">{text}</p>
+              <button disabled={!!busy} className="primary">
+                {mode === "job" ? "공고 분석하기" : mode === "github" ? "선택한 커밋 추가" : "저장하기"}
+              </button>
+            </form>
+          )}
+          {panel === "guide" && (
+            <>
+              <ol>
+                <li>공고 내용을 붙여넣고 화살표를 눌러 기업명과 직무를 입력하세요.</li>
+                <li>
+                  입력창의 + 버튼에서 작업 기록이나 공개 GitHub 링크를 선택하면 보류 공고를 다시 검토해요.
+                </li>
+                <li>포트폴리오는 수정할 원문으로 사용해요. 검토 후 승인한 문장만 모의 지원함에 남아요.</li>
+              </ol>
+              <p>개인정보와 비밀 키는 입력하지 마세요. 게스트 기록은 이 브라우저에서만 이어집니다.</p>
+            </>
+          )}
+          {panel === "reset" && (
+            <>
+              <p>
+                이 브라우저의 게스트 공고, 작업물, 알림, 모의 지원 기록을 모두 삭제합니다. 되돌릴 수 없어요.
+              </p>
+              <button
+                disabled={!!busy}
+                className="primary danger"
+                onClick={() =>
+                  task("초기화하는 중", async () => {
+                    await api("/session", "DELETE");
+                    clear();
+                    session.current = null;
+                    await start();
+                  })
+                }
+              >
+                모두 삭제하고 새로 시작
+              </button>
+            </>
+          )}
+          {panel === "library" && (
+            <div className="row">
+              {["til", "portfolio", "github"].map((k) => (
+                <button key={k} className="plain" onClick={() => choose(k)}>
+                  {modes[k][0]} +
+                </button>
+              ))}
+            </div>
+          )}
+          {["saved", "jobs"].includes(panel) && (
+            <input
+              type="search"
+              placeholder="기업명 또는 직무 검색"
+              aria-label="공고 검색"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+          )}
+          {["saved", "jobs", "library", "alerts", "outbox"].includes(panel) && !busy && !problem && (
+            <>
+              {!visible.length && (
+                <p className="empty">
+                  {filter
+                    ? "검색 결과가 없어요."
+                    : {
+                        saved: "아직 저장한 공고가 없어요.",
+                        jobs: "현재 수집된 공고가 없어요.",
+                        library: "작업 기록이나 포트폴리오를 등록해 보세요.",
+                        alerts: "저장한 공고에 중요한 변화가 생기면 알려드릴게요.",
+                        outbox: "검토 후 승인한 문장이 여기에 표시돼요.",
+                      }[panel]}
+                </p>
+              )}
+              {visible.map((i) =>
+                panel === "library" ? (
+                  <details key={i.evidence_id}>
+                    <summary>
+                      {i.title}
+                      <ChevronDown />
+                    </summary>
+                    <p className="original">{i.excerpt}</p>
+                  </details>
+                ) : panel === "outbox" ? (
+                  <div className="savedText" key={i.approval_id}>
+                    <strong>
+                      {posts.find((p) => p.posting_id === i.posting_id)?.company || "모의 지원"} · v
+                      {i.posting_version}
+                    </strong>
+                    <p>{i.sentence}</p>
+                  </div>
+                ) : (
+                  <div key={i.id || i.posting_id} className="listing">
+                    <button className="item" onClick={() => selectPosting(i)}>
+                      <span>
+                        {i.company} · {i.position}
+                        <small>
+                          {panel === "alerts"
+                            ? (i.read_at ? "읽음 · " : "새 소식 · ") + i.reason
+                            : panel === "jobs" && !i.saved
+                              ? "저장하고 분석하기"
+                              : "대화 열기"}
+                        </small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                    {panel === "jobs" && i.source_url?.startsWith("https://") && (
+                      <a href={i.source_url} rel="noopener noreferrer" target="_blank">
+                        원문 보기 ↗
+                      </a>
+                    )}
+                  </div>
+                ),
+              )}
+            </>
+          )}
+          {pending}
+          {tip}
+        </Dialog>
+      )}
+    </div>
+  );
+}

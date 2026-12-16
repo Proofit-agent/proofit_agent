@@ -1,0 +1,44 @@
+export const user = "/users/guest";
+export const works = user + "/works";
+export const conversation = (id) => "/conversations/guest/" + encodeURIComponent(id);
+export const statuses = {
+  approved: "모의 지원함에 저장했습니다.",
+  rejected: "제안을 거절했습니다.",
+  cancelled: "취소된 제안입니다.",
+  invalidated: "공고가 변경되어 이전 제안은 만료됐습니다.",
+};
+
+export async function api(path, method = "GET", body) {
+  const res = await fetch("/api" + path, {
+    method,
+    cache: "no-store",
+    ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+  });
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message =
+      typeof data?.detail === "string"
+        ? data.detail
+        : "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+    throw Object.assign(new Error(message), { status: res.status });
+  }
+  if (res.headers.get("content-type")?.includes("application/json") !== true)
+    throw Error("API 연결을 확인해 주세요.");
+  return data;
+}
+
+export function reviewable({ posting, pack, approval, response }) {
+  return Boolean(
+    pack?.sentence &&
+    approval?.status === "pending" &&
+    approval.pack_id === pack.pack_id &&
+    approval.posting_version === pack.posting_version &&
+    (posting?.version === pack.posting_version ||
+      (response?.decision === "SILENT" && posting?.version > pack.posting_version)),
+  );
+}
+
+export function approvalBody(approval, approve) {
+  return { approval_id: approval.approval_id, document_hash: approval.document_hash, approve };
+}
