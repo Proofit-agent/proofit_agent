@@ -256,6 +256,16 @@ class DatabaseTest(unittest.TestCase):
         self.assertEqual([e.version for e in profiles.get("session-1", "A").evidence], ["v2"])
         self.assertEqual(profiles.get("session-2", "A").evidence, [])
 
+    def test_confirmed_authors_are_saved_with_evidence(self):
+        """작업물 추가: 고른 본인 작성자는 근거와 함께 저장되고, 근거가 이미 있어도 새 작성자는 남는다."""
+        profiles = PostgresProfiles(POOL)
+        item = Evidence(evidence_id="c1", version="v1", kind=EvidenceKind.COMMIT, author_id="me", title="커밋",
+                        excerpt="feat: 청킹", location="커밋 메시지")
+        self.assertEqual(profiles.add_evidence("session-1", "A", [item], ["me"]), ["c1"])
+        self.assertEqual(profiles.add_evidence("session-1", "A", [item], ["me", "self"]), [])
+        self.assertEqual(profiles.get("session-1", "A").confirmed_author_ids, ["me", "self"])
+        self.assertEqual(profiles.get("session-2", "A").confirmed_author_ids, [])
+
     def test_delete_session_removes_only_that_session(self):
         app, profiles = self.orchestrator(POOL), PostgresProfiles(POOL)
         for session in ("session-1", "session-2"):
