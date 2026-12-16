@@ -1,5 +1,5 @@
 {
- "created_at": "2026-12-16T08:28:00+00:00",
+ "created_at": "2026-12-16T08:35:59+00:00",
  "embedding_model": "text-embedding-3-small",
  "runs": 3,
  "modes": [
@@ -18,7 +18,7 @@
  ],
  "checks": {
   "u01_hybrid_ndcg10_diff": {
-   "hybrid|skill|full": 0.1612,
+   "hybrid|skill|full": 0.1602,
    "hybrid|skill|half": 0.067,
    "hybrid|skill|profile": 0.0,
    "hybrid|relabel|full": 0.1911,
@@ -29,1316 +29,940 @@
   "others_max_abs_diff": 0.0
  },
  "by_user": {
-  "postings": {
-   "vector|skill|full": {
-    "U01": {
-     "base": 0.101,
-     "project": 0.5772,
-     "diff": 0.4761
-    },
-    "U02": {
-     "base": 0.8236,
-     "project": 0.8236,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9383,
-     "project": 0.9383,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.9654,
-     "project": 0.9654,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.9797,
-     "project": 0.9797,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.8103,
-     "project": 0.8103,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.8769,
-     "project": 0.8769,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.8581,
-     "project": 0.8581,
-     "diff": 0.0
-    }
+  "vector|skill|full": {
+   "U01": {
+    "base": 0.101,
+    "project": 0.5772,
+    "diff": 0.4761
    },
-   "vector|skill|half": {
-    "U01": {
-     "base": 0.4679,
-     "project": 0.6628,
-     "diff": 0.1948
-    },
-    "U02": {
-     "base": 0.774,
-     "project": 0.774,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.7534,
-     "project": 0.7534,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.9775,
-     "project": 0.9775,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.9797,
-     "project": 0.9797,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.8119,
-     "project": 0.8119,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.9936,
-     "project": 0.9936,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.7828,
-     "project": 0.7828,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9728,
-     "project": 0.9728,
-     "diff": 0.0
-    }
+   "U02": {
+    "base": 0.8251,
+    "project": 0.8251,
+    "diff": 0.0
    },
-   "vector|skill|profile": {
-    "U01": {
-     "base": 0.9802,
-     "project": 0.9802,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.8766,
-     "project": 0.8766,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9802,
-     "project": 0.9802,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.8336,
-     "project": 0.8336,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.9936,
-     "project": 0.9936,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9717,
-     "project": 0.9717,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.9413,
-     "project": 0.9413,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.7479,
-     "project": 0.7479,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.955,
-     "project": 0.955,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9735,
-     "project": 0.9735,
-     "diff": 0.0
-    }
+   "U03": {
+    "base": 0.9383,
+    "project": 0.9383,
+    "diff": 0.0
    },
-   "vector|relabel|full": {
-    "U01": {
-     "base": 0.0,
-     "project": 0.4131,
-     "diff": 0.4131
-    },
-    "U02": {
-     "base": 0.6896,
-     "project": 0.6896,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.8963,
-     "project": 0.8963,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.9627,
-     "project": 0.9627,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.9675,
-     "project": 0.9675,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9716,
-     "project": 0.9716,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.8342,
-     "project": 0.8342,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.8581,
-     "project": 0.8581,
-     "diff": 0.0
-    }
+   "U04": {
+    "base": 0.9654,
+    "project": 0.9654,
+    "diff": 0.0
    },
-   "vector|relabel|half": {
-    "U01": {
-     "base": 0.3623,
-     "project": 0.5213,
-     "diff": 0.159
-    },
-    "U02": {
-     "base": 0.5461,
-     "project": 0.5461,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.6281,
-     "project": 0.6281,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.9742,
-     "project": 0.9742,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.9675,
-     "project": 0.9675,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9731,
-     "project": 0.9731,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.6807,
-     "project": 0.6807,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9728,
-     "project": 0.9728,
-     "diff": 0.0
-    }
+   "U05": {
+    "base": 0.9797,
+    "project": 0.9797,
+    "diff": 0.0
    },
-   "vector|relabel|profile": {
-    "U01": {
-     "base": 0.9639,
-     "project": 0.9639,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.868,
-     "project": 0.868,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9658,
-     "project": 0.9658,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.8519,
-     "project": 0.8519,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9919,
-     "project": 0.9919,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.8886,
-     "project": 0.8886,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.7171,
-     "project": 0.7171,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.955,
-     "project": 0.955,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9735,
-     "project": 0.9735,
-     "diff": 0.0
-    }
+   "U06": {
+    "base": 0.8103,
+    "project": 0.8103,
+    "diff": 0.0
    },
-   "bm25|skill|full": {
-    "U01": {
-     "base": 0.6334,
-     "project": 0.6334,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.9458,
-     "project": 0.9458,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.926,
-     "project": 0.926,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.7567,
-     "project": 0.7567,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.8636,
-     "project": 0.8636,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.8421,
-     "project": 0.8421,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.922,
-     "project": 0.922,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.9808,
-     "project": 0.9808,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.7714,
-     "project": 0.7714,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.8044,
-     "project": 0.8044,
-     "diff": 0.0
-    }
+   "U07": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
    },
-   "bm25|skill|half": {
-    "U01": {
-     "base": 0.4761,
-     "project": 0.4761,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.9411,
-     "project": 0.9411,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.926,
-     "project": 0.926,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.7352,
-     "project": 0.7352,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.7171,
-     "project": 0.7171,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9808,
-     "project": 0.9808,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.7633,
-     "project": 0.7633,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.9329,
-     "project": 0.9329,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.7281,
-     "project": 0.7281,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.7979,
-     "project": 0.7979,
-     "diff": 0.0
-    }
+   "U08": {
+    "base": 0.8769,
+    "project": 0.8769,
+    "diff": 0.0
    },
-   "bm25|skill|profile": {
-    "U01": {
-     "base": 0.7946,
-     "project": 0.7946,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.7078,
-     "project": 0.7078,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9833,
-     "project": 0.9833,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.8,
-     "project": 0.8,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.629,
-     "project": 0.629,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9765,
-     "project": 0.9765,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.9469,
-     "project": 0.9469,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.8319,
-     "project": 0.8319,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.9521,
-     "project": 0.9521,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9888,
-     "project": 0.9888,
-     "diff": 0.0
-    }
+   "U09": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
    },
-   "bm25|relabel|full": {
-    "U01": {
-     "base": 0.4131,
-     "project": 0.4131,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.7903,
-     "project": 0.7903,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9073,
-     "project": 0.9073,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.7754,
-     "project": 0.7754,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.9218,
-     "project": 0.9218,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.6788,
-     "project": 0.6788,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.9631,
-     "project": 0.9631,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.7714,
-     "project": 0.7714,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.8044,
-     "project": 0.8044,
-     "diff": 0.0
-    }
-   },
-   "bm25|relabel|half": {
-    "U01": {
-     "base": 0.2754,
-     "project": 0.2754,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.7903,
-     "project": 0.7903,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9073,
-     "project": 0.9073,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.7576,
-     "project": 0.7576,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.7654,
-     "project": 0.7654,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.5364,
-     "project": 0.5364,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.9125,
-     "project": 0.9125,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.7281,
-     "project": 0.7281,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.7979,
-     "project": 0.7979,
-     "diff": 0.0
-    }
-   },
-   "bm25|relabel|profile": {
-    "U01": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.639,
-     "project": 0.639,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9691,
-     "project": 0.9691,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.8157,
-     "project": 0.8157,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.6714,
-     "project": 0.6714,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9962,
-     "project": 0.9962,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.8715,
-     "project": 0.8715,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.7866,
-     "project": 0.7866,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.9521,
-     "project": 0.9521,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9888,
-     "project": 0.9888,
-     "diff": 0.0
-    }
-   },
-   "hybrid|skill|full": {
-    "U01": {
-     "base": 0.6344,
-     "project": 0.7956,
-     "diff": 0.1612
-    },
-    "U02": {
-     "base": 0.9938,
-     "project": 0.9938,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.926,
-     "project": 0.926,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.8277,
-     "project": 0.8277,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.9891,
-     "project": 0.9891,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.8421,
-     "project": 0.8421,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.9797,
-     "project": 0.9797,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.9445,
-     "project": 0.9445,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.972,
-     "project": 0.972,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9587,
-     "project": 0.9587,
-     "diff": 0.0
-    }
-   },
-   "hybrid|skill|half": {
-    "U01": {
-     "base": 0.589,
-     "project": 0.656,
-     "diff": 0.067
-    },
-    "U02": {
-     "base": 0.9458,
-     "project": 0.9458,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9777,
-     "project": 0.9777,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.9354,
-     "project": 0.9354,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.9936,
-     "project": 0.9936,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9765,
-     "project": 0.9765,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.9267,
-     "project": 0.9267,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.9131,
-     "project": 0.9131,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.9606,
-     "project": 0.9606,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9683,
-     "project": 0.9683,
-     "diff": 0.0
-    }
-   },
-   "hybrid|skill|profile": {
-    "U01": {
-     "base": 0.9377,
-     "project": 0.9377,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.8601,
-     "project": 0.8601,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9802,
-     "project": 0.9802,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.8311,
-     "project": 0.8311,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.6595,
-     "project": 0.6595,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9765,
-     "project": 0.9765,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.9797,
-     "project": 0.9797,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.8866,
-     "project": 0.8866,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.9894,
-     "project": 0.9894,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    }
-   },
-   "hybrid|relabel|full": {
-    "U01": {
-     "base": 0.4131,
-     "project": 0.6042,
-     "diff": 0.1911
-    },
-    "U02": {
-     "base": 0.9189,
-     "project": 0.9189,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9073,
-     "project": 0.9073,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.8519,
-     "project": 0.8519,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.776,
-     "project": 0.776,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.9055,
-     "project": 0.9055,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.972,
-     "project": 0.972,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9587,
-     "project": 0.9587,
-     "diff": 0.0
-    }
-   },
-   "hybrid|relabel|half": {
-    "U01": {
-     "base": 0.3558,
-     "project": 0.4131,
-     "diff": 0.0573
-    },
-    "U02": {
-     "base": 0.7802,
-     "project": 0.7802,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9631,
-     "project": 0.9631,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.9678,
-     "project": 0.9678,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9962,
-     "project": 0.9962,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.7219,
-     "project": 0.7219,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.8724,
-     "project": 0.8724,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.9606,
-     "project": 0.9606,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 0.9683,
-     "project": 0.9683,
-     "diff": 0.0
-    }
-   },
-   "hybrid|relabel|profile": {
-    "U01": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    },
-    "U02": {
-     "base": 0.8396,
-     "project": 0.8396,
-     "diff": 0.0
-    },
-    "U03": {
-     "base": 0.9658,
-     "project": 0.9658,
-     "diff": 0.0
-    },
-    "U04": {
-     "base": 0.8492,
-     "project": 0.8492,
-     "diff": 0.0
-    },
-    "U05": {
-     "base": 0.7039,
-     "project": 0.7039,
-     "diff": 0.0
-    },
-    "U06": {
-     "base": 0.9962,
-     "project": 0.9962,
-     "diff": 0.0
-    },
-    "U07": {
-     "base": 0.9129,
-     "project": 0.9129,
-     "diff": 0.0
-    },
-    "U08": {
-     "base": 0.8636,
-     "project": 0.8636,
-     "diff": 0.0
-    },
-    "U09": {
-     "base": 0.9894,
-     "project": 0.9894,
-     "diff": 0.0
-    },
-    "U10": {
-     "base": 1.0,
-     "project": 1.0,
-     "diff": 0.0
-    }
+   "U10": {
+    "base": 0.8581,
+    "project": 0.8581,
+    "diff": 0.0
    }
   },
-  "evidence": {
-   "vector|strict|hit3": {
-    "U01": {
-     "base": 0.6429,
-     "project": 0.6548,
-     "diff": 0.0119,
-     "cases": 28
-    },
-    "U02": {
-     "base": 0.6304,
-     "project": 0.6304,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U03": {
-     "base": 0.8611,
-     "project": 0.8611,
-     "diff": 0.0,
-     "cases": 36
-    },
-    "U04": {
-     "base": 0.8472,
-     "project": 0.8472,
-     "diff": 0.0,
-     "cases": 72
-    },
-    "U05": {
-     "base": 0.7174,
-     "project": 0.7174,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U06": {
-     "base": 0.7381,
-     "project": 0.7381,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U07": {
-     "base": 0.7857,
-     "project": 0.7857,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U08": {
-     "base": 0.8067,
-     "project": 0.8067,
-     "diff": 0.0,
-     "cases": 50
-    },
-    "U09": {
-     "base": 0.8148,
-     "project": 0.8148,
-     "diff": 0.0,
-     "cases": 54
-    },
-    "U10": {
-     "base": 0.8333,
-     "project": 0.8333,
-     "diff": 0.0,
-     "cases": 72
-    }
+  "vector|skill|half": {
+   "U01": {
+    "base": 0.4655,
+    "project": 0.6628,
+    "diff": 0.1973
    },
-   "vector|strict|rr10": {
-    "U01": {
-     "base": 0.6023,
-     "project": 0.5383,
-     "diff": -0.064,
-     "cases": 28
-    },
-    "U02": {
-     "base": 0.5488,
-     "project": 0.5488,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U03": {
-     "base": 0.7204,
-     "project": 0.7204,
-     "diff": 0.0,
-     "cases": 36
-    },
-    "U04": {
-     "base": 0.7275,
-     "project": 0.7275,
-     "diff": 0.0,
-     "cases": 72
-    },
-    "U05": {
-     "base": 0.5993,
-     "project": 0.5993,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U06": {
-     "base": 0.7013,
-     "project": 0.7013,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U07": {
-     "base": 0.7683,
-     "project": 0.7683,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U08": {
-     "base": 0.7182,
-     "project": 0.7182,
-     "diff": 0.0,
-     "cases": 50
-    },
-    "U09": {
-     "base": 0.7922,
-     "project": 0.7922,
-     "diff": 0.0,
-     "cases": 54
-    },
-    "U10": {
-     "base": 0.7894,
-     "project": 0.7894,
-     "diff": 0.0,
-     "cases": 72
-    }
+   "U02": {
+    "base": 0.774,
+    "project": 0.774,
+    "diff": 0.0
    },
-   "bm25|strict|hit3": {
-    "U01": {
-     "base": 0.5714,
-     "project": 0.5714,
-     "diff": 0.0,
-     "cases": 28
-    },
-    "U02": {
-     "base": 0.6522,
-     "project": 0.6522,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U03": {
-     "base": 0.75,
-     "project": 0.75,
-     "diff": 0.0,
-     "cases": 36
-    },
-    "U04": {
-     "base": 0.6667,
-     "project": 0.6667,
-     "diff": 0.0,
-     "cases": 72
-    },
-    "U05": {
-     "base": 0.7174,
-     "project": 0.7174,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U06": {
-     "base": 0.8333,
-     "project": 0.8333,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U07": {
-     "base": 0.8095,
-     "project": 0.8095,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U08": {
-     "base": 0.78,
-     "project": 0.78,
-     "diff": 0.0,
-     "cases": 50
-    },
-    "U09": {
-     "base": 0.8148,
-     "project": 0.8148,
-     "diff": 0.0,
-     "cases": 54
-    },
-    "U10": {
-     "base": 0.8611,
-     "project": 0.8611,
-     "diff": 0.0,
-     "cases": 72
-    }
+   "U03": {
+    "base": 0.7534,
+    "project": 0.7534,
+    "diff": 0.0
    },
-   "bm25|strict|rr10": {
-    "U01": {
-     "base": 0.4208,
-     "project": 0.4208,
-     "diff": 0.0,
-     "cases": 28
-    },
-    "U02": {
-     "base": 0.6322,
-     "project": 0.6322,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U03": {
-     "base": 0.6631,
-     "project": 0.6631,
-     "diff": 0.0,
-     "cases": 36
-    },
-    "U04": {
-     "base": 0.6289,
-     "project": 0.6289,
-     "diff": 0.0,
-     "cases": 72
-    },
-    "U05": {
-     "base": 0.6442,
-     "project": 0.6442,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U06": {
-     "base": 0.7601,
-     "project": 0.7601,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U07": {
-     "base": 0.6872,
-     "project": 0.6872,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U08": {
-     "base": 0.7462,
-     "project": 0.7462,
-     "diff": 0.0,
-     "cases": 50
-    },
-    "U09": {
-     "base": 0.7167,
-     "project": 0.7167,
-     "diff": 0.0,
-     "cases": 54
-    },
-    "U10": {
-     "base": 0.8049,
-     "project": 0.8049,
-     "diff": 0.0,
-     "cases": 72
-    }
+   "U04": {
+    "base": 0.977,
+    "project": 0.977,
+    "diff": 0.0
    },
-   "hybrid|strict|hit3": {
-    "U01": {
-     "base": 0.6429,
-     "project": 0.7143,
-     "diff": 0.0714,
-     "cases": 28
-    },
-    "U02": {
-     "base": 0.6522,
-     "project": 0.6522,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U03": {
-     "base": 0.8333,
-     "project": 0.8333,
-     "diff": 0.0,
-     "cases": 36
-    },
-    "U04": {
-     "base": 0.8194,
-     "project": 0.8194,
-     "diff": 0.0,
-     "cases": 72
-    },
-    "U05": {
-     "base": 0.7391,
-     "project": 0.7391,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U06": {
-     "base": 0.8571,
-     "project": 0.8571,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U07": {
-     "base": 0.8333,
-     "project": 0.8333,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U08": {
-     "base": 0.86,
-     "project": 0.86,
-     "diff": 0.0,
-     "cases": 50
-    },
-    "U09": {
-     "base": 0.8704,
-     "project": 0.8704,
-     "diff": 0.0,
-     "cases": 54
-    },
-    "U10": {
-     "base": 0.8704,
-     "project": 0.8704,
-     "diff": 0.0,
-     "cases": 72
-    }
+   "U05": {
+    "base": 0.9797,
+    "project": 0.9797,
+    "diff": 0.0
    },
-   "hybrid|strict|rr10": {
-    "U01": {
-     "base": 0.4991,
-     "project": 0.5084,
-     "diff": 0.0094,
-     "cases": 28
-    },
-    "U02": {
-     "base": 0.5988,
-     "project": 0.5988,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U03": {
-     "base": 0.7333,
-     "project": 0.7333,
-     "diff": 0.0,
-     "cases": 36
-    },
-    "U04": {
-     "base": 0.7223,
-     "project": 0.7223,
-     "diff": 0.0,
-     "cases": 72
-    },
-    "U05": {
-     "base": 0.696,
-     "project": 0.696,
-     "diff": 0.0,
-     "cases": 46
-    },
-    "U06": {
-     "base": 0.7905,
-     "project": 0.7905,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U07": {
-     "base": 0.7548,
-     "project": 0.7548,
-     "diff": 0.0,
-     "cases": 42
-    },
-    "U08": {
-     "base": 0.7711,
-     "project": 0.7711,
-     "diff": 0.0,
-     "cases": 50
-    },
-    "U09": {
-     "base": 0.7812,
-     "project": 0.7812,
-     "diff": 0.0,
-     "cases": 54
-    },
-    "U10": {
-     "base": 0.8457,
-     "project": 0.8457,
-     "diff": 0.0,
-     "cases": 72
-    }
+   "U06": {
+    "base": 0.8119,
+    "project": 0.8119,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9936,
+    "project": 0.9936,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.7809,
+    "project": 0.7809,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9728,
+    "project": 0.9728,
+    "diff": 0.0
+   }
+  },
+  "vector|skill|profile": {
+   "U01": {
+    "base": 0.9802,
+    "project": 0.9802,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.8766,
+    "project": 0.8766,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9802,
+    "project": 0.9802,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8336,
+    "project": 0.8336,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9936,
+    "project": 0.9936,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9733,
+    "project": 0.9733,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9413,
+    "project": 0.9413,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.7479,
+    "project": 0.7479,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.955,
+    "project": 0.955,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9735,
+    "project": 0.9735,
+    "diff": 0.0
+   }
+  },
+  "vector|relabel|full": {
+   "U01": {
+    "base": 0.0,
+    "project": 0.4131,
+    "diff": 0.4131
+   },
+   "U02": {
+    "base": 0.6911,
+    "project": 0.6911,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.8963,
+    "project": 0.8963,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9627,
+    "project": 0.9627,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9675,
+    "project": 0.9675,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9716,
+    "project": 0.9716,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8342,
+    "project": 0.8342,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.8581,
+    "project": 0.8581,
+    "diff": 0.0
+   }
+  },
+  "vector|relabel|half": {
+   "U01": {
+    "base": 0.359,
+    "project": 0.5213,
+    "diff": 0.1623
+   },
+   "U02": {
+    "base": 0.5461,
+    "project": 0.5461,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.6281,
+    "project": 0.6281,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9742,
+    "project": 0.9742,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9675,
+    "project": 0.9675,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9731,
+    "project": 0.9731,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.6787,
+    "project": 0.6787,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9728,
+    "project": 0.9728,
+    "diff": 0.0
+   }
+  },
+  "vector|relabel|profile": {
+   "U01": {
+    "base": 0.9639,
+    "project": 0.9639,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.868,
+    "project": 0.868,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9658,
+    "project": 0.9658,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8519,
+    "project": 0.8519,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9934,
+    "project": 0.9934,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.8886,
+    "project": 0.8886,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.7171,
+    "project": 0.7171,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.955,
+    "project": 0.955,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9735,
+    "project": 0.9735,
+    "diff": 0.0
+   }
+  },
+  "bm25|skill|full": {
+   "U01": {
+    "base": 0.6334,
+    "project": 0.6334,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.9458,
+    "project": 0.9458,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.926,
+    "project": 0.926,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.7567,
+    "project": 0.7567,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.8636,
+    "project": 0.8636,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.8421,
+    "project": 0.8421,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.922,
+    "project": 0.922,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9808,
+    "project": 0.9808,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.7714,
+    "project": 0.7714,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.8044,
+    "project": 0.8044,
+    "diff": 0.0
+   }
+  },
+  "bm25|skill|half": {
+   "U01": {
+    "base": 0.4761,
+    "project": 0.4761,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.9411,
+    "project": 0.9411,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.926,
+    "project": 0.926,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.7352,
+    "project": 0.7352,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.7171,
+    "project": 0.7171,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9808,
+    "project": 0.9808,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.7633,
+    "project": 0.7633,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9329,
+    "project": 0.9329,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.7281,
+    "project": 0.7281,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.7979,
+    "project": 0.7979,
+    "diff": 0.0
+   }
+  },
+  "bm25|skill|profile": {
+   "U01": {
+    "base": 0.7946,
+    "project": 0.7946,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.7078,
+    "project": 0.7078,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9833,
+    "project": 0.9833,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8,
+    "project": 0.8,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.629,
+    "project": 0.629,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9765,
+    "project": 0.9765,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9469,
+    "project": 0.9469,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8319,
+    "project": 0.8319,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9521,
+    "project": 0.9521,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9888,
+    "project": 0.9888,
+    "diff": 0.0
+   }
+  },
+  "bm25|relabel|full": {
+   "U01": {
+    "base": 0.4131,
+    "project": 0.4131,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.7903,
+    "project": 0.7903,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9073,
+    "project": 0.9073,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.7754,
+    "project": 0.7754,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9218,
+    "project": 0.9218,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.6788,
+    "project": 0.6788,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9631,
+    "project": 0.9631,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.7714,
+    "project": 0.7714,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.8044,
+    "project": 0.8044,
+    "diff": 0.0
+   }
+  },
+  "bm25|relabel|half": {
+   "U01": {
+    "base": 0.2754,
+    "project": 0.2754,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.7903,
+    "project": 0.7903,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9073,
+    "project": 0.9073,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.7576,
+    "project": 0.7576,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.7654,
+    "project": 0.7654,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.5364,
+    "project": 0.5364,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9125,
+    "project": 0.9125,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.7281,
+    "project": 0.7281,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.7979,
+    "project": 0.7979,
+    "diff": 0.0
+   }
+  },
+  "bm25|relabel|profile": {
+   "U01": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.639,
+    "project": 0.639,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9691,
+    "project": 0.9691,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8157,
+    "project": 0.8157,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.6714,
+    "project": 0.6714,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9962,
+    "project": 0.9962,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.8715,
+    "project": 0.8715,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.7866,
+    "project": 0.7866,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9521,
+    "project": 0.9521,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9888,
+    "project": 0.9888,
+    "diff": 0.0
+   }
+  },
+  "hybrid|skill|full": {
+   "U01": {
+    "base": 0.6353,
+    "project": 0.7956,
+    "diff": 0.1602
+   },
+   "U02": {
+    "base": 0.9938,
+    "project": 0.9938,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.926,
+    "project": 0.926,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8277,
+    "project": 0.8277,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9891,
+    "project": 0.9891,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.8421,
+    "project": 0.8421,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9797,
+    "project": 0.9797,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9445,
+    "project": 0.9445,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.972,
+    "project": 0.972,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9587,
+    "project": 0.9587,
+    "diff": 0.0
+   }
+  },
+  "hybrid|skill|half": {
+   "U01": {
+    "base": 0.589,
+    "project": 0.656,
+    "diff": 0.067
+   },
+   "U02": {
+    "base": 0.9458,
+    "project": 0.9458,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9777,
+    "project": 0.9777,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9354,
+    "project": 0.9354,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9936,
+    "project": 0.9936,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9765,
+    "project": 0.9765,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9267,
+    "project": 0.9267,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9131,
+    "project": 0.9131,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9606,
+    "project": 0.9606,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9683,
+    "project": 0.9683,
+    "diff": 0.0
+   }
+  },
+  "hybrid|skill|profile": {
+   "U01": {
+    "base": 0.9377,
+    "project": 0.9377,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.8601,
+    "project": 0.8601,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9802,
+    "project": 0.9802,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8311,
+    "project": 0.8311,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.6595,
+    "project": 0.6595,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9765,
+    "project": 0.9765,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9797,
+    "project": 0.9797,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8866,
+    "project": 0.8866,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9894,
+    "project": 0.9894,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   }
+  },
+  "hybrid|relabel|full": {
+   "U01": {
+    "base": 0.4131,
+    "project": 0.6042,
+    "diff": 0.1911
+   },
+   "U02": {
+    "base": 0.9189,
+    "project": 0.9189,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9073,
+    "project": 0.9073,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8519,
+    "project": 0.8519,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.776,
+    "project": 0.776,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9055,
+    "project": 0.9055,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.972,
+    "project": 0.972,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9587,
+    "project": 0.9587,
+    "diff": 0.0
+   }
+  },
+  "hybrid|relabel|half": {
+   "U01": {
+    "base": 0.3558,
+    "project": 0.4131,
+    "diff": 0.0573
+   },
+   "U02": {
+    "base": 0.7802,
+    "project": 0.7802,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9631,
+    "project": 0.9631,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9678,
+    "project": 0.9678,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9962,
+    "project": 0.9962,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.7219,
+    "project": 0.7219,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8724,
+    "project": 0.8724,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9606,
+    "project": 0.9606,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9683,
+    "project": 0.9683,
+    "diff": 0.0
+   }
+  },
+  "hybrid|relabel|profile": {
+   "U01": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.8396,
+    "project": 0.8396,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9658,
+    "project": 0.9658,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8492,
+    "project": 0.8492,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.7039,
+    "project": 0.7039,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9962,
+    "project": 0.9962,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9129,
+    "project": 0.9129,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8636,
+    "project": 0.8636,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9894,
+    "project": 0.9894,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
    }
   }
  },
@@ -1348,41 +972,41 @@
     "skill": {
      "vector": {
       "overall": {
-       "ndcg10": 0.8707,
+       "ndcg10": 0.8706,
        "recall5": 0.8583,
        "irrelevant10": 0.5,
-       "fusion_rank": 4.5619
+       "fusion_rank": 4.5378
       },
       "by_state": {
        "full": {
-        "ndcg10": 0.8353,
+        "ndcg10": 0.8355,
         "recall5": 0.8167,
         "irrelevant10": 0.5
        },
        "half": {
-        "ndcg10": 0.8514,
+        "ndcg10": 0.8509,
         "recall5": 0.8417,
         "irrelevant10": 0.49
        },
        "profile": {
-        "ndcg10": 0.9254,
+        "ndcg10": 0.9255,
         "recall5": 0.9167,
         "irrelevant10": 0.51
        }
       },
       "by_group": {
        "IT": {
-        "ndcg10": 0.6706,
+        "ndcg10": 0.6704,
         "recall5": 0.6667,
         "irrelevant10": 0.5833
        },
        "예체능": {
-        "ndcg10": 0.9163,
+        "ndcg10": 0.9164,
         "recall5": 0.9375,
         "irrelevant10": 0.4917
        },
        "문과·상경": {
-        "ndcg10": 0.922,
+        "ndcg10": 0.9217,
         "recall5": 0.8611,
         "irrelevant10": 0.5556
        },
@@ -1394,12 +1018,12 @@
       },
       "by_user": {
        "U01": {
-        "ndcg10": 0.5164,
+        "ndcg10": 0.5156,
         "recall5": 0.3333,
         "irrelevant10": 0.7
        },
        "U02": {
-        "ndcg10": 0.8247,
+        "ndcg10": 0.8252,
         "recall5": 1.0,
         "irrelevant10": 0.4667
        },
@@ -1409,7 +1033,7 @@
         "irrelevant10": 0.6
        },
        "U04": {
-        "ndcg10": 0.9255,
+        "ndcg10": 0.9253,
         "recall5": 0.75,
         "irrelevant10": 0.2667
        },
@@ -1419,7 +1043,7 @@
         "irrelevant10": 0.6
        },
        "U06": {
-        "ndcg10": 0.8646,
+        "ndcg10": 0.8652,
         "recall5": 1.0,
         "irrelevant10": 0.5
        },
@@ -1429,7 +1053,7 @@
         "irrelevant10": 0.6
        },
        "U08": {
-        "ndcg10": 0.8026,
+        "ndcg10": 0.8019,
         "recall5": 0.6667,
         "irrelevant10": 0.5667
        },
@@ -1546,14 +1170,14 @@
      },
      "hybrid": {
       "overall": {
-       "ndcg10": 0.9118,
+       "ndcg10": 0.9119,
        "recall5": 0.9167,
        "irrelevant10": 0.5033,
-       "fusion_rank": 4.3511
+       "fusion_rank": 4.3456
       },
       "by_state": {
        "full": {
-        "ndcg10": 0.9068,
+        "ndcg10": 0.9069,
         "recall5": 0.95,
         "irrelevant10": 0.5
        },
@@ -1570,7 +1194,7 @@
       },
       "by_group": {
        "IT": {
-        "ndcg10": 0.8268,
+        "ndcg10": 0.8269,
         "recall5": 1.0,
         "irrelevant10": 0.5167
        },
@@ -1592,7 +1216,7 @@
       },
       "by_user": {
        "U01": {
-        "ndcg10": 0.7203,
+        "ndcg10": 0.7207,
         "recall5": 1.0,
         "irrelevant10": 0.5667
        },
@@ -1647,41 +1271,41 @@
     "relabel": {
      "vector": {
       "overall": {
-       "ndcg10": 0.8487,
+       "ndcg10": 0.8486,
        "recall5": 0.825,
        "irrelevant10": 0.59,
-       "fusion_rank": 3.7127
+       "fusion_rank": 3.681
       },
       "by_state": {
        "full": {
-        "ndcg10": 0.818,
+        "ndcg10": 0.8181,
         "recall5": 0.7833,
         "irrelevant10": 0.59
        },
        "half": {
-        "ndcg10": 0.8105,
+        "ndcg10": 0.8099,
         "recall5": 0.8083,
         "irrelevant10": 0.58
        },
        "profile": {
-        "ndcg10": 0.9176,
+        "ndcg10": 0.9177,
         "recall5": 0.8833,
         "irrelevant10": 0.6
        }
       },
       "by_group": {
        "IT": {
-        "ndcg10": 0.5717,
+        "ndcg10": 0.5714,
         "recall5": 0.5,
         "irrelevant10": 0.75
        },
        "예체능": {
-        "ndcg10": 0.9292,
+        "ndcg10": 0.9293,
         "recall5": 0.9375,
         "irrelevant10": 0.5833
        },
        "문과·상경": {
-        "ndcg10": 0.8973,
+        "ndcg10": 0.8971,
         "recall5": 0.8611,
         "irrelevant10": 0.6222
        },
@@ -1693,12 +1317,12 @@
       },
       "by_user": {
        "U01": {
-        "ndcg10": 0.4421,
+        "ndcg10": 0.441,
         "recall5": 0.3333,
         "irrelevant10": 0.8667
        },
        "U02": {
-        "ndcg10": 0.7012,
+        "ndcg10": 0.7017,
         "recall5": 0.6667,
         "irrelevant10": 0.6333
        },
@@ -1718,7 +1342,7 @@
         "irrelevant10": 0.7
        },
        "U06": {
-        "ndcg10": 0.9789,
+        "ndcg10": 0.9793,
         "recall5": 1.0,
         "irrelevant10": 0.5
        },
@@ -1728,7 +1352,7 @@
         "irrelevant10": 0.7
        },
        "U08": {
-        "ndcg10": 0.744,
+        "ndcg10": 0.7433,
         "recall5": 0.6667,
         "irrelevant10": 0.6667
        },
@@ -1951,8 +1575,8 @@
       "overall": {
        "hit3": 0.7776,
        "recall3": 0.6173,
-       "rr10": 0.69,
-       "trap3": 0.3547
+       "rr10": 0.6897,
+       "trap3": 0.3553
       },
       "hit3_per_run": [
        0.777,
@@ -1963,24 +1587,24 @@
        "original": {
         "hit3": 0.8682,
         "recall3": 0.7043,
-        "rr10": 0.7839
+        "rr10": 0.7837
        },
        "paraphrase": {
         "hit3": 0.6869,
         "recall3": 0.5302,
-        "rr10": 0.5961
+        "rr10": 0.5957
        }
       },
       "by_level": {
        "required": {
         "hit3": 0.7767,
         "recall3": 0.5938,
-        "rr10": 0.7035
+        "rr10": 0.703
        },
        "preferred": {
         "hit3": 0.7524,
         "recall3": 0.6448,
-        "rr10": 0.6496
+        "rr10": 0.6494
        },
        "tech": {
         "hit3": 0.8571,
@@ -2002,12 +1626,12 @@
        "문과·상경": {
         "hit3": 0.7902,
         "recall3": 0.698,
-        "rr10": 0.7426
+        "rr10": 0.7418
        },
        "보건": {
         "hit3": 0.8415,
         "recall3": 0.7073,
-        "rr10": 0.7839
+        "rr10": 0.7832
        }
       },
       "by_user": {
@@ -2054,24 +1678,24 @@
        "U09": {
         "hit3": 0.8065,
         "recall3": 0.7661,
-        "rr10": 0.7905
+        "rr10": 0.7883
        },
        "U10": {
         "hit3": 0.8415,
         "recall3": 0.7073,
-        "rr10": 0.7839
+        "rr10": 0.7832
        }
       },
       "by_grade": {
        "2": {
         "hit3": 0.8145,
         "recall3": 0.6751,
-        "rr10": 0.7262
+        "rr10": 0.7263
        },
        "1": {
         "hit3": 0.6957,
         "recall3": 0.4891,
-        "rr10": 0.6097
+        "rr10": 0.6085
        }
       }
      },
@@ -2205,38 +1829,38 @@
      },
      "hybrid": {
       "overall": {
-       "hit3": 0.795,
-       "recall3": 0.638,
-       "rr10": 0.7193,
+       "hit3": 0.7945,
+       "recall3": 0.6374,
+       "rr10": 0.7192,
        "trap3": 0.326
       },
       "hit3_per_run": [
        0.7956,
-       0.7939,
-       0.7956
+       0.7956,
+       0.7922
       ],
       "by_variant": {
        "original": {
         "hit3": 0.8874,
         "recall3": 0.7276,
-        "rr10": 0.8174
+        "rr10": 0.8168
        },
        "paraphrase": {
-        "hit3": 0.7027,
-        "recall3": 0.5484,
-        "rr10": 0.6213
+        "hit3": 0.7016,
+        "recall3": 0.5472,
+        "rr10": 0.6215
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.7938,
-        "recall3": 0.6122,
-        "rr10": 0.7151
+        "hit3": 0.7927,
+        "recall3": 0.6112,
+        "rr10": 0.7146
        },
        "preferred": {
         "hit3": 0.7857,
         "recall3": 0.6726,
-        "rr10": 0.7056
+        "rr10": 0.7058
        },
        "tech": {
         "hit3": 0.8286,
@@ -2253,17 +1877,17 @@
        "예체능": {
         "hit3": 0.7839,
         "recall3": 0.6088,
-        "rr10": 0.7078
+        "rr10": 0.7071
        },
        "문과·상경": {
-        "hit3": 0.8353,
-        "recall3": 0.7461,
-        "rr10": 0.7456
+        "hit3": 0.8333,
+        "recall3": 0.7441,
+        "rr10": 0.7457
        },
        "보건": {
         "hit3": 0.8618,
         "recall3": 0.748,
-        "rr10": 0.8308
+        "rr10": 0.8315
        }
       },
       "by_user": {
@@ -2280,7 +1904,7 @@
        "U03": {
         "hit3": 0.7955,
         "recall3": 0.5568,
-        "rr10": 0.6951
+        "rr10": 0.6913
        },
        "U04": {
         "hit3": 0.7738,
@@ -2308,26 +1932,26 @@
         "rr10": 0.7285
        },
        "U09": {
-        "hit3": 0.871,
-        "recall3": 0.8548,
-        "rr10": 0.789
+        "hit3": 0.8656,
+        "recall3": 0.8495,
+        "rr10": 0.7891
        },
        "U10": {
         "hit3": 0.8618,
         "recall3": 0.748,
-        "rr10": 0.8308
+        "rr10": 0.8315
        }
       },
       "by_grade": {
        "2": {
         "hit3": 0.8407,
         "recall3": 0.7099,
-        "rr10": 0.7682
+        "rr10": 0.7679
        },
        "1": {
-        "hit3": 0.6938,
-        "recall3": 0.4785,
-        "rr10": 0.611
+        "hit3": 0.692,
+        "recall3": 0.4767,
+        "rr10": 0.6111
        }
       }
      }
@@ -2338,8 +1962,8 @@
       "overall": {
        "hit3": 0.7794,
        "recall3": 0.7411,
-       "rr10": 0.7075,
-       "trap3": 0.3422
+       "rr10": 0.7072,
+       "trap3": 0.3429
       },
       "hit3_per_run": [
        0.7787,
@@ -2355,31 +1979,31 @@
        "paraphrase": {
         "hit3": 0.6735,
         "recall3": 0.6298,
-        "rr10": 0.6047
+        "rr10": 0.604
        }
       },
       "by_level": {
        "required": {
         "hit3": 0.7744,
         "recall3": 0.7314,
-        "rr10": 0.7208
+        "rr10": 0.7205
        },
        "preferred": {
         "hit3": 0.7798,
         "recall3": 0.744,
-        "rr10": 0.6774
+        "rr10": 0.6771
        },
        "tech": {
         "hit3": 0.8,
         "recall3": 0.775,
-        "rr10": 0.7338
+        "rr10": 0.7337
        }
       },
       "by_group": {
        "IT": {
         "hit3": 0.6351,
         "recall3": 0.5676,
-        "rr10": 0.5691
+        "rr10": 0.569
        },
        "예체능": {
         "hit3": 0.7959,
@@ -2389,7 +2013,7 @@
        "문과·상경": {
         "hit3": 0.8037,
         "recall3": 0.7934,
-        "rr10": 0.76
+        "rr10": 0.759
        },
        "보건": {
         "hit3": 0.8333,
@@ -2401,7 +2025,7 @@
        "U01": {
         "hit3": 0.6429,
         "recall3": 0.6131,
-        "rr10": 0.6023
+        "rr10": 0.6021
        },
        "U02": {
         "hit3": 0.6304,
@@ -2441,7 +2065,7 @@
        "U09": {
         "hit3": 0.8148,
         "recall3": 0.8148,
-        "rr10": 0.7922
+        "rr10": 0.7895
        },
        "U10": {
         "hit3": 0.8333,
@@ -2458,7 +2082,7 @@
        "1": {
         "hit3": 0.7019,
         "recall3": 0.633,
-        "rr10": 0.6451
+        "rr10": 0.6434
        }
       }
      },
@@ -2592,72 +2216,72 @@
      },
      "hybrid": {
       "overall": {
-       "hit3": 0.8087,
-       "recall3": 0.7708,
-       "rr10": 0.7346,
+       "hit3": 0.8081,
+       "recall3": 0.7702,
+       "rr10": 0.7343,
        "trap3": 0.3012
       },
       "hit3_per_run": [
        0.8094,
-       0.8074,
-       0.8094
+       0.8094,
+       0.8053
       ],
       "by_variant": {
        "original": {
         "hit3": 0.9126,
         "recall3": 0.8791,
-        "rr10": 0.846
+        "rr10": 0.8453
        },
        "paraphrase": {
-        "hit3": 0.7049,
-        "recall3": 0.6626,
-        "rr10": 0.6232
+        "hit3": 0.7036,
+        "recall3": 0.6612,
+        "rr10": 0.6233
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.8103,
-        "recall3": 0.7635,
-        "rr10": 0.7309
+        "hit3": 0.809,
+        "recall3": 0.7622,
+        "rr10": 0.7302
        },
        "preferred": {
         "hit3": 0.8095,
         "recall3": 0.7788,
-        "rr10": 0.7265
+        "rr10": 0.7268
        },
        "tech": {
         "hit3": 0.8,
         "recall3": 0.7806,
-        "rr10": 0.7733
+        "rr10": 0.7732
        }
       },
       "by_group": {
        "IT": {
         "hit3": 0.6486,
         "recall3": 0.5811,
-        "rr10": 0.5611
+        "rr10": 0.561
        },
        "예체능": {
         "hit3": 0.8112,
         "recall3": 0.7619,
-        "rr10": 0.7328
+        "rr10": 0.7319
        },
        "문과·상경": {
-        "hit3": 0.8562,
-        "recall3": 0.8425,
-        "rr10": 0.7701
+        "hit3": 0.8539,
+        "recall3": 0.8402,
+        "rr10": 0.77
        },
        "보건": {
         "hit3": 0.8704,
         "recall3": 0.8449,
-        "rr10": 0.8457
+        "rr10": 0.8465
        }
       },
       "by_user": {
        "U01": {
         "hit3": 0.6429,
         "recall3": 0.5595,
-        "rr10": 0.4991
+        "rr10": 0.4989
        },
        "U02": {
         "hit3": 0.6522,
@@ -2667,7 +2291,7 @@
        "U03": {
         "hit3": 0.8333,
         "recall3": 0.75,
-        "rr10": 0.7333
+        "rr10": 0.7287
        },
        "U04": {
         "hit3": 0.8194,
@@ -2695,26 +2319,26 @@
         "rr10": 0.7711
        },
        "U09": {
-        "hit3": 0.8704,
-        "recall3": 0.8704,
-        "rr10": 0.7812
+        "hit3": 0.8642,
+        "recall3": 0.8642,
+        "rr10": 0.781
        },
        "U10": {
         "hit3": 0.8704,
         "recall3": 0.8449,
-        "rr10": 0.8457
+        "rr10": 0.8465
        }
       },
       "by_grade": {
        "2": {
         "hit3": 0.8359,
         "recall3": 0.8056,
-        "rr10": 0.7636
+        "rr10": 0.7632
        },
        "1": {
-        "hit3": 0.7083,
-        "recall3": 0.6426,
-        "rr10": 0.6275
+        "hit3": 0.7051,
+        "recall3": 0.6394,
+        "rr10": 0.6278
        }
       }
      }
@@ -2725,8 +2349,8 @@
       "overall": {
        "hit3": 0.794,
        "recall3": 0.6196,
-       "rr10": 0.7098,
-       "trap3": 0.3623
+       "rr10": 0.7095,
+       "trap3": 0.3628
       },
       "hit3_per_run": [
        0.7934,
@@ -2737,24 +2361,24 @@
        "original": {
         "hit3": 0.8787,
         "recall3": 0.7067,
-        "rr10": 0.8027
+        "rr10": 0.8026
        },
        "paraphrase": {
         "hit3": 0.7093,
         "recall3": 0.5324,
-        "rr10": 0.6169
+        "rr10": 0.6164
        }
       },
       "by_level": {
        "required": {
         "hit3": 0.8066,
         "recall3": 0.6013,
-        "rr10": 0.7294
+        "rr10": 0.7289
        },
        "preferred": {
         "hit3": 0.75,
         "recall3": 0.6399,
-        "rr10": 0.659
+        "rr10": 0.6587
        },
        "tech": {
         "hit3": 0.8649,
@@ -2776,12 +2400,12 @@
        "문과·상경": {
         "hit3": 0.8043,
         "recall3": 0.6948,
-        "rr10": 0.7549
+        "rr10": 0.7541
        },
        "보건": {
         "hit3": 0.8372,
         "recall3": 0.6932,
-        "rr10": 0.7878
+        "rr10": 0.7871
        }
       },
       "by_user": {
@@ -2828,24 +2452,24 @@
        "U09": {
         "hit3": 0.8387,
         "recall3": 0.7755,
-        "rr10": 0.8033
+        "rr10": 0.8009
        },
        "U10": {
         "hit3": 0.8372,
         "recall3": 0.6932,
-        "rr10": 0.7878
+        "rr10": 0.7871
        }
       },
       "by_grade": {
        "2": {
         "hit3": 0.8285,
         "recall3": 0.6741,
-        "rr10": 0.7442
+        "rr10": 0.7443
        },
        "1": {
         "hit3": 0.7188,
         "recall3": 0.5009,
-        "rr10": 0.6349
+        "rr10": 0.6338
        }
       }
      },
@@ -2979,38 +2603,38 @@
      },
      "hybrid": {
       "overall": {
-       "hit3": 0.8109,
-       "recall3": 0.6385,
-       "rr10": 0.732,
+       "hit3": 0.8104,
+       "recall3": 0.638,
+       "rr10": 0.7318,
        "trap3": 0.3262
       },
       "hit3_per_run": [
        0.8115,
-       0.8098,
-       0.8115
+       0.8115,
+       0.8082
       ],
       "by_variant": {
        "original": {
         "hit3": 0.9038,
         "recall3": 0.7274,
-        "rr10": 0.8319
+        "rr10": 0.8314
        },
        "paraphrase": {
-        "hit3": 0.718,
-        "recall3": 0.5497,
-        "rr10": 0.632
+        "hit3": 0.7169,
+        "recall3": 0.5486,
+        "rr10": 0.6322
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.823,
-        "recall3": 0.6139,
-        "rr10": 0.7333
+        "hit3": 0.822,
+        "recall3": 0.6129,
+        "rr10": 0.7328
        },
        "preferred": {
         "hit3": 0.7925,
         "recall3": 0.6745,
-        "rr10": 0.7115
+        "rr10": 0.7118
        },
        "tech": {
         "hit3": 0.8108,
@@ -3027,17 +2651,17 @@
        "예체능": {
         "hit3": 0.7975,
         "recall3": 0.6109,
-        "rr10": 0.725
+        "rr10": 0.7243
        },
        "문과·상경": {
-        "hit3": 0.843,
-        "recall3": 0.7393,
-        "rr10": 0.7521
+        "hit3": 0.8411,
+        "recall3": 0.7374,
+        "rr10": 0.752
        },
        "보건": {
         "hit3": 0.9031,
         "recall3": 0.7552,
-        "rr10": 0.8273
+        "rr10": 0.828
        }
       },
       "by_user": {
@@ -3054,7 +2678,7 @@
        "U03": {
         "hit3": 0.8409,
         "recall3": 0.5795,
-        "rr10": 0.743
+        "rr10": 0.7392
        },
        "U04": {
         "hit3": 0.7558,
@@ -3082,26 +2706,26 @@
         "rr10": 0.7371
        },
        "U09": {
-        "hit3": 0.9032,
-        "recall3": 0.8642,
-        "rr10": 0.8018
+        "hit3": 0.8978,
+        "recall3": 0.8589,
+        "rr10": 0.8016
        },
        "U10": {
         "hit3": 0.9031,
         "recall3": 0.7552,
-        "rr10": 0.8273
+        "rr10": 0.828
        }
       },
       "by_grade": {
        "2": {
         "hit3": 0.8565,
         "recall3": 0.7084,
-        "rr10": 0.7763
+        "rr10": 0.776
        },
        "1": {
-        "hit3": 0.7118,
-        "recall3": 0.4864,
-        "rr10": 0.6354
+        "hit3": 0.7101,
+        "recall3": 0.4846,
+        "rr10": 0.6355
        }
       }
      }
@@ -3111,8 +2735,8 @@
     "[skill] hybrid-vector:ndcg10": {
      "mean": 0.0412,
      "ci95": [
-      -0.0099,
-      0.0969
+      -0.0098,
+      0.0971
      ]
     },
     "[skill] hybrid-bm25:ndcg10": {
@@ -3125,8 +2749,8 @@
     "[relabel] hybrid-vector:ndcg10": {
      "mean": 0.0317,
      "ci95": [
-      -0.0299,
-      0.0929
+      -0.0298,
+      0.0932
      ]
     },
     "[relabel] hybrid-bm25:ndcg10": {
@@ -3137,87 +2761,87 @@
      ]
     },
     "[skill] hybrid-vector:hit3": {
-     "mean": 0.0175,
+     "mean": 0.0169,
      "ci95": [
-      -0.0072,
-      0.0423
+      -0.0074,
+      0.0414
      ]
     },
     "[skill] hybrid-vector:rr10": {
-     "mean": 0.0293,
+     "mean": 0.0295,
      "ci95": [
-      0.0027,
-      0.057
+      0.0029,
+      0.0574
      ]
     },
     "[skill] hybrid-bm25:hit3": {
-     "mean": 0.0552,
+     "mean": 0.0546,
      "ci95": [
-      0.0173,
-      0.0972
+      0.0166,
+      0.0967
      ]
     },
     "[skill] hybrid-bm25:rr10": {
-     "mean": 0.0551,
+     "mean": 0.0549,
      "ci95": [
       0.0346,
-      0.0757
+      0.0753
      ]
     },
     "[strict] hybrid-vector:hit3": {
-     "mean": 0.0294,
+     "mean": 0.0287,
      "ci95": [
-      0.0042,
-      0.0553
+      0.0035,
+      0.0546
      ]
     },
     "[strict] hybrid-vector:rr10": {
-     "mean": 0.0271,
+     "mean": 0.0272,
      "ci95": [
-      -0.0021,
-      0.0544
+      -0.0026,
+      0.0542
      ]
     },
     "[strict] hybrid-bm25:hit3": {
-     "mean": 0.0546,
+     "mean": 0.054,
      "ci95": [
-      0.0244,
-      0.0913
+      0.024,
+      0.0911
      ]
     },
     "[strict] hybrid-bm25:rr10": {
-     "mean": 0.0493,
+     "mean": 0.0491,
      "ci95": [
-      0.0263,
-      0.0697
+      0.0259,
+      0.0695
      ]
     },
     "[lenient] hybrid-vector:hit3": {
-     "mean": 0.0169,
+     "mean": 0.0164,
      "ci95": [
-      -0.0159,
-      0.0453
+      -0.0161,
+      0.0445
      ]
     },
     "[lenient] hybrid-vector:rr10": {
-     "mean": 0.0221,
+     "mean": 0.0223,
      "ci95": [
-      -0.0055,
-      0.0489
+      -0.0056,
+      0.0492
      ]
     },
     "[lenient] hybrid-bm25:hit3": {
-     "mean": 0.0585,
+     "mean": 0.0579,
      "ci95": [
-      0.0269,
-      0.0941
+      0.0266,
+      0.0936
      ]
     },
     "[lenient] hybrid-bm25:rr10": {
-     "mean": 0.0601,
+     "mean": 0.0599,
      "ci95": [
-      0.0406,
-      0.0803
+      0.0408,
+      0.0798
      ]
     }
    },
@@ -3235,38 +2859,38 @@
        "ndcg10": 0.8931,
        "recall5": 0.925,
        "irrelevant10": 0.4933,
-       "fusion_rank": 3.8841
+       "fusion_rank": 3.8656
       },
       "by_state": {
        "full": {
-        "ndcg10": 0.8829,
+        "ndcg10": 0.8831,
         "recall5": 0.9167,
         "irrelevant10": 0.48
        },
        "half": {
-        "ndcg10": 0.8708,
+        "ndcg10": 0.8706,
         "recall5": 0.9417,
         "irrelevant10": 0.49
        },
        "profile": {
-        "ndcg10": 0.9254,
+        "ndcg10": 0.9255,
         "recall5": 0.9167,
         "irrelevant10": 0.51
        }
       },
       "by_group": {
        "IT": {
-        "ndcg10": 0.7824,
+        "ndcg10": 0.7827,
         "recall5": 1.0,
         "irrelevant10": 0.55
        },
        "예체능": {
-        "ndcg10": 0.9163,
+        "ndcg10": 0.9164,
         "recall5": 0.9375,
         "irrelevant10": 0.4917
        },
        "문과·상경": {
-        "ndcg10": 0.922,
+        "ndcg10": 0.9217,
         "recall5": 0.8611,
         "irrelevant10": 0.5556
        },
@@ -3283,7 +2907,7 @@
         "irrelevant10": 0.6333
        },
        "U02": {
-        "ndcg10": 0.8247,
+        "ndcg10": 0.8252,
         "recall5": 1.0,
         "irrelevant10": 0.4667
        },
@@ -3293,7 +2917,7 @@
         "irrelevant10": 0.6
        },
        "U04": {
-        "ndcg10": 0.9255,
+        "ndcg10": 0.9253,
         "recall5": 0.75,
         "irrelevant10": 0.2667
        },
@@ -3303,7 +2927,7 @@
         "irrelevant10": 0.6
        },
        "U06": {
-        "ndcg10": 0.8646,
+        "ndcg10": 0.8652,
         "recall5": 1.0,
         "irrelevant10": 0.5
        },
@@ -3313,7 +2937,7 @@
         "irrelevant10": 0.6
        },
        "U08": {
-        "ndcg10": 0.8026,
+        "ndcg10": 0.8019,
         "recall5": 0.6667,
         "irrelevant10": 0.5667
        },
@@ -3531,41 +3155,41 @@
     "relabel": {
      "vector": {
       "overall": {
-       "ndcg10": 0.8677,
+       "ndcg10": 0.8678,
        "recall5": 0.8917,
        "irrelevant10": 0.59,
-       "fusion_rank": 3.7127
+       "fusion_rank": 3.681
       },
       "by_state": {
        "full": {
-        "ndcg10": 0.8593,
+        "ndcg10": 0.8595,
         "recall5": 0.8833,
         "irrelevant10": 0.58
        },
        "half": {
-        "ndcg10": 0.8264,
+        "ndcg10": 0.8262,
         "recall5": 0.9083,
         "irrelevant10": 0.59
        },
        "profile": {
-        "ndcg10": 0.9176,
+        "ndcg10": 0.9177,
         "recall5": 0.8833,
         "irrelevant10": 0.6
        }
       },
       "by_group": {
        "IT": {
-        "ndcg10": 0.667,
+        "ndcg10": 0.6673,
         "recall5": 0.8333,
         "irrelevant10": 0.75
        },
        "예체능": {
-        "ndcg10": 0.9292,
+        "ndcg10": 0.9293,
         "recall5": 0.9375,
         "irrelevant10": 0.5833
        },
        "문과·상경": {
-        "ndcg10": 0.8973,
+        "ndcg10": 0.8971,
         "recall5": 0.8611,
         "irrelevant10": 0.6222
        },
@@ -3582,7 +3206,7 @@
         "irrelevant10": 0.8667
        },
        "U02": {
-        "ndcg10": 0.7012,
+        "ndcg10": 0.7017,
         "recall5": 0.6667,
         "irrelevant10": 0.6333
        },
@@ -3602,7 +3226,7 @@
         "irrelevant10": 0.7
        },
        "U06": {
-        "ndcg10": 0.9789,
+        "ndcg10": 0.9793,
         "recall5": 1.0,
         "irrelevant10": 0.5
        },
@@ -3612,7 +3236,7 @@
         "irrelevant10": 0.7
        },
        "U08": {
-        "ndcg10": 0.744,
+        "ndcg10": 0.7433,
         "recall5": 0.6667,
         "irrelevant10": 0.6667
        },
@@ -3833,50 +3457,50 @@
      "cases": 592,
      "vector": {
       "overall": {
-       "hit3": 0.7849,
-       "recall3": 0.6273,
-       "rr10": 0.6904,
-       "trap3": 0.3547
+       "hit3": 0.7776,
+       "recall3": 0.6173,
+       "rr10": 0.6897,
+       "trap3": 0.3553
       },
       "hit3_per_run": [
-       0.7838,
-       0.7872,
-       0.7838
+       0.777,
+       0.7787,
+       0.777
       ],
       "by_variant": {
        "original": {
-        "hit3": 0.8716,
-        "recall3": 0.7106,
-        "rr10": 0.7827
+        "hit3": 0.8682,
+        "recall3": 0.7043,
+        "rr10": 0.7837
        },
        "paraphrase": {
-        "hit3": 0.6982,
-        "recall3": 0.5439,
-        "rr10": 0.5982
+        "hit3": 0.6869,
+        "recall3": 0.5302,
+        "rr10": 0.5957
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.7842,
-        "recall3": 0.6048,
-        "rr10": 0.7069
+        "hit3": 0.7767,
+        "recall3": 0.5938,
+        "rr10": 0.703
        },
        "preferred": {
-        "hit3": 0.7667,
-        "recall3": 0.6575,
-        "rr10": 0.6479
+        "hit3": 0.7524,
+        "recall3": 0.6448,
+        "rr10": 0.6494
        },
        "tech": {
-        "hit3": 0.8429,
-        "recall3": 0.6367,
-        "rr10": 0.7444
+        "hit3": 0.8571,
+        "recall3": 0.6395,
+        "rr10": 0.7511
        }
       },
       "by_group": {
        "IT": {
-        "hit3": 0.7436,
-        "recall3": 0.5081,
-        "rr10": 0.5896
+        "hit3": 0.7019,
+        "recall3": 0.4513,
+        "rr10": 0.5872
        },
        "예체능": {
         "hit3": 0.7797,
@@ -3886,19 +3510,19 @@
        "문과·상경": {
         "hit3": 0.7902,
         "recall3": 0.698,
-        "rr10": 0.7426
+        "rr10": 0.7418
        },
        "보건": {
         "hit3": 0.8415,
         "recall3": 0.7073,
-        "rr10": 0.7839
+        "rr10": 0.7832
        }
       },
       "by_user": {
        "U01": {
-        "hit3": 0.8485,
-        "recall3": 0.6556,
-        "rr10": 0.6287
+        "hit3": 0.75,
+        "recall3": 0.5212,
+        "rr10": 0.6231
        },
        "U02": {
         "hit3": 0.6667,
@@ -3938,24 +3562,24 @@
        "U09": {
         "hit3": 0.8065,
         "recall3": 0.7661,
-        "rr10": 0.7905
+        "rr10": 0.7883
        },
        "U10": {
         "hit3": 0.8415,
         "recall3": 0.7073,
-        "rr10": 0.7839
+        "rr10": 0.7832
        }
       },
       "by_grade": {
        "2": {
-        "hit3": 0.8154,
-        "recall3": 0.6775,
-        "rr10": 0.7294
+        "hit3": 0.8145,
+        "recall3": 0.6751,
+        "rr10": 0.7263
        },
        "1": {
-        "hit3": 0.7174,
-        "recall3": 0.5159,
-        "rr10": 0.604
+        "hit3": 0.6957,
+        "recall3": 0.4891,
+        "rr10": 0.6085
        }
       }
      },
@@ -4089,72 +3713,72 @@
      },
      "hybrid": {
       "overall": {
-       "hit3": 0.7967,
-       "recall3": 0.638,
-       "rr10": 0.7185,
+       "hit3": 0.7945,
+       "recall3": 0.6374,
+       "rr10": 0.7192,
        "trap3": 0.326
       },
       "hit3_per_run": [
-       0.7973,
        0.7956,
-       0.7973
+       0.7956,
+       0.7922
       ],
       "by_variant": {
        "original": {
         "hit3": 0.8874,
-        "recall3": 0.7254,
-        "rr10": 0.8156
+        "recall3": 0.7276,
+        "rr10": 0.8168
        },
        "paraphrase": {
-        "hit3": 0.7061,
-        "recall3": 0.5506,
-        "rr10": 0.6213
+        "hit3": 0.7016,
+        "recall3": 0.5472,
+        "rr10": 0.6215
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.8002,
-        "recall3": 0.6139,
-        "rr10": 0.7162
+        "hit3": 0.7927,
+        "recall3": 0.6112,
+        "rr10": 0.7146
        },
        "preferred": {
         "hit3": 0.7857,
-        "recall3": 0.671,
-        "rr10": 0.7027
+        "recall3": 0.6726,
+        "rr10": 0.7058
        },
        "tech": {
-        "hit3": 0.8143,
-        "recall3": 0.6462,
-        "rr10": 0.776
+        "hit3": 0.8286,
+        "recall3": 0.649,
+        "rr10": 0.7796
        }
       },
       "by_group": {
        "IT": {
-        "hit3": 0.7115,
+        "hit3": 0.7019,
         "recall3": 0.441,
-        "rr10": 0.6098
+        "rr10": 0.6147
        },
        "예체능": {
         "hit3": 0.7839,
         "recall3": 0.6088,
-        "rr10": 0.7078
+        "rr10": 0.7071
        },
        "문과·상경": {
-        "hit3": 0.8353,
-        "recall3": 0.7461,
-        "rr10": 0.7456
+        "hit3": 0.8333,
+        "recall3": 0.7441,
+        "rr10": 0.7457
        },
        "보건": {
         "hit3": 0.8618,
         "recall3": 0.748,
-        "rr10": 0.8308
+        "rr10": 0.8315
        }
       },
       "by_user": {
        "U01": {
-        "hit3": 0.7273,
+        "hit3": 0.7045,
         "recall3": 0.4667,
-        "rr10": 0.5532
+        "rr10": 0.5648
        },
        "U02": {
         "hit3": 0.7,
@@ -4164,7 +3788,7 @@
        "U03": {
         "hit3": 0.7955,
         "recall3": 0.5568,
-        "rr10": 0.6951
+        "rr10": 0.6913
        },
        "U04": {
         "hit3": 0.7738,
@@ -4192,26 +3816,26 @@
         "rr10": 0.7285
        },
        "U09": {
-        "hit3": 0.871,
-        "recall3": 0.8548,
-        "rr10": 0.789
+        "hit3": 0.8656,
+        "recall3": 0.8495,
+        "rr10": 0.7891
        },
        "U10": {
         "hit3": 0.8618,
         "recall3": 0.748,
-        "rr10": 0.8308
+        "rr10": 0.8315
        }
       },
       "by_grade": {
        "2": {
-        "hit3": 0.848,
-        "recall3": 0.7137,
-        "rr10": 0.7688
+        "hit3": 0.8407,
+        "recall3": 0.7099,
+        "rr10": 0.7679
        },
        "1": {
-        "hit3": 0.683,
-        "recall3": 0.4702,
-        "rr10": 0.6068
+        "hit3": 0.692,
+        "recall3": 0.4767,
+        "rr10": 0.6111
        }
       }
      }
@@ -4220,50 +3844,50 @@
      "cases": 488,
      "vector": {
       "overall": {
-       "hit3": 0.7801,
-       "recall3": 0.7408,
-       "rr10": 0.7038,
-       "trap3": 0.3422
+       "hit3": 0.7794,
+       "recall3": 0.7411,
+       "rr10": 0.7072,
+       "trap3": 0.3429
       },
       "hit3_per_run": [
        0.7787,
-       0.7828,
+       0.7807,
        0.7787
       ],
       "by_variant": {
        "original": {
         "hit3": 0.8852,
-        "recall3": 0.849,
-        "rr10": 0.8084
+        "recall3": 0.8525,
+        "rr10": 0.8103
        },
        "paraphrase": {
-        "hit3": 0.6749,
-        "recall3": 0.6325,
-        "rr10": 0.5992
+        "hit3": 0.6735,
+        "recall3": 0.6298,
+        "rr10": 0.604
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.7756,
-        "recall3": 0.7327,
-        "rr10": 0.7172
+        "hit3": 0.7744,
+        "recall3": 0.7314,
+        "rr10": 0.7205
        },
        "preferred": {
         "hit3": 0.7798,
-        "recall3": 0.7411,
-        "rr10": 0.6719
+        "recall3": 0.744,
+        "rr10": 0.6771
        },
        "tech": {
         "hit3": 0.8,
         "recall3": 0.775,
-        "rr10": 0.7349
+        "rr10": 0.7337
        }
       },
       "by_group": {
        "IT": {
-        "hit3": 0.6396,
-        "recall3": 0.5653,
-        "rr10": 0.5448
+        "hit3": 0.6351,
+        "recall3": 0.5676,
+        "rr10": 0.569
        },
        "예체능": {
         "hit3": 0.7959,
@@ -4273,7 +3897,7 @@
        "문과·상경": {
         "hit3": 0.8037,
         "recall3": 0.7934,
-        "rr10": 0.76
+        "rr10": 0.759
        },
        "보건": {
         "hit3": 0.8333,
@@ -4283,9 +3907,9 @@
       },
       "by_user": {
        "U01": {
-        "hit3": 0.6548,
-        "recall3": 0.6071,
-        "rr10": 0.5383
+        "hit3": 0.6429,
+        "recall3": 0.6131,
+        "rr10": 0.6021
        },
        "U02": {
         "hit3": 0.6304,
@@ -4325,7 +3949,7 @@
        "U09": {
         "hit3": 0.8148,
         "recall3": 0.8148,
-        "rr10": 0.7922
+        "rr10": 0.7895
        },
        "U10": {
         "hit3": 0.8333,
@@ -4335,14 +3959,14 @@
       },
       "by_grade": {
        "2": {
-        "hit3": 0.8012,
-        "recall3": 0.77,
+        "hit3": 0.8003,
+        "recall3": 0.7704,
         "rr10": 0.7244
        },
        "1": {
         "hit3": 0.7019,
         "recall3": 0.633,
-        "rr10": 0.6278
+        "rr10": 0.6434
        }
       }
      },
@@ -4476,72 +4100,72 @@
      },
      "hybrid": {
       "overall": {
-       "hit3": 0.8128,
-       "recall3": 0.7729,
-       "rr10": 0.7351,
+       "hit3": 0.8081,
+       "recall3": 0.7702,
+       "rr10": 0.7343,
        "trap3": 0.3012
       },
       "hit3_per_run": [
-       0.8135,
-       0.8115,
-       0.8135
+       0.8094,
+       0.8094,
+       0.8053
       ],
       "by_variant": {
        "original": {
-        "hit3": 0.9167,
-        "recall3": 0.8811,
-        "rr10": 0.8465
+        "hit3": 0.9126,
+        "recall3": 0.8791,
+        "rr10": 0.8453
        },
        "paraphrase": {
-        "hit3": 0.709,
-        "recall3": 0.6646,
-        "rr10": 0.6237
+        "hit3": 0.7036,
+        "recall3": 0.6612,
+        "rr10": 0.6233
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.8179,
-        "recall3": 0.7692,
-        "rr10": 0.7322
+        "hit3": 0.809,
+        "recall3": 0.7622,
+        "rr10": 0.7302
        },
        "preferred": {
         "hit3": 0.8095,
-        "recall3": 0.7758,
-        "rr10": 0.7255
+        "recall3": 0.7788,
+        "rr10": 0.7268
        },
        "tech": {
         "hit3": 0.8,
         "recall3": 0.7806,
-        "rr10": 0.7745
+        "rr10": 0.7732
        }
       },
       "by_group": {
        "IT": {
-        "hit3": 0.6757,
-        "recall3": 0.5946,
-        "rr10": 0.5646
+        "hit3": 0.6486,
+        "recall3": 0.5811,
+        "rr10": 0.561
        },
        "예체능": {
         "hit3": 0.8112,
         "recall3": 0.7619,
-        "rr10": 0.7328
+        "rr10": 0.7319
        },
        "문과·상경": {
-        "hit3": 0.8562,
-        "recall3": 0.8425,
-        "rr10": 0.7701
+        "hit3": 0.8539,
+        "recall3": 0.8402,
+        "rr10": 0.77
        },
        "보건": {
         "hit3": 0.8704,
         "recall3": 0.8449,
-        "rr10": 0.8457
+        "rr10": 0.8465
        }
       },
       "by_user": {
        "U01": {
-        "hit3": 0.7143,
-        "recall3": 0.5952,
-        "rr10": 0.5084
+        "hit3": 0.6429,
+        "recall3": 0.5595,
+        "rr10": 0.4989
        },
        "U02": {
         "hit3": 0.6522,
@@ -4551,7 +4175,7 @@
        "U03": {
         "hit3": 0.8333,
         "recall3": 0.75,
-        "rr10": 0.7333
+        "rr10": 0.7287
        },
        "U04": {
         "hit3": 0.8194,
@@ -4579,26 +4203,26 @@
         "rr10": 0.7711
        },
        "U09": {
-        "hit3": 0.8704,
-        "recall3": 0.8704,
-        "rr10": 0.7812
+        "hit3": 0.8642,
+        "recall3": 0.8642,
+        "rr10": 0.781
        },
        "U10": {
         "hit3": 0.8704,
         "recall3": 0.8449,
-        "rr10": 0.8457
+        "rr10": 0.8465
        }
       },
       "by_grade": {
        "2": {
-        "hit3": 0.8411,
-        "recall3": 0.8095,
-        "rr10": 0.764
+        "hit3": 0.8359,
+        "recall3": 0.8056,
+        "rr10": 0.7632
        },
        "1": {
-        "hit3": 0.7083,
-        "recall3": 0.6378,
-        "rr10": 0.6283
+        "hit3": 0.7051,
+        "recall3": 0.6394,
+        "rr10": 0.6278
        }
       }
      }
@@ -4607,50 +4231,50 @@
      "cases": 610,
      "vector": {
       "overall": {
-       "hit3": 0.8005,
-       "recall3": 0.6284,
-       "rr10": 0.7112,
-       "trap3": 0.3623
+       "hit3": 0.794,
+       "recall3": 0.6196,
+       "rr10": 0.7095,
+       "trap3": 0.3628
       },
       "hit3_per_run": [
-       0.8,
-       0.8016,
-       0.8
+       0.7934,
+       0.7951,
+       0.7934
       ],
       "by_variant": {
        "original": {
-        "hit3": 0.882,
-        "recall3": 0.7126,
-        "rr10": 0.8021
+        "hit3": 0.8787,
+        "recall3": 0.7067,
+        "rr10": 0.8026
        },
        "paraphrase": {
-        "hit3": 0.7191,
-        "recall3": 0.5442,
-        "rr10": 0.6204
+        "hit3": 0.7093,
+        "recall3": 0.5324,
+        "rr10": 0.6164
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.8128,
-        "recall3": 0.6104,
-        "rr10": 0.7339
+        "hit3": 0.8066,
+        "recall3": 0.6013,
+        "rr10": 0.7289
        },
        "preferred": {
-        "hit3": 0.7642,
-        "recall3": 0.6525,
-        "rr10": 0.6573
+        "hit3": 0.75,
+        "recall3": 0.6399,
+        "rr10": 0.6587
        },
        "tech": {
-        "hit3": 0.8514,
-        "recall3": 0.6383,
-        "rr10": 0.7665
+        "hit3": 0.8649,
+        "recall3": 0.641,
+        "rr10": 0.7699
        }
       },
       "by_group": {
        "IT": {
-        "hit3": 0.7818,
-        "recall3": 0.5225,
-        "rr10": 0.6346
+        "hit3": 0.7455,
+        "recall3": 0.4733,
+        "rr10": 0.6269
        },
        "예체능": {
         "hit3": 0.7934,
@@ -4660,19 +4284,19 @@
        "문과·상경": {
         "hit3": 0.8043,
         "recall3": 0.6948,
-        "rr10": 0.7549
+        "rr10": 0.7541
        },
        "보건": {
         "hit3": 0.8372,
         "recall3": 0.6932,
-        "rr10": 0.7878
+        "rr10": 0.7871
        }
       },
       "by_user": {
        "U01": {
-        "hit3": 0.9091,
-        "recall3": 0.6592,
-        "rr10": 0.7004
+        "hit3": 0.8182,
+        "recall3": 0.5363,
+        "rr10": 0.6811
        },
        "U02": {
         "hit3": 0.697,
@@ -4712,24 +4336,24 @@
        "U09": {
         "hit3": 0.8387,
         "recall3": 0.7755,
-        "rr10": 0.8033
+        "rr10": 0.8009
        },
        "U10": {
         "hit3": 0.8372,
         "recall3": 0.6932,
-        "rr10": 0.7878
+        "rr10": 0.7871
        }
       },
       "by_grade": {
        "2": {
         "hit3": 0.8285,
-        "recall3": 0.6752,
-        "rr10": 0.7482
+        "recall3": 0.6741,
+        "rr10": 0.7443
        },
        "1": {
-        "hit3": 0.7396,
-        "recall3": 0.5266,
-        "rr10": 0.6307
+        "hit3": 0.7188,
+        "recall3": 0.5009,
+        "rr10": 0.6338
        }
       }
      },
@@ -4863,72 +4487,72 @@
      },
      "hybrid": {
       "overall": {
-       "hit3": 0.8109,
-       "recall3": 0.6375,
-       "rr10": 0.731,
+       "hit3": 0.8104,
+       "recall3": 0.638,
+       "rr10": 0.7318,
        "trap3": 0.3262
       },
       "hit3_per_run": [
        0.8115,
-       0.8098,
-       0.8115
+       0.8115,
+       0.8082
       ],
       "by_variant": {
        "original": {
-        "hit3": 0.9005,
-        "recall3": 0.7249,
-        "rr10": 0.83
+        "hit3": 0.9038,
+        "recall3": 0.7274,
+        "rr10": 0.8314
        },
        "paraphrase": {
-        "hit3": 0.7213,
-        "recall3": 0.55,
-        "rr10": 0.632
+        "hit3": 0.7169,
+        "recall3": 0.5486,
+        "rr10": 0.6322
        }
       },
       "by_level": {
        "required": {
-        "hit3": 0.8261,
-        "recall3": 0.6136,
-        "rr10": 0.7341
+        "hit3": 0.822,
+        "recall3": 0.6129,
+        "rr10": 0.7328
        },
        "preferred": {
         "hit3": 0.7925,
-        "recall3": 0.673,
-        "rr10": 0.7087
+        "recall3": 0.6745,
+        "rr10": 0.7118
        },
        "tech": {
-        "hit3": 0.7973,
-        "recall3": 0.6405,
-        "rr10": 0.7815
+        "hit3": 0.8108,
+        "recall3": 0.6432,
+        "rr10": 0.7848
        }
       },
       "by_group": {
        "IT": {
         "hit3": 0.7182,
-        "recall3": 0.4447,
-        "rr10": 0.6359
+        "recall3": 0.4505,
+        "rr10": 0.6413
        },
        "예체능": {
         "hit3": 0.7975,
         "recall3": 0.6109,
-        "rr10": 0.725
+        "rr10": 0.7243
        },
        "문과·상경": {
-        "hit3": 0.843,
-        "recall3": 0.7393,
-        "rr10": 0.7521
+        "hit3": 0.8411,
+        "recall3": 0.7374,
+        "rr10": 0.752
        },
        "보건": {
         "hit3": 0.9031,
         "recall3": 0.7552,
-        "rr10": 0.8273
+        "rr10": 0.828
        }
       },
       "by_user": {
        "U01": {
         "hit3": 0.7273,
-        "recall3": 0.4495,
-        "rr10": 0.5949
+        "recall3": 0.4641,
+        "rr10": 0.6084
        },
        "U02": {
         "hit3": 0.7121,
@@ -4938,7 +4562,7 @@
        "U03": {
         "hit3": 0.8409,
         "recall3": 0.5795,
-        "rr10": 0.743
+        "rr10": 0.7392
        },
        "U04": {
         "hit3": 0.7558,
@@ -4966,26 +4590,26 @@
         "rr10": 0.7371
        },
        "U09": {
-        "hit3": 0.9032,
-        "recall3": 0.8642,
-        "rr10": 0.8018
+        "hit3": 0.8978,
+        "recall3": 0.8589,
+        "rr10": 0.8016
        },
        "U10": {
         "hit3": 0.9031,
         "recall3": 0.7552,
-        "rr10": 0.8273
+        "rr10": 0.828
        }
       },
       "by_grade": {
        "2": {
-        "hit3": 0.8612,
-        "recall3": 0.7106,
-        "rr10": 0.7767
+        "hit3": 0.8565,
+        "recall3": 0.7084,
+        "rr10": 0.776
        },
        "1": {
-        "hit3": 0.7014,
-        "recall3": 0.4784,
-        "rr10": 0.6314
+        "hit3": 0.7101,
+        "recall3": 0.4846,
+        "rr10": 0.6355
        }
       }
      }
@@ -4996,7 +4620,7 @@
      "mean": 0.0264,
      "ci95": [
       -0.0141,
-      0.0674
+      0.0675
      ]
     },
     "[skill] hybrid-bm25:ndcg10": {
@@ -5007,10 +4631,10 @@
      ]
     },
     "[relabel] hybrid-vector:ndcg10": {
-     "mean": 0.0209,
+     "mean": 0.0208,
      "ci95": [
-      -0.0345,
-      0.0765
+      -0.0348,
+      0.0764
      ]
     },
     "[relabel] hybrid-bm25:ndcg10": {
@@ -5021,87 +4645,87 @@
      ]
     },
     "[skill] hybrid-vector:hit3": {
-     "mean": 0.0118,
+     "mean": 0.0169,
      "ci95": [
-      -0.0214,
-      0.041
+      -0.0074,
+      0.0414
      ]
     },
     "[skill] hybrid-vector:rr10": {
-     "mean": 0.0281,
+     "mean": 0.0295,
      "ci95": [
-      -0.0005,
-      0.0569
+      0.0029,
+      0.0574
      ]
     },
     "[skill] hybrid-bm25:hit3": {
-     "mean": 0.0569,
+     "mean": 0.0546,
      "ci95": [
-      0.0179,
-      0.1004
+      0.0166,
+      0.0967
      ]
     },
     "[skill] hybrid-bm25:rr10": {
-     "mean": 0.0542,
+     "mean": 0.0549,
      "ci95": [
-      0.0342,
-      0.0743
+      0.0346,
+      0.0753
      ]
     },
     "[strict] hybrid-vector:hit3": {
-     "mean": 0.0328,
+     "mean": 0.0287,
      "ci95": [
-      0.0075,
-      0.059
+      0.0035,
+      0.0546
      ]
     },
     "[strict] hybrid-vector:rr10": {
-     "mean": 0.0313,
+     "mean": 0.0272,
      "ci95": [
-      0.006,
-      0.0564
+      -0.0026,
+      0.0542
      ]
     },
     "[strict] hybrid-bm25:hit3": {
-     "mean": 0.0587,
+     "mean": 0.054,
      "ci95": [
-      0.0272,
-      0.0978
+      0.024,
+      0.0911
      ]
     },
     "[strict] hybrid-bm25:rr10": {
-     "mean": 0.0499,
+     "mean": 0.0491,
      "ci95": [
-      0.0263,
-      0.0703
+      0.0259,
+      0.0695
      ]
     },
     "[lenient] hybrid-vector:hit3": {
-     "mean": 0.0104,
+     "mean": 0.0164,
      "ci95": [
-      -0.0351,
-      0.0449
+      -0.0161,
+      0.0445
      ]
     },
     "[lenient] hybrid-vector:rr10": {
-     "mean": 0.0198,
+     "mean": 0.0223,
      "ci95": [
-      -0.0115,
-      0.0484
+      -0.0056,
+      0.0492
      ]
     },
     "[lenient] hybrid-bm25:hit3": {
-     "mean": 0.0585,
+     "mean": 0.0579,
      "ci95": [
-      0.0269,
-      0.0941
+      0.0266,
+      0.0936
      ]
     },
     "[lenient] hybrid-bm25:rr10": {
-     "mean": 0.0592,
+     "mean": 0.0599,
      "ci95": [
-      0.0402,
-      0.0786
+      0.0408,
+      0.0798
      ]
     }
    },
