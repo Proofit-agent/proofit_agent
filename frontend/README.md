@@ -16,3 +16,19 @@ Next.js 앱은 브라우저와 같은 출처의 `/api/*`로 요청한다. Next.j
 - 실제 기능을 연결할 때는 Preview와 Production 중 필요한 환경에 `PROOFIT_API_ORIGIN`을 설정하고 다시 배포한다. FastAPI의 공개 HTTPS 주소만 넣는다. 예시 값은 `https://api.example.org`이고 끝에 `/api`를 붙이지 않는다.
 - FastAPI는 상시 실행되는 별도 서버 한 프로세스에서 실행한다. 재평가 작업과 주기 수집이 프로세스에 묶여 있다. HTTPS 쿠키를 활성화하고 모델 키·DB 연결 주소·GitHub 토큰은 백엔드에만 둔다. 공개 전 요청 및 비용 상한과 긴 분석 요청의 응답 시간을 확인한다.
 - 백엔드 연결 후 `/api/health`, 세션 쿠키 유지, 공고 분석, 작업물 추가 후 보류 공고 재평가, 승인과 거절, 알림 읽음, 초기화를 확인한다. 실제 기업으로 전송하지 않는다.
+
+## Vercel 한 프로젝트에 화면과 API 함께 배포 (Services, #80)
+
+위의 별도 서버 방식 대신, 저장소 루트의 `vercel.json`으로 Next.js(`frontend`)와 FastAPI(루트 `main.py`)를 한 도메인에 올린다. Vercel Services는 베타다.
+
+- 프로젝트의 Root Directory는 비워 둔다(저장소 루트). `/api/*`는 FastAPI로, 나머지는 화면으로 간다. 화면은 `PROOFIT_INTEGRATED=1`로 빌드되므로 `PROOFIT_API_ORIGIN`은 넣지 않는다.
+- 환경변수는 API에만 쓰인다: `DATABASE_URL`(Supabase, 포트 5432), `OPENAI_API_KEY`, `GITHUB_TOKEN`, `GREENHOUSE_BOARDS`, `CRON_SECRET`(긴 임의 문자열). `COOKIE_SECURE`는 넣지 않는다(HTTPS 쿠키).
+- 배포 전에 `supabase/migrations/20261216100000_work_reassessments.sql`을 적용한다. 서버리스 인스턴스는 요청마다 바뀔 수 있어 작업물 재평가 상태를 이 표에 둔다.
+- 응답을 보낸 뒤의 작업이 끝까지 돈다는 보장이 없다. 그래서
+  - 작업물 재평가는 화면이 2초마다 `GET /api/users/{user}/works/reassess`로 상태를 물을 때 남은 일을 이어서 돌린다. 다른 인스턴스가 돌리는 중이면 기다리지 않고 지금 상태를 돌려준다.
+  - 바뀐 공고의 승인 전 재평가는 409를 돌려주기 전에 그 요청 안에서 끝낸다.
+  - Greenhouse 수집과 화면을 닫아 남은 재평가는 cron(`GET /api/cron/greenhouse`, `Authorization: Bearer $CRON_SECRET`)이 맡는다. 겹친 cron은 DB 잠금으로 한 번만 돈다.
+- cron은 하루 한 번(`0 0 * * *`, UTC 0시 = 한국 9시)이다. Hobby 요금제는 하루 한 번보다 잦은 cron이 있으면 배포가 실패한다. Pro에서는 `vercel.json`의 `schedule`을 `*/30 * * * *`로 바꿀 수 있다.
+- 한 요청은 기본 300초 안에 끝나야 한다(Hobby 최대 300초). 보류 공고가 많으면 재평가 한 번이 길어질 수 있으니 배포 뒤 시간을 잰다.
+- 인스턴스마다 DB 연결 풀을 연다(최소 4개). Supabase 연결 수 상한을 넘지 않는지 동시 접속을 확인한다.
+- 배포 뒤 확인: `/api/health`, 세션 쿠키 유지, 공고 분석, 작업물 추가 → 재평가 결과, 승인·거절, 알림 읽음, 초기화, `CRON_SECRET` 없이 cron 호출 시 401.

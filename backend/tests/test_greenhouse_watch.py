@@ -161,6 +161,8 @@ class WatchTest(unittest.TestCase):
 class ApprovalHttpTest(unittest.TestCase):
     """#62 P1. 승인 요청과 새 버전 수집이 겹쳐도 바뀐 공고에 이전 버전 문장이 제출되지 않는다."""
 
+    serverless = False
+
     @classmethod
     def setUpClass(cls):
         test_db.setUpModule()
@@ -179,7 +181,7 @@ class ApprovalHttpTest(unittest.TestCase):
                                           fit=reassessment_agent(profiles, {"survey": ["응답 집계"]}))
         self.enterContext(patch("backend.app.api.live.live_agents", agents))
         self.enterContext(patch("backend.app.api.greenhouse.live_agents", agents))
-        self.app = greenhouse.create_app()
+        self.app = greenhouse.create_app(serverless=self.serverless)
         self.client = self.enterContext(TestClient(self.app))
         self.client.post("/api/session")
         self.sid = self.client.cookies[COOKIE]
@@ -276,4 +278,17 @@ class ApprovalHttpTest(unittest.TestCase):
             response = self.approve()
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(self.submitted(), 0)
+
+
+class ServerlessApprovalHttpTest(ApprovalHttpTest):
+    """Vercel(#80). 응답 뒤 작업이 이어진다는 보장이 없어 409를 돌려주기 전에 요청 안에서 재평가를 끝낸다."""
+
+    serverless = True
+
+    def test_stale_approval_is_evaluated_before_answering(self):
+        WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석과 보고서"))  # V3, 아직 평가 전
+        self.assertTrue(self.app.state.watch.stale(self.sid, "A", KEY))
+        self.assertEqual(self.approve().status_code, 409)
+        self.assertFalse(self.app.state.watch.stale(self.sid, "A", KEY))  # 응답 전에 이미 끝났다
         self.assertEqual(self.submitted(), 0)

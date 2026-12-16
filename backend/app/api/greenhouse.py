@@ -10,11 +10,13 @@ import json
 import logging
 import os
 import re
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
 import httpx
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from psycopg_pool import PoolTimeout
@@ -67,13 +69,13 @@ async def _evaluate(watch: GreenhouseWatch, session_id: str, user_id: str, posti
         log.warning("공고 %s 승인 전 재평가 실패 (%s)", posting_id, type(error).__name__)
 
 
-def create_app() -> FastAPI:
+def create_app(*, serverless=False) -> FastAPI:
     url = os.environ["DATABASE_URL"]
     interval = int(os.getenv("GREENHOUSE_INTERVAL_SECONDS", "1800"))
     if interval < 60:
         raise ValueError("수집 주기는 최소 60초입니다.")
     boards = os.getenv("GREENHOUSE_BOARDS", "").split(",")
-    app = create_live_app()
+    app = create_live_app(serverless=True) if serverless else create_live_app()
     original = app.router.lifespan_context
 
     @asynccontextmanager
@@ -81,8 +83,11 @@ def create_app() -> FastAPI:
         async with original(server):
             with db.pool(url, max_size=3) as connections, db.pool(url, max_size=2) as locks:
                 watch = GreenhouseWatch(connections, locks, live_agents(server.state.profiles))
-                await asyncio.to_thread(watch.recover)
                 server.state.watch = watch
+                if serverless:
+                    yield
+                    return
+                await asyncio.to_thread(watch.recover)
                 stop = asyncio.Event()
                 task = asyncio.create_task(periodic(watch, url, boards, interval, stop))
                 try:
@@ -92,6 +97,30 @@ def create_app() -> FastAPI:
                     await task
 
     app.router.lifespan_context = lifespan
+    if serverless:
+        @app.get("/api/cron/greenhouse", include_in_schema=False)
+        def cron(request: Request):
+            token = os.getenv("CRON_SECRET", "")
+            auth = request.headers.get("authorization", "")
+            if not token or not secrets.compare_digest(auth.encode(), f"Bearer {token}".encode()):
+                raise HTTPException(401)
+            # 수집 중 다른 인스턴스가 시작돼도 모델 호출과 알림은 한 번만 실행한다.
+            with psycopg.connect(url, connect_timeout=10) as lock:
+                if not lock.execute("select pg_try_advisory_xact_lock(80, 1)").fetchone()[0]:
+                    return {"skipped": True}
+                for key in app.state.work_jobs.pending():
+                    app.state.run_work_job(key)
+                watch = app.state.watch
+                watch.recover()
+                try:
+                    with httpx.Client(timeout=15) as client:
+                        failures = collect(url, client, boards)
+                except Exception as error:
+                    log.warning("Greenhouse 수집 실패 (%s)", type(error).__name__)
+                    failures = 1
+                failures += watch.pending()
+                return JSONResponse({"failures": failures}, status_code=503 if failures else 200)
+
     Session = Annotated[str, Depends(app.state.current_session)]
     # 여러 번 눌러도 재평가는 대화마다 하나만 돌린다. task를 쥐고 있어야 도중에 사라지지 않는다
     evaluating: dict[tuple[str, str, str], asyncio.Task] = {}
@@ -128,7 +157,7 @@ def create_app() -> FastAPI:
             if stale:
                 # 수집한 새 버전을 아직 평가하지 않았다. 이전 버전 문장은 승인하지 않고 바로 재평가를 시작한다.
                 key = (session_id, user_id, posting_id)
-                if key not in evaluating:
+                if not serverless and key not in evaluating:
                     evaluating[key] = asyncio.create_task(_evaluate(watch, *key))
                     evaluating[key].add_done_callback(lambda _: evaluating.pop(key, None))
                 response = JSONResponse({"detail": "공고가 바뀌어 다시 평가하고 있어요. 끝난 뒤 다시 확인해 주세요."},
@@ -139,6 +168,9 @@ def create_app() -> FastAPI:
             await asyncio.to_thread(guard.__exit__, type(error), error, error.__traceback__)
             raise
         await asyncio.to_thread(guard.__exit__, None, None, None)
+        if stale and serverless:
+            # 수집 잠금을 놓은 뒤 응답 안에서 완료한다. 실패하면 다음 cron에서 재시도한다.
+            await _evaluate(watch, *key)
         response.headers["Cache-Control"] = "no-store"
         return response
 

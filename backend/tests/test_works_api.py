@@ -26,6 +26,7 @@ QUOTE = "feat: 응답 집계"
 
 class WorksApiTest(unittest.TestCase):
     url = ""
+    serverless = False
 
     def setUp(self):
         self.enterContext(patch.dict(os.environ, DATABASE_URL=self.url, COOKIE_SECURE="0"))
@@ -37,7 +38,7 @@ class WorksApiTest(unittest.TestCase):
         self.requests = []
         self.enterContext(patch("backend.app.api.live.GitHub",
                                 return_value=github([self.team, self.mine], self.requests)))
-        self.app = create_live_app()
+        self.app = create_live_app(serverless=self.serverless)
         self.client = self.enterContext(TestClient(self.app))
         self.client.post("/api/session")
 
@@ -215,3 +216,60 @@ class PostgresWorksApiTest(WorksApiTest):
     def setUp(self):
         test_db.clear()
         super().setUp()
+
+
+@unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
+class ServerlessWorksApiTest(PostgresWorksApiTest):
+    """Vercel(#80). 위 시험 전부를 재평가 상태를 DB에 두는 PostgresJobs로 다시 돌린다."""
+
+    serverless = True
+
+    def test_status_request_finishes_a_lost_background_job(self):
+        """응답 뒤 인스턴스가 멈춰 BackgroundTasks가 돌지 못해도, 화면이 상태를 물을 때 이어서 끝낸다."""
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        with patch.object(self.app.state.work_jobs, "run"):  # 응답 뒤 작업이 사라진 경우
+            self.assertTrue(self.add_mine().json()["reassessing"])
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
+
+    def test_busy_job_is_not_run_twice(self):
+        """다른 인스턴스가 돌리는 중이면 상태 조회는 기다리지 않고 지금 상태만 돌려준다."""
+        import json
+
+        import psycopg
+
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        with patch.object(self.app.state.work_jobs, "run"):
+            self.add_mine()
+        key = json.dumps([self.client.cookies["proofit_session"], "guest"])
+        with psycopg.connect(test_db.URL) as other:
+            other.execute("select pg_advisory_xact_lock(hashtextextended(%s, 80))", (key,))
+            with patch.object(self.app.state, "reassess") as reassess:
+                status = self.client.get(WORKS + "/reassess").json()
+            reassess.assert_not_called()
+        self.assertTrue(status["running"])
+        self.assertEqual(self.client.get(WORKS + "/reassess").json()["results"]["survey"]["decision"], "ACTION")
+
+    def test_new_evidence_while_running_runs_again(self):
+        """돌던 중에 새 근거가 들어오면(세대 번호가 바뀌면) 끝난 뒤 한 번 더 돈다."""
+        jobs, runs = self.app.state.work_jobs, []
+        key = (self.client.cookies["proofit_session"], "guest")
+
+        def once():
+            runs.append(1)
+            if len(runs) == 1:
+                jobs.start(key)  # 도는 중에 들어온 요청
+            return {}
+
+        jobs.start(key)
+        jobs.run(key, once)
+        self.assertEqual((len(runs), jobs.status(key).running), (2, False))
+
+    def test_reset_removes_job_state(self):
+        self.client.put(JOB, json=POSTING)
+        with patch.object(self.app.state.work_jobs, "run"):
+            self.add_mine()
+        self.client.delete("/api/session")
+        self.assertEqual(test_db.count("work_reassessments"), 0)

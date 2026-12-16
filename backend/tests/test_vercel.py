@@ -1,0 +1,128 @@
+"""Vercel 한 프로젝트 배포(#80). 설정 파일 모양, cron 인증과 중복 실행 방지, 서버리스 진입점을 본다."""
+import importlib
+import json
+import os
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest.mock import patch
+
+from backend.app.agents.experience import experience_agent
+from backend.app.agents.fake import FAKE_AGENTS
+from backend.app.graph.reassessment import reassessment_agent
+from backend.tests import test_db
+
+ROOT = Path(__file__).resolve().parents[2]
+CRON = "/api/cron/greenhouse"
+
+
+class VercelConfigTest(unittest.TestCase):
+    def setUp(self):
+        self.config = json.loads((ROOT / "vercel.json").read_text(encoding="utf-8"))
+
+    def test_api_goes_to_fastapi_before_the_web_catch_all(self):
+        services = self.config["services"]
+        self.assertEqual((services["web"]["root"], services["api"]["root"]), ("frontend", "."))
+        self.assertEqual(services["api"]["entrypoint"], "main:app")
+        self.assertIn("PROOFIT_INTEGRATED=1", services["web"]["buildCommand"])
+        targets = [(r["source"], r["destination"]["service"]) for r in self.config["rewrites"]]
+        self.assertEqual(targets, [("/api/(.*)", "api"), ("/(.*)", "web")])  # 순서가 바뀌면 /api가 화면으로 간다
+
+    def test_cron_is_daily_so_hobby_can_deploy(self):
+        """Hobby 요금제는 하루 한 번보다 잦은 cron이 있으면 배포가 실패한다. 더 잦게는 Pro에서 바꾼다."""
+        cron, = self.config["crons"]
+        self.assertEqual(cron["path"], CRON)
+        minute, hour, *rest = cron["schedule"].split()
+        self.assertTrue(minute.isdigit() and hour.isdigit() and rest == ["*", "*", "*"], cron["schedule"])
+
+    def test_root_requirements_point_to_backend(self):
+        self.assertEqual((ROOT / "requirements.txt").read_text(encoding="utf-8").split(),
+                         ["-r", "backend/requirements.txt"])
+
+
+@unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
+class CronTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        test_db.setUpModule()
+        cls.addClassCleanup(test_db.tearDownModule)
+
+    def setUp(self):
+        from fastapi.testclient import TestClient
+
+        from backend.app.api import greenhouse
+
+        test_db.clear()
+        self.enterContext(patch.dict(os.environ, DATABASE_URL=test_db.URL, COOKIE_SECURE="0", CRON_SECRET="s3cret"))
+        self.collect = self.enterContext(patch("backend.app.api.greenhouse.collect", return_value=0))
+        agents = lambda profiles: replace(FAKE_AGENTS, experience=experience_agent(profiles),  # noqa: E731
+                                          fit=reassessment_agent(profiles, {}))
+        self.enterContext(patch("backend.app.api.live.live_agents", agents))
+        self.enterContext(patch("backend.app.api.greenhouse.live_agents", agents))
+        self.app = greenhouse.create_app(serverless=True)
+        self.client = self.enterContext(TestClient(self.app))
+
+    def cron(self, token="s3cret"):
+        return self.client.get(CRON, headers={"Authorization": f"Bearer {token}"} if token else {})
+
+    def test_needs_cron_secret(self):
+        for token in (None, "wrong", "s3cret "):
+            with self.subTest(token=token):
+                self.assertEqual(self.cron(token).status_code, 401)
+        self.collect.assert_not_called()
+        with patch.dict(os.environ, CRON_SECRET=""):  # 비밀값을 안 넣고 배포하면 누구도 부를 수 없다
+            self.assertEqual(self.client.get(CRON, headers={"Authorization": "Bearer "}).status_code, 401)
+
+    def test_collects_once(self):
+        response = self.cron()
+        self.assertEqual((response.status_code, response.json()), (200, {"failures": 0}))
+        self.collect.assert_called_once()
+
+    def test_overlapping_cron_is_skipped(self):
+        """앞선 cron이 아직 수집 중이면 모델 호출과 알림을 두 번 하지 않는다."""
+        import psycopg
+
+        with psycopg.connect(test_db.URL) as other:
+            other.execute("select pg_advisory_xact_lock(80, 1)")
+            self.assertEqual(self.cron().json(), {"skipped": True})
+        self.collect.assert_not_called()
+
+    def test_collection_failure_is_503_for_retry(self):
+        self.collect.return_value = 2
+        self.assertEqual(self.cron().status_code, 503)
+
+    def test_runs_unfinished_work_reassessments(self):
+        """화면을 닫아 아무도 상태를 묻지 않은 재평가도 cron이 끝낸다."""
+        self.client.post("/api/session")
+        key = (self.client.cookies["proofit_session"], "guest")
+        jobs = self.app.state.work_jobs
+        jobs.start(key)
+        self.assertEqual(jobs.pending(), [key])
+        self.assertEqual(self.cron().status_code, 200)
+        self.assertEqual((jobs.pending(), jobs.status(key).running), ([], False))
+
+
+class EntrypointTest(unittest.TestCase):
+    def test_vercel_needs_a_database(self):
+        """서버리스 인스턴스는 요청마다 바뀔 수 있어 메모리 저장으로 띄우지 않는다."""
+        from backend.app.api.live import create_live_app
+
+        with patch.dict(os.environ, {"COOKIE_SECURE": "0"}, clear=False):
+            os.environ.pop("DATABASE_URL", None)
+            with self.assertRaisesRegex(RuntimeError, "DATABASE_URL"):
+                create_live_app(serverless=True)
+
+    @unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
+    def test_main_builds_the_serverless_app(self):
+        test_db.setUpModule()
+        self.addCleanup(test_db.tearDownModule)
+        with patch.dict(os.environ, DATABASE_URL=test_db.URL):
+            main = importlib.import_module("main")
+        routes = {r.path for r in main.app.routes}
+        self.assertIn(CRON, routes)
+        self.assertIn("/api/users/{user_id}/works/reassess", routes)
+        self.assertTrue(main.app.state.work_jobs.resumable)
+
+
+if __name__ == "__main__":
+    unittest.main()
