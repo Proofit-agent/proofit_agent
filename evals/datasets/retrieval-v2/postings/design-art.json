@@ -1,0 +1,125 @@
+{
+  "note": "가상 공고. 디자인·영상·음악 직군. 요건은 [requirement_id, level, skill, 공고 원문, 동의어로 바꾼 문장] 순서다.",
+  "postings": [
+    {"posting_id": "P09-ux-product-designer", "company": "가상기업 모아핀", "position": "프로덕트 디자이너(UX/UI)", "family": "ux", "role": "core", "requirements": [
+      ["r1", "required", "ux.figma", "Figma로 화면을 설계하고 컴포넌트를 관리한 경험", "협업형 디자인 툴로 화면과 재사용 요소를 만든 경험"],
+      ["r2", "required", "ux.research", "사용자 인터뷰를 기획하고 인사이트를 도출한 경험", "이용자를 직접 만나 묻고 발견점을 정리한 경험"],
+      ["r3", "required", "ux.usability", "사용성 테스트를 진행하고 개선안을 낸 경험", "사람들이 실제로 써 보게 하고 불편을 고친 경험"],
+      ["r4", "required", "ux.ia", "정보 구조(IA)와 사용자 흐름을 설계한 경험", "메뉴 체계와 화면 이동 순서를 짠 경험"],
+      ["r5", "preferred", "ux.design-system", "디자인 시스템을 구축하거나 운영한 경험", "색·글꼴·버튼 규칙을 하나의 체계로 정리한 경험"],
+      ["r6", "preferred", "ux.handoff", "개발자와 협업해 디자인을 구현까지 이끈 경험", "개발 직군과 함께 시안을 실제 화면으로 완성한 경험"],
+      ["r7", "preferred", "ux.prototype", "인터랙티브 프로토타입 제작 경험", "눌러 볼 수 있는 시제품 화면을 만든 경험"],
+      ["r8", "tech", "ux.figma", "Figma, FigJam", "피그마와 화이트보드 도구"]
+    ]},
+    {"posting_id": "P10-ux-app-designer", "company": "가상기업 하루노트", "position": "모바일 앱 UI 디자이너", "family": "ux", "role": "core", "requirements": [
+      ["r1", "required", "ux.figma", "모바일 앱 화면을 Figma로 디자인한 포트폴리오", "휴대폰 앱 화면을 디자인 툴로 그린 작업물"],
+      ["r2", "required", "ux.design-system", "아이콘·타이포·컬러 가이드 등 UI 가이드를 만든 경험", "그림 기호, 글자, 색 사용 규칙집을 만든 경험"],
+      ["r3", "required", "ux.prototype", "화면 전환과 마이크로 인터랙션을 프로토타입으로 표현한 경험", "화면이 넘어가고 반응하는 모습을 시제품으로 보여 준 경험"],
+      ["r4", "required", "ux.handoff", "개발 전달용 스펙 문서를 정리한 경험", "구현 담당자에게 넘길 치수와 규칙을 정리한 경험"],
+      ["r5", "preferred", "ux.usability", "출시 후 사용자 피드백으로 UI를 개선한 경험", "배포 뒤 이용자 의견을 보고 화면을 고친 경험"],
+      ["r6", "preferred", "vid.motion", "간단한 모션 디자인 경험", "움직임이 있는 그래픽을 만들어 본 경험"],
+      ["r7", "preferred", "ux.ia", "앱 내비게이션 구조 설계 경험", "앱 안에서 이동 경로를 설계한 경험"],
+      ["r8", "tech", "ux.protopie", "ProtoPie", "프로토파이"]
+    ]},
+    {"posting_id": "P11-ux-brand-designer", "company": "가상기업 오롯", "position": "BX 브랜드 디자이너", "family": "ux", "role": "adjacent", "requirements": [
+      ["r1", "required", "bx.identity", "로고와 브랜드 아이덴티티를 개발한 경험", "상징 마크와 회사 이미지 체계를 만든 경험"],
+      ["r2", "required", "bx.graphic", "Illustrator, Photoshop을 활용한 그래픽 작업 능력", "벡터·사진 편집 프로그램으로 그림을 만드는 능력"],
+      ["r3", "required", "bx.print", "패키지·인쇄물 디자인 경험", "포장재와 출력물 디자인 경험"],
+      ["r4", "required", "mkt.brand", "브랜드 콘셉트와 톤앤매너를 정의한 경험", "브랜드가 주는 느낌과 말투를 정한 경험"],
+      ["r5", "preferred", "ux.design-system", "브랜드 가이드라인 문서를 만든 경험", "브랜드 사용 규칙 문서를 정리한 경험"],
+      ["r6", "preferred", "vid.motion", "모션 그래픽으로 브랜드를 표현한 경험", "움직이는 그래픽으로 브랜드를 보여 준 경험"],
+      ["r7", "preferred", "ux.figma", "Figma 사용 가능자", "피그마를 쓸 줄 아는 분"],
+      ["r8", "tech", "bx.graphic", "Adobe Illustrator", "어도비 일러스트레이터"]
+    ]},
+    {"posting_id": "P12-ux-health-researcher", "company": "가상기업 케어링크", "position": "디지털 헬스케어 UX 리서처", "family": "ux", "role": "fusion", "fusion_with": "nur", "requirements": [
+      ["r1", "required", "ux.research", "환자·의료진 대상 사용자 조사를 설계한 경험", "아픈 사람과 병원 종사자를 대상으로 조사를 기획한 경험"],
+      ["r2", "required", "ux.usability", "의료 기기나 앱의 사용성 평가 경험", "치료 장비나 건강 앱을 써 보게 하고 평가한 경험"],
+      ["r3", "required", "nur.clinical", "병원 진료·간호 업무 흐름에 대한 이해", "병동과 외래에서 일이 어떻게 돌아가는지 아는 분"],
+      ["r4", "required", "nur.patient-edu", "환자에게 건강 정보를 쉽게 설명해 본 경험", "환자가 이해하도록 건강 내용을 풀어 전달한 경험"],
+      ["r5", "preferred", "nur.license", "간호사 등 보건의료 면허 소지자", "간호 같은 의료 분야 국가 면허를 가진 분"],
+      ["r6", "preferred", "ux.figma", "Figma로 리서치 결과를 화면 개선안으로 정리한 경험", "조사 결과를 디자인 툴에서 개선 화면으로 옮긴 경험"],
+      ["r7", "preferred", "nur.emr", "전자의무기록(EMR) 사용 경험", "병원 전산 기록 시스템을 써 본 경험"],
+      ["r8", "tech", "ux.research", "인터뷰 가이드, 어피니티 다이어그램", "면담 질문지와 친화도 묶음 정리법"]
+    ]},
+    {"posting_id": "P13-vid-youtube-editor", "company": "가상기업 오늘의채널", "position": "유튜브 영상 편집자", "family": "vid", "role": "core", "requirements": [
+      ["r1", "required", "vid.premiere", "Premiere Pro로 롱폼 영상을 컷 편집한 경험", "프리미어로 긴 영상을 잘라 붙여 완성한 경험"],
+      ["r2", "required", "vid.subtitle", "예능형 자막과 효과를 넣은 경험", "재미를 살리는 글자 자막과 효과를 얹은 경험"],
+      ["r3", "required", "vid.shortform", "쇼츠·릴스 등 숏폼 편집 경험", "1분 이하 세로 영상을 편집한 경험"],
+      ["r4", "required", "vid.color", "기본 색보정 능력", "화면 색을 맞추고 다듬는 능력"],
+      ["r5", "preferred", "vid.motion", "After Effects로 오프닝·타이틀을 만든 경험", "애프터이펙트로 도입부와 제목 화면을 만든 경험"],
+      ["r6", "preferred", "mkt.sns", "채널 성과(조회수, 시청 지속률)를 보고 편집을 바꾼 경험", "조회 수와 끝까지 본 비율을 보고 편집 방식을 고친 경험"],
+      ["r7", "preferred", "mus.mixing", "배경음악과 음량 밸런스를 맞추는 능력", "배경 음악과 목소리 크기를 고르게 맞추는 능력"],
+      ["r8", "tech", "vid.premiere", "Adobe Premiere Pro", "어도비 프리미어 프로"]
+    ]},
+    {"posting_id": "P14-vid-motion-designer", "company": "가상기업 픽셀하우스", "position": "모션그래픽 디자이너", "family": "vid", "role": "core", "requirements": [
+      ["r1", "required", "vid.motion", "After Effects로 모션그래픽 영상을 제작한 경험", "애프터이펙트로 움직이는 그래픽 영상을 만든 경험"],
+      ["r2", "required", "vid.3d", "Cinema 4D나 Blender로 3D 요소를 만든 경험", "입체 그래픽 프로그램으로 3차원 요소를 만든 경험"],
+      ["r3", "required", "bx.graphic", "그래픽 디자인 기본기(레이아웃, 타이포)", "배치와 글꼴 같은 시각 디자인 기본 실력"],
+      ["r4", "required", "vid.premiere", "편집 툴로 최종 영상을 완성할 수 있는 능력", "편집 프로그램으로 결과물을 마무리하는 능력"],
+      ["r5", "preferred", "vid.storyboard", "콘티와 스토리보드를 작성한 경험", "장면 순서를 그림으로 미리 짠 경험"],
+      ["r6", "preferred", "mus.sfx", "효과음을 골라 영상에 맞춘 경험", "소리 효과를 골라 화면에 맞춘 경험"],
+      ["r7", "preferred", "vid.color", "컬러 그레이딩 경험", "영상 색조를 작품 분위기에 맞춰 조정한 경험"],
+      ["r8", "tech", "vid.3d", "Blender, Cinema 4D", "블렌더, 시네마 포디"]
+    ]},
+    {"posting_id": "P15-vid-camera", "company": "가상기업 온에어미디어", "position": "방송 촬영 감독(보조)", "family": "vid", "role": "adjacent", "requirements": [
+      ["r1", "required", "vid.shoot", "카메라를 직접 운용해 촬영한 경험", "촬영 장비를 손수 다뤄 찍은 경험"],
+      ["r2", "required", "vid.lighting", "조명 세팅에 대한 기본 이해", "빛을 배치하는 방법을 아는 분"],
+      ["r3", "required", "vid.gear", "촬영 장비 관리와 데이터 백업", "카메라 기자재를 챙기고 찍은 파일을 안전하게 옮기는 일"],
+      ["r4", "required", "gen.communication", "현장 스태프와 협업하는 능력", "촬영장 동료들과 손발을 맞추는 능력"],
+      ["r5", "preferred", "vid.premiere", "기본 편집 가능자", "간단한 편집을 할 수 있는 분"],
+      ["r6", "preferred", "vid.drone", "드론 촬영 자격 또는 경험", "무인 비행 촬영 자격이나 경험"],
+      ["r7", "preferred", "mus.record", "현장 동시녹음 경험", "촬영과 함께 소리를 녹음한 경험"],
+      ["r8", "tech", "vid.shoot", "Sony FX, Blackmagic 카메라", "소니·블랙매직 시네마 카메라"]
+    ]},
+    {"posting_id": "P16-vid-marketing-pd", "company": "가상기업 브릿지랩", "position": "마케팅 영상 PD", "family": "vid", "role": "fusion", "fusion_with": "mkt", "requirements": [
+      ["r1", "required", "vid.premiere", "광고·브랜드 영상을 편집해 완성한 경험", "홍보용 동영상을 편집해 끝까지 만든 경험"],
+      ["r2", "required", "vid.shortform", "광고용 숏폼 영상을 기획·제작한 경험", "홍보 목적의 짧은 세로 영상을 구상하고 만든 경험"],
+      ["r3", "required", "mkt.campaign", "마케팅 캠페인의 목표에 맞춰 콘텐츠를 기획한 경험", "홍보 활동 목표에 맞게 콘텐츠를 구상한 경험"],
+      ["r4", "required", "mkt.perf-ads", "광고 성과 지표를 보고 소재를 개선한 경험", "광고 클릭·전환 수치를 보고 소재를 바꾼 경험"],
+      ["r5", "preferred", "mkt.copy", "영상 카피와 자막 문구를 작성한 경험", "영상 속 홍보 문장을 쓴 경험"],
+      ["r6", "preferred", "vid.shoot", "제품 촬영 경험", "상품을 카메라로 찍어 본 경험"],
+      ["r7", "preferred", "mkt.sns", "브랜드 SNS 채널 운영 경험", "회사 소셜 계정을 맡아 운영한 경험"],
+      ["r8", "tech", "vid.premiere", "Premiere Pro, CapCut", "프리미어, 캡컷"]
+    ]},
+    {"posting_id": "P17-mus-composer", "company": "가상기업 소리공방", "position": "광고·영상 음악 작곡가", "family": "mus", "role": "core", "requirements": [
+      ["r1", "required", "mus.daw", "DAW로 곡을 작곡·편곡해 완성한 경험", "음악 제작 소프트웨어로 곡을 쓰고 악기 배치를 마친 경험"],
+      ["r2", "required", "mus.brief", "광고주 요청(레퍼런스, 길이)에 맞춰 음악을 만든 경험", "의뢰인의 참고곡과 분량에 맞춰 곡을 만든 경험"],
+      ["r3", "required", "mus.mixing", "믹싱과 기본 마스터링 능력", "트랙 소리를 섞고 최종 음량을 다듬는 능력"],
+      ["r4", "required", "mus.genre", "다양한 장르를 소화할 수 있는 분", "여러 음악 스타일을 만들 수 있는 분"],
+      ["r5", "preferred", "mus.score", "현악·관악 편성 등 오케스트레이션 경험", "현악기와 관악기 편성을 짠 경험"],
+      ["r6", "preferred", "mus.sfx", "효과음 제작 경험", "소리 효과를 만든 경험"],
+      ["r7", "preferred", "mus.copyright", "음원 저작권과 라이선스에 대한 이해", "음악 권리와 사용 허락 규칙을 아는 분"],
+      ["r8", "tech", "mus.daw", "Logic Pro, Cubase", "로직 프로, 큐베이스"]
+    ]},
+    {"posting_id": "P18-mus-game-sound", "company": "가상기업 나인게임즈", "position": "게임 사운드 디자이너", "family": "mus", "role": "core", "requirements": [
+      ["r1", "required", "mus.sfx", "게임 효과음(타격, UI, 환경음)을 제작한 경험", "게임 속 때리는 소리, 버튼 소리, 배경 소리를 만든 경험"],
+      ["r2", "required", "mus.game-audio", "FMOD 또는 Wwise로 사운드를 게임에 적용한 경험", "게임용 오디오 미들웨어로 소리를 붙인 경험"],
+      ["r3", "required", "mus.daw", "DAW 활용 능력", "음악 제작 프로그램 사용 능력"],
+      ["r4", "required", "mus.record", "폴리 녹음 등 소스 녹음 경험", "소품으로 소리를 내어 녹음한 경험"],
+      ["r5", "preferred", "mus.mixing", "게임 전체 음량 밸런스를 잡은 경험", "게임 소리 크기를 전반적으로 맞춘 경험"],
+      ["r6", "preferred", "mus.daw", "배경음악 작곡 경험", "게임 배경 음악을 지어 본 경험"],
+      ["r7", "preferred", "ai.py", "간단한 스크립트로 반복 작업을 자동화한 경험", "짧은 프로그램으로 반복 일을 줄인 경험"],
+      ["r8", "tech", "mus.game-audio", "Wwise, FMOD, Unity", "웨이즈, 에프모드, 유니티"]
+    ]},
+    {"posting_id": "P19-mus-live-sound", "company": "가상기업 스테이지원", "position": "공연 음향 엔지니어", "family": "mus", "role": "adjacent", "requirements": [
+      ["r1", "required", "mus.live", "공연장 음향 콘솔을 운용한 경험", "공연 현장 믹서를 다룬 경험"],
+      ["r2", "required", "mus.record", "마이크 선택과 배치에 대한 이해", "어떤 마이크를 어디에 둘지 아는 분"],
+      ["r3", "required", "mus.mixing", "라이브 믹싱 경험", "실시간으로 소리를 섞어 본 경험"],
+      ["r4", "required", "mus.live-setup", "스피커 시스템 설치와 튜닝 경험", "확성 장비를 설치하고 소리를 맞춘 경험"],
+      ["r5", "preferred", "mus.cert", "무대음향 자격증 보유자", "무대 소리 분야 국가 자격을 가진 분"],
+      ["r6", "preferred", "gen.communication", "연출·아티스트와의 소통 능력", "연출가와 공연자와 이야기를 잘 나누는 능력"],
+      ["r7", "preferred", "mus.daw", "공연용 음원 편집 경험", "무대에서 쓸 음원을 편집한 경험"],
+      ["r8", "tech", "mus.live", "Yamaha CL, DiGiCo 콘솔", "야마하·디지코 디지털 믹서"]
+    ]},
+    {"posting_id": "P20-mus-ai-audio", "company": "가상기업 보이스플로", "position": "AI 음성·음향 데이터 큐레이터", "family": "mus", "role": "fusion", "fusion_with": "ai", "requirements": [
+      ["r1", "required", "mus.record", "음성·음향 녹음 품질을 판단하고 관리한 경험", "녹음된 소리의 품질을 가려내고 관리한 경험"],
+      ["r2", "required", "mus.mixing", "노이즈 제거 등 오디오 후처리 경험", "잡음을 없애는 등 소리 보정 작업 경험"],
+      ["r3", "required", "ai.py", "Python으로 대량 오디오 파일을 처리한 경험", "파이썬으로 많은 소리 파일을 다룬 경험"],
+      ["r4", "required", "ai.llm-eval", "AI 모델 출력 품질을 기준표로 평가한 경험", "인공지능 결과물을 채점 기준으로 평가한 경험"],
+      ["r5", "preferred", "ai.dataset", "학습 데이터 라벨링 가이드를 만든 경험", "학습용 자료에 이름표를 붙이는 규칙을 만든 경험"],
+      ["r6", "preferred", "mus.daw", "DAW 사용 능력", "음악 제작 소프트웨어를 다루는 능력"],
+      ["r7", "preferred", "gen.excel", "스프레드시트로 작업 현황을 관리한 경험", "표 계산 프로그램으로 진행 상황을 관리한 경험"],
+      ["r8", "tech", "ai.py", "Python, librosa", "파이썬과 오디오 분석 라이브러리"]
+    ]}
+  ]
+}

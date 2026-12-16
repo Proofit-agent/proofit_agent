@@ -1,0 +1,173 @@
+"""PostgreSQL 마이그레이션 적용 후 DATABASE_URL, OPENAI_API_KEY를 환경에 설정한다.
+
+uvicorn --factory backend.app.api.greenhouse:create_app
+로컬 HTTP는 COOKIE_SECURE=0. /inbox?user=guest에서 저장하고 알림을 확인한다.
+한 프로세스에서 시작할 때와 매 수집 완료 30분 뒤에 실행한다(GREENHOUSE_INTERVAL_SECONDS).
+기본은 DB에 등록된 공고를 갱신한다. 신규 공고도 추출할 보드는 GREENHOUSE_BOARDS에 쉼표로 구분한다.
+"""
+import asyncio
+import json
+import logging
+import os
+import re
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated
+
+import httpx
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from psycopg_pool import PoolTimeout
+
+from backend.app import db
+from backend.app.api import COOKIE
+from backend.app.api.live import create_live_app, live_agents
+from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
+from contracts import AgentResponse
+
+APPROVAL = re.compile(r"/api/conversations/(?P<user>[^/]+)/(?P<posting>greenhouse-[^/]+)/approval")
+INBOX = Path(__file__).resolve().parents[3] / "frontend" / "src" / "app" / "inbox.html"
+log = logging.getLogger(__name__)
+
+
+async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval: int, stop: asyncio.Event):
+    with httpx.Client(timeout=15) as client:
+        while not stop.is_set():
+            try:
+                await asyncio.to_thread(collect, url, client, boards)
+            except Exception as error:
+                log.warning("Greenhouse 수집 실패 (%s)", type(error).__name__)
+            try:
+                await asyncio.to_thread(watch.pending)
+            except Exception as error:
+                log.warning("공고 재평가 실패 (%s)", type(error).__name__)
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=interval)
+            except asyncio.TimeoutError:
+                continue
+
+
+async def _approving(request: Request) -> bool:
+    """승인(approve=true)만 최신 버전 확인을 거친다. 거절은 이전 버전 문장이라도 언제든 할 수 있어야 한다.
+
+    본문을 읽을 수 없으면 확인을 거치게 한다. 형식 오류는 뒤의 경로가 422로 돌려준다.
+    """
+    try:
+        body = json.loads(await request.body())
+    except ValueError:
+        return True
+    return not (isinstance(body, dict) and body.get("approve") is False)
+
+
+async def _evaluate(watch: GreenhouseWatch, session_id: str, user_id: str, posting_id: str) -> None:
+    try:
+        await asyncio.to_thread(watch.evaluate, session_id, user_id, posting_id)
+    except Exception as error:
+        # 다음 수집 주기의 pending()이 다시 시도한다.
+        log.warning("공고 %s 승인 전 재평가 실패 (%s)", posting_id, type(error).__name__)
+
+
+def create_app() -> FastAPI:
+    url = os.environ["DATABASE_URL"]
+    interval = int(os.getenv("GREENHOUSE_INTERVAL_SECONDS", "1800"))
+    if interval < 60:
+        raise ValueError("수집 주기는 최소 60초입니다.")
+    boards = os.getenv("GREENHOUSE_BOARDS", "").split(",")
+    app = create_live_app()
+    original = app.router.lifespan_context
+
+    @asynccontextmanager
+    async def lifespan(server: FastAPI):
+        async with original(server):
+            with db.pool(url, max_size=3) as connections, db.pool(url, max_size=2) as locks:
+                watch = GreenhouseWatch(connections, locks, live_agents(server.state.profiles))
+                await asyncio.to_thread(watch.recover)
+                server.state.watch = watch
+                stop = asyncio.Event()
+                task = asyncio.create_task(periodic(watch, url, boards, interval, stop))
+                try:
+                    yield
+                finally:
+                    stop.set()
+                    await task
+
+    app.router.lifespan_context = lifespan
+    Session = Annotated[str, Depends(app.state.current_session)]
+    # 여러 번 눌러도 재평가는 대화마다 하나만 돌린다. task를 쥐고 있어야 도중에 사라지지 않는다
+    evaluating: dict[tuple[str, str, str], asyncio.Task] = {}
+
+    @app.middleware("http")
+    async def reserve_source(request: Request, call_next):
+        # 수집본과 같은 대화에 수동 정정본을 덮어쓰지 않는다.
+        path = request.url.path.rstrip("/")
+        if request.method == "PUT" and "/postings/greenhouse-" in path:
+            return JSONResponse({"detail": "Greenhouse 공고는 원본에서 갱신합니다."}, status_code=409)
+        approval = APPROVAL.fullmatch(path) if request.method == "POST" else None
+        session_id = request.cookies.get(COOKIE)
+        watch = getattr(app.state, "watch", None)
+        if approval and session_id and watch and await _approving(request):
+            return await approve(request, call_next, watch, session_id, approval["user"], approval["posting"])
+        response = await call_next(request)
+        if path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    async def approve(request: Request, call_next, watch: GreenhouseWatch, session_id: str, user_id: str,
+                      posting_id: str):
+        # 수집과 같은 공고 잠금을 쥔 채 확인하고 승인까지 끝낸다. 확인 뒤 새 버전이 끼어들지 못한다.
+        guard = watch.approving(session_id, user_id, posting_id)
+        try:
+            stale = await asyncio.to_thread(guard.__enter__)
+        except db.ConversationBusy as error:
+            return JSONResponse({"detail": str(error)}, status_code=409, headers={"Cache-Control": "no-store"})
+        except PoolTimeout:
+            # 미들웨어에서 난 예외는 앱의 PoolTimeout 처리기를 거치지 않아 500이 된다. 같은 503으로 돌려준다
+            return JSONResponse({"detail": "요청이 많아요. 잠시 후 다시 시도해 주세요."}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
+        try:
+            if stale:
+                # 수집한 새 버전을 아직 평가하지 않았다. 이전 버전 문장은 승인하지 않고 바로 재평가를 시작한다.
+                key = (session_id, user_id, posting_id)
+                if key not in evaluating:
+                    evaluating[key] = asyncio.create_task(_evaluate(watch, *key))
+                    evaluating[key].add_done_callback(lambda _: evaluating.pop(key, None))
+                response = JSONResponse({"detail": "공고가 바뀌어 다시 평가하고 있어요. 끝난 뒤 다시 확인해 주세요."},
+                                        status_code=409)
+            else:
+                response = await call_next(request)
+        except BaseException as error:
+            await asyncio.to_thread(guard.__exit__, type(error), error, error.__traceback__)
+            raise
+        await asyncio.to_thread(guard.__exit__, None, None, None)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/inbox", include_in_schema=False)
+    def inbox():
+        return FileResponse(INBOX, media_type="text/html")
+
+    @app.get("/api/users/{user_id}/greenhouse")
+    def catalog(session_id: Session, user_id: str):
+        return app.state.watch.catalog(session_id, user_id)
+
+    @app.put("/api/users/{user_id}/greenhouse/{posting_id}")
+    def save(session_id: Session, user_id: str, posting_id: str) -> AgentResponse | None:
+        try:
+            return app.state.watch.evaluate(session_id, user_id, posting_id, save=True)
+        except PermissionError:
+            raise db.SessionGone() from None
+        except EvaluationPending as error:
+            raise HTTPException(503, str(error)) from None
+        except LookupError:
+            raise HTTPException(404, "저장할 수 있는 공고를 찾지 못했어요.") from None
+
+    @app.get("/api/users/{user_id}/alerts")
+    def alerts(session_id: Session, user_id: str):
+        return app.state.watch.alerts(session_id, user_id)
+
+    @app.put("/api/users/{user_id}/alerts/{alert_id}/read", status_code=204)
+    def read(session_id: Session, user_id: str, alert_id: int) -> None:
+        if not app.state.watch.read(session_id, user_id, alert_id):
+            raise HTTPException(404, "알림을 찾지 못했어요.")
+
+    return app

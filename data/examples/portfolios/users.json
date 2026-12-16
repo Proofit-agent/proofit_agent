@@ -1,5 +1,5 @@
 {
-  "note": "practice_done은 면접 연습을 마친 요건, document_done은 포트폴리오 문장이나 제출 자료 준비를 마친 요건이다. 요건 이름은 expected.json의 requirement_map과 같다.",
+  "note": "practice_done은 면접 연습을 마친 요건, document_done은 포트폴리오 문장이나 제출 자료 준비를 마친 요건이다. 값은 requirements.json의 requirement_id다.",
   "users": [
     {
       "user_id": "A",
@@ -21,6 +21,7 @@
         "EDU-NOTICE",
         "EDU-DEPLOY",
         "TRIP-RANK",
+        "SELF-MAJOR",
         "TEAM-RETRY",
         "TEAM-VECTOR",
         "TEAM-VERCEL",
@@ -53,6 +54,7 @@
         "EDU-NOTICE",
         "EDU-DEPLOY",
         "TRIP-RANK",
+        "SELF-MAJOR",
         "TEAM-RETRY",
         "TEAM-VECTOR",
         "TEAM-VERCEL",
@@ -64,8 +66,8 @@
       ],
       "practice_done": [],
       "document_done": [
-        "LLM 평가와 자동화 테스트",
-        "프로젝트 자료"
+        "llm-eval",
+        "project-docs"
       ]
     },
     {
@@ -103,6 +105,7 @@
         "EDU-NOTICE",
         "EDU-DEPLOY",
         "TRIP-RANK",
+        "SELF-MAJOR",
         "TEAM-RETRY",
         "TEAM-VECTOR",
         "TEAM-VERCEL",
@@ -113,11 +116,11 @@
         "교육공학 전공"
       ],
       "practice_done": [
-        "LLM 평가와 자동화 테스트"
+        "llm-eval"
       ],
       "document_done": [
-        "LLM 평가와 자동화 테스트",
-        "프로젝트 자료"
+        "llm-eval",
+        "project-docs"
       ]
     },
     {

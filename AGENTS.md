@@ -52,13 +52,18 @@ git config core.hooksPath .githooks
 
 - 담당 영역 밖을 고쳐야 하면 먼저 사용자에게 알린다.
 
-  기획서 9절의 제안이며 아직 협의 전이다.
+  A와 B의 담당을 확정했다. 자세한 내용은 기획서 9절에 있다.
 
   | 담당 | 영역 | 시나리오 |
   |---|---|---|
-  | A | GitHub·TIL 검색, 작성자 확인, 경험 카드, 재평가 분기, 채팅 입력, 질문 피드백, 캘린더 | S01·04·05·08·09 |
-  | B | 공고 검색, 버전 비교, 중복 방지, 승인·거절과 재개, 조정자 통합, 결과 검토, 모의 지원함 | S02·03·06·07·10 |
-  | 함께 | 사건·응답 형식, 공통 상태, 예제 데이터와 정답지 | 전체 |
+  | A (개인 경험·적합도 검증) | GitHub·TIL 검색, 작성자 확인, 작업물 추가, 경험 카드, 세션 발급·초기화, 판단 분기, 재검색, 판단 이유 화면 | S04·05·08·09 |
+  | B (공고·지원 전략) | 공고 검색, 버전 비교, 중복 방지, 채팅 홈, DB 연결과 테이블, 재시작 복구, 대비 팩, 문장 검토·승인 화면, 질문 피드백, 모의 지원함 | S02·03·06·07·10 |
+  | 함께 | 총괄 에이전트, 사건·응답 형식, 공통 상태, 예제 데이터와 정답지, 공개 배포 | S01, 전체 |
+
+  - S02·S03·S10은 B가 평가 책임을 진다. 사건 중복 확인, 승인 무효화, 승인 재개는 총괄(함께)이, SILENT 판단은 적합도 검증 담당이 구현한다.
+  - 적합도 검증 담당 A가 #10의 재평가 코드와 회귀 테스트를 인수한다. 병합된 #19의 근거 수집과 S08을 함께 검증한 뒤 검토를 요청한다. 인계 범위는 [기획서 9절](docs/project-brief-v4.md#2인-개발-일정과-역할)에 있다.
+  - 세션·승인 같은 DB 테이블은 B가 만들고, 세션 발급과 초기화 기능은 A가 만든다.
+  - 주간 캘린더는 12/19 기능 동결 후 여유가 있을 때만 만든다.
 
 - "함께" 영역은 크기와 상관없이 중요 작업이다.
 - 패키지 추가는 그것만 따로 커밋해 바로 올린다. lock 파일이 충돌하면 손으로 합치지 말고 다시 설치해 만든다.
@@ -74,9 +79,14 @@ git config core.hooksPath .githooks
 ## 테스트
 
 ```
+npm --prefix frontend ci
+npm --prefix frontend test
+npm --prefix frontend run build
 pip install -r backend/requirements.txt
 python -m unittest discover -s scripts
 python -m unittest discover -s contracts -t .
+python -m unittest discover -s backend/tests -t .
+python -m unittest discover -s evals -t .
 ```
 
 백엔드나 프런트엔드를 처음 만들 때는 그 테스트 명령을 여기와 `.github/workflows/ci.yml`에 함께 추가한다.

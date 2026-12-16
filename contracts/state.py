@@ -22,8 +22,11 @@ class RequirementLevel(str, Enum):
 class EvidenceKind(str, Enum):
     COMMIT = "commit"
     PR = "pr"
+    # 본인이 쓴 학습·작업 기록(TIL, 블로그 글, 노션 기록 등). 어디서 왔는지는 location과 url에 남긴다.
+    # 작성자를 커밋처럼 확인할 수 없어 출처와 상관없이 본인 진술(self_reported)까지만 인정한다
     TIL = "til"
     TEAM_DOC = "team_doc"
+    PORTFOLIO = "portfolio"  # 사용자가 붙여넣은 제출용 포트폴리오 문서. 본인이 정리한 소개라 요건의 근거로 쓰지 않는다
 
 
 class Requirement(Contract):
@@ -54,8 +57,12 @@ class Evidence(Contract):
 
 
 def hash_evidence(items: Iterable[Evidence]) -> str:
-    """근거가 하나라도 추가·삭제·변경되면 달라지는 값. 순서는 상관없다."""
-    lines = sorted(f"{e.evidence_id}:{e.version}" for e in items)
+    """근거가 하나라도 추가·삭제·변경되면 달라지는 값. 순서는 상관없다.
+
+    제출용 포트폴리오 문서(portfolio)는 근거가 아니라서 넣지 않는다. 그 문서만 바뀌면 재평가하지 않는다.
+    본인 기록(til)은 근거라서 넣는다.
+    """
+    lines = sorted(f"{e.evidence_id}:{e.version}" for e in items if e.kind != EvidenceKind.PORTFOLIO)
     return hashlib.sha256("\n".join(lines).encode()).hexdigest()
 
 
@@ -71,19 +78,25 @@ class AgentState(TypedDict, total=False):
     run_id: str
     event: Event
 
-    # B: 공고와 승인
+    # 총괄 (함께)
+    retry_count: int  # 재검색 횟수. 최대 2
+    approval: Optional[Approval]
+
+    # 공고 분석 (B)
     posting: Posting
     previous_posting: Optional[Posting]  # 처음 보는 공고면 None
     changed_requirement_ids: list[str]  # 이전 버전과 달라진 요건
-    pack: Optional[PrepPack]
-    approval: Optional[Approval]
 
-    # A: 경험과 판단
+    # 개인 경험 분석 (A)
     evidence: list[Evidence]
     preparation: Preparation
+
+    # 적합도 검증 (A)
     matches: list[RequirementMatch]
-    retry_count: int  # 재검색 횟수. 최대 2
     decision: Decision
     reason: str
     citations: list[Citation]
     ask_user: Optional[str]
+
+    # 지원 전략 작성 (B)
+    pack: Optional[PrepPack]

@@ -1,0 +1,165 @@
+"""실제 공고 입력 서버. uvicorn --factory backend.app.api.live:create_live_app
+
+공고 등록·정정은 PUT /api/users/{user_id}/postings/{posting_id}로 보낸다.
+최초 expected_version은 0이다. 대화 조회, 승인과 초기화는 기존 API를 쓴다.
+
+작업물 경로(/api/users/{user_id}/works...)는 backend/app/api/works.py가 붙인다(#63).
+등록은 app.state.session_guard 안에서 하고, 등록 직후 아래 함수로 보류 공고를 다시 본다.
+    results = app.state.reassess(session_id, user_id, works, added)
+results는 공고 ID별 AgentResponse다. 새 작업물이 없으면 빈 사전이다.
+"""
+import json
+import os
+from contextlib import asynccontextmanager, contextmanager
+from typing import TYPE_CHECKING, Annotated
+
+from fastapi import Cookie, Depends, FastAPI, HTTPException
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+
+from backend.app import db
+from backend.app.agents.base import Agents
+from backend.app.agents.experience import experience_agent
+from backend.app.agents.fit_search import check_model_config
+from backend.app.agents.strategy import strategy_agent
+from backend.app.api import COOKIE, _Serial, create_app
+from backend.app.api import works as work_routes
+from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
+from backend.app.graph.reassessment import fit_agent
+from backend.app.services.outbox import MemoryOutbox, PostgresOutbox
+from backend.app.services.postings import SavedPostings
+from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profiles
+from backend.app.services.sessions import MemorySessions, PostgresSessions
+from backend.app.tools.github import GitHub
+from contracts import AgentResponse, AgentState, Event, EvidenceKind, Posting
+
+if TYPE_CHECKING:
+    from backend.app.services.works import Added, Works
+
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class PostingInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    company: Text
+    position: Text
+    raw_text: str = Field(pattern=r"\S")
+    deadline: AwareDatetime | None = None
+    expected_version: int = Field(ge=0, strict=True)
+
+
+def live_agents(profiles: Profiles) -> Agents:
+    def saved(state: AgentState) -> AgentState:
+        # 새 공고는 SavedPostings가 이 자리에 원문 추출기를 주입한다.
+        previous = state.get("previous_posting")
+        if not previous or previous.version != state["event"].posting_version:
+            raise LookupError("저장된 공고 버전을 찾을 수 없어요.")
+        return {"posting": previous, "changed_requirement_ids": []}
+
+    def sentence(event: Event) -> str:
+        items = profiles.get(event.session_id, event.user_id).evidence
+        return next((item.excerpt for item in reversed(items) if item.kind == EvidenceKind.PORTFOLIO), "")
+
+    return Agents(posting=saved, experience=experience_agent(profiles), fit=fit_agent(profiles),
+                  strategy=strategy_agent(sentence))
+
+
+class _Conversation(Orchestrator):
+    """실제 서버에서 사건은 SavedPostings만 만든다. 브라우저는 원문과 작업물을 보낸다."""
+
+    def handle(self, event: Event) -> AgentResponse:
+        raise HTTPException(422, "공고 또는 작업물 등록 API를 사용해 주세요.")
+
+
+def create_live_app() -> FastAPI:
+    check_model_config()  # LLM_PROVIDER 오타나 hybrid 키 누락은 서버를 띄우기 전에 알린다
+    url = os.environ.get("DATABASE_URL")
+    locks = None
+    lifespan = None
+    if url:
+        connections = db.pool(url, max_size=5)
+        locks = db.pool(url, max_size=5)
+        try:
+            saver = db.checkpointer(connections)
+        except Exception:
+            locks.close()
+            connections.close()
+            raise
+        profiles = PostgresProfiles(connections)
+        outbox = PostgresOutbox(connections)
+        sessions = PostgresSessions(connections, locks)
+
+        @asynccontextmanager
+        async def lifespan(app: FastAPI):
+            try:
+                yield
+            finally:
+                locks.close()
+                connections.close()
+    else:
+        saver = memory_checkpointer()
+        profiles, outbox = MemoryProfiles(), MemoryOutbox()
+        sessions = MemorySessions(outbox, profiles, saver)
+
+    agents = live_agents(profiles)
+    inner = _Conversation(agents, outbox, saver)
+    conversations = (db.LockedOrchestrator(inner, locks, check_session=True) if locks
+                     else _Serial(inner, sessions))
+    app = create_app(conversations, outbox, sessions, secure_cookie=os.getenv("COOKIE_SECURE") != "0",
+                     lifespan=lifespan)
+    postings = SavedPostings(agents, profiles, outbox, saver, sessions, locks=locks)
+
+    def current(cookie: Annotated[str | None, Cookie(alias=COOKIE)] = None) -> str:
+        if not cookie or not sessions.valid(cookie):
+            raise db.SessionGone()
+        return cookie
+
+    def reassess(session_id: str, user_id: str, works: "Works", added: "Added") -> dict[str, AgentResponse]:
+        """A의 작업물 API에서 등록 직후 호출한다. 재시도에는 같은 Added를 전달한다."""
+        if not sessions.valid(session_id):
+            raise db.SessionGone()
+        try:
+            return postings.reassess(session_id, user_id, works, added)
+        except PermissionError:
+            raise db.SessionGone() from None
+
+    @contextmanager
+    def session_guard(session_id: str, user_id: str):
+        """근거를 쓰는 동안 세션 초기화를 기다리게 하고, 잠금을 쥔 뒤 세션이 아직 있는지 본다."""
+        if locks:
+            with db._locked(locks, session_id, json.dumps(["works", session_id, user_id]), check_session=True):
+                yield
+        else:
+            with sessions.lock:
+                if not sessions.valid(session_id):
+                    raise db.SessionGone()
+                yield
+
+    # 작업물 라우터도 같은 쿠키 의존성과 근거 저장소를 사용한다.
+    app.state.current_session = current
+    app.state.profiles = profiles
+    app.state.reassess = reassess
+    app.state.session_guard = session_guard
+    # 토큰은 GitHub 요청 한도를 늘리는 데만 쓴다. 없으면 서버 전체가 시간당 60회를 나눠 쓴다
+    work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None))
+    Session = Annotated[str, Depends(current)]
+
+    @app.get("/api/users/{user_id}/postings")
+    def saved(session_id: Session, user_id: str) -> list[Posting]:
+        try:
+            return postings.list(session_id, user_id)
+        except PermissionError:
+            raise db.SessionGone() from None
+
+    @app.put("/api/users/{user_id}/postings/{posting_id}")
+    def receive(session_id: Session, user_id: str, posting_id: str, body: PostingInput) -> AgentResponse | None:
+        try:
+            return postings.receive_text(session_id, user_id, posting_id=posting_id, **body.model_dump())
+        except PermissionError:
+            raise db.SessionGone() from None
+        except ValueError as error:
+            if str(error) == "공고가 변경됐어요. 최신 버전을 확인해 주세요.":
+                raise HTTPException(409, str(error)) from None
+            raise
+
+    return app

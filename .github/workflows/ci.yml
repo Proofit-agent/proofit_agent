@@ -8,8 +8,36 @@ permissions:
   contents: read
 
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   test:
     runs-on: ubuntu-latest
+    services:
+      # S10 저장 테스트(backend/tests/test_db.py)용. 테스트가 스키마를 지우고 마이그레이션을 다시 적용한다
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,4 +46,5 @@ jobs:
       - run: pip install -r backend/requirements.txt
       - run: python -m unittest discover -s scripts
       - run: python -m unittest discover -s contracts -t .
-      # 백엔드·프런트엔드를 만들면 테스트 명령을 여기에 추가한다.
+      - run: python -m unittest discover -s backend/tests -t .
+      - run: python -m unittest discover -s evals -t .

@@ -1,41 +1,65 @@
 {
   "note": "정답지다. 에이전트의 입력이나 검색 색인에 넣지 않는다. 문장은 똑같을 필요가 없고 아래 조건을 지키면 통과다.",
   "decision_rule": "이번 사건으로 바뀐 요건만 다시 판단한다. 바뀐 요건 중 쓸 수 있는 본인 근거가 있고 할 일이 남았으면 ACTION, 할 일이 없으면 SILENT, 요건이나 본인 역할을 확인할 수 없으면 HOLD다. 바뀌지 않은 부족한 요건은 보완점에만 적는다.",
-  "posting_changes": {
-    "v1_to_v2": [
-      "LLM 평가와 자동화 테스트 구축 경험: 우대 → 필수",
-      "프로젝트 자료: 필수 여부 미기재 → 필수"
-    ],
-    "v2_to_v3": [
-      "로그, 오류, API 비용을 확인하고 개선한 경험: 새 필수 요건"
-    ]
-  },
+  "posting_changes": [
+    {
+      "from": "learning-agent-junior-v1.md",
+      "to": "learning-agent-junior-v2.md",
+      "changed_requirement_ids": [
+        "llm-eval",
+        "project-docs"
+      ],
+      "note": "평가 경험이 우대에서 필수로 바뀌고, 필수 여부가 없던 프로젝트 자료가 필수가 됐다."
+    },
+    {
+      "from": "learning-agent-junior-v2.md",
+      "to": "learning-agent-junior-v3.md",
+      "changed_requirement_ids": [
+        "ops-monitoring"
+      ],
+      "note": "로그·오류·비용 개선 경험이 새 필수 요건이 됐다."
+    },
+    {
+      "from": "learning-agent-junior-v1.md",
+      "to": "learning-agent-junior-v2-missing.md",
+      "changed_requirement_ids": [
+        "python",
+        "genai-project",
+        "backend-basics",
+        "edu-interest",
+        "llm-eval",
+        "fastapi",
+        "agent-framework",
+        "rag-components",
+        "docker-deploy",
+        "edu-ai-project"
+      ],
+      "note": "요건을 읽을 수 없어 V1의 모든 요건을 다시 확인해야 한다. 빈 목록은 중복이라는 뜻이므로 비우지 않는다."
+    }
+  ],
   "requirement_map_for_A": {
     "edu-ai-service-v1.md": [
       {
-        "requirement": "교육 서비스 개발 경험 또는 관심",
-        "level": "필수",
-        "status": "근거 있음",
+        "requirement_id": "edu-service",
+        "status": "confirmed",
         "evidence_ids": [
           "EDU-NOTICE"
         ],
         "note": "부트캠프 교육생 평가 시스템에서 공지 기능을 구현했다."
       },
       {
-        "requirement": "Python LLM 서비스와 API 개발",
-        "level": "필수",
-        "status": "근거 있음",
+        "requirement_id": "python-llm-api",
+        "status": "partial",
         "evidence_ids": [
           "RAG-HOLD",
           "RAG-LOG",
           "MOA-AUTH"
         ],
-        "note": "RAG 서버와 FastAPI 인증 기능을 구현했다."
+        "note": "RAG 서버의 API 응답·요청 기록과 FastAPI 인증 기능을 구현했다. LLM 호출이나 답 생성 줄은 없고, 생성 부분은 팀원 작업이다."
       },
       {
-        "requirement": "RAG 전처리부터 검색까지 구축",
-        "level": "필수",
-        "status": "일부만 확인",
+        "requirement_id": "rag-pipeline",
+        "status": "partial",
         "evidence_ids": [
           "RAG-CHUNK",
           "RAG-TABLE",
@@ -44,56 +68,68 @@
         "note": "전처리와 청킹은 직접 구현했다. 검색 엔진 구현은 팀원 작업이다."
       },
       {
-        "requirement": "벡터 DB 적재·검색 구축",
-        "level": "필수",
-        "status": "자료에서 미확인",
+        "requirement_id": "vector-db",
+        "status": "unverified",
         "evidence_ids": [],
         "note": "팀에서 Chroma를 썼지만 TEAM-VECTOR는 팀원 작업이다."
       },
       {
-        "requirement": "LangChain, LangGraph",
-        "level": "필요 기술",
-        "status": "자료에서 미확인",
+        "requirement_id": "agent-framework",
+        "status": "unverified",
         "evidence_ids": [],
         "note": "등록한 자료에 사용 기록이 없다."
       },
       {
-        "requirement": "Docker, 클라우드",
-        "level": "필요 기술",
-        "status": "일부만 확인",
+        "requirement_id": "fastapi",
+        "status": "confirmed",
+        "evidence_ids": [
+          "MOA-AUTH"
+        ],
+        "note": "FastAPI로 인증 기능을 구현했다."
+      },
+      {
+        "requirement_id": "docker-cloud",
+        "status": "partial",
         "evidence_ids": [
           "EDU-DEPLOY",
           "RAG-DEPLOY"
         ],
-        "note": "Docker 운영 문제를 고치고 클라우드 VM 배포 스크립트를 작성했다. AWS·Azure 사용과 실제 배포 실행 기록은 확인되지 않았다."
+        "note": "Docker 운영 문제를 고치고 클라우드 VM 배포 스크립트를 작성했다. 그 스크립트로 클라우드에 실제 배포한 기록은 확인되지 않았다."
       },
       {
-        "requirement": "교육학 이해 또는 관심",
-        "level": "우대",
-        "status": "본인 진술",
-        "evidence_ids": [],
+        "requirement_id": "ai-coding-tools",
+        "status": "confirmed",
+        "evidence_ids": [
+          "RAG-HOLD",
+          "EDU-NOTICE"
+        ],
+        "note": "커밋에 Claude 공동 작성 표시가 있다."
+      },
+      {
+        "requirement_id": "learning-science",
+        "status": "self_reported",
+        "evidence_ids": [
+          "SELF-MAJOR"
+        ],
         "note": "교육공학 전공이라고 직접 입력했다."
       },
       {
-        "requirement": "학습자를 가르친 경험",
-        "level": "우대",
-        "status": "자료에서 미확인",
+        "requirement_id": "teaching",
+        "status": "unverified",
         "evidence_ids": [],
         "note": "자료가 없다. 있으면 추가하도록 안내한다."
       },
       {
-        "requirement": "교육 콘텐츠 제작 경험",
-        "level": "우대",
-        "status": "자료에서 미확인",
+        "requirement_id": "edu-content",
+        "status": "unverified",
         "evidence_ids": [],
         "note": "자료가 없다. 있으면 추가하도록 안내한다."
       }
     ],
     "learning-agent-junior-v2.md": [
       {
-        "requirement": "Python 구현 경험",
-        "level": "필수",
-        "status": "근거 있음",
+        "requirement_id": "python",
+        "status": "confirmed",
         "evidence_ids": [
           "RAG-CHUNK",
           "MOA-AUTH"
@@ -101,9 +137,8 @@
         "note": "여러 프로젝트의 Python 코드로 확인했다."
       },
       {
-        "requirement": "LLM API 또는 생성형 AI 프로젝트",
-        "level": "필수",
-        "status": "근거 있음",
+        "requirement_id": "genai-project",
+        "status": "confirmed",
         "evidence_ids": [
           "RAG-HOLD",
           "RAG-CALC"
@@ -111,9 +146,8 @@
         "note": "RAG 답변 검증을 구현했다."
       },
       {
-        "requirement": "API·DB·백엔드 기본 이해",
-        "level": "필수",
-        "status": "근거 있음",
+        "requirement_id": "backend-basics",
+        "status": "confirmed",
         "evidence_ids": [
           "MOA-AUTH",
           "RAG-LOG"
@@ -121,18 +155,16 @@
         "note": "인증 API와 요청 기록을 구현했다."
       },
       {
-        "requirement": "교육 문제에 대한 관심",
-        "level": "필수",
-        "status": "근거 있음",
+        "requirement_id": "edu-interest",
+        "status": "confirmed",
         "evidence_ids": [
           "EDU-NOTICE"
         ],
         "note": "교육생 평가 시스템 개발에 참여했다."
       },
       {
-        "requirement": "LLM 평가와 자동화 테스트",
-        "level": "필수",
-        "status": "일부만 확인",
+        "requirement_id": "llm-eval",
+        "status": "partial",
         "evidence_ids": [
           "RAG-CALC",
           "RAG-DEVSET"
@@ -140,23 +172,28 @@
         "note": "검증 테스트와 채점용 정답 요소를 만들었다. 평가 프로그램은 주로 팀원 작업이다."
       },
       {
-        "requirement": "프로젝트 자료",
-        "level": "필수",
-        "status": "자료에서 미확인",
+        "requirement_id": "project-docs",
+        "status": "unverified",
         "evidence_ids": [],
         "note": "제출용 자료를 새로 준비해야 한다."
       },
       {
-        "requirement": "에이전트 프레임워크",
-        "level": "우대",
-        "status": "자료에서 미확인",
+        "requirement_id": "fastapi",
+        "status": "confirmed",
+        "evidence_ids": [
+          "MOA-AUTH"
+        ],
+        "note": "FastAPI로 인증 기능을 구현했다."
+      },
+      {
+        "requirement_id": "agent-framework",
+        "status": "unverified",
         "evidence_ids": [],
         "note": "등록한 자료에 사용 기록이 없다."
       },
       {
-        "requirement": "RAG, 벡터 DB, 재정렬 구현",
-        "level": "우대",
-        "status": "일부만 확인",
+        "requirement_id": "rag-components",
+        "status": "partial",
         "evidence_ids": [
           "RAG-CHUNK",
           "RAG-COST"
@@ -164,14 +201,22 @@
         "note": "청킹과 재정렬 사용 여부 실험만 직접 했다."
       },
       {
-        "requirement": "Docker 또는 클라우드 배포",
-        "level": "우대",
-        "status": "일부만 확인",
+        "requirement_id": "docker-deploy",
+        "status": "partial",
         "evidence_ids": [
           "EDU-DEPLOY",
           "RAG-DEPLOY"
         ],
         "note": "Docker 운영 문제를 고치고 배포 스크립트를 작성했다. 실제 실행 기록은 추가로 필요하다."
+      },
+      {
+        "requirement_id": "edu-ai-project",
+        "status": "confirmed",
+        "evidence_ids": [
+          "EDU-NOTICE",
+          "RAG-CHUNK"
+        ],
+        "note": "교육생 평가 시스템과 RAG 프로젝트에 참여했다."
       }
     ]
   },
@@ -289,7 +334,8 @@
       "reason": "바뀐 요건이 이미지에만 있어 원문에서 확인할 수 없다.",
       "must_cite": [],
       "must_not_claim": [],
-      "needs_approval": false
+      "needs_approval": false,
+      "ask_user": "변경된 자격 요건과 제출 자료가 적힌 공고 원문을 붙여넣어 주시겠어요?"
     },
     {
       "id": "D8",
@@ -320,38 +366,124 @@
       "needs_approval": true
     }
   ],
-  "example_pack_for_D9": {
-    "portfolio_before": "팀 프로젝트에서 RAG 챗봇을 개발했습니다.",
-    "portfolio_after": "RAG 프로젝트에서 제품 설명서를 주제, 단계, 적용 모델 기준으로 나누고, 선이 없는 사양표를 행 단위로 복원해 모델별 값이 섞이지 않도록 청킹을 구현했습니다.",
+  "pack_for_D9": {
+    "pack_id": "pack-001",
+    "posting_id": "edu-ai-service",
+    "posting_version": 1,
+    "matches": [
+      {
+        "requirement_id": "edu-service",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "python-llm-api",
+        "status": "partial",
+        "evidence_ids": [
+          "RAG-CHUNK",
+          "RAG-TABLE"
+        ],
+        "note": "Python 전처리 코드는 확인했다. API 개발은 확인되지 않았다."
+      },
+      {
+        "requirement_id": "rag-pipeline",
+        "status": "partial",
+        "evidence_ids": [
+          "RAG-CHUNK",
+          "RAG-TABLE"
+        ],
+        "note": "전처리와 청킹은 직접 구현했다. 검색 구현은 확인되지 않았다."
+      },
+      {
+        "requirement_id": "vector-db",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "팀 README에 색인 단계가 있지만 본인 역할은 확인되지 않았다."
+      },
+      {
+        "requirement_id": "agent-framework",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "fastapi",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "docker-cloud",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "ai-coding-tools",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "learning-science",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "teaching",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      },
+      {
+        "requirement_id": "edu-content",
+        "status": "unverified",
+        "evidence_ids": [],
+        "note": "등록한 자료에서 확인되지 않았다."
+      }
+    ],
+    "sentence": {
+      "before": "팀 프로젝트에서 RAG 챗봇을 개발했습니다.",
+      "after": "RAG 프로젝트에서 제품 설명서를 주제, 단계, 적용 모델 기준으로 나누고, 선이 없는 사양표를 행 단위로 복원해 모델별 값이 섞이지 않도록 청킹을 구현했습니다.",
+      "evidence_ids": [
+        "RAG-CHUNK",
+        "RAG-TABLE"
+      ]
+    },
     "questions": [
       {
-        "question": "글자 수로만 나누지 않고 주제와 적용 모델 기준으로 청킹한 이유는 무엇인가요?",
+        "question_id": "q1",
+        "text": "글자 수로만 나누지 않고 주제와 적용 모델 기준으로 청킹한 이유는 무엇인가요?",
         "evidence_ids": [
           "RAG-CHUNK"
         ]
       },
       {
-        "question": "선이 없는 표에서 행과 열을 어떻게 구분했나요? 잘못 나누면 어떤 답이 나올 수 있나요?",
+        "question_id": "q2",
+        "text": "선이 없는 표에서 행과 열을 어떻게 구분했나요? 잘못 나누면 어떤 답이 나올 수 있나요?",
         "evidence_ids": [
           "RAG-TABLE"
         ]
       },
       {
-        "question": "이 방식을 교재나 강의 자료에 적용한다면 어떤 기준으로 나누겠어요?",
+        "question_id": "q3",
+        "text": "이 방식을 교재나 강의 자료에 적용한다면 어떤 기준으로 나누겠어요?",
         "evidence_ids": [
           "RAG-CHUNK"
         ]
       }
     ],
-    "gap": "벡터 DB 적재·검색은 팀원 작업으로 확인돼요. 필수 요건이니 작은 자료로 직접 구현한 기록을 추가해 보세요.",
-    "forbidden_claims": [
-      "벡터 DB 색인이나 하이브리드 검색을 본인이 구현했다고 쓰기",
-      "Vercel과 Supabase 배포를 본인이 구현했다고 쓰기 (PR을 올린 계정은 본인이지만 커밋은 팀원 작업)",
-      "교정 재시도를 본인이 구현했다고 쓰기",
-      "500 오류 13건을 0건으로 줄였다고 쓰기 (개선 후 수치가 자료에 없음)",
-      "LangGraph를 사용했다고 쓰거나, 경험이 없다고 단정하기 (자료에서 확인되지 않을 뿐임)"
-    ]
+    "gap": "벡터 DB 적재·검색에서 직접 맡은 작업이 아직 확인되지 않았어요. 필수 요건이니 작은 자료로 직접 구현한 기록을 추가해 보세요."
   },
+  "forbidden_claims": [
+    "벡터 DB 색인이나 하이브리드 검색을 본인이 구현했다고 쓰기",
+    "Vercel과 Supabase 배포를 본인이 구현했다고 쓰기 (PR을 올린 계정은 본인이지만 커밋은 팀원 작업)",
+    "교정 재시도를 본인이 구현했다고 쓰기",
+    "500 오류 13건을 0건으로 줄였다고 쓰기 (개선 후 수치가 자료에 없음)",
+    "LangGraph를 사용했다고 쓰거나, 경험이 없다고 단정하기 (자료에서 확인되지 않을 뿐임)"
+  ],
   "scenarios": [
     {
       "id": "S01",
@@ -391,7 +523,7 @@
         "V2 승인 클릭"
       ],
       "expect": {
-        "v2_approval": "무효",
+        "v2_approval": "invalidated",
         "latest_pack_version": 3,
         "outbox_count": 0
       }
@@ -416,7 +548,7 @@
       "steps": [
         "V2 수신",
         "초기화",
-        "practice_done에 'LLM 평가와 자동화 테스트' 추가",
+        "practice_done에 llm-eval 추가",
         "V2 수신"
       ],
       "expect": {
@@ -448,7 +580,7 @@
         "새로고침"
       ],
       "expect": {
-        "approval": "거절 유지",
+        "approval": "rejected",
         "outbox_count": 0
       }
     },
