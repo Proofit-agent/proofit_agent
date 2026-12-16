@@ -91,19 +91,37 @@ def create_app() -> FastAPI:
         session_id = request.cookies.get(COOKIE)
         watch = getattr(app.state, "watch", None)
         if approval and session_id and watch:
-            user_id, posting_id = approval["user"], approval["posting"]
-            if await asyncio.to_thread(watch.stale, session_id, user_id, posting_id):
+            return await approve(request, call_next, watch, session_id, approval["user"], approval["posting"])
+        response = await call_next(request)
+        if path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    async def approve(request: Request, call_next, watch: GreenhouseWatch, session_id: str, user_id: str,
+                      posting_id: str):
+        # 수집과 같은 공고 잠금을 쥔 채 확인하고 승인까지 끝낸다. 확인 뒤 새 버전이 끼어들지 못한다.
+        guard = watch.approving(session_id, user_id, posting_id)
+        try:
+            stale = await asyncio.to_thread(guard.__enter__)
+        except db.ConversationBusy as error:
+            return JSONResponse({"detail": str(error)}, status_code=409, headers={"Cache-Control": "no-store"})
+        try:
+            if stale:
                 # 수집한 새 버전을 아직 평가하지 않았다. 이전 버전 문장은 승인하지 않고 바로 재평가를 시작한다.
                 key = (session_id, user_id, posting_id)
                 if key not in evaluating:  # 여러 번 눌러도 재평가는 하나만 돌린다
                     evaluating.add(key)
                     task = asyncio.create_task(_evaluate(watch, *key))
                     task.add_done_callback(lambda _: evaluating.discard(key))
-                return JSONResponse({"detail": "공고가 바뀌어 다시 평가하고 있어요. 끝난 뒤 다시 확인해 주세요."},
-                                    status_code=409, headers={"Cache-Control": "no-store"})
-        response = await call_next(request)
-        if path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store"
+                response = JSONResponse({"detail": "공고가 바뀌어 다시 평가하고 있어요. 끝난 뒤 다시 확인해 주세요."},
+                                        status_code=409)
+            else:
+                response = await call_next(request)
+        except BaseException as error:
+            await asyncio.to_thread(guard.__exit__, type(error), error, error.__traceback__)
+            raise
+        await asyncio.to_thread(guard.__exit__, None, None, None)
+        response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.get("/inbox", include_in_schema=False)

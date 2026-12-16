@@ -155,3 +155,101 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(self.watch.pending(), 0)
         self.assertEqual(self.watch.catalog("first", "A"), [])
         self.assertEqual(test_db.count("greenhouse_alerts"), 0)
+
+
+@unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
+class ApprovalHttpTest(unittest.TestCase):
+    """#62 P1. 승인 요청과 새 버전 수집이 겹쳐도 바뀐 공고에 이전 버전 문장이 제출되지 않는다."""
+
+    @classmethod
+    def setUpClass(cls):
+        test_db.setUpModule()
+        cls.addClassCleanup(test_db.tearDownModule)
+
+    def setUp(self):
+        import os
+        from fastapi.testclient import TestClient
+        from backend.app.api import COOKIE, greenhouse
+
+        test_db.clear()
+        self.enterContext(patch.dict(os.environ, DATABASE_URL=test_db.URL, COOKIE_SECURE="0",
+                                     GREENHOUSE_INTERVAL_SECONDS="3600"))
+        self.enterContext(patch("backend.app.api.greenhouse.collect"))  # 외부 보드에 가지 않는다
+        agents = lambda profiles: replace(FAKE_AGENTS, experience=experience_agent(profiles),
+                                          fit=reassessment_agent(profiles, {"survey": ["응답 집계"]}))
+        self.enterContext(patch("backend.app.api.live.live_agents", agents))
+        self.enterContext(patch("backend.app.api.greenhouse.live_agents", agents))
+        self.app = greenhouse.create_app()
+        self.client = self.enterContext(TestClient(self.app))
+        self.client.post("/api/session")
+        self.sid = self.client.cookies[COOKIE]
+        evidence = Evidence(evidence_id="own", version="1", kind=EvidenceKind.COMMIT, author_id="me",
+                            title="설문", excerpt="응답 집계", location="survey.py:1")
+        PostgresProfiles(test_db.POOL).put(self.sid, "A", Profile(evidence=[evidence], confirmed_author_ids=["me"]))
+        WatchTest.sync(self, SOURCE)
+        self.conversation = f"/api/conversations/A/{KEY}"
+        self.assertEqual(self.client.put(f"/api/users/A/greenhouse/{KEY}").status_code, 200)
+        WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석"))  # V2: 요건이 필수로 바뀌어 ACTION
+        self.app.state.watch.pending()
+        approval = self.client.get(self.conversation).json()["approval"]
+        self.assertEqual((approval["status"], approval["posting_version"]), ("pending", 2))
+        self.request = {"approval_id": approval["approval_id"], "document_hash": approval["document_hash"],
+                        "approve": True}
+
+    def approve(self):
+        return self.client.post(self.conversation + "/approval", json=self.request)
+
+    def submitted(self):
+        return len(self.client.get("/api/outbox").json())
+
+    def settle(self):
+        import time
+        for _ in range(80):  # 409와 함께 시작한 백그라운드 재평가를 기다린다
+            if not self.app.state.watch.stale(self.sid, "A", KEY):
+                return
+            time.sleep(0.25)
+        self.fail("재평가가 끝나지 않았다")
+
+    def test_collection_waits_for_approval_after_check(self):
+        """확인 직후 V3 수집이 끼어들려 해도 승인이 끝날 때까지 커밋하지 못한다."""
+        import threading
+        original, seen = GreenhouseWatch.stale, {}
+
+        def stale_then_collect(watch, *args, **kwargs):
+            result = original(watch, *args, **kwargs)
+            if not seen:  # 승인 요청의 첫 확인 직후
+                worker = threading.Thread(target=WatchTest.sync, args=(self, replace(SOURCE, raw_text="우대 설문 분석")))
+                worker.start()
+                worker.join(1)
+                seen["blocked"], seen["worker"] = worker.is_alive(), worker
+            return result
+
+        with patch.object(GreenhouseWatch, "stale", stale_then_collect):
+            response = self.approve()
+        seen["worker"].join(10)
+        self.assertTrue(seen["blocked"])  # V3는 승인이 끝난 뒤에야 들어갔다
+        self.assertEqual(response.json()["status"], "approved")  # 수집 전에 승인한 것과 같다
+        self.assertEqual(self.submitted(), 1)
+        with test_db.POOL.connection() as conn:
+            version = conn.execute("select (posting_json->>'version')::int as v from greenhouse_postings").fetchone()
+        self.assertEqual(version["v"], 3)
+
+    def test_new_version_first_records_nothing(self):
+        WatchTest.sync(self, replace(SOURCE, raw_text="우대 설문 분석"))  # V3가 먼저 커밋
+        self.assertEqual(self.approve().status_code, 409)
+        self.settle()
+        self.assertEqual(self.approve().json()["status"], "invalidated")
+        self.assertEqual(self.submitted(), 0)
+
+    def test_same_requirements_keep_approval(self):
+        WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석 · 회사 소개 변경"))  # 요건은 그대로인 V3
+        self.assertEqual(self.approve().status_code, 409)
+        self.settle()
+        self.assertEqual(self.approve().json()["status"], "approved")
+        self.assertEqual(self.submitted(), 1)
+
+    def test_double_click_records_once(self):
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(lambda _: self.approve(), range(4)))
+        self.assertEqual({r.status_code for r in results}, {200})
+        self.assertEqual(self.submitted(), 1)

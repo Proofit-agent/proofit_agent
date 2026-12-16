@@ -1,6 +1,9 @@
 """Greenhouse 공고 수집과 사용자별 재평가. PostgreSQL에 남은 미처리 버전은 다음 주기에 재시도한다."""
 import json
 import logging
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime, timezone
 
@@ -171,21 +174,42 @@ class GreenhouseWatch:
                           response.reason, session_id, posting.deadline))
             return response
 
-    def stale(self, session_id: str, user_id: str, posting_id: str) -> bool:
-        """승인 직전 확인. 수집한 최신 버전을 이 대화가 아직 평가하지 않았으면 True다.
+    def stale(self, session_id: str, user_id: str, posting_id: str, conn=None) -> bool:
+        """수집한 최신 버전을 이 대화가 아직 평가하지 않았으면 True다.
 
         수집과 재평가 사이에 이전 버전의 문장을 승인하면 바뀐 공고에 지원하게 된다. 그동안은 승인을 막는다.
         """
         if not posting_id.startswith("greenhouse-"):
             return False
-        with self.connections.connection() as conn:
-            row = conn.execute("select (posting_json->>'version')::int as version "
-                               "from proofit_private.greenhouse_postings where posting_id=%s", (posting_id,)).fetchone()
+        if conn is None:
+            with self.connections.connection() as conn:
+                return self.stale(session_id, user_id, posting_id, conn)
+        row = conn.execute("select (posting_json->>'version')::int as version "
+                           "from proofit_private.greenhouse_postings where posting_id=%s", (posting_id,)).fetchone()
         if not row:
             return False
         graph = Orchestrator(self.agents, self.outbox, self.saver)
         done = (graph.state(session_id, user_id, posting_id) or {}).get("done_posting")
         return done is not None and done.version < row["version"]
+
+    @contextmanager
+    def approving(self, session_id: str, user_id: str, posting_id: str) -> Iterator[bool]:
+        """승인 요청 동안 수집(sync_posting)과 같은 공고 잠금을 쥔다. 값은 stale()이다.
+
+        확인부터 모의 지원함 기록까지 새 버전이 커밋되지 못한다. 새 버전은 승인이 끝난 뒤 들어오고,
+        먼저 커밋된 새 버전은 이 확인에서 걸린다. 수집은 그동안 이 공고에서만 기다린다.
+        기다리는 요청은 연결을 돌려주고 다시 시도한다. 연결을 쥔 채 기다리면 작은 풀이 바닥난다.
+        """
+        deadline = time.monotonic() + db.LOCK_WAIT.total_seconds()
+        while True:
+            with self.connections.connection() as conn, conn.transaction():
+                if conn.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 38)) as ok",
+                                (posting_id,)).fetchone()["ok"]:
+                    yield self.stale(session_id, user_id, posting_id, conn)
+                    return
+            if time.monotonic() > deadline:
+                raise db.ConversationBusy("같은 공고의 앞 요청이 아직 처리 중이에요.")
+            time.sleep(0.2)
 
     def pending(self) -> int:
         """수집 성공 여부와 독립적으로 사용자별 미처리 버전을 찾는다."""
