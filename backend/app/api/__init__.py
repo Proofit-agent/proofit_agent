@@ -136,7 +136,9 @@ def create_app(orchestrator, outbox, sessions: Sessions, *, secure_cookie: bool 
         try:
             event = Event.model_validate({**body, "session_id": session_id})
         except ValidationError as error:
-            raise RequestValidationError(error.errors(include_url=False, include_context=False)) from None
+            # 입력을 빼야 쿠키에서 넣은 session_id가 422 본문으로 돌아가지 않는다.
+            raise RequestValidationError(
+                error.errors(include_url=False, include_context=False, include_input=False)) from None
         return orchestrator.handle(event)
 
     def conversation_state(session_id: str, user_id: str, posting_id: str) -> GraphState:

@@ -100,6 +100,16 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(client.post("/api/events", json=broken).status_code, 422)
         self.assertEqual(client.post("/api/events", json={**body("e1"), "posting_version": 0}).status_code, 422)
 
+    def test_invalid_event_does_not_echo_session_id(self):
+        """HttpOnly 쿠키의 세션 ID가 422 본문으로 화면 JavaScript에 돌아가지 않는다."""
+        client = self.guest()
+        session_id = client.cookies[COOKIE]
+        missing = {k: v for k, v in body("e1").items() if k != "event_id"}
+        for broken in ({}, missing, {**body("e1"), "posting_version": 0}):
+            response = client.post("/api/events", json=broken)
+            self.assertEqual(response.status_code, 422)
+            self.assertNotIn(session_id, response.text)
+
     def test_approve_twice_sends_once(self):
         """S02: 승인을 두 번 눌러도 모의 지원함은 1건이다."""
         client = self.guest()
