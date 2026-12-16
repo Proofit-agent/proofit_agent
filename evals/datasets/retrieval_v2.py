@@ -4,6 +4,8 @@
 - 사용자 10명: users/*.json. 근거마다 증명하는 skill이 있다. U01은 data/examples의 사용자 A 본인 근거를 그대로 쓴다
 - 요건 정답: 그 사용자의 근거 중 요건의 skill을 증명하는 근거
 - 공고 관련도: 공통 요건(gen.*)을 뺀 필수 요건 중 정답 근거가 있는 비율이 RELEVANT 이상이면 2, PARTIAL 이상이면 1, 아니면 0
+- 재라벨: relabel.json. 정답을 모르는 에이전트가 원문만 보고 붙인 라벨이다. skill 정답은 너그럽고 재라벨은 엄격해서
+  정답을 세 가지로 둔다. skill(skill 일치), strict(둘 다 인정), lenient(어느 한쪽이라도 인정)
 """
 import hashlib
 import json
@@ -106,8 +108,33 @@ def users() -> list[User]:
     return found
 
 
-def relevance(user: User, posting: Posting) -> int:
-    """엑셀·영어·소통 같은 공통 요건(gen.*)은 어느 직군에나 있어 관련도에 넣지 않는다. 검색 질문으로는 쓴다."""
+GOLDS = ("skill", "strict", "lenient")
+Relabels = dict[tuple[str, str, str], set[str]]
+
+
+def relabels() -> Relabels:
+    """(사용자, 공고, 요건) → 재라벨이 증명한다고 본 근거. 애매(doubtful)로 둔 근거는 넣지 않는다."""
+    labels = json.loads((ROOT / "relabel.json").read_text(encoding="utf-8"))["labels"]
+    return {(x["user_id"], x["posting_id"], x["requirement_id"]): set(x["evidence_ids"]) for x in labels}
+
+
+def golds(user: User, posting: Posting, requirement: Requirement, labels: Relabels) -> dict[str, list[str]]:
+    """정답 세 가지. 재라벨이 없는 요건은 skill 정답을 그대로 쓴다."""
+    skill = set(user.gold(requirement))
+    other = labels.get((user.user_id, posting.posting_id, requirement.requirement_id), skill)
+    return {"skill": sorted(skill), "strict": sorted(skill & other), "lenient": sorted(skill | other)}
+
+
+def relevance(user: User, posting: Posting, labels: Relabels | None = None) -> int:
+    """엑셀·영어·소통 같은 공통 요건(gen.*)은 어느 직군에나 있어 관련도에 넣지 않는다. 검색 질문으로는 쓴다.
+
+    labels를 주면 재라벨이 있는 요건은 재라벨로 판단한다(재라벨 관련도).
+    """
     required = [r for r in posting.requirements if r.level == "required" and not r.skill.startswith("gen.")]
-    covered = sum(bool(user.gold(r)) for r in required) / len(required)
+
+    def proven(r: Requirement) -> bool:
+        key = (user.user_id, posting.posting_id, r.requirement_id)
+        return bool(labels[key]) if labels is not None and key in labels else bool(user.gold(r))
+
+    covered = sum(proven(r) for r in required) / len(required)
     return 2 if covered >= RELEVANT else 1 if covered >= PARTIAL else 0

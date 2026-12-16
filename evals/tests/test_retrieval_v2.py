@@ -55,6 +55,25 @@ class DatasetTest(unittest.TestCase):
             for u in self.users:
                 self.assertEqual(data.relevance(u, p), 0, f"{u.user_id} {p.posting_id}")
 
+    def test_relabel_covers_every_relevant_pair(self):
+        labels = data.relabels()
+        for u in self.users:
+            for p in self.postings:
+                if data.relevance(u, p):
+                    for r in p.requirements:
+                        self.assertIn((u.user_id, p.posting_id, r.requirement_id), labels)
+        ids = {(u.user_id, e.evidence_id) for u in self.users for e in u.evidence}
+        for (user_id, _, _), found in labels.items():
+            self.assertLessEqual({(user_id, e) for e in found}, ids)
+
+    def test_strict_gold_is_inside_lenient(self):
+        labels = data.relabels()
+        u, p = self.users[0], self.postings[0]
+        for r in p.requirements:
+            g = data.golds(u, p, r, labels)
+            self.assertLessEqual(set(g["strict"]), set(g["skill"]))
+            self.assertLessEqual(set(g["skill"]), set(g["lenient"]))
+
     def test_evidence_splits(self):
         for u in self.users:
             for e in u.evidence:
@@ -76,8 +95,9 @@ class MetricTest(unittest.TestCase):
         result = experiment.run(None, runs=1)
         self.assertEqual(result["modes"], ["bm25"])
         self.assertEqual(result["dataset"]["posting_queries"], 30)
-        overall = result["summary"]["evidence"]["bm25"]["overall"]
-        self.assertTrue(0 <= overall["hit3"] <= 1)
+        for name in data.GOLDS:
+            overall = result["summary"]["evidence"][name]["bm25"]["overall"]
+            self.assertTrue(0 <= overall["hit3"] <= 1)
 
 
 if __name__ == "__main__":
