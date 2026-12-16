@@ -12,6 +12,7 @@ Next.js 앱은 브라우저와 같은 출처의 `/api/*`로 요청한다. Next.j
 ## Vercel
 
 - Git 저장소에서 Next.js 프로젝트를 만들고 Root Directory를 `frontend`로 설정한다. 기본 설치와 빌드 명령을 사용한다. 팀의 배포 브랜치는 `main`이다.
-- Preview와 Production에 각각 `PROOFIT_API_ORIGIN`을 설정하고 빌드한다. FastAPI의 공개 HTTPS 주소만 넣는다. 예시 값은 `https://api.example.org`이고 끝에 `/api`를 붙이지 않는다. 주소를 바꾸면 다시 배포한다.
+- Vercel에서 `PROOFIT_API_ORIGIN`을 비워 두면 화면 미리보기로 빌드된다. 입력 유형과 사용 안내를 살펴볼 수 있다. 세션 발급, 알림 조회, 전송과 저장은 하지 않는다. 로컬에서는 기존처럼 기본 주소로 연결한다.
+- 실제 기능을 연결할 때는 Preview와 Production 중 필요한 환경에 `PROOFIT_API_ORIGIN`을 설정하고 다시 배포한다. FastAPI의 공개 HTTPS 주소만 넣는다. 예시 값은 `https://api.example.org`이고 끝에 `/api`를 붙이지 않는다.
 - FastAPI는 상시 실행되는 별도 서버 한 프로세스에서 실행한다. 재평가 작업과 주기 수집이 프로세스에 묶여 있다. HTTPS 쿠키를 활성화하고 모델 키·DB 연결 주소·GitHub 토큰은 백엔드에만 둔다. 공개 전 요청 및 비용 상한과 긴 분석 요청의 응답 시간을 확인한다.
-- 배포 후 `/api/health`, 세션 쿠키 유지, 공고 분석, 작업물 추가 후 보류 공고 재평가, 승인과 거절, 알림 읽음, 초기화를 확인한다. 실제 기업으로 전송하지 않는다.
+- 백엔드 연결 후 `/api/health`, 세션 쿠키 유지, 공고 분석, 작업물 추가 후 보류 공고 재평가, 승인과 거절, 알림 읽음, 초기화를 확인한다. 실제 기업으로 전송하지 않는다.

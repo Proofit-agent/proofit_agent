@@ -84,6 +84,8 @@ function Dialog({ title, close, children }) {
   );
 }
 
+const previewOnly = process.env.PROOFIT_PREVIEW_ONLY === "1";
+
 export default function Home() {
   const [side, setSide] = useState(false);
   const [mode, setMode] = useState("job");
@@ -167,6 +169,7 @@ export default function Home() {
     }
   }
   useEffect(() => {
+    if (previewOnly) return;
     start();
     const timer = setInterval(() => {
       if (!document.hidden) syncAlerts().catch(() => {});
@@ -211,7 +214,7 @@ export default function Home() {
   }, [chat, checking]);
 
   async function task(label, fn) {
-    if (busy) return;
+    if (busy || previewOnly) return;
     setBusy(label);
     setProblem("");
     try {
@@ -385,7 +388,7 @@ export default function Home() {
   const nav = (key) => {
     const [name, Icon] = sections[key];
     return (
-      <button key={key} disabled={!!busy} onClick={() => open(key)}>
+      <button key={key} disabled={!!busy || (previewOnly && key !== "guide")} onClick={() => open(key)}>
         <Icon />
         {name}
       </button>
@@ -450,7 +453,7 @@ export default function Home() {
           <button
             className="icon bell"
             onClick={() => open("alerts")}
-            disabled={!!busy}
+            disabled={!!busy || previewOnly}
             aria-label={"새 소식 " + count + "건"}
           >
             <Bell />
@@ -465,7 +468,11 @@ export default function Home() {
                 오늘은 어떤 <em>준비</em>를 해볼까요?
               </h1>
               <p>
-                채용 공고와 내 경험을 비교하고, <span>다음에 할 일을 함께 찾아봐요.</span>
+                {previewOnly ? (
+                  <>화면 미리보기 중이에요. <span>입력한 내용은 전송되거나 저장되지 않아요.</span></>
+                ) : (
+                  <>채용 공고와 내 경험을 비교하고, <span>다음에 할 일을 함께 찾아봐요.</span></>
+                )}
               </p>
             </div>
           ) : (
@@ -555,7 +562,7 @@ export default function Home() {
                 {shortcuts.map(([key, Icon, title, desc]) => (
                   <button
                     key={key}
-                    disabled={!!busy}
+                    disabled={!!busy || (previewOnly && key === "jobs")}
                     onClick={() => (key === "jobs" ? open(key) : choose(key))}
                   >
                     <span className={key}>
