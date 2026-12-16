@@ -4,9 +4,10 @@
 - 같은 근거 ID와 버전을 다시 넣으면 적재하지 않는다. 버전이 바뀌면 그 근거의 청크를 모두 바꾼다
 - 벡터+BM25는 두 순위를 RRF(1/(60+순위)의 합)로 합친다. 점수의 크기가 달라도 순위만 쓰므로 섞을 수 있다
 - 임베딩이 없으면 BM25만 쓴다. 테스트와 모델 없이 돌리는 곳에서 쓴다
-- 청크마다 임베딩용 글과 BM25용 글이 따로다. 커밋 청크는 임베딩할 때만 저장소 설명을 `[프로젝트: 설명]`으로
-  앞에 붙인다. 커밋 메시지가 세부 작업만 적어 무슨 프로젝트인지 빠진 경우를 메운다. BM25는 원래 글(제목+원문)
-  그대로다. 설명의 낱말이 저장소의 모든 커밋에 똑같이 들어가 BM25 순위를 흐리기 때문이다(#73)
+- 공고 찾기처럼 근거가 질문일 때는 벡터 쪽 질문에만 저장소 설명을 붙일 수 있다(search의 vector_query,
+  with_project). 커밋 메시지가 세부 작업만 적어 무슨 프로젝트인지 빠진 경우를 메운다. BM25는 원래 글로 찾는다.
+  근거 색인(근거 찾기)에는 붙이지 않는다. 같은 저장소 커밋이 같은 설명을 달아 서로 비슷해지면 한 사용자의 근거
+  사이를 가르기 어려워져 예제 정답지 적중이 떨어졌다(#73)
 
 지금은 메모리에 둔다. pgvector는 DB가 들어오면 같은 방법(add, search)으로 바꿔 넣는다.
 """
@@ -15,7 +16,7 @@ import math
 import os
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal, Protocol
 from unicodedata import normalize
@@ -94,7 +95,7 @@ def project_of(item: Evidence) -> str | None:
 
 
 def with_project(text: str, description: str | None) -> str:
-    """임베딩용 글. 설명이 없으면 원래 글 그대로다."""
+    """벡터 검색용 질문 글. 설명이 없으면 원래 글 그대로다."""
     description = " ".join((description or "").split())
     return f"[프로젝트: {description}]\n{text}" if description else text
 
@@ -123,13 +124,8 @@ class Index:
     def modes(self) -> tuple[Mode, ...]:
         return ("vector", "bm25", "hybrid") if self._embeddings else ("bm25",)
 
-    def add(self, items: Iterable[Evidence], projects: Mapping[str, str] | None = None) -> list[str]:
-        """새로 넣거나 버전이 바뀐 근거 ID. 같은 근거와 버전은 다시 적재하지 않는다.
-
-        projects: 저장소(owner/name) → 설명. 커밋 청크의 임베딩용 글에만 쓴다. 이미 넣은 근거는 설명이 바뀌어도
-        다시 임베딩하지 않는다.
-        """
-        projects = {repo.casefold(): text for repo, text in (projects or {}).items()}
+    def add(self, items: Iterable[Evidence]) -> list[str]:
+        """새로 넣거나 버전이 바뀐 근거 ID. 같은 근거와 버전은 다시 적재하지 않는다."""
         new = {}
         for item in items:
             if self._versions.get(item.evidence_id) != item.version:
@@ -137,10 +133,8 @@ class Index:
         if not new:
             return []
         keep = [n for n, c in enumerate(self._chunks) if c.evidence_id not in new]
-        pairs = [(c, projects.get(project_of(item) or "")) for item in new.values() for c in split(item)]
-        chunks = [c for c, _ in pairs]
-        embedded = [with_project(c.text, description) for c, description in pairs]
-        vectors = self._embeddings.embed_documents(embedded) if self._embeddings and chunks else []
+        chunks = [c for item in new.values() for c in split(item)]
+        vectors = self._embeddings.embed_documents([c.text for c in chunks]) if self._embeddings and chunks else []
         self._chunks = [self._chunks[n] for n in keep] + chunks
         self._terms = [self._terms[n] for n in keep] + [Counter(terms(c.text)) for c in chunks]
         if self._embeddings:
@@ -151,8 +145,8 @@ class Index:
     def search(self, query: str, k: int = 5, mode: Mode | None = None, vector_query: str | None = None) -> list[Hit]:
         """높은 순서로 k개. BM25는 낱말이 하나도 겹치지 않는 청크를 돌려주지 않는다.
 
-        vector_query를 주면 벡터 검색은 그 글로, BM25는 query로 찾는다. 질문이 근거일 때(공고 찾기) 근거와 같은
-        방법으로 저장소 설명을 벡터 쪽에만 붙이는 데 쓴다.
+        vector_query를 주면 벡터 검색은 그 글로, BM25는 query로 찾는다. 질문이 근거일 때(공고 찾기) 저장소 설명을
+        벡터 쪽 질문에만 붙이는 데 쓴다(with_project).
         """
         vector_query = vector_query or query
         mode = mode or self.modes[-1]

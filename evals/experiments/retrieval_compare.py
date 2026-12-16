@@ -5,11 +5,10 @@
 - 지표: 상위 3개 근거 안에 정답 근거가 하나라도 나온 비율. 같은 근거의 조각은 하나로 센다
 - 같은 질문을 방식마다 RUNS번 돌린다. 실행마다 임베딩을 새로 받는다
 - 참고로 임베딩 없는 BM25도 함께 보여 준다
-- --projects를 주면 커밋 임베딩에만 저장소 설명(evals/datasets/projects.json)을 붙인다(#73). BM25는 그대로다
 
 .env에 OPENAI_API_KEY가 있어야 한다. 제출용 결과는 한 계정으로 돌려 --out evals/results/...json으로 남긴다.
 
-    python -m evals.experiments.retrieval_compare [--projects] [--out 경로]
+    python -m evals.experiments.retrieval_compare [--out 경로]
 """
 import argparse
 import json
@@ -51,7 +50,7 @@ def top_ids(index: Index, query: str, mode: str) -> list[str]:
     return ids[:TOP]
 
 
-def run(embeddings_factory, projects: dict[str, str] | None = None) -> dict:
+def run(embeddings_factory) -> dict:
     user, items = _user("A"), _evidence()
     mine = [items[i] for i in user["registered_evidence_ids"] if items[i].author_id in user["confirmed_author_ids"]]
     asked = cases()
@@ -59,7 +58,7 @@ def run(embeddings_factory, projects: dict[str, str] | None = None) -> dict:
     for n in range(RUNS):
         started = time.perf_counter()
         index = Index(CachedEmbeddings(embeddings_factory()))
-        index.add(mine, projects=projects)
+        index.add(mine)
         for mode in MODES:
             results = []
             for case in asked:
@@ -71,7 +70,7 @@ def run(embeddings_factory, projects: dict[str, str] | None = None) -> dict:
                       "hits_per_run": [r["hits"] for r in rs]} for mode, rs in runs.items()}
     return {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "embedding_model": os.environ.get("OPENAI_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL),
-            "projects": projects or {}, "documents": [e.evidence_id for e in mine], "cases": len(asked), "runs": RUNS, "top": TOP,
+            "documents": [e.evidence_id for e in mine], "cases": len(asked), "runs": RUNS, "top": TOP,
             "summary": summary, "details": runs}
 
 
@@ -92,19 +91,13 @@ def report(result: dict) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, help="결과 JSON을 남길 경로")
-    parser.add_argument("--projects", action="store_true", help="커밋 임베딩에 저장소 설명을 붙인다")
     args = parser.parse_args()
-    projects = None
-    if args.projects:
-        found = json.loads((Path(__file__).resolve().parents[1] / "datasets" / "projects.json").read_text(encoding="utf-8"))
-        projects = {repo: text for repo, text in found["projects"].items() if text}
     _load_env()
     if not os.environ.get("OPENAI_API_KEY"):
         sys.exit(".env나 환경변수에 OPENAI_API_KEY가 필요하다.")
     from langchain_openai import OpenAIEmbeddings
 
-    result = run(lambda: OpenAIEmbeddings(model=os.environ.get("OPENAI_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL)),
-                 projects)
+    result = run(lambda: OpenAIEmbeddings(model=os.environ.get("OPENAI_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL)))
     print(report(result))
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
