@@ -168,6 +168,31 @@ class WorksApiTest(unittest.TestCase):
         jobs.run(key, once)
         self.assertEqual((len(runs), jobs.status(key).running), (2, False))
 
+    def test_portfolio_is_registered_without_reassess(self):
+        """#67: 제출용 포트폴리오는 한 편만 남고, 근거 목록과 재평가에 들어가지 않는다."""
+        self.assertIsNone(self.client.get(WORKS + "/portfolio").json())
+        self.client.put(JOB, json=POSTING)
+        body = {"title": "제출용 포트폴리오", "text": "## 프로젝트\n설문 응답 집계를 맡았다"}
+        with patch.object(self.app.state, "reassess") as reassess:
+            first = self.client.post(WORKS + "/portfolio", json=body).json()
+            again = self.client.post(WORKS + "/portfolio", json=body).json()
+            changed = self.client.post(WORKS + "/portfolio", json=body | {"text": "## 프로젝트\n설문 집계"}).json()
+        reassess.assert_not_called()
+        self.assertEqual((first["changed"], again["changed"], changed["changed"]), (True, False, True))
+        saved = self.client.get(WORKS + "/portfolio").json()
+        self.assertEqual((saved["kind"], saved["excerpt"]), ("portfolio", "## 프로젝트\n설문 집계"))
+        self.assertEqual(self.client.get(WORKS).json(), [])  # 본인 근거 목록에는 나오지 않는다
+        self.assertEqual(self.client.get(WORKS + "/reassess").json()["running"], False)
+
+    def test_portfolio_input_is_checked(self):
+        self.assertEqual(self.client.post(WORKS + "/portfolio", json={"title": " ", "text": "본문"}).status_code, 422)
+        too_long = {"title": "t", "text": "가" * 31_000}
+        response = self.client.post(WORKS + "/portfolio", json=too_long)
+        self.assertEqual((response.status_code, response.json()["detail"]), (422, "포트폴리오는 30,000자까지 넣을 수 있어요."))
+        stranger = TestClient(self.app)
+        self.assertEqual(stranger.get(WORKS + "/portfolio").status_code, 401)
+        self.assertEqual(stranger.post(WORKS + "/portfolio", json={"title": "t", "text": "b"}).status_code, 401)
+
     def test_reset_session_gets_no_evidence(self):
         """초기화를 기다린 등록은 지운 세션에 근거를 다시 남기지 않는다."""
         sid = self.client.cookies["proofit_session"]
