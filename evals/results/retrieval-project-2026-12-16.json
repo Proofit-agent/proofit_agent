@@ -1,0 +1,4739 @@
+{
+ "created_at": "2026-12-16T08:35:59+00:00",
+ "embedding_model": "text-embedding-3-small",
+ "runs": 3,
+ "modes": [
+  "vector",
+  "bm25",
+  "hybrid"
+ ],
+ "projects": {
+  "hiju200208-png/rag_project": "Brother 기술지원 RAG Agent. Brother 프린터·복합기 10개 모델의 기술지원 질문에 공식 한국어 설명서(PDF 2종)를 근거로 답하는 RAG Agent입니다.",
+  "hiju200208-png/kant_moa_develop": "아이돌 굿즈샵 KANT MOA — Next.js 16 · Supabase · Tailwind CSS 팀 프로젝트 (https://kant-moa.vercel.app)",
+  "kant-2/review-system": "AX Evaluation Console. AX Evaluation Console is a Django + PostgreSQL web application for managing recurring student project evaluations.",
+  "kant-hyundai-motor-vehicle-app/travel-crumbs": "여행 부스러기"
+ },
+ "described_users": [
+  "U01"
+ ],
+ "checks": {
+  "u01_hybrid_ndcg10_diff": {
+   "hybrid|skill|full": 0.1602,
+   "hybrid|skill|half": 0.067,
+   "hybrid|skill|profile": 0.0,
+   "hybrid|relabel|full": 0.1911,
+   "hybrid|relabel|half": 0.0573,
+   "hybrid|relabel|profile": 0.0
+  },
+  "others_min_diff": 0.0,
+  "others_max_abs_diff": 0.0
+ },
+ "by_user": {
+  "vector|skill|full": {
+   "U01": {
+    "base": 0.101,
+    "project": 0.5772,
+    "diff": 0.4761
+   },
+   "U02": {
+    "base": 0.8251,
+    "project": 0.8251,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9383,
+    "project": 0.9383,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9654,
+    "project": 0.9654,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9797,
+    "project": 0.9797,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.8103,
+    "project": 0.8103,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8769,
+    "project": 0.8769,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.8581,
+    "project": 0.8581,
+    "diff": 0.0
+   }
+  },
+  "vector|skill|half": {
+   "U01": {
+    "base": 0.4655,
+    "project": 0.6628,
+    "diff": 0.1973
+   },
+   "U02": {
+    "base": 0.774,
+    "project": 0.774,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.7534,
+    "project": 0.7534,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.977,
+    "project": 0.977,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9797,
+    "project": 0.9797,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.8119,
+    "project": 0.8119,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9936,
+    "project": 0.9936,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.7809,
+    "project": 0.7809,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9728,
+    "project": 0.9728,
+    "diff": 0.0
+   }
+  },
+  "vector|skill|profile": {
+   "U01": {
+    "base": 0.9802,
+    "project": 0.9802,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.8766,
+    "project": 0.8766,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9802,
+    "project": 0.9802,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8336,
+    "project": 0.8336,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9936,
+    "project": 0.9936,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9733,
+    "project": 0.9733,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9413,
+    "project": 0.9413,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.7479,
+    "project": 0.7479,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.955,
+    "project": 0.955,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9735,
+    "project": 0.9735,
+    "diff": 0.0
+   }
+  },
+  "vector|relabel|full": {
+   "U01": {
+    "base": 0.0,
+    "project": 0.4131,
+    "diff": 0.4131
+   },
+   "U02": {
+    "base": 0.6911,
+    "project": 0.6911,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.8963,
+    "project": 0.8963,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9627,
+    "project": 0.9627,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9675,
+    "project": 0.9675,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9716,
+    "project": 0.9716,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8342,
+    "project": 0.8342,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.8581,
+    "project": 0.8581,
+    "diff": 0.0
+   }
+  },
+  "vector|relabel|half": {
+   "U01": {
+    "base": 0.359,
+    "project": 0.5213,
+    "diff": 0.1623
+   },
+   "U02": {
+    "base": 0.5461,
+    "project": 0.5461,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.6281,
+    "project": 0.6281,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9742,
+    "project": 0.9742,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9675,
+    "project": 0.9675,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9731,
+    "project": 0.9731,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.6787,
+    "project": 0.6787,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9728,
+    "project": 0.9728,
+    "diff": 0.0
+   }
+  },
+  "vector|relabel|profile": {
+   "U01": {
+    "base": 0.9639,
+    "project": 0.9639,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.868,
+    "project": 0.868,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9658,
+    "project": 0.9658,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8519,
+    "project": 0.8519,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9934,
+    "project": 0.9934,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.8886,
+    "project": 0.8886,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.7171,
+    "project": 0.7171,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.955,
+    "project": 0.955,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9735,
+    "project": 0.9735,
+    "diff": 0.0
+   }
+  },
+  "bm25|skill|full": {
+   "U01": {
+    "base": 0.6334,
+    "project": 0.6334,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.9458,
+    "project": 0.9458,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.926,
+    "project": 0.926,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.7567,
+    "project": 0.7567,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.8636,
+    "project": 0.8636,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.8421,
+    "project": 0.8421,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.922,
+    "project": 0.922,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9808,
+    "project": 0.9808,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.7714,
+    "project": 0.7714,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.8044,
+    "project": 0.8044,
+    "diff": 0.0
+   }
+  },
+  "bm25|skill|half": {
+   "U01": {
+    "base": 0.4761,
+    "project": 0.4761,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.9411,
+    "project": 0.9411,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.926,
+    "project": 0.926,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.7352,
+    "project": 0.7352,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.7171,
+    "project": 0.7171,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9808,
+    "project": 0.9808,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.7633,
+    "project": 0.7633,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9329,
+    "project": 0.9329,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.7281,
+    "project": 0.7281,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.7979,
+    "project": 0.7979,
+    "diff": 0.0
+   }
+  },
+  "bm25|skill|profile": {
+   "U01": {
+    "base": 0.7946,
+    "project": 0.7946,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.7078,
+    "project": 0.7078,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9833,
+    "project": 0.9833,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8,
+    "project": 0.8,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.629,
+    "project": 0.629,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9765,
+    "project": 0.9765,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9469,
+    "project": 0.9469,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8319,
+    "project": 0.8319,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9521,
+    "project": 0.9521,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9888,
+    "project": 0.9888,
+    "diff": 0.0
+   }
+  },
+  "bm25|relabel|full": {
+   "U01": {
+    "base": 0.4131,
+    "project": 0.4131,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.7903,
+    "project": 0.7903,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9073,
+    "project": 0.9073,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.7754,
+    "project": 0.7754,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9218,
+    "project": 0.9218,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.6788,
+    "project": 0.6788,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9631,
+    "project": 0.9631,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.7714,
+    "project": 0.7714,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.8044,
+    "project": 0.8044,
+    "diff": 0.0
+   }
+  },
+  "bm25|relabel|half": {
+   "U01": {
+    "base": 0.2754,
+    "project": 0.2754,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.7903,
+    "project": 0.7903,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9073,
+    "project": 0.9073,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.7576,
+    "project": 0.7576,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.7654,
+    "project": 0.7654,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.5364,
+    "project": 0.5364,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9125,
+    "project": 0.9125,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.7281,
+    "project": 0.7281,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.7979,
+    "project": 0.7979,
+    "diff": 0.0
+   }
+  },
+  "bm25|relabel|profile": {
+   "U01": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.639,
+    "project": 0.639,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9691,
+    "project": 0.9691,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8157,
+    "project": 0.8157,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.6714,
+    "project": 0.6714,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9962,
+    "project": 0.9962,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.8715,
+    "project": 0.8715,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.7866,
+    "project": 0.7866,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9521,
+    "project": 0.9521,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9888,
+    "project": 0.9888,
+    "diff": 0.0
+   }
+  },
+  "hybrid|skill|full": {
+   "U01": {
+    "base": 0.6353,
+    "project": 0.7956,
+    "diff": 0.1602
+   },
+   "U02": {
+    "base": 0.9938,
+    "project": 0.9938,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.926,
+    "project": 0.926,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8277,
+    "project": 0.8277,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9891,
+    "project": 0.9891,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.8421,
+    "project": 0.8421,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9797,
+    "project": 0.9797,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9445,
+    "project": 0.9445,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.972,
+    "project": 0.972,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9587,
+    "project": 0.9587,
+    "diff": 0.0
+   }
+  },
+  "hybrid|skill|half": {
+   "U01": {
+    "base": 0.589,
+    "project": 0.656,
+    "diff": 0.067
+   },
+   "U02": {
+    "base": 0.9458,
+    "project": 0.9458,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9777,
+    "project": 0.9777,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9354,
+    "project": 0.9354,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.9936,
+    "project": 0.9936,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9765,
+    "project": 0.9765,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9267,
+    "project": 0.9267,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9131,
+    "project": 0.9131,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9606,
+    "project": 0.9606,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9683,
+    "project": 0.9683,
+    "diff": 0.0
+   }
+  },
+  "hybrid|skill|profile": {
+   "U01": {
+    "base": 0.9377,
+    "project": 0.9377,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.8601,
+    "project": 0.8601,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9802,
+    "project": 0.9802,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8311,
+    "project": 0.8311,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.6595,
+    "project": 0.6595,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9765,
+    "project": 0.9765,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9797,
+    "project": 0.9797,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8866,
+    "project": 0.8866,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9894,
+    "project": 0.9894,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   }
+  },
+  "hybrid|relabel|full": {
+   "U01": {
+    "base": 0.4131,
+    "project": 0.6042,
+    "diff": 0.1911
+   },
+   "U02": {
+    "base": 0.9189,
+    "project": 0.9189,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9073,
+    "project": 0.9073,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8519,
+    "project": 0.8519,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.776,
+    "project": 0.776,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.9055,
+    "project": 0.9055,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.972,
+    "project": 0.972,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9587,
+    "project": 0.9587,
+    "diff": 0.0
+   }
+  },
+  "hybrid|relabel|half": {
+   "U01": {
+    "base": 0.3558,
+    "project": 0.4131,
+    "diff": 0.0573
+   },
+   "U02": {
+    "base": 0.7802,
+    "project": 0.7802,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9631,
+    "project": 0.9631,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.9678,
+    "project": 0.9678,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9962,
+    "project": 0.9962,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.7219,
+    "project": 0.7219,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8724,
+    "project": 0.8724,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9606,
+    "project": 0.9606,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 0.9683,
+    "project": 0.9683,
+    "diff": 0.0
+   }
+  },
+  "hybrid|relabel|profile": {
+   "U01": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   },
+   "U02": {
+    "base": 0.8396,
+    "project": 0.8396,
+    "diff": 0.0
+   },
+   "U03": {
+    "base": 0.9658,
+    "project": 0.9658,
+    "diff": 0.0
+   },
+   "U04": {
+    "base": 0.8492,
+    "project": 0.8492,
+    "diff": 0.0
+   },
+   "U05": {
+    "base": 0.7039,
+    "project": 0.7039,
+    "diff": 0.0
+   },
+   "U06": {
+    "base": 0.9962,
+    "project": 0.9962,
+    "diff": 0.0
+   },
+   "U07": {
+    "base": 0.9129,
+    "project": 0.9129,
+    "diff": 0.0
+   },
+   "U08": {
+    "base": 0.8636,
+    "project": 0.8636,
+    "diff": 0.0
+   },
+   "U09": {
+    "base": 0.9894,
+    "project": 0.9894,
+    "diff": 0.0
+   },
+   "U10": {
+    "base": 1.0,
+    "project": 1.0,
+    "diff": 0.0
+   }
+  }
+ },
+ "summary": {
+  "base": {
+   "postings": {
+    "skill": {
+     "vector": {
+      "overall": {
+       "ndcg10": 0.8706,
+       "recall5": 0.8583,
+       "irrelevant10": 0.5,
+       "fusion_rank": 4.5378
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8355,
+        "recall5": 0.8167,
+        "irrelevant10": 0.5
+       },
+       "half": {
+        "ndcg10": 0.8509,
+        "recall5": 0.8417,
+        "irrelevant10": 0.49
+       },
+       "profile": {
+        "ndcg10": 0.9255,
+        "recall5": 0.9167,
+        "irrelevant10": 0.51
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.6704,
+        "recall5": 0.6667,
+        "irrelevant10": 0.5833
+       },
+       "예체능": {
+        "ndcg10": 0.9164,
+        "recall5": 0.9375,
+        "irrelevant10": 0.4917
+       },
+       "문과·상경": {
+        "ndcg10": 0.9217,
+        "recall5": 0.8611,
+        "irrelevant10": 0.5556
+       },
+       "보건": {
+        "ndcg10": 0.9348,
+        "recall5": 0.9167,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.5156,
+        "recall5": 0.3333,
+        "irrelevant10": 0.7
+       },
+       "U02": {
+        "ndcg10": 0.8252,
+        "recall5": 1.0,
+        "irrelevant10": 0.4667
+       },
+       "U03": {
+        "ndcg10": 0.8906,
+        "recall5": 1.0,
+        "irrelevant10": 0.6
+       },
+       "U04": {
+        "ndcg10": 0.9253,
+        "recall5": 0.75,
+        "irrelevant10": 0.2667
+       },
+       "U05": {
+        "ndcg10": 0.9843,
+        "recall5": 1.0,
+        "irrelevant10": 0.6
+       },
+       "U06": {
+        "ndcg10": 0.8652,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.9783,
+        "recall5": 1.0,
+        "irrelevant10": 0.6
+       },
+       "U08": {
+        "ndcg10": 0.8019,
+        "recall5": 0.6667,
+        "irrelevant10": 0.5667
+       },
+       "U09": {
+        "ndcg10": 0.985,
+        "recall5": 0.9167,
+        "irrelevant10": 0.5
+       },
+       "U10": {
+        "ndcg10": 0.9348,
+        "recall5": 0.9167,
+        "irrelevant10": 0.2
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "ndcg10": 0.8352,
+       "recall5": 0.8139,
+       "irrelevant10": 0.5467,
+       "fusion_rank": 5.7711
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8446,
+        "recall5": 0.8667,
+        "irrelevant10": 0.53
+       },
+       "half": {
+        "ndcg10": 0.7999,
+        "recall5": 0.7,
+        "irrelevant10": 0.56
+       },
+       "profile": {
+        "ndcg10": 0.8611,
+        "recall5": 0.875,
+        "irrelevant10": 0.55
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.7498,
+        "recall5": 0.8333,
+        "irrelevant10": 0.5833
+       },
+       "예체능": {
+        "ndcg10": 0.8447,
+        "recall5": 0.8542,
+        "irrelevant10": 0.5833
+       },
+       "문과·상경": {
+        "ndcg10": 0.8699,
+        "recall5": 0.7407,
+        "irrelevant10": 0.5889
+       },
+       "보건": {
+        "ndcg10": 0.8637,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.6347,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6667
+       },
+       "U02": {
+        "ndcg10": 0.8649,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U03": {
+        "ndcg10": 0.9451,
+        "recall5": 1.0,
+        "irrelevant10": 0.6667
+       },
+       "U04": {
+        "ndcg10": 0.764,
+        "recall5": 0.75,
+        "irrelevant10": 0.4
+       },
+       "U05": {
+        "ndcg10": 0.7366,
+        "recall5": 0.6667,
+        "irrelevant10": 0.7667
+       },
+       "U06": {
+        "ndcg10": 0.9331,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.8774,
+        "recall5": 0.7778,
+        "irrelevant10": 0.6333
+       },
+       "U08": {
+        "ndcg10": 0.9152,
+        "recall5": 0.7778,
+        "irrelevant10": 0.5333
+       },
+       "U09": {
+        "ndcg10": 0.8172,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6
+       },
+       "U10": {
+        "ndcg10": 0.8637,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "ndcg10": 0.9119,
+       "recall5": 0.9167,
+       "irrelevant10": 0.5033,
+       "fusion_rank": 4.3456
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.9069,
+        "recall5": 0.95,
+        "irrelevant10": 0.5
+       },
+       "half": {
+        "ndcg10": 0.9187,
+        "recall5": 0.8917,
+        "irrelevant10": 0.49
+       },
+       "profile": {
+        "ndcg10": 0.9101,
+        "recall5": 0.9083,
+        "irrelevant10": 0.52
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.8269,
+        "recall5": 1.0,
+        "irrelevant10": 0.5167
+       },
+       "예체능": {
+        "ndcg10": 0.9096,
+        "recall5": 0.9097,
+        "irrelevant10": 0.5417
+       },
+       "문과·상경": {
+        "ndcg10": 0.9502,
+        "recall5": 0.8981,
+        "irrelevant10": 0.5444
+       },
+       "보건": {
+        "ndcg10": 0.9757,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.7207,
+        "recall5": 1.0,
+        "irrelevant10": 0.5667
+       },
+       "U02": {
+        "ndcg10": 0.9332,
+        "recall5": 1.0,
+        "irrelevant10": 0.4667
+       },
+       "U03": {
+        "ndcg10": 0.9613,
+        "recall5": 1.0,
+        "irrelevant10": 0.6333
+       },
+       "U04": {
+        "ndcg10": 0.8647,
+        "recall5": 0.75,
+        "irrelevant10": 0.3667
+       },
+       "U05": {
+        "ndcg10": 0.8807,
+        "recall5": 0.8889,
+        "irrelevant10": 0.6667
+       },
+       "U06": {
+        "ndcg10": 0.9317,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.962,
+        "recall5": 0.8889,
+        "irrelevant10": 0.6
+       },
+       "U08": {
+        "ndcg10": 0.9147,
+        "recall5": 0.8889,
+        "irrelevant10": 0.5333
+       },
+       "U09": {
+        "ndcg10": 0.974,
+        "recall5": 0.9167,
+        "irrelevant10": 0.5
+       },
+       "U10": {
+        "ndcg10": 0.9757,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      }
+     }
+    },
+    "relabel": {
+     "vector": {
+      "overall": {
+       "ndcg10": 0.8486,
+       "recall5": 0.825,
+       "irrelevant10": 0.59,
+       "fusion_rank": 3.681
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8181,
+        "recall5": 0.7833,
+        "irrelevant10": 0.59
+       },
+       "half": {
+        "ndcg10": 0.8099,
+        "recall5": 0.8083,
+        "irrelevant10": 0.58
+       },
+       "profile": {
+        "ndcg10": 0.9177,
+        "recall5": 0.8833,
+        "irrelevant10": 0.6
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.5714,
+        "recall5": 0.5,
+        "irrelevant10": 0.75
+       },
+       "예체능": {
+        "ndcg10": 0.9293,
+        "recall5": 0.9375,
+        "irrelevant10": 0.5833
+       },
+       "문과·상경": {
+        "ndcg10": 0.8971,
+        "recall5": 0.8611,
+        "irrelevant10": 0.6222
+       },
+       "보건": {
+        "ndcg10": 0.9348,
+        "recall5": 0.9167,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.441,
+        "recall5": 0.3333,
+        "irrelevant10": 0.8667
+       },
+       "U02": {
+        "ndcg10": 0.7017,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6333
+       },
+       "U03": {
+        "ndcg10": 0.83,
+        "recall5": 1.0,
+        "irrelevant10": 0.7
+       },
+       "U04": {
+        "ndcg10": 0.9296,
+        "recall5": 0.75,
+        "irrelevant10": 0.4333
+       },
+       "U05": {
+        "ndcg10": 0.9783,
+        "recall5": 1.0,
+        "irrelevant10": 0.7
+       },
+       "U06": {
+        "ndcg10": 0.9793,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.9629,
+        "recall5": 1.0,
+        "irrelevant10": 0.7
+       },
+       "U08": {
+        "ndcg10": 0.7433,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6667
+       },
+       "U09": {
+        "ndcg10": 0.985,
+        "recall5": 0.9167,
+        "irrelevant10": 0.5
+       },
+       "U10": {
+        "ndcg10": 0.9348,
+        "recall5": 0.9167,
+        "irrelevant10": 0.2
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "ndcg10": 0.8062,
+       "recall5": 0.7694,
+       "irrelevant10": 0.6233,
+       "fusion_rank": 5.7286
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8026,
+        "recall5": 0.8333,
+        "irrelevant10": 0.62
+       },
+       "half": {
+        "ndcg10": 0.7471,
+        "recall5": 0.65,
+        "irrelevant10": 0.64
+       },
+       "profile": {
+        "ndcg10": 0.869,
+        "recall5": 0.825,
+        "irrelevant10": 0.61
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.6514,
+        "recall5": 0.6667,
+        "irrelevant10": 0.7667
+       },
+       "예체능": {
+        "ndcg10": 0.8739,
+        "recall5": 0.8542,
+        "irrelevant10": 0.6333
+       },
+       "문과·상경": {
+        "ndcg10": 0.8,
+        "recall5": 0.7037,
+        "irrelevant10": 0.6556
+       },
+       "보건": {
+        "ndcg10": 0.8637,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.5628,
+        "recall5": 0.6667,
+        "irrelevant10": 0.8667
+       },
+       "U02": {
+        "ndcg10": 0.7399,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6667
+       },
+       "U03": {
+        "ndcg10": 0.9279,
+        "recall5": 1.0,
+        "irrelevant10": 0.7667
+       },
+       "U04": {
+        "ndcg10": 0.7829,
+        "recall5": 0.75,
+        "irrelevant10": 0.5
+       },
+       "U05": {
+        "ndcg10": 0.7862,
+        "recall5": 0.6667,
+        "irrelevant10": 0.7667
+       },
+       "U06": {
+        "ndcg10": 0.9987,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.6956,
+        "recall5": 0.6667,
+        "irrelevant10": 0.7333
+       },
+       "U08": {
+        "ndcg10": 0.8874,
+        "recall5": 0.7778,
+        "irrelevant10": 0.6333
+       },
+       "U09": {
+        "ndcg10": 0.8172,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6
+       },
+       "U10": {
+        "ndcg10": 0.8637,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "ndcg10": 0.8803,
+       "recall5": 0.8778,
+       "irrelevant10": 0.5967,
+       "fusion_rank": 4.0333
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8703,
+        "recall5": 0.9167,
+        "irrelevant10": 0.6
+       },
+       "half": {
+        "ndcg10": 0.8586,
+        "recall5": 0.8417,
+        "irrelevant10": 0.59
+       },
+       "profile": {
+        "ndcg10": 0.9121,
+        "recall5": 0.875,
+        "irrelevant10": 0.6
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.7179,
+        "recall5": 0.8333,
+        "irrelevant10": 0.75
+       },
+       "예체능": {
+        "ndcg10": 0.9334,
+        "recall5": 0.9097,
+        "irrelevant10": 0.6083
+       },
+       "문과·상경": {
+        "ndcg10": 0.886,
+        "recall5": 0.8796,
+        "irrelevant10": 0.6111
+       },
+       "보건": {
+        "ndcg10": 0.9757,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.5897,
+        "recall5": 1.0,
+        "irrelevant10": 0.8667
+       },
+       "U02": {
+        "ndcg10": 0.8462,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6333
+       },
+       "U03": {
+        "ndcg10": 0.9454,
+        "recall5": 1.0,
+        "irrelevant10": 0.7333
+       },
+       "U04": {
+        "ndcg10": 0.8896,
+        "recall5": 0.75,
+        "irrelevant10": 0.4667
+       },
+       "U05": {
+        "ndcg10": 0.9013,
+        "recall5": 0.8889,
+        "irrelevant10": 0.7333
+       },
+       "U06": {
+        "ndcg10": 0.9975,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.8036,
+        "recall5": 0.8333,
+        "irrelevant10": 0.7
+       },
+       "U08": {
+        "ndcg10": 0.8805,
+        "recall5": 0.8889,
+        "irrelevant10": 0.6333
+       },
+       "U09": {
+        "ndcg10": 0.974,
+        "recall5": 0.9167,
+        "irrelevant10": 0.5
+       },
+       "U10": {
+        "ndcg10": 0.9757,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      }
+     }
+    }
+   },
+   "evidence": {
+    "skill": {
+     "cases": 592,
+     "vector": {
+      "overall": {
+       "hit3": 0.7776,
+       "recall3": 0.6173,
+       "rr10": 0.6897,
+       "trap3": 0.3553
+      },
+      "hit3_per_run": [
+       0.777,
+       0.7787,
+       0.777
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8682,
+        "recall3": 0.7043,
+        "rr10": 0.7837
+       },
+       "paraphrase": {
+        "hit3": 0.6869,
+        "recall3": 0.5302,
+        "rr10": 0.5957
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7767,
+        "recall3": 0.5938,
+        "rr10": 0.703
+       },
+       "preferred": {
+        "hit3": 0.7524,
+        "recall3": 0.6448,
+        "rr10": 0.6494
+       },
+       "tech": {
+        "hit3": 0.8571,
+        "recall3": 0.6395,
+        "rr10": 0.7511
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.7019,
+        "recall3": 0.4513,
+        "rr10": 0.5872
+       },
+       "예체능": {
+        "hit3": 0.7797,
+        "recall3": 0.601,
+        "rr10": 0.6648
+       },
+       "문과·상경": {
+        "hit3": 0.7902,
+        "recall3": 0.698,
+        "rr10": 0.7418
+       },
+       "보건": {
+        "hit3": 0.8415,
+        "recall3": 0.7073,
+        "rr10": 0.7832
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.75,
+        "recall3": 0.5212,
+        "rr10": 0.6231
+       },
+       "U02": {
+        "hit3": 0.6667,
+        "recall3": 0.4,
+        "rr10": 0.5609
+       },
+       "U03": {
+        "hit3": 0.8182,
+        "recall3": 0.6136,
+        "rr10": 0.6741
+       },
+       "U04": {
+        "hit3": 0.8095,
+        "recall3": 0.6369,
+        "rr10": 0.6822
+       },
+       "U05": {
+        "hit3": 0.7115,
+        "recall3": 0.5545,
+        "rr10": 0.5907
+       },
+       "U06": {
+        "hit3": 0.7679,
+        "recall3": 0.5804,
+        "rr10": 0.7002
+       },
+       "U07": {
+        "hit3": 0.72,
+        "recall3": 0.61,
+        "rr10": 0.7059
+       },
+       "U08": {
+        "hit3": 0.8333,
+        "recall3": 0.7011,
+        "rr10": 0.7231
+       },
+       "U09": {
+        "hit3": 0.8065,
+        "recall3": 0.7661,
+        "rr10": 0.7883
+       },
+       "U10": {
+        "hit3": 0.8415,
+        "recall3": 0.7073,
+        "rr10": 0.7832
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8145,
+        "recall3": 0.6751,
+        "rr10": 0.7263
+       },
+       "1": {
+        "hit3": 0.6957,
+        "recall3": 0.4891,
+        "rr10": 0.6085
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "hit3": 0.7399,
+       "recall3": 0.5864,
+       "rr10": 0.6643,
+       "trap3": 0.299
+      },
+      "hit3_per_run": [
+       0.7399,
+       0.7399,
+       0.7399
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8547,
+        "recall3": 0.6979,
+        "rr10": 0.7914
+       },
+       "paraphrase": {
+        "hit3": 0.625,
+        "recall3": 0.4749,
+        "rr10": 0.5372
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7564,
+        "recall3": 0.5656,
+        "rr10": 0.6753
+       },
+       "preferred": {
+        "hit3": 0.7571,
+        "recall3": 0.6476,
+        "rr10": 0.6824
+       },
+       "tech": {
+        "hit3": 0.6143,
+        "recall3": 0.4952,
+        "rr10": 0.5607
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6538,
+        "recall3": 0.4019,
+        "rr10": 0.5769
+       },
+       "예체능": {
+        "hit3": 0.7034,
+        "recall3": 0.5417,
+        "rr10": 0.6276
+       },
+       "문과·상경": {
+        "hit3": 0.7765,
+        "recall3": 0.6765,
+        "rr10": 0.6954
+       },
+       "보건": {
+        "hit3": 0.878,
+        "recall3": 0.7622,
+        "rr10": 0.816
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.5682,
+        "recall3": 0.3742,
+        "rr10": 0.4761
+       },
+       "U02": {
+        "hit3": 0.7167,
+        "recall3": 0.4222,
+        "rr10": 0.6509
+       },
+       "U03": {
+        "hit3": 0.7273,
+        "recall3": 0.5114,
+        "rr10": 0.6196
+       },
+       "U04": {
+        "hit3": 0.619,
+        "recall3": 0.5,
+        "rr10": 0.5822
+       },
+       "U05": {
+        "hit3": 0.75,
+        "recall3": 0.5641,
+        "rr10": 0.6452
+       },
+       "U06": {
+        "hit3": 0.7679,
+        "recall3": 0.6071,
+        "rr10": 0.6858
+       },
+       "U07": {
+        "hit3": 0.78,
+        "recall3": 0.63,
+        "rr10": 0.6546
+       },
+       "U08": {
+        "hit3": 0.7241,
+        "recall3": 0.5862,
+        "rr10": 0.6947
+       },
+       "U09": {
+        "hit3": 0.8226,
+        "recall3": 0.7984,
+        "rr10": 0.729
+       },
+       "U10": {
+        "hit3": 0.878,
+        "recall3": 0.7622,
+        "rr10": 0.816
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.7892,
+        "recall3": 0.6525,
+        "rr10": 0.721
+       },
+       "1": {
+        "hit3": 0.6304,
+        "recall3": 0.4399,
+        "rr10": 0.5384
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "hit3": 0.7945,
+       "recall3": 0.6374,
+       "rr10": 0.7192,
+       "trap3": 0.326
+      },
+      "hit3_per_run": [
+       0.7956,
+       0.7956,
+       0.7922
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8874,
+        "recall3": 0.7276,
+        "rr10": 0.8168
+       },
+       "paraphrase": {
+        "hit3": 0.7016,
+        "recall3": 0.5472,
+        "rr10": 0.6215
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7927,
+        "recall3": 0.6112,
+        "rr10": 0.7146
+       },
+       "preferred": {
+        "hit3": 0.7857,
+        "recall3": 0.6726,
+        "rr10": 0.7058
+       },
+       "tech": {
+        "hit3": 0.8286,
+        "recall3": 0.649,
+        "rr10": 0.7796
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.7019,
+        "recall3": 0.441,
+        "rr10": 0.6147
+       },
+       "예체능": {
+        "hit3": 0.7839,
+        "recall3": 0.6088,
+        "rr10": 0.7071
+       },
+       "문과·상경": {
+        "hit3": 0.8333,
+        "recall3": 0.7441,
+        "rr10": 0.7457
+       },
+       "보건": {
+        "hit3": 0.8618,
+        "recall3": 0.748,
+        "rr10": 0.8315
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.7045,
+        "recall3": 0.4667,
+        "rr10": 0.5648
+       },
+       "U02": {
+        "hit3": 0.7,
+        "recall3": 0.4222,
+        "rr10": 0.6512
+       },
+       "U03": {
+        "hit3": 0.7955,
+        "recall3": 0.5568,
+        "rr10": 0.6913
+       },
+       "U04": {
+        "hit3": 0.7738,
+        "recall3": 0.6171,
+        "rr10": 0.6839
+       },
+       "U05": {
+        "hit3": 0.75,
+        "recall3": 0.5801,
+        "rr10": 0.708
+       },
+       "U06": {
+        "hit3": 0.8214,
+        "recall3": 0.6637,
+        "rr10": 0.7535
+       },
+       "U07": {
+        "hit3": 0.8,
+        "recall3": 0.67,
+        "rr10": 0.7118
+       },
+       "U08": {
+        "hit3": 0.8276,
+        "recall3": 0.6954,
+        "rr10": 0.7285
+       },
+       "U09": {
+        "hit3": 0.8656,
+        "recall3": 0.8495,
+        "rr10": 0.7891
+       },
+       "U10": {
+        "hit3": 0.8618,
+        "recall3": 0.748,
+        "rr10": 0.8315
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8407,
+        "recall3": 0.7099,
+        "rr10": 0.7679
+       },
+       "1": {
+        "hit3": 0.692,
+        "recall3": 0.4767,
+        "rr10": 0.6111
+       }
+      }
+     }
+    },
+    "strict": {
+     "cases": 488,
+     "vector": {
+      "overall": {
+       "hit3": 0.7794,
+       "recall3": 0.7411,
+       "rr10": 0.7072,
+       "trap3": 0.3429
+      },
+      "hit3_per_run": [
+       0.7787,
+       0.7807,
+       0.7787
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8852,
+        "recall3": 0.8525,
+        "rr10": 0.8103
+       },
+       "paraphrase": {
+        "hit3": 0.6735,
+        "recall3": 0.6298,
+        "rr10": 0.604
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7744,
+        "recall3": 0.7314,
+        "rr10": 0.7205
+       },
+       "preferred": {
+        "hit3": 0.7798,
+        "recall3": 0.744,
+        "rr10": 0.6771
+       },
+       "tech": {
+        "hit3": 0.8,
+        "recall3": 0.775,
+        "rr10": 0.7337
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6351,
+        "recall3": 0.5676,
+        "rr10": 0.569
+       },
+       "예체능": {
+        "hit3": 0.7959,
+        "recall3": 0.7389,
+        "rr10": 0.6905
+       },
+       "문과·상경": {
+        "hit3": 0.8037,
+        "recall3": 0.7934,
+        "rr10": 0.759
+       },
+       "보건": {
+        "hit3": 0.8333,
+        "recall3": 0.8194,
+        "rr10": 0.7894
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.6429,
+        "recall3": 0.6131,
+        "rr10": 0.6021
+       },
+       "U02": {
+        "hit3": 0.6304,
+        "recall3": 0.5399,
+        "rr10": 0.5488
+       },
+       "U03": {
+        "hit3": 0.8611,
+        "recall3": 0.7731,
+        "rr10": 0.7204
+       },
+       "U04": {
+        "hit3": 0.8472,
+        "recall3": 0.7731,
+        "rr10": 0.7275
+       },
+       "U05": {
+        "hit3": 0.7174,
+        "recall3": 0.6957,
+        "rr10": 0.5993
+       },
+       "U06": {
+        "hit3": 0.7381,
+        "recall3": 0.6984,
+        "rr10": 0.7013
+       },
+       "U07": {
+        "hit3": 0.7857,
+        "recall3": 0.7857,
+        "rr10": 0.7683
+       },
+       "U08": {
+        "hit3": 0.8067,
+        "recall3": 0.7767,
+        "rr10": 0.7182
+       },
+       "U09": {
+        "hit3": 0.8148,
+        "recall3": 0.8148,
+        "rr10": 0.7895
+       },
+       "U10": {
+        "hit3": 0.8333,
+        "recall3": 0.8194,
+        "rr10": 0.7894
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8003,
+        "recall3": 0.7704,
+        "rr10": 0.7244
+       },
+       "1": {
+        "hit3": 0.7019,
+        "recall3": 0.633,
+        "rr10": 0.6434
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "hit3": 0.7541,
+       "recall3": 0.7152,
+       "rr10": 0.6852,
+       "trap3": 0.2951
+      },
+      "hit3_per_run": [
+       0.7541,
+       0.7541,
+       0.7541
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8934,
+        "recall3": 0.8586,
+        "rr10": 0.839
+       },
+       "paraphrase": {
+        "hit3": 0.6148,
+        "recall3": 0.5717,
+        "rr10": 0.5315
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7577,
+        "recall3": 0.7064,
+        "rr10": 0.6944
+       },
+       "preferred": {
+        "hit3": 0.7798,
+        "recall3": 0.755,
+        "rr10": 0.7
+       },
+       "tech": {
+        "hit3": 0.6667,
+        "recall3": 0.6417,
+        "rr10": 0.6042
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6216,
+        "recall3": 0.5405,
+        "rr10": 0.5523
+       },
+       "예체능": {
+        "hit3": 0.7296,
+        "recall3": 0.6837,
+        "rr10": 0.6669
+       },
+       "문과·상경": {
+        "hit3": 0.8014,
+        "recall3": 0.7877,
+        "rr10": 0.7183
+       },
+       "보건": {
+        "hit3": 0.8611,
+        "recall3": 0.8333,
+        "rr10": 0.8049
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.5714,
+        "recall3": 0.4762,
+        "rr10": 0.4208
+       },
+       "U02": {
+        "hit3": 0.6522,
+        "recall3": 0.5797,
+        "rr10": 0.6322
+       },
+       "U03": {
+        "hit3": 0.75,
+        "recall3": 0.6852,
+        "rr10": 0.6631
+       },
+       "U04": {
+        "hit3": 0.6667,
+        "recall3": 0.625,
+        "rr10": 0.6289
+       },
+       "U05": {
+        "hit3": 0.7174,
+        "recall3": 0.6739,
+        "rr10": 0.6442
+       },
+       "U06": {
+        "hit3": 0.8333,
+        "recall3": 0.7937,
+        "rr10": 0.7601
+       },
+       "U07": {
+        "hit3": 0.8095,
+        "recall3": 0.7976,
+        "rr10": 0.6872
+       },
+       "U08": {
+        "hit3": 0.78,
+        "recall3": 0.75,
+        "rr10": 0.7462
+       },
+       "U09": {
+        "hit3": 0.8148,
+        "recall3": 0.8148,
+        "rr10": 0.7167
+       },
+       "U10": {
+        "hit3": 0.8611,
+        "recall3": 0.8333,
+        "rr10": 0.8049
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.7839,
+        "recall3": 0.7513,
+        "rr10": 0.7175
+       },
+       "1": {
+        "hit3": 0.6442,
+        "recall3": 0.5817,
+        "rr10": 0.5662
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "hit3": 0.8081,
+       "recall3": 0.7702,
+       "rr10": 0.7343,
+       "trap3": 0.3012
+      },
+      "hit3_per_run": [
+       0.8094,
+       0.8094,
+       0.8053
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.9126,
+        "recall3": 0.8791,
+        "rr10": 0.8453
+       },
+       "paraphrase": {
+        "hit3": 0.7036,
+        "recall3": 0.6612,
+        "rr10": 0.6233
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.809,
+        "recall3": 0.7622,
+        "rr10": 0.7302
+       },
+       "preferred": {
+        "hit3": 0.8095,
+        "recall3": 0.7788,
+        "rr10": 0.7268
+       },
+       "tech": {
+        "hit3": 0.8,
+        "recall3": 0.7806,
+        "rr10": 0.7732
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6486,
+        "recall3": 0.5811,
+        "rr10": 0.561
+       },
+       "예체능": {
+        "hit3": 0.8112,
+        "recall3": 0.7619,
+        "rr10": 0.7319
+       },
+       "문과·상경": {
+        "hit3": 0.8539,
+        "recall3": 0.8402,
+        "rr10": 0.77
+       },
+       "보건": {
+        "hit3": 0.8704,
+        "recall3": 0.8449,
+        "rr10": 0.8465
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.6429,
+        "recall3": 0.5595,
+        "rr10": 0.4989
+       },
+       "U02": {
+        "hit3": 0.6522,
+        "recall3": 0.5942,
+        "rr10": 0.5988
+       },
+       "U03": {
+        "hit3": 0.8333,
+        "recall3": 0.75,
+        "rr10": 0.7287
+       },
+       "U04": {
+        "hit3": 0.8194,
+        "recall3": 0.7569,
+        "rr10": 0.7223
+       },
+       "U05": {
+        "hit3": 0.7391,
+        "recall3": 0.7283,
+        "rr10": 0.696
+       },
+       "U06": {
+        "hit3": 0.8571,
+        "recall3": 0.8175,
+        "rr10": 0.7905
+       },
+       "U07": {
+        "hit3": 0.8333,
+        "recall3": 0.8214,
+        "rr10": 0.7548
+       },
+       "U08": {
+        "hit3": 0.86,
+        "recall3": 0.83,
+        "rr10": 0.7711
+       },
+       "U09": {
+        "hit3": 0.8642,
+        "recall3": 0.8642,
+        "rr10": 0.781
+       },
+       "U10": {
+        "hit3": 0.8704,
+        "recall3": 0.8449,
+        "rr10": 0.8465
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8359,
+        "recall3": 0.8056,
+        "rr10": 0.7632
+       },
+       "1": {
+        "hit3": 0.7051,
+        "recall3": 0.6394,
+        "rr10": 0.6278
+       }
+      }
+     }
+    },
+    "lenient": {
+     "cases": 610,
+     "vector": {
+      "overall": {
+       "hit3": 0.794,
+       "recall3": 0.6196,
+       "rr10": 0.7095,
+       "trap3": 0.3628
+      },
+      "hit3_per_run": [
+       0.7934,
+       0.7951,
+       0.7934
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8787,
+        "recall3": 0.7067,
+        "rr10": 0.8026
+       },
+       "paraphrase": {
+        "hit3": 0.7093,
+        "recall3": 0.5324,
+        "rr10": 0.6164
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.8066,
+        "recall3": 0.6013,
+        "rr10": 0.7289
+       },
+       "preferred": {
+        "hit3": 0.75,
+        "recall3": 0.6399,
+        "rr10": 0.6587
+       },
+       "tech": {
+        "hit3": 0.8649,
+        "recall3": 0.641,
+        "rr10": 0.7699
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.7455,
+        "recall3": 0.4733,
+        "rr10": 0.6269
+       },
+       "예체능": {
+        "hit3": 0.7934,
+        "recall3": 0.6064,
+        "rr10": 0.6878
+       },
+       "문과·상경": {
+        "hit3": 0.8043,
+        "recall3": 0.6948,
+        "rr10": 0.7541
+       },
+       "보건": {
+        "hit3": 0.8372,
+        "recall3": 0.6932,
+        "rr10": 0.7871
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.8182,
+        "recall3": 0.5363,
+        "rr10": 0.6811
+       },
+       "U02": {
+        "hit3": 0.697,
+        "recall3": 0.4313,
+        "rr10": 0.5907
+       },
+       "U03": {
+        "hit3": 0.8409,
+        "recall3": 0.625,
+        "rr10": 0.7201
+       },
+       "U04": {
+        "hit3": 0.8023,
+        "recall3": 0.6211,
+        "rr10": 0.6852
+       },
+       "U05": {
+        "hit3": 0.75,
+        "recall3": 0.5641,
+        "rr10": 0.6275
+       },
+       "U06": {
+        "hit3": 0.7833,
+        "recall3": 0.6083,
+        "rr10": 0.7202
+       },
+       "U07": {
+        "hit3": 0.7308,
+        "recall3": 0.6106,
+        "rr10": 0.7103
+       },
+       "U08": {
+        "hit3": 0.8333,
+        "recall3": 0.6839,
+        "rr10": 0.7432
+       },
+       "U09": {
+        "hit3": 0.8387,
+        "recall3": 0.7755,
+        "rr10": 0.8009
+       },
+       "U10": {
+        "hit3": 0.8372,
+        "recall3": 0.6932,
+        "rr10": 0.7871
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8285,
+        "recall3": 0.6741,
+        "rr10": 0.7443
+       },
+       "1": {
+        "hit3": 0.7188,
+        "recall3": 0.5009,
+        "rr10": 0.6338
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "hit3": 0.7525,
+       "recall3": 0.5851,
+       "rr10": 0.6719,
+       "trap3": 0.3
+      },
+      "hit3_per_run": [
+       0.7525,
+       0.7525,
+       0.7525
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8656,
+        "recall3": 0.6997,
+        "rr10": 0.8006
+       },
+       "paraphrase": {
+        "hit3": 0.6393,
+        "recall3": 0.4704,
+        "rr10": 0.5431
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7716,
+        "recall3": 0.5643,
+        "rr10": 0.6837
+       },
+       "preferred": {
+        "hit3": 0.7689,
+        "recall3": 0.6498,
+        "rr10": 0.6889
+       },
+       "tech": {
+        "hit3": 0.6216,
+        "recall3": 0.491,
+        "rr10": 0.5709
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6545,
+        "recall3": 0.4008,
+        "rr10": 0.5727
+       },
+       "예체능": {
+        "hit3": 0.7314,
+        "recall3": 0.5492,
+        "rr10": 0.6462
+       },
+       "문과·상경": {
+        "hit3": 0.7733,
+        "recall3": 0.6613,
+        "rr10": 0.6985
+       },
+       "보건": {
+        "hit3": 0.8953,
+        "recall3": 0.7692,
+        "rr10": 0.8176
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.5909,
+        "recall3": 0.3762,
+        "rr10": 0.4989
+       },
+       "U02": {
+        "hit3": 0.697,
+        "recall3": 0.4172,
+        "rr10": 0.622
+       },
+       "U03": {
+        "hit3": 0.7955,
+        "recall3": 0.5455,
+        "rr10": 0.6631
+       },
+       "U04": {
+        "hit3": 0.6163,
+        "recall3": 0.4777,
+        "rr10": 0.5702
+       },
+       "U05": {
+        "hit3": 0.7885,
+        "recall3": 0.5641,
+        "rr10": 0.6713
+       },
+       "U06": {
+        "hit3": 0.8,
+        "recall3": 0.6417,
+        "rr10": 0.721
+       },
+       "U07": {
+        "hit3": 0.7692,
+        "recall3": 0.6202,
+        "rr10": 0.6518
+       },
+       "U08": {
+        "hit3": 0.7241,
+        "recall3": 0.569,
+        "rr10": 0.7033
+       },
+       "U09": {
+        "hit3": 0.8226,
+        "recall3": 0.7823,
+        "rr10": 0.7331
+       },
+       "U10": {
+        "hit3": 0.8953,
+        "recall3": 0.7692,
+        "rr10": 0.8176
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.799,
+        "recall3": 0.6502,
+        "rr10": 0.7257
+       },
+       "1": {
+        "hit3": 0.651,
+        "recall3": 0.4433,
+        "rr10": 0.5547
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "hit3": 0.8104,
+       "recall3": 0.638,
+       "rr10": 0.7318,
+       "trap3": 0.3262
+      },
+      "hit3_per_run": [
+       0.8115,
+       0.8115,
+       0.8082
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.9038,
+        "recall3": 0.7274,
+        "rr10": 0.8314
+       },
+       "paraphrase": {
+        "hit3": 0.7169,
+        "recall3": 0.5486,
+        "rr10": 0.6322
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.822,
+        "recall3": 0.6129,
+        "rr10": 0.7328
+       },
+       "preferred": {
+        "hit3": 0.7925,
+        "recall3": 0.6745,
+        "rr10": 0.7118
+       },
+       "tech": {
+        "hit3": 0.8108,
+        "recall3": 0.6432,
+        "rr10": 0.7848
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.7182,
+        "recall3": 0.4505,
+        "rr10": 0.6413
+       },
+       "예체능": {
+        "hit3": 0.7975,
+        "recall3": 0.6109,
+        "rr10": 0.7243
+       },
+       "문과·상경": {
+        "hit3": 0.8411,
+        "recall3": 0.7374,
+        "rr10": 0.752
+       },
+       "보건": {
+        "hit3": 0.9031,
+        "recall3": 0.7552,
+        "rr10": 0.828
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.7273,
+        "recall3": 0.4641,
+        "rr10": 0.6084
+       },
+       "U02": {
+        "hit3": 0.7121,
+        "recall3": 0.4414,
+        "rr10": 0.6632
+       },
+       "U03": {
+        "hit3": 0.8409,
+        "recall3": 0.5795,
+        "rr10": 0.7392
+       },
+       "U04": {
+        "hit3": 0.7558,
+        "recall3": 0.5891,
+        "rr10": 0.6706
+       },
+       "U05": {
+        "hit3": 0.7885,
+        "recall3": 0.5801,
+        "rr10": 0.7351
+       },
+       "U06": {
+        "hit3": 0.8333,
+        "recall3": 0.6917,
+        "rr10": 0.7811
+       },
+       "U07": {
+        "hit3": 0.7885,
+        "recall3": 0.6587,
+        "rr10": 0.7096
+       },
+       "U08": {
+        "hit3": 0.8276,
+        "recall3": 0.6782,
+        "rr10": 0.7371
+       },
+       "U09": {
+        "hit3": 0.8978,
+        "recall3": 0.8589,
+        "rr10": 0.8016
+       },
+       "U10": {
+        "hit3": 0.9031,
+        "recall3": 0.7552,
+        "rr10": 0.828
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8565,
+        "recall3": 0.7084,
+        "rr10": 0.776
+       },
+       "1": {
+        "hit3": 0.7101,
+        "recall3": 0.4846,
+        "rr10": 0.6355
+       }
+      }
+     }
+    }
+   },
+   "compare": {
+    "[skill] hybrid-vector:ndcg10": {
+     "mean": 0.0412,
+     "ci95": [
+      -0.0098,
+      0.0971
+     ]
+    },
+    "[skill] hybrid-bm25:ndcg10": {
+     "mean": 0.0767,
+     "ci95": [
+      0.0431,
+      0.1093
+     ]
+    },
+    "[relabel] hybrid-vector:ndcg10": {
+     "mean": 0.0317,
+     "ci95": [
+      -0.0298,
+      0.0932
+     ]
+    },
+    "[relabel] hybrid-bm25:ndcg10": {
+     "mean": 0.0741,
+     "ci95": [
+      0.0379,
+      0.107
+     ]
+    },
+    "[skill] hybrid-vector:hit3": {
+     "mean": 0.0169,
+     "ci95": [
+      -0.0074,
+      0.0414
+     ]
+    },
+    "[skill] hybrid-vector:rr10": {
+     "mean": 0.0295,
+     "ci95": [
+      0.0029,
+      0.0574
+     ]
+    },
+    "[skill] hybrid-bm25:hit3": {
+     "mean": 0.0546,
+     "ci95": [
+      0.0166,
+      0.0967
+     ]
+    },
+    "[skill] hybrid-bm25:rr10": {
+     "mean": 0.0549,
+     "ci95": [
+      0.0346,
+      0.0753
+     ]
+    },
+    "[strict] hybrid-vector:hit3": {
+     "mean": 0.0287,
+     "ci95": [
+      0.0035,
+      0.0546
+     ]
+    },
+    "[strict] hybrid-vector:rr10": {
+     "mean": 0.0272,
+     "ci95": [
+      -0.0026,
+      0.0542
+     ]
+    },
+    "[strict] hybrid-bm25:hit3": {
+     "mean": 0.054,
+     "ci95": [
+      0.024,
+      0.0911
+     ]
+    },
+    "[strict] hybrid-bm25:rr10": {
+     "mean": 0.0491,
+     "ci95": [
+      0.0259,
+      0.0695
+     ]
+    },
+    "[lenient] hybrid-vector:hit3": {
+     "mean": 0.0164,
+     "ci95": [
+      -0.0161,
+      0.0445
+     ]
+    },
+    "[lenient] hybrid-vector:rr10": {
+     "mean": 0.0223,
+     "ci95": [
+      -0.0056,
+      0.0492
+     ]
+    },
+    "[lenient] hybrid-bm25:hit3": {
+     "mean": 0.0579,
+     "ci95": [
+      0.0266,
+      0.0936
+     ]
+    },
+    "[lenient] hybrid-bm25:rr10": {
+     "mean": 0.0599,
+     "ci95": [
+      0.0408,
+      0.0798
+     ]
+    }
+   },
+   "nogold_trap3": {
+    "vector": 0.4724,
+    "bm25": 0.378,
+    "hybrid": 0.4803
+   }
+  },
+  "project": {
+   "postings": {
+    "skill": {
+     "vector": {
+      "overall": {
+       "ndcg10": 0.8931,
+       "recall5": 0.925,
+       "irrelevant10": 0.4933,
+       "fusion_rank": 3.8656
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8831,
+        "recall5": 0.9167,
+        "irrelevant10": 0.48
+       },
+       "half": {
+        "ndcg10": 0.8706,
+        "recall5": 0.9417,
+        "irrelevant10": 0.49
+       },
+       "profile": {
+        "ndcg10": 0.9255,
+        "recall5": 0.9167,
+        "irrelevant10": 0.51
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.7827,
+        "recall5": 1.0,
+        "irrelevant10": 0.55
+       },
+       "예체능": {
+        "ndcg10": 0.9164,
+        "recall5": 0.9375,
+        "irrelevant10": 0.4917
+       },
+       "문과·상경": {
+        "ndcg10": 0.9217,
+        "recall5": 0.8611,
+        "irrelevant10": 0.5556
+       },
+       "보건": {
+        "ndcg10": 0.9348,
+        "recall5": 0.9167,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.7401,
+        "recall5": 1.0,
+        "irrelevant10": 0.6333
+       },
+       "U02": {
+        "ndcg10": 0.8252,
+        "recall5": 1.0,
+        "irrelevant10": 0.4667
+       },
+       "U03": {
+        "ndcg10": 0.8906,
+        "recall5": 1.0,
+        "irrelevant10": 0.6
+       },
+       "U04": {
+        "ndcg10": 0.9253,
+        "recall5": 0.75,
+        "irrelevant10": 0.2667
+       },
+       "U05": {
+        "ndcg10": 0.9843,
+        "recall5": 1.0,
+        "irrelevant10": 0.6
+       },
+       "U06": {
+        "ndcg10": 0.8652,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.9783,
+        "recall5": 1.0,
+        "irrelevant10": 0.6
+       },
+       "U08": {
+        "ndcg10": 0.8019,
+        "recall5": 0.6667,
+        "irrelevant10": 0.5667
+       },
+       "U09": {
+        "ndcg10": 0.985,
+        "recall5": 0.9167,
+        "irrelevant10": 0.5
+       },
+       "U10": {
+        "ndcg10": 0.9348,
+        "recall5": 0.9167,
+        "irrelevant10": 0.2
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "ndcg10": 0.8352,
+       "recall5": 0.8139,
+       "irrelevant10": 0.5467,
+       "fusion_rank": 5.7711
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8446,
+        "recall5": 0.8667,
+        "irrelevant10": 0.53
+       },
+       "half": {
+        "ndcg10": 0.7999,
+        "recall5": 0.7,
+        "irrelevant10": 0.56
+       },
+       "profile": {
+        "ndcg10": 0.8611,
+        "recall5": 0.875,
+        "irrelevant10": 0.55
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.7498,
+        "recall5": 0.8333,
+        "irrelevant10": 0.5833
+       },
+       "예체능": {
+        "ndcg10": 0.8447,
+        "recall5": 0.8542,
+        "irrelevant10": 0.5833
+       },
+       "문과·상경": {
+        "ndcg10": 0.8699,
+        "recall5": 0.7407,
+        "irrelevant10": 0.5889
+       },
+       "보건": {
+        "ndcg10": 0.8637,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.6347,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6667
+       },
+       "U02": {
+        "ndcg10": 0.8649,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U03": {
+        "ndcg10": 0.9451,
+        "recall5": 1.0,
+        "irrelevant10": 0.6667
+       },
+       "U04": {
+        "ndcg10": 0.764,
+        "recall5": 0.75,
+        "irrelevant10": 0.4
+       },
+       "U05": {
+        "ndcg10": 0.7366,
+        "recall5": 0.6667,
+        "irrelevant10": 0.7667
+       },
+       "U06": {
+        "ndcg10": 0.9331,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.8774,
+        "recall5": 0.7778,
+        "irrelevant10": 0.6333
+       },
+       "U08": {
+        "ndcg10": 0.9152,
+        "recall5": 0.7778,
+        "irrelevant10": 0.5333
+       },
+       "U09": {
+        "ndcg10": 0.8172,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6
+       },
+       "U10": {
+        "ndcg10": 0.8637,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "ndcg10": 0.9194,
+       "recall5": 0.9167,
+       "irrelevant10": 0.5,
+       "fusion_rank": 4.19
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.9229,
+        "recall5": 0.95,
+        "irrelevant10": 0.49
+       },
+       "half": {
+        "ndcg10": 0.9254,
+        "recall5": 0.8917,
+        "irrelevant10": 0.49
+       },
+       "profile": {
+        "ndcg10": 0.9101,
+        "recall5": 0.9083,
+        "irrelevant10": 0.52
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.8648,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "예체능": {
+        "ndcg10": 0.9096,
+        "recall5": 0.9097,
+        "irrelevant10": 0.5417
+       },
+       "문과·상경": {
+        "ndcg10": 0.9502,
+        "recall5": 0.8981,
+        "irrelevant10": 0.5444
+       },
+       "보건": {
+        "ndcg10": 0.9757,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.7964,
+        "recall5": 1.0,
+        "irrelevant10": 0.5333
+       },
+       "U02": {
+        "ndcg10": 0.9332,
+        "recall5": 1.0,
+        "irrelevant10": 0.4667
+       },
+       "U03": {
+        "ndcg10": 0.9613,
+        "recall5": 1.0,
+        "irrelevant10": 0.6333
+       },
+       "U04": {
+        "ndcg10": 0.8647,
+        "recall5": 0.75,
+        "irrelevant10": 0.3667
+       },
+       "U05": {
+        "ndcg10": 0.8807,
+        "recall5": 0.8889,
+        "irrelevant10": 0.6667
+       },
+       "U06": {
+        "ndcg10": 0.9317,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.962,
+        "recall5": 0.8889,
+        "irrelevant10": 0.6
+       },
+       "U08": {
+        "ndcg10": 0.9147,
+        "recall5": 0.8889,
+        "irrelevant10": 0.5333
+       },
+       "U09": {
+        "ndcg10": 0.974,
+        "recall5": 0.9167,
+        "irrelevant10": 0.5
+       },
+       "U10": {
+        "ndcg10": 0.9757,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      }
+     }
+    },
+    "relabel": {
+     "vector": {
+      "overall": {
+       "ndcg10": 0.8678,
+       "recall5": 0.8917,
+       "irrelevant10": 0.59,
+       "fusion_rank": 3.681
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8595,
+        "recall5": 0.8833,
+        "irrelevant10": 0.58
+       },
+       "half": {
+        "ndcg10": 0.8262,
+        "recall5": 0.9083,
+        "irrelevant10": 0.59
+       },
+       "profile": {
+        "ndcg10": 0.9177,
+        "recall5": 0.8833,
+        "irrelevant10": 0.6
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.6673,
+        "recall5": 0.8333,
+        "irrelevant10": 0.75
+       },
+       "예체능": {
+        "ndcg10": 0.9293,
+        "recall5": 0.9375,
+        "irrelevant10": 0.5833
+       },
+       "문과·상경": {
+        "ndcg10": 0.8971,
+        "recall5": 0.8611,
+        "irrelevant10": 0.6222
+       },
+       "보건": {
+        "ndcg10": 0.9348,
+        "recall5": 0.9167,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.6328,
+        "recall5": 1.0,
+        "irrelevant10": 0.8667
+       },
+       "U02": {
+        "ndcg10": 0.7017,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6333
+       },
+       "U03": {
+        "ndcg10": 0.83,
+        "recall5": 1.0,
+        "irrelevant10": 0.7
+       },
+       "U04": {
+        "ndcg10": 0.9296,
+        "recall5": 0.75,
+        "irrelevant10": 0.4333
+       },
+       "U05": {
+        "ndcg10": 0.9783,
+        "recall5": 1.0,
+        "irrelevant10": 0.7
+       },
+       "U06": {
+        "ndcg10": 0.9793,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.9629,
+        "recall5": 1.0,
+        "irrelevant10": 0.7
+       },
+       "U08": {
+        "ndcg10": 0.7433,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6667
+       },
+       "U09": {
+        "ndcg10": 0.985,
+        "recall5": 0.9167,
+        "irrelevant10": 0.5
+       },
+       "U10": {
+        "ndcg10": 0.9348,
+        "recall5": 0.9167,
+        "irrelevant10": 0.2
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "ndcg10": 0.8062,
+       "recall5": 0.7694,
+       "irrelevant10": 0.6233,
+       "fusion_rank": 5.7286
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8026,
+        "recall5": 0.8333,
+        "irrelevant10": 0.62
+       },
+       "half": {
+        "ndcg10": 0.7471,
+        "recall5": 0.65,
+        "irrelevant10": 0.64
+       },
+       "profile": {
+        "ndcg10": 0.869,
+        "recall5": 0.825,
+        "irrelevant10": 0.61
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.6514,
+        "recall5": 0.6667,
+        "irrelevant10": 0.7667
+       },
+       "예체능": {
+        "ndcg10": 0.8739,
+        "recall5": 0.8542,
+        "irrelevant10": 0.6333
+       },
+       "문과·상경": {
+        "ndcg10": 0.8,
+        "recall5": 0.7037,
+        "irrelevant10": 0.6556
+       },
+       "보건": {
+        "ndcg10": 0.8637,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.5628,
+        "recall5": 0.6667,
+        "irrelevant10": 0.8667
+       },
+       "U02": {
+        "ndcg10": 0.7399,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6667
+       },
+       "U03": {
+        "ndcg10": 0.9279,
+        "recall5": 1.0,
+        "irrelevant10": 0.7667
+       },
+       "U04": {
+        "ndcg10": 0.7829,
+        "recall5": 0.75,
+        "irrelevant10": 0.5
+       },
+       "U05": {
+        "ndcg10": 0.7862,
+        "recall5": 0.6667,
+        "irrelevant10": 0.7667
+       },
+       "U06": {
+        "ndcg10": 0.9987,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.6956,
+        "recall5": 0.6667,
+        "irrelevant10": 0.7333
+       },
+       "U08": {
+        "ndcg10": 0.8874,
+        "recall5": 0.7778,
+        "irrelevant10": 0.6333
+       },
+       "U09": {
+        "ndcg10": 0.8172,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6
+       },
+       "U10": {
+        "ndcg10": 0.8637,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "ndcg10": 0.8886,
+       "recall5": 0.8778,
+       "irrelevant10": 0.5933,
+       "fusion_rank": 4.0333
+      },
+      "by_state": {
+       "full": {
+        "ndcg10": 0.8894,
+        "recall5": 0.9167,
+        "irrelevant10": 0.59
+       },
+       "half": {
+        "ndcg10": 0.8644,
+        "recall5": 0.8417,
+        "irrelevant10": 0.59
+       },
+       "profile": {
+        "ndcg10": 0.9121,
+        "recall5": 0.875,
+        "irrelevant10": 0.6
+       }
+      },
+      "by_group": {
+       "IT": {
+        "ndcg10": 0.7593,
+        "recall5": 0.8333,
+        "irrelevant10": 0.7333
+       },
+       "예체능": {
+        "ndcg10": 0.9334,
+        "recall5": 0.9097,
+        "irrelevant10": 0.6083
+       },
+       "문과·상경": {
+        "ndcg10": 0.886,
+        "recall5": 0.8796,
+        "irrelevant10": 0.6111
+       },
+       "보건": {
+        "ndcg10": 0.9757,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      },
+      "by_user": {
+       "U01": {
+        "ndcg10": 0.6724,
+        "recall5": 1.0,
+        "irrelevant10": 0.8333
+       },
+       "U02": {
+        "ndcg10": 0.8462,
+        "recall5": 0.6667,
+        "irrelevant10": 0.6333
+       },
+       "U03": {
+        "ndcg10": 0.9454,
+        "recall5": 1.0,
+        "irrelevant10": 0.7333
+       },
+       "U04": {
+        "ndcg10": 0.8896,
+        "recall5": 0.75,
+        "irrelevant10": 0.4667
+       },
+       "U05": {
+        "ndcg10": 0.9013,
+        "recall5": 0.8889,
+        "irrelevant10": 0.7333
+       },
+       "U06": {
+        "ndcg10": 0.9975,
+        "recall5": 1.0,
+        "irrelevant10": 0.5
+       },
+       "U07": {
+        "ndcg10": 0.8036,
+        "recall5": 0.8333,
+        "irrelevant10": 0.7
+       },
+       "U08": {
+        "ndcg10": 0.8805,
+        "recall5": 0.8889,
+        "irrelevant10": 0.6333
+       },
+       "U09": {
+        "ndcg10": 0.974,
+        "recall5": 0.9167,
+        "irrelevant10": 0.5
+       },
+       "U10": {
+        "ndcg10": 0.9757,
+        "recall5": 0.8333,
+        "irrelevant10": 0.2
+       }
+      }
+     }
+    }
+   },
+   "evidence": {
+    "skill": {
+     "cases": 592,
+     "vector": {
+      "overall": {
+       "hit3": 0.7776,
+       "recall3": 0.6173,
+       "rr10": 0.6897,
+       "trap3": 0.3553
+      },
+      "hit3_per_run": [
+       0.777,
+       0.7787,
+       0.777
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8682,
+        "recall3": 0.7043,
+        "rr10": 0.7837
+       },
+       "paraphrase": {
+        "hit3": 0.6869,
+        "recall3": 0.5302,
+        "rr10": 0.5957
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7767,
+        "recall3": 0.5938,
+        "rr10": 0.703
+       },
+       "preferred": {
+        "hit3": 0.7524,
+        "recall3": 0.6448,
+        "rr10": 0.6494
+       },
+       "tech": {
+        "hit3": 0.8571,
+        "recall3": 0.6395,
+        "rr10": 0.7511
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.7019,
+        "recall3": 0.4513,
+        "rr10": 0.5872
+       },
+       "예체능": {
+        "hit3": 0.7797,
+        "recall3": 0.601,
+        "rr10": 0.6648
+       },
+       "문과·상경": {
+        "hit3": 0.7902,
+        "recall3": 0.698,
+        "rr10": 0.7418
+       },
+       "보건": {
+        "hit3": 0.8415,
+        "recall3": 0.7073,
+        "rr10": 0.7832
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.75,
+        "recall3": 0.5212,
+        "rr10": 0.6231
+       },
+       "U02": {
+        "hit3": 0.6667,
+        "recall3": 0.4,
+        "rr10": 0.5609
+       },
+       "U03": {
+        "hit3": 0.8182,
+        "recall3": 0.6136,
+        "rr10": 0.6741
+       },
+       "U04": {
+        "hit3": 0.8095,
+        "recall3": 0.6369,
+        "rr10": 0.6822
+       },
+       "U05": {
+        "hit3": 0.7115,
+        "recall3": 0.5545,
+        "rr10": 0.5907
+       },
+       "U06": {
+        "hit3": 0.7679,
+        "recall3": 0.5804,
+        "rr10": 0.7002
+       },
+       "U07": {
+        "hit3": 0.72,
+        "recall3": 0.61,
+        "rr10": 0.7059
+       },
+       "U08": {
+        "hit3": 0.8333,
+        "recall3": 0.7011,
+        "rr10": 0.7231
+       },
+       "U09": {
+        "hit3": 0.8065,
+        "recall3": 0.7661,
+        "rr10": 0.7883
+       },
+       "U10": {
+        "hit3": 0.8415,
+        "recall3": 0.7073,
+        "rr10": 0.7832
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8145,
+        "recall3": 0.6751,
+        "rr10": 0.7263
+       },
+       "1": {
+        "hit3": 0.6957,
+        "recall3": 0.4891,
+        "rr10": 0.6085
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "hit3": 0.7399,
+       "recall3": 0.5864,
+       "rr10": 0.6643,
+       "trap3": 0.299
+      },
+      "hit3_per_run": [
+       0.7399,
+       0.7399,
+       0.7399
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8547,
+        "recall3": 0.6979,
+        "rr10": 0.7914
+       },
+       "paraphrase": {
+        "hit3": 0.625,
+        "recall3": 0.4749,
+        "rr10": 0.5372
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7564,
+        "recall3": 0.5656,
+        "rr10": 0.6753
+       },
+       "preferred": {
+        "hit3": 0.7571,
+        "recall3": 0.6476,
+        "rr10": 0.6824
+       },
+       "tech": {
+        "hit3": 0.6143,
+        "recall3": 0.4952,
+        "rr10": 0.5607
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6538,
+        "recall3": 0.4019,
+        "rr10": 0.5769
+       },
+       "예체능": {
+        "hit3": 0.7034,
+        "recall3": 0.5417,
+        "rr10": 0.6276
+       },
+       "문과·상경": {
+        "hit3": 0.7765,
+        "recall3": 0.6765,
+        "rr10": 0.6954
+       },
+       "보건": {
+        "hit3": 0.878,
+        "recall3": 0.7622,
+        "rr10": 0.816
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.5682,
+        "recall3": 0.3742,
+        "rr10": 0.4761
+       },
+       "U02": {
+        "hit3": 0.7167,
+        "recall3": 0.4222,
+        "rr10": 0.6509
+       },
+       "U03": {
+        "hit3": 0.7273,
+        "recall3": 0.5114,
+        "rr10": 0.6196
+       },
+       "U04": {
+        "hit3": 0.619,
+        "recall3": 0.5,
+        "rr10": 0.5822
+       },
+       "U05": {
+        "hit3": 0.75,
+        "recall3": 0.5641,
+        "rr10": 0.6452
+       },
+       "U06": {
+        "hit3": 0.7679,
+        "recall3": 0.6071,
+        "rr10": 0.6858
+       },
+       "U07": {
+        "hit3": 0.78,
+        "recall3": 0.63,
+        "rr10": 0.6546
+       },
+       "U08": {
+        "hit3": 0.7241,
+        "recall3": 0.5862,
+        "rr10": 0.6947
+       },
+       "U09": {
+        "hit3": 0.8226,
+        "recall3": 0.7984,
+        "rr10": 0.729
+       },
+       "U10": {
+        "hit3": 0.878,
+        "recall3": 0.7622,
+        "rr10": 0.816
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.7892,
+        "recall3": 0.6525,
+        "rr10": 0.721
+       },
+       "1": {
+        "hit3": 0.6304,
+        "recall3": 0.4399,
+        "rr10": 0.5384
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "hit3": 0.7945,
+       "recall3": 0.6374,
+       "rr10": 0.7192,
+       "trap3": 0.326
+      },
+      "hit3_per_run": [
+       0.7956,
+       0.7956,
+       0.7922
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8874,
+        "recall3": 0.7276,
+        "rr10": 0.8168
+       },
+       "paraphrase": {
+        "hit3": 0.7016,
+        "recall3": 0.5472,
+        "rr10": 0.6215
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7927,
+        "recall3": 0.6112,
+        "rr10": 0.7146
+       },
+       "preferred": {
+        "hit3": 0.7857,
+        "recall3": 0.6726,
+        "rr10": 0.7058
+       },
+       "tech": {
+        "hit3": 0.8286,
+        "recall3": 0.649,
+        "rr10": 0.7796
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.7019,
+        "recall3": 0.441,
+        "rr10": 0.6147
+       },
+       "예체능": {
+        "hit3": 0.7839,
+        "recall3": 0.6088,
+        "rr10": 0.7071
+       },
+       "문과·상경": {
+        "hit3": 0.8333,
+        "recall3": 0.7441,
+        "rr10": 0.7457
+       },
+       "보건": {
+        "hit3": 0.8618,
+        "recall3": 0.748,
+        "rr10": 0.8315
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.7045,
+        "recall3": 0.4667,
+        "rr10": 0.5648
+       },
+       "U02": {
+        "hit3": 0.7,
+        "recall3": 0.4222,
+        "rr10": 0.6512
+       },
+       "U03": {
+        "hit3": 0.7955,
+        "recall3": 0.5568,
+        "rr10": 0.6913
+       },
+       "U04": {
+        "hit3": 0.7738,
+        "recall3": 0.6171,
+        "rr10": 0.6839
+       },
+       "U05": {
+        "hit3": 0.75,
+        "recall3": 0.5801,
+        "rr10": 0.708
+       },
+       "U06": {
+        "hit3": 0.8214,
+        "recall3": 0.6637,
+        "rr10": 0.7535
+       },
+       "U07": {
+        "hit3": 0.8,
+        "recall3": 0.67,
+        "rr10": 0.7118
+       },
+       "U08": {
+        "hit3": 0.8276,
+        "recall3": 0.6954,
+        "rr10": 0.7285
+       },
+       "U09": {
+        "hit3": 0.8656,
+        "recall3": 0.8495,
+        "rr10": 0.7891
+       },
+       "U10": {
+        "hit3": 0.8618,
+        "recall3": 0.748,
+        "rr10": 0.8315
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8407,
+        "recall3": 0.7099,
+        "rr10": 0.7679
+       },
+       "1": {
+        "hit3": 0.692,
+        "recall3": 0.4767,
+        "rr10": 0.6111
+       }
+      }
+     }
+    },
+    "strict": {
+     "cases": 488,
+     "vector": {
+      "overall": {
+       "hit3": 0.7794,
+       "recall3": 0.7411,
+       "rr10": 0.7072,
+       "trap3": 0.3429
+      },
+      "hit3_per_run": [
+       0.7787,
+       0.7807,
+       0.7787
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8852,
+        "recall3": 0.8525,
+        "rr10": 0.8103
+       },
+       "paraphrase": {
+        "hit3": 0.6735,
+        "recall3": 0.6298,
+        "rr10": 0.604
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7744,
+        "recall3": 0.7314,
+        "rr10": 0.7205
+       },
+       "preferred": {
+        "hit3": 0.7798,
+        "recall3": 0.744,
+        "rr10": 0.6771
+       },
+       "tech": {
+        "hit3": 0.8,
+        "recall3": 0.775,
+        "rr10": 0.7337
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6351,
+        "recall3": 0.5676,
+        "rr10": 0.569
+       },
+       "예체능": {
+        "hit3": 0.7959,
+        "recall3": 0.7389,
+        "rr10": 0.6905
+       },
+       "문과·상경": {
+        "hit3": 0.8037,
+        "recall3": 0.7934,
+        "rr10": 0.759
+       },
+       "보건": {
+        "hit3": 0.8333,
+        "recall3": 0.8194,
+        "rr10": 0.7894
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.6429,
+        "recall3": 0.6131,
+        "rr10": 0.6021
+       },
+       "U02": {
+        "hit3": 0.6304,
+        "recall3": 0.5399,
+        "rr10": 0.5488
+       },
+       "U03": {
+        "hit3": 0.8611,
+        "recall3": 0.7731,
+        "rr10": 0.7204
+       },
+       "U04": {
+        "hit3": 0.8472,
+        "recall3": 0.7731,
+        "rr10": 0.7275
+       },
+       "U05": {
+        "hit3": 0.7174,
+        "recall3": 0.6957,
+        "rr10": 0.5993
+       },
+       "U06": {
+        "hit3": 0.7381,
+        "recall3": 0.6984,
+        "rr10": 0.7013
+       },
+       "U07": {
+        "hit3": 0.7857,
+        "recall3": 0.7857,
+        "rr10": 0.7683
+       },
+       "U08": {
+        "hit3": 0.8067,
+        "recall3": 0.7767,
+        "rr10": 0.7182
+       },
+       "U09": {
+        "hit3": 0.8148,
+        "recall3": 0.8148,
+        "rr10": 0.7895
+       },
+       "U10": {
+        "hit3": 0.8333,
+        "recall3": 0.8194,
+        "rr10": 0.7894
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8003,
+        "recall3": 0.7704,
+        "rr10": 0.7244
+       },
+       "1": {
+        "hit3": 0.7019,
+        "recall3": 0.633,
+        "rr10": 0.6434
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "hit3": 0.7541,
+       "recall3": 0.7152,
+       "rr10": 0.6852,
+       "trap3": 0.2951
+      },
+      "hit3_per_run": [
+       0.7541,
+       0.7541,
+       0.7541
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8934,
+        "recall3": 0.8586,
+        "rr10": 0.839
+       },
+       "paraphrase": {
+        "hit3": 0.6148,
+        "recall3": 0.5717,
+        "rr10": 0.5315
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7577,
+        "recall3": 0.7064,
+        "rr10": 0.6944
+       },
+       "preferred": {
+        "hit3": 0.7798,
+        "recall3": 0.755,
+        "rr10": 0.7
+       },
+       "tech": {
+        "hit3": 0.6667,
+        "recall3": 0.6417,
+        "rr10": 0.6042
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6216,
+        "recall3": 0.5405,
+        "rr10": 0.5523
+       },
+       "예체능": {
+        "hit3": 0.7296,
+        "recall3": 0.6837,
+        "rr10": 0.6669
+       },
+       "문과·상경": {
+        "hit3": 0.8014,
+        "recall3": 0.7877,
+        "rr10": 0.7183
+       },
+       "보건": {
+        "hit3": 0.8611,
+        "recall3": 0.8333,
+        "rr10": 0.8049
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.5714,
+        "recall3": 0.4762,
+        "rr10": 0.4208
+       },
+       "U02": {
+        "hit3": 0.6522,
+        "recall3": 0.5797,
+        "rr10": 0.6322
+       },
+       "U03": {
+        "hit3": 0.75,
+        "recall3": 0.6852,
+        "rr10": 0.6631
+       },
+       "U04": {
+        "hit3": 0.6667,
+        "recall3": 0.625,
+        "rr10": 0.6289
+       },
+       "U05": {
+        "hit3": 0.7174,
+        "recall3": 0.6739,
+        "rr10": 0.6442
+       },
+       "U06": {
+        "hit3": 0.8333,
+        "recall3": 0.7937,
+        "rr10": 0.7601
+       },
+       "U07": {
+        "hit3": 0.8095,
+        "recall3": 0.7976,
+        "rr10": 0.6872
+       },
+       "U08": {
+        "hit3": 0.78,
+        "recall3": 0.75,
+        "rr10": 0.7462
+       },
+       "U09": {
+        "hit3": 0.8148,
+        "recall3": 0.8148,
+        "rr10": 0.7167
+       },
+       "U10": {
+        "hit3": 0.8611,
+        "recall3": 0.8333,
+        "rr10": 0.8049
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.7839,
+        "recall3": 0.7513,
+        "rr10": 0.7175
+       },
+       "1": {
+        "hit3": 0.6442,
+        "recall3": 0.5817,
+        "rr10": 0.5662
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "hit3": 0.8081,
+       "recall3": 0.7702,
+       "rr10": 0.7343,
+       "trap3": 0.3012
+      },
+      "hit3_per_run": [
+       0.8094,
+       0.8094,
+       0.8053
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.9126,
+        "recall3": 0.8791,
+        "rr10": 0.8453
+       },
+       "paraphrase": {
+        "hit3": 0.7036,
+        "recall3": 0.6612,
+        "rr10": 0.6233
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.809,
+        "recall3": 0.7622,
+        "rr10": 0.7302
+       },
+       "preferred": {
+        "hit3": 0.8095,
+        "recall3": 0.7788,
+        "rr10": 0.7268
+       },
+       "tech": {
+        "hit3": 0.8,
+        "recall3": 0.7806,
+        "rr10": 0.7732
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6486,
+        "recall3": 0.5811,
+        "rr10": 0.561
+       },
+       "예체능": {
+        "hit3": 0.8112,
+        "recall3": 0.7619,
+        "rr10": 0.7319
+       },
+       "문과·상경": {
+        "hit3": 0.8539,
+        "recall3": 0.8402,
+        "rr10": 0.77
+       },
+       "보건": {
+        "hit3": 0.8704,
+        "recall3": 0.8449,
+        "rr10": 0.8465
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.6429,
+        "recall3": 0.5595,
+        "rr10": 0.4989
+       },
+       "U02": {
+        "hit3": 0.6522,
+        "recall3": 0.5942,
+        "rr10": 0.5988
+       },
+       "U03": {
+        "hit3": 0.8333,
+        "recall3": 0.75,
+        "rr10": 0.7287
+       },
+       "U04": {
+        "hit3": 0.8194,
+        "recall3": 0.7569,
+        "rr10": 0.7223
+       },
+       "U05": {
+        "hit3": 0.7391,
+        "recall3": 0.7283,
+        "rr10": 0.696
+       },
+       "U06": {
+        "hit3": 0.8571,
+        "recall3": 0.8175,
+        "rr10": 0.7905
+       },
+       "U07": {
+        "hit3": 0.8333,
+        "recall3": 0.8214,
+        "rr10": 0.7548
+       },
+       "U08": {
+        "hit3": 0.86,
+        "recall3": 0.83,
+        "rr10": 0.7711
+       },
+       "U09": {
+        "hit3": 0.8642,
+        "recall3": 0.8642,
+        "rr10": 0.781
+       },
+       "U10": {
+        "hit3": 0.8704,
+        "recall3": 0.8449,
+        "rr10": 0.8465
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8359,
+        "recall3": 0.8056,
+        "rr10": 0.7632
+       },
+       "1": {
+        "hit3": 0.7051,
+        "recall3": 0.6394,
+        "rr10": 0.6278
+       }
+      }
+     }
+    },
+    "lenient": {
+     "cases": 610,
+     "vector": {
+      "overall": {
+       "hit3": 0.794,
+       "recall3": 0.6196,
+       "rr10": 0.7095,
+       "trap3": 0.3628
+      },
+      "hit3_per_run": [
+       0.7934,
+       0.7951,
+       0.7934
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8787,
+        "recall3": 0.7067,
+        "rr10": 0.8026
+       },
+       "paraphrase": {
+        "hit3": 0.7093,
+        "recall3": 0.5324,
+        "rr10": 0.6164
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.8066,
+        "recall3": 0.6013,
+        "rr10": 0.7289
+       },
+       "preferred": {
+        "hit3": 0.75,
+        "recall3": 0.6399,
+        "rr10": 0.6587
+       },
+       "tech": {
+        "hit3": 0.8649,
+        "recall3": 0.641,
+        "rr10": 0.7699
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.7455,
+        "recall3": 0.4733,
+        "rr10": 0.6269
+       },
+       "예체능": {
+        "hit3": 0.7934,
+        "recall3": 0.6064,
+        "rr10": 0.6878
+       },
+       "문과·상경": {
+        "hit3": 0.8043,
+        "recall3": 0.6948,
+        "rr10": 0.7541
+       },
+       "보건": {
+        "hit3": 0.8372,
+        "recall3": 0.6932,
+        "rr10": 0.7871
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.8182,
+        "recall3": 0.5363,
+        "rr10": 0.6811
+       },
+       "U02": {
+        "hit3": 0.697,
+        "recall3": 0.4313,
+        "rr10": 0.5907
+       },
+       "U03": {
+        "hit3": 0.8409,
+        "recall3": 0.625,
+        "rr10": 0.7201
+       },
+       "U04": {
+        "hit3": 0.8023,
+        "recall3": 0.6211,
+        "rr10": 0.6852
+       },
+       "U05": {
+        "hit3": 0.75,
+        "recall3": 0.5641,
+        "rr10": 0.6275
+       },
+       "U06": {
+        "hit3": 0.7833,
+        "recall3": 0.6083,
+        "rr10": 0.7202
+       },
+       "U07": {
+        "hit3": 0.7308,
+        "recall3": 0.6106,
+        "rr10": 0.7103
+       },
+       "U08": {
+        "hit3": 0.8333,
+        "recall3": 0.6839,
+        "rr10": 0.7432
+       },
+       "U09": {
+        "hit3": 0.8387,
+        "recall3": 0.7755,
+        "rr10": 0.8009
+       },
+       "U10": {
+        "hit3": 0.8372,
+        "recall3": 0.6932,
+        "rr10": 0.7871
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8285,
+        "recall3": 0.6741,
+        "rr10": 0.7443
+       },
+       "1": {
+        "hit3": 0.7188,
+        "recall3": 0.5009,
+        "rr10": 0.6338
+       }
+      }
+     },
+     "bm25": {
+      "overall": {
+       "hit3": 0.7525,
+       "recall3": 0.5851,
+       "rr10": 0.6719,
+       "trap3": 0.3
+      },
+      "hit3_per_run": [
+       0.7525,
+       0.7525,
+       0.7525
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.8656,
+        "recall3": 0.6997,
+        "rr10": 0.8006
+       },
+       "paraphrase": {
+        "hit3": 0.6393,
+        "recall3": 0.4704,
+        "rr10": 0.5431
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.7716,
+        "recall3": 0.5643,
+        "rr10": 0.6837
+       },
+       "preferred": {
+        "hit3": 0.7689,
+        "recall3": 0.6498,
+        "rr10": 0.6889
+       },
+       "tech": {
+        "hit3": 0.6216,
+        "recall3": 0.491,
+        "rr10": 0.5709
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.6545,
+        "recall3": 0.4008,
+        "rr10": 0.5727
+       },
+       "예체능": {
+        "hit3": 0.7314,
+        "recall3": 0.5492,
+        "rr10": 0.6462
+       },
+       "문과·상경": {
+        "hit3": 0.7733,
+        "recall3": 0.6613,
+        "rr10": 0.6985
+       },
+       "보건": {
+        "hit3": 0.8953,
+        "recall3": 0.7692,
+        "rr10": 0.8176
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.5909,
+        "recall3": 0.3762,
+        "rr10": 0.4989
+       },
+       "U02": {
+        "hit3": 0.697,
+        "recall3": 0.4172,
+        "rr10": 0.622
+       },
+       "U03": {
+        "hit3": 0.7955,
+        "recall3": 0.5455,
+        "rr10": 0.6631
+       },
+       "U04": {
+        "hit3": 0.6163,
+        "recall3": 0.4777,
+        "rr10": 0.5702
+       },
+       "U05": {
+        "hit3": 0.7885,
+        "recall3": 0.5641,
+        "rr10": 0.6713
+       },
+       "U06": {
+        "hit3": 0.8,
+        "recall3": 0.6417,
+        "rr10": 0.721
+       },
+       "U07": {
+        "hit3": 0.7692,
+        "recall3": 0.6202,
+        "rr10": 0.6518
+       },
+       "U08": {
+        "hit3": 0.7241,
+        "recall3": 0.569,
+        "rr10": 0.7033
+       },
+       "U09": {
+        "hit3": 0.8226,
+        "recall3": 0.7823,
+        "rr10": 0.7331
+       },
+       "U10": {
+        "hit3": 0.8953,
+        "recall3": 0.7692,
+        "rr10": 0.8176
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.799,
+        "recall3": 0.6502,
+        "rr10": 0.7257
+       },
+       "1": {
+        "hit3": 0.651,
+        "recall3": 0.4433,
+        "rr10": 0.5547
+       }
+      }
+     },
+     "hybrid": {
+      "overall": {
+       "hit3": 0.8104,
+       "recall3": 0.638,
+       "rr10": 0.7318,
+       "trap3": 0.3262
+      },
+      "hit3_per_run": [
+       0.8115,
+       0.8115,
+       0.8082
+      ],
+      "by_variant": {
+       "original": {
+        "hit3": 0.9038,
+        "recall3": 0.7274,
+        "rr10": 0.8314
+       },
+       "paraphrase": {
+        "hit3": 0.7169,
+        "recall3": 0.5486,
+        "rr10": 0.6322
+       }
+      },
+      "by_level": {
+       "required": {
+        "hit3": 0.822,
+        "recall3": 0.6129,
+        "rr10": 0.7328
+       },
+       "preferred": {
+        "hit3": 0.7925,
+        "recall3": 0.6745,
+        "rr10": 0.7118
+       },
+       "tech": {
+        "hit3": 0.8108,
+        "recall3": 0.6432,
+        "rr10": 0.7848
+       }
+      },
+      "by_group": {
+       "IT": {
+        "hit3": 0.7182,
+        "recall3": 0.4505,
+        "rr10": 0.6413
+       },
+       "예체능": {
+        "hit3": 0.7975,
+        "recall3": 0.6109,
+        "rr10": 0.7243
+       },
+       "문과·상경": {
+        "hit3": 0.8411,
+        "recall3": 0.7374,
+        "rr10": 0.752
+       },
+       "보건": {
+        "hit3": 0.9031,
+        "recall3": 0.7552,
+        "rr10": 0.828
+       }
+      },
+      "by_user": {
+       "U01": {
+        "hit3": 0.7273,
+        "recall3": 0.4641,
+        "rr10": 0.6084
+       },
+       "U02": {
+        "hit3": 0.7121,
+        "recall3": 0.4414,
+        "rr10": 0.6632
+       },
+       "U03": {
+        "hit3": 0.8409,
+        "recall3": 0.5795,
+        "rr10": 0.7392
+       },
+       "U04": {
+        "hit3": 0.7558,
+        "recall3": 0.5891,
+        "rr10": 0.6706
+       },
+       "U05": {
+        "hit3": 0.7885,
+        "recall3": 0.5801,
+        "rr10": 0.7351
+       },
+       "U06": {
+        "hit3": 0.8333,
+        "recall3": 0.6917,
+        "rr10": 0.7811
+       },
+       "U07": {
+        "hit3": 0.7885,
+        "recall3": 0.6587,
+        "rr10": 0.7096
+       },
+       "U08": {
+        "hit3": 0.8276,
+        "recall3": 0.6782,
+        "rr10": 0.7371
+       },
+       "U09": {
+        "hit3": 0.8978,
+        "recall3": 0.8589,
+        "rr10": 0.8016
+       },
+       "U10": {
+        "hit3": 0.9031,
+        "recall3": 0.7552,
+        "rr10": 0.828
+       }
+      },
+      "by_grade": {
+       "2": {
+        "hit3": 0.8565,
+        "recall3": 0.7084,
+        "rr10": 0.776
+       },
+       "1": {
+        "hit3": 0.7101,
+        "recall3": 0.4846,
+        "rr10": 0.6355
+       }
+      }
+     }
+    }
+   },
+   "compare": {
+    "[skill] hybrid-vector:ndcg10": {
+     "mean": 0.0264,
+     "ci95": [
+      -0.0141,
+      0.0675
+     ]
+    },
+    "[skill] hybrid-bm25:ndcg10": {
+     "mean": 0.0843,
+     "ci95": [
+      0.0456,
+      0.1197
+     ]
+    },
+    "[relabel] hybrid-vector:ndcg10": {
+     "mean": 0.0208,
+     "ci95": [
+      -0.0348,
+      0.0764
+     ]
+    },
+    "[relabel] hybrid-bm25:ndcg10": {
+     "mean": 0.0824,
+     "ci95": [
+      0.0465,
+      0.1143
+     ]
+    },
+    "[skill] hybrid-vector:hit3": {
+     "mean": 0.0169,
+     "ci95": [
+      -0.0074,
+      0.0414
+     ]
+    },
+    "[skill] hybrid-vector:rr10": {
+     "mean": 0.0295,
+     "ci95": [
+      0.0029,
+      0.0574
+     ]
+    },
+    "[skill] hybrid-bm25:hit3": {
+     "mean": 0.0546,
+     "ci95": [
+      0.0166,
+      0.0967
+     ]
+    },
+    "[skill] hybrid-bm25:rr10": {
+     "mean": 0.0549,
+     "ci95": [
+      0.0346,
+      0.0753
+     ]
+    },
+    "[strict] hybrid-vector:hit3": {
+     "mean": 0.0287,
+     "ci95": [
+      0.0035,
+      0.0546
+     ]
+    },
+    "[strict] hybrid-vector:rr10": {
+     "mean": 0.0272,
+     "ci95": [
+      -0.0026,
+      0.0542
+     ]
+    },
+    "[strict] hybrid-bm25:hit3": {
+     "mean": 0.054,
+     "ci95": [
+      0.024,
+      0.0911
+     ]
+    },
+    "[strict] hybrid-bm25:rr10": {
+     "mean": 0.0491,
+     "ci95": [
+      0.0259,
+      0.0695
+     ]
+    },
+    "[lenient] hybrid-vector:hit3": {
+     "mean": 0.0164,
+     "ci95": [
+      -0.0161,
+      0.0445
+     ]
+    },
+    "[lenient] hybrid-vector:rr10": {
+     "mean": 0.0223,
+     "ci95": [
+      -0.0056,
+      0.0492
+     ]
+    },
+    "[lenient] hybrid-bm25:hit3": {
+     "mean": 0.0579,
+     "ci95": [
+      0.0266,
+      0.0936
+     ]
+    },
+    "[lenient] hybrid-bm25:rr10": {
+     "mean": 0.0599,
+     "ci95": [
+      0.0408,
+      0.0798
+     ]
+    }
+   },
+   "nogold_trap3": {
+    "vector": 0.4724,
+    "bm25": 0.378,
+    "hybrid": 0.4803
+   }
+  }
+ }
+}

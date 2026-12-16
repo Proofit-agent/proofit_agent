@@ -2,7 +2,7 @@
 import unittest
 
 from backend.app.retrieval.chunks import split
-from backend.app.retrieval.index import CachedEmbeddings, Index, matching_lines, terms
+from backend.app.retrieval.index import CachedEmbeddings, Index, matching_lines, project_of, terms, with_project
 from contracts import Evidence
 
 # 가짜 임베딩의 축. 같은 뜻의 낱말을 같은 축에 둬서 낱말이 달라도 가깝게 만든다
@@ -124,6 +124,43 @@ class IndexTest(unittest.TestCase):
         Index(cached).add([COMMIT])
         Index(cached).add([COMMIT, DEPLOY])
         self.assertEqual(len(fake.documents), len(set(fake.documents)))
+
+
+class ProjectContextTest(unittest.TestCase):
+    """저장소 설명은 공고 찾기의 벡터 쪽 질문에만 쓴다. 근거 색인에는 넣지 않는다(#73)."""
+
+    URL = "https://github.com/Me/rag_project/commit/" + "a" * 40
+
+    def items(self):
+        return [COMMIT.model_copy(update={"url": self.URL}), DEPLOY, NOTE.model_copy(update={"url": self.URL})]
+
+    def test_project_of_reads_commit_url_only(self):
+        self.assertEqual(project_of(self.items()[0]), "me/rag_project")
+        self.assertIsNone(project_of(DEPLOY))  # 주소 없음
+        self.assertIsNone(project_of(self.items()[2]))  # 커밋이 아님
+
+    def test_evidence_index_embeds_original_text_only(self):
+        """커밋 주소가 있어도 근거 색인의 임베딩 입력은 청크 원문 그대로다."""
+        fake = FakeEmbeddings()
+        index = Index(fake)
+        index.add(self.items())
+        self.assertEqual(fake.documents, [c.text for c in index._chunks])
+        self.assertNotIn("[프로젝트:", "".join(fake.documents))
+
+    def test_with_project(self):
+        self.assertEqual(with_project("글", None), "글")
+        self.assertEqual(with_project("글", "  "), "글")
+        self.assertEqual(with_project("글", " 두 줄\n설명 "), "[프로젝트: 두 줄 설명]\n글")
+
+    def test_vector_query_is_used_for_vector_side_only(self):
+        index = Index(FakeEmbeddings())
+        index.add([COMMIT, DEPLOY, NOTE])
+        described = with_project("청킹", "도커 컨테이너 배포")
+        for mode in ("bm25",):
+            self.assertEqual(index.search("청킹", mode=mode, vector_query=described), index.search("청킹", mode=mode))
+        self.assertEqual(index.search("청킹", k=1, mode="vector")[0].chunk.evidence_id, "chunk")
+        self.assertEqual(index.search("청킹", k=1, mode="vector", vector_query=described)[0].chunk.evidence_id, "deploy")
+        self.assertEqual(index.search("청킹", mode="hybrid", vector_query="청킹"), index.search("청킹", mode="hybrid"))
 
 
 class MatchingLinesTest(unittest.TestCase):
