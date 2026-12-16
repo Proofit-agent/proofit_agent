@@ -127,6 +127,7 @@ def run(find_support, pairs_limit: int | None, workers: int) -> dict:
                   f"{' 실패: ' + done['error'] if done['error'] else ''}", file=sys.stderr)
     rows = [r for result in results if not result["error"] for r in result["rows"]]
     return {"created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "provider": os.environ.get("LLM_PROVIDER", "").strip().lower() or "openai",
             "model": os.environ.get("OPENAI_MODEL"), "pairs": [[u.user_id, p.posting_id] for u, p in pairs],
             "failed_pairs": [[r["user"], r["posting"], r["error"]] for r in results if r["error"]],
             "summary": score(rows), "details": results}
@@ -138,7 +139,7 @@ def report(result: dict) -> str:
     def pct(block):
         return f"{block['rate']:.1%} ({block['n']}개 중)" if block["rate"] is not None else "-"
 
-    lines = [f"모델 {result['model'] or '기본값'}, 쌍 {len(result['pairs'])}개(실패 {len(result['failed_pairs'])}), "
+    lines = [f"공급자 {result['provider']}, OpenAI 모델 {result['model'] or '기본값(gpt-6-luna)'}, 쌍 {len(result['pairs'])}개(실패 {len(result['failed_pairs'])}), "
              f"요건 {s['requirements']}개 {s['kinds']}",
              f"근거 없는 확인: {pct(s['unsupported_confirm'])}",
              f"함정 문서를 인용한 요건: {s['trap_cited_requirements']}개",
