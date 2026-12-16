@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import sys
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -146,14 +147,26 @@ class EntrypointTest(unittest.TestCase):
 
     @unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
     def test_main_builds_the_serverless_app(self):
+        from fastapi.testclient import TestClient
+
         test_db.setUpModule()
         self.addCleanup(test_db.tearDownModule)
-        with patch.dict(os.environ, DATABASE_URL=test_db.URL):
+        self.addCleanup(sys.modules.pop, "main", None)  # 다음 시험이 이 DB 주소로 만든 앱을 다시 쓰지 않게 한다
+        agents = lambda profiles: replace(FAKE_AGENTS, experience=experience_agent(profiles),  # noqa: E731
+                                          fit=reassessment_agent(profiles, {}))
+        with patch.dict(os.environ, DATABASE_URL=test_db.URL, COOKIE_SECURE="0"), \
+                patch("backend.app.api.live.live_agents", agents), \
+                patch("backend.app.api.greenhouse.live_agents", agents):
+            sys.modules.pop("main", None)
             main = importlib.import_module("main")
-        routes = {r.path for r in main.app.routes}
-        self.assertIn(CRON, routes)
-        self.assertIn("/api/users/{user_id}/works/reassess", routes)
-        self.assertTrue(main.app.state.work_jobs.resumable)
+            routes = {r.path for r in main.app.routes}
+            self.assertIn(CRON, routes)
+            self.assertIn("/api/users/{user_id}/works/reassess", routes)
+            self.assertTrue(main.app.state.work_jobs.resumable)
+            # 시작 단계가 돌아야 승인 전 공고 확인이 붙는다. 끝나면 연결 풀을 닫는다
+            with TestClient(main.app) as client:
+                self.assertIsNotNone(main.app.state.watch)
+                self.assertEqual(client.get("/api/health").status_code, 200)
 
 
 if __name__ == "__main__":

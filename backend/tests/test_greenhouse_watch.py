@@ -145,6 +145,22 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(self.watch.pending(), 0)
         self.assertEqual(test_db.count("greenhouse_alerts"), 1)
 
+    def test_recover_skips_a_conversation_in_use(self):
+        """Vercel에서는 cron마다 이어받기를 돈다(#80). 사용자가 쓰는 대화를 만나도 수집을 멈추지 않고 다음에 한다."""
+        import psycopg
+
+        self.save()
+        with test_db.POOL.connection() as conn:
+            conn.execute("delete from greenhouse_watches")
+            thread = conn.execute("select distinct thread_id from checkpoints "
+                                  "where thread_id like '%greenhouse-%'").fetchone()["thread_id"]
+        with psycopg.connect(test_db.URL) as other, patch.object(db, "LOCK_WAIT", timedelta(milliseconds=200)):
+            other.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))", (thread,))
+            self.watch.recover()
+            self.assertEqual(test_db.count("greenhouse_watches"), 0)
+        self.watch.recover()
+        self.assertEqual(test_db.count("greenhouse_watches"), 1)
+
     def test_expired_and_closed(self):
         self.save()
         with test_db.POOL.connection() as conn:
@@ -291,4 +307,32 @@ class ServerlessApprovalHttpTest(ApprovalHttpTest):
         self.assertTrue(self.app.state.watch.stale(self.sid, "A", KEY))
         self.assertEqual(self.approve().status_code, 409)
         self.assertFalse(self.app.state.watch.stale(self.sid, "A", KEY))  # 응답 전에 이미 끝났다
+        self.assertEqual(self.submitted(), 0)
+
+    def test_repeated_clicks_wait_for_one_evaluation(self):
+        """여러 번 눌러도 한 요청만 평가를 기다린다. 나머지는 대화 잠금을 붙잡고 기다리지 않고 바로 409다."""
+        import threading
+        import time
+
+        WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석과 보고서"))
+        watch, started, release, calls = self.app.state.watch, threading.Event(), threading.Event(), []
+        evaluate = watch.evaluate
+
+        def slow(*args, **kwargs):
+            calls.append(args)
+            started.set()
+            release.wait(10)
+            return evaluate(*args, **kwargs)
+
+        with patch.object(watch, "evaluate", slow), ThreadPoolExecutor(2) as pool:
+            first = pool.submit(self.approve)
+            self.assertTrue(started.wait(10))
+            begin = time.monotonic()
+            second = self.approve()
+            self.assertEqual((second.status_code, len(calls)), (409, 1))
+            self.assertLess(time.monotonic() - begin, 5)
+            self.assertFalse(first.done())  # 첫 요청은 평가가 끝나기를 기다린다
+            release.set()
+            self.assertEqual(first.result(10).status_code, 409)
+        self.assertFalse(watch.stale(self.sid, "A", KEY))
         self.assertEqual(self.submitted(), 0)

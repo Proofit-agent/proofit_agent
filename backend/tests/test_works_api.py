@@ -233,6 +233,32 @@ class ServerlessWorksApiTest(PostgresWorksApiTest):
         status = self.client.get(WORKS + "/reassess").json()
         self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
 
+    def test_job_that_keeps_dying_ends_as_failed(self):
+        """재평가 도중 인스턴스가 계속 꺼져도 같은 재평가를 끝없이 다시 돌리지 않는다(모델 비용 상한)."""
+        from contextlib import suppress
+
+        from backend.app.api import work_jobs
+
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        jobs = self.app.state.work_jobs
+        key = (self.client.cookies["proofit_session"], "guest")
+        with patch.object(jobs, "run"):
+            self.add_mine()
+
+        def dies():
+            raise SystemExit  # 함수 시간 한도로 인스턴스가 꺼진 경우. 결과를 저장하지 못한다
+
+        for _ in range(work_jobs.MAX_ATTEMPTS):
+            with suppress(SystemExit):
+                type(jobs).run(jobs, key, dies)
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["running"], status["failed"], status["results"]), (False, True, {}))
+        # 사용자가 다시 시도하면 새로 센다
+        self.assertEqual(self.client.post(WORKS + "/reassess").status_code, 202)
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
+
     def test_busy_job_is_not_run_twice(self):
         """다른 인스턴스가 돌리는 중이면 상태 조회는 기다리지 않고 지금 상태만 돌려준다."""
         import json

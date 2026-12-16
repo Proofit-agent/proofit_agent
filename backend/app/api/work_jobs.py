@@ -15,6 +15,8 @@ from backend.app.api.works import ReassessOut
 log = logging.getLogger(__name__)
 # 잠금을 쥔 연결이 끊기지 않고 멈춰도(인스턴스 정지) DB가 이 시간 뒤 끊어 잠금을 푼다. Pro 함수 최대 800초보다 길다
 HOLD_MS = 15 * 60 * 1000
+# 같은 세대를 이만큼 시작하고도 끝내지 못하면(인스턴스가 도중에 꺼짐) 실패로 끝낸다. 다시 돌릴 때마다 모델 비용이 든다
+MAX_ATTEMPTS = 3
 
 
 def hold(conn) -> None:
@@ -37,7 +39,7 @@ class PostgresJobs:
                 insert into work_reassessments as j (session_id, user_id)
                 select session_id, %s from sessions where session_id=%s and expires_at>now()
                 on conflict (session_id, user_id) do update
-                set generation=j.generation+1, running=true, failed=false,
+                set generation=j.generation+1, running=true, failed=false, attempts=0,
                     results=case when j.running then j.results else '{}'::jsonb end
                 returning generation
             """, (key[1], key[0])).fetchone()
@@ -70,12 +72,25 @@ class PostgresJobs:
                     return
                 hold(lock)
                 row = lock.execute("""
-                    select generation from proofit_private.work_reassessments
+                    select generation, attempts from proofit_private.work_reassessments
                     join proofit_private.sessions using (session_id)
                     where session_id=%s and user_id=%s and running and expires_at>now()
                 """, key).fetchone()
                 if not row:
                     return
+                with self.connections.connection() as conn:
+                    # 시작 기록은 잠금 트랜잭션 밖에서 바로 남긴다. 도중에 꺼져도 횟수는 남는다
+                    if row["attempts"] >= MAX_ATTEMPTS:
+                        log.warning("작업물 재평가를 %d번 끝내지 못해 실패로 둡니다", row["attempts"])
+                        conn.execute("""
+                            update work_reassessments set running=false, failed=true
+                            where session_id=%s and user_id=%s and generation=%s
+                        """, (*key, row["generation"]))
+                        return
+                    conn.execute("""
+                        update work_reassessments set attempts=attempts+1
+                        where session_id=%s and user_id=%s and generation=%s
+                    """, (*key, row["generation"]))
                 try:
                     results = {k: v.model_dump(mode="json") for k, v in once().items()}
                     failed = False
@@ -84,7 +99,7 @@ class PostgresJobs:
                     results, failed = {}, True
                 with self.connections.connection() as conn:
                     conn.execute("""
-                        update work_reassessments set results=results || %s,
+                        update work_reassessments set results=results || %s, attempts=0,
                             running=generation<>%s, failed=(generation=%s and %s)
                         where session_id=%s and user_id=%s
                     """, (Jsonb(results), row["generation"], row["generation"], failed, *key))
