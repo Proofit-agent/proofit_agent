@@ -33,6 +33,7 @@ from unicodedata import normalize
 
 from collections.abc import Callable
 
+import anthropic
 from langchain_core.exceptions import OutputParserException
 from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field, ValidationError
@@ -78,6 +79,19 @@ INSTRUCTIONS = """너는 채용 공고의 요건마다 지원자가 직접 한 �
 
 class FitSearchError(AgentFailure):
     """모델이 정해진 횟수 안에 형식에 맞는 답을 주지 않았다. 총괄이 HOLD로 알리고 다시 보내게 한다."""
+
+
+class ModelConfigError(RuntimeError):
+    """LLM_PROVIDER나 키 설정이 잘못됐다. 다시 보내도 낫지 않아서 AgentFailure(HOLD)로 내지 않는다.
+
+    서버를 시작할 때 check_model_config()로 먼저 드러낸다.
+    """
+
+
+# 잠깐 기다리면 나을 수 있는 Anthropic 오류. SDK 재시도를 다 써도 남으면 HOLD로 알리고 다시 보내게 한다.
+# 400(스키마 거부)·401(키) 같은 오류는 다시 보내도 같으니 감싸지 않고 그대로 드러낸다.
+TRANSIENT = (anthropic.APIConnectionError, anthropic.RateLimitError, anthropic.InternalServerError,
+             anthropic.RequestTimeoutError)
 
 
 class _Quote(BaseModel):
@@ -325,8 +339,14 @@ def _reviewer(llm) -> Review:
 def _hybrid() -> bool:
     mode = os.getenv("LLM_PROVIDER", "").strip().lower() or "openai"
     if mode not in ("openai", "hybrid"):
-        raise FitSearchError("LLM_PROVIDER는 openai 또는 hybrid로 지정하세요.")
+        raise ModelConfigError("LLM_PROVIDER는 openai 또는 hybrid로 지정하세요.")
     return mode == "hybrid"
+
+
+def check_model_config() -> None:
+    """서버 시작 때 부른다. 잘못된 설정을 첫 적합도 요청의 HOLD가 아니라 시작 오류로 드러낸다."""
+    if _hybrid() and not os.getenv("ANTHROPIC_API_KEY", "").strip():
+        raise ModelConfigError("hybrid 모드에는 ANTHROPIC_API_KEY가 필요합니다.")
 
 
 def _fit_models():
@@ -334,11 +354,11 @@ def _fit_models():
     if not _hybrid():
         model = openai_llm()
         return model, model
-    if not os.getenv("ANTHROPIC_API_KEY", "").strip():
-        raise FitSearchError("hybrid 모드에는 ANTHROPIC_API_KEY가 필요합니다.")
+    check_model_config()
     from langchain_anthropic import ChatAnthropic
 
-    search = ChatAnthropic(model=SONNET, max_tokens=8000, max_retries=0,
+    # 429·529는 잠깐 뒤 다시 보내면 대개 지나간다. 재시도는 2번까지만 해서 한 요청이 오래 붙잡히지 않게 한다
+    search = ChatAnthropic(model=SONNET, max_tokens=8000, max_retries=2,
                            output_config={"effort": "medium"})
     return search, openai_llm()
 
@@ -376,6 +396,8 @@ def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=
                              config={"recursion_limit": RECURSION_LIMIT, "run_name": "fit_search"})
     except GraphRecursionError as error:
         raise FitSearchError(f"모델과 도구를 {RECURSION_LIMIT}번 오가도 답을 내지 않았다") from error
+    except TRANSIENT as error:
+        raise FitSearchError(f"근거 탐색 모델이 일시적으로 응답하지 않았다 ({type(error).__name__})") from error
     if (answer := state.get("structured_response")) is None:
         # 빈 답을 모두 미확인으로 바꾸면 "자료가 부족하다"는 잘못된 HOLD가 된다
         raise FitSearchError("구조화된 답이 비어 있음")
