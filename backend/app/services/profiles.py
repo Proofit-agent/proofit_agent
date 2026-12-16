@@ -19,8 +19,12 @@ class Profiles(Protocol):
     def get(self, session_id: str, user_id: str) -> Profile:
         """없으면 빈 Profile. 다른 세션의 기록은 보이지 않아야 한다."""
 
-    def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence]) -> list[str]:
-        """새로 추가되거나 버전이 바뀐 근거의 ID만 돌려준다. 같은 근거를 다시 넣으면 빈 목록이다."""
+    def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
+                     author_ids: Iterable[str] = ()) -> list[str]:
+        """새로 추가되거나 버전이 바뀐 근거의 ID만 돌려준다. 같은 근거를 다시 넣으면 빈 목록이다.
+
+        author_ids는 사용자가 본인으로 고른 작성자다. 근거와 함께 저장해 둘 중 하나만 남지 않게 한다.
+        """
 
 
 class MemoryProfiles:
@@ -35,13 +39,19 @@ class MemoryProfiles:
     def put(self, session_id: str, user_id: str, profile: Profile) -> None:
         self._items[session_id, user_id] = profile.model_copy(deep=True)
 
-    def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence]) -> list[str]:
+    def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
+                     author_ids: Iterable[str] = ()) -> list[str]:
         profile = self.get(session_id, user_id)
         saved = {e.evidence_id: e for e in profile.evidence}
         new = {e.evidence_id: e for e in items if e.evidence_id not in saved or saved[e.evidence_id].version != e.version}
         profile.evidence = list((saved | new).values())
+        profile.confirmed_author_ids = _confirmed(profile, author_ids)
         self.put(session_id, user_id, profile)
         return list(new)
+
+
+def _confirmed(profile: Profile, author_ids: Iterable[str]) -> list[str]:
+    return list(dict.fromkeys([*profile.confirmed_author_ids, *author_ids]))
 
 
 def _new(profile: Profile, items: Iterable[Evidence]) -> dict[str, Evidence]:
@@ -72,7 +82,8 @@ class PostgresProfiles:
                      "on conflict (session_id, user_id) do update set profile = excluded.profile, updated_at = now()",
                      (session_id, user_id, Jsonb(profile.model_dump(mode="json"))))
 
-    def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence]) -> list[str]:
+    def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
+                     author_ids: Iterable[str] = ()) -> list[str]:
         """같은 사용자의 두 요청이 겹쳐도 근거가 빠지지 않게 행을 잠그고 고친다."""
         items = list(items)
         with self._connections.connection() as conn, conn.transaction():
@@ -82,8 +93,9 @@ class PostgresProfiles:
             row = conn.execute("select profile from profiles where session_id = %s and user_id = %s for update",
                                (session_id, user_id)).fetchone()
             profile = Profile.model_validate(row["profile"])
-            new = _new(profile, items)
-            if new:
+            new, confirmed = _new(profile, items), _confirmed(profile, author_ids)
+            if new or confirmed != profile.confirmed_author_ids:
                 profile.evidence = list(({e.evidence_id: e for e in profile.evidence} | new).values())
+                profile.confirmed_author_ids = confirmed
                 self._put(conn, session_id, user_id, profile)
         return list(new)
