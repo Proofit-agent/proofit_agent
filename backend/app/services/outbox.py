@@ -2,12 +2,12 @@
 from typing import Protocol
 
 from psycopg_pool import ConnectionPool
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Submission(BaseModel):
     approval_id: str
-    session_id: str
+    session_id: str = Field(exclude=True)  # 서버의 조회·저장용 쿠키 값은 응답에 담지 않는다
     user_id: str
     posting_id: str
     posting_version: int

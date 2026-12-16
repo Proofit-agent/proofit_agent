@@ -1,0 +1,110 @@
+"""실제 API 연결 검증. 외부 모델 응답과 GitHub 네트워크만 대체한다."""
+import os
+import unittest
+from importlib.util import find_spec
+from unittest.mock import patch
+
+if any(find_spec("backend.app.services." + name) is None for name in ("sessions", "works", "postings")):
+    raise unittest.SkipTest("통합 테스트에는 #54, #56, #58이 필요합니다.")
+
+from fastapi.testclient import TestClient
+
+from backend.app import db
+from backend.app.agents.fit_search import Quote, Support
+from backend.app.agents.posting_extract import _Extraction
+from backend.app.agents.strategy import _Draft
+from backend.app.api import COOKIE
+from backend.app.api.live import create_live_app
+from backend.app.services.works import Works
+from backend.tests import test_db
+from backend.tests.test_github import commit
+from backend.tests.test_works import ME, REPO, github
+from contracts import Decision, RequirementMatch
+
+LIST = "/api/users/guest/postings"
+JOB = LIST + "/survey"
+CONVERSATION = "/api/conversations/guest/survey"
+BODY = {"expected_version": 0, "company": "가상 기업", "position": "시장 조사", "raw_text": "설문 분석"}
+QUOTE = "응답 집계"
+
+
+class LiveApiTest(unittest.TestCase):
+    url = ""
+
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, DATABASE_URL=self.url, COOKIE_SECURE="0"))
+        model = self.enterContext(patch("backend.app.agents.posting_extract.default_llm"))
+        self.extract = model.return_value.with_structured_output.return_value.invoke
+        self.extract.return_value = _Extraction(requirements=[
+            {"requirement_id": "survey", "text": BODY["raw_text"], "level": "required"}])
+        self.app = create_live_app()
+        self.client = self.enterContext(TestClient(self.app))
+        self.client.post("/api/session")
+        self.sid = self.client.cookies[COOKIE]
+
+    def test_input_and_session_scope(self):
+        other = TestClient(self.app)
+        self.assertEqual(other.put(JOB, json=BODY).status_code, 401)
+        for extra in ({"session_id": "other"}, {"posting_version": 99}, {"raw_text": "  "},
+                      {"deadline": "2026-12-16T00:00:00"}):
+            self.assertEqual(self.client.put(JOB, json=BODY | extra).status_code, 422)
+        self.extract.assert_not_called()
+        self.assertEqual(self.client.put(JOB, json=BODY).json()["decision"], "HOLD")
+        self.assertIsNone(self.client.put(JOB, json=BODY).json())
+        correction = BODY | {"raw_text": "설문 분석 경험"}
+        self.assertEqual(self.client.put(JOB, json=correction).status_code, 409)
+        self.extract.assert_called_once()
+        self.assertEqual(self.client.put(JOB, json=correction | {"expected_version": 1}).status_code, 200)
+        self.assertEqual(self.client.get(LIST).json()[0]["version"], 2)
+        other.post("/api/session")
+        self.assertEqual(other.get(LIST).json(), [])
+        self.assertEqual(other.get(CONVERSATION).status_code, 404)
+        self.assertEqual(self.client.delete("/api/session").status_code, 204)
+        self.assertEqual(self.client.get(LIST).status_code, 401)
+        with self.assertRaises(db.SessionGone):
+            self.app.state.reassess(self.sid, "guest", None, None)
+
+    def test_work_to_pack_and_approval(self):
+        self.assertEqual(self.client.put(JOB, json=BODY).json()["decision"], "HOLD")
+        source = commit("a", QUOTE, account=ME)
+        works = Works(self.app.state.profiles, github([source]))
+        author = works.preview(REPO).authors[0].author_id
+        added = works.add_github(self.sid, "guest", REPO, [author])
+        ids = added.evidence_ids
+        support = Support(RequirementMatch(requirement_id="survey", status="partial", evidence_ids=ids),
+                          [Quote(ids[0], QUOTE)])
+        with patch("backend.app.graph.reassessment.find_support", return_value=[support]), \
+                patch("backend.app.agents.strategy.default_llm") as model:
+            model.return_value.with_structured_output.return_value.invoke.return_value = _Draft(
+                after="응답 집계를 맡았습니다.", sentence_evidence_ids=ids,
+                questions=[{"text": text, "evidence_ids": ids} for text in ("집계 기준은?", "도구는?", "검증 방법은?")])
+            result = self.app.state.reassess(self.sid, "guest", works, added)
+            self.assertEqual(result["survey"].decision, Decision.ACTION)
+            self.assertEqual(self.app.state.reassess(self.sid, "guest", works, added), {})
+        conversation = self.client.get(CONVERSATION).json()
+        self.assertEqual(len(conversation["pack"]["questions"]), 3)
+        approval = conversation["approval"]
+        request = {"approval_id": approval["approval_id"], "document_hash": approval["document_hash"], "approve": True}
+        for _ in range(2):
+            self.assertEqual(self.client.post(CONVERSATION + "/approval", json=request).json()["status"], "approved")
+        sent = self.client.get("/api/outbox")
+        self.assertEqual(len(sent.json()), 1)
+        self.assertNotIn("session_id", sent.json()[0])
+        self.assertNotIn(self.sid, sent.text)
+
+
+@unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
+class PostgresLiveApiTest(LiveApiTest):
+    url = test_db.URL
+
+    @classmethod
+    def setUpClass(cls):
+        test_db.setUpModule()
+        cls.addClassCleanup(test_db.tearDownModule)
+
+    def test_new_server_recovers_posting(self):
+        self.client.put(JOB, json=BODY)
+        with TestClient(create_live_app()) as second:
+            second.cookies.set(COOKIE, self.sid)
+            self.assertEqual(second.get(LIST).json()[0]["raw_text"], BODY["raw_text"])
+            self.assertEqual(second.get(CONVERSATION).json()["response"]["decision"], "HOLD")
