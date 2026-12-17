@@ -10,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend.app.api.discovery import install
+from backend.app.graph.reassessment import fit_agent
 from backend.app.services.greenhouse_watch import collect
 from backend.app.services.preferences import Preferences
 
@@ -198,6 +199,27 @@ class BatchTest(unittest.TestCase):
             PostgresProfiles(self.pool).put("s", "guest", Profile(preferences=Preferences(**prefs)))
             self.assertFalse(client.post("recommendations").json()["items"])
             self.invoke.assert_called_once()
+
+    def test_new_work_refreshes_proof_and_pending_save_removes_card(self):
+        with self.client() as client, patch("backend.app.api.discovery.fresh_sources",
+                                           return_value=([self.source], False)), \
+                patch("backend.app.services.recommendations.default_llm", return_value=self.model):
+            client.put("preferences", json={"positions": ["marketing"]})
+            first, = client.post("recommendations").json()["items"]
+            self.assertEqual(first["decision"], "HOLD")
+            work = evidence("설문 보고서", "설문 분석 결과를 집계했습니다.")
+            PostgresProfiles(self.pool).add_evidence("s", "guest", [work], ["me"])
+            model = FakeModel(responses=[answer(item("survey", (work.evidence_id, work.excerpt))), review(0)])
+            with patch("backend.app.services.recommendations.fit_agent",
+                       side_effect=lambda profiles, llm: fit_agent(profiles, llm=model)):
+                second, = client.post("recommendations").json()["items"]
+            self.assertEqual(second["decision"], "ACTION")
+            self.assertEqual(second["evidence_titles"], [work.title])
+            with self.pool.connection() as conn:
+                conn.execute("insert into greenhouse_watches(session_id,user_id,posting_id) "
+                             "values ('s','guest',%s)", (self.source.posting_id,))
+            self.assertFalse(client.post("recommendations").json()["items"])
+            self.assertEqual(self.invoke.call_count, 2)
 
     def test_collection_only_runs_for_opted_in_users(self):
         with self.client() as client, patch("backend.app.services.greenhouse_watch.list_postings",

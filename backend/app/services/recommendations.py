@@ -206,6 +206,9 @@ def _pending(pool, session, uid, catalog, row, seen, filters, *, cached=False):
     with pool.connection() as conn:
         saved = {threads[r["thread_id"]] for r in conn.execute(
             "select distinct thread_id from checkpoints where thread_id = any(%s)", (list(threads),))}
+        # 저장은 첫 평가보다 먼저 확정된다. 평가 재시도 중에는 체크포인트가 없을 수 있다.
+        saved.update(r["posting_id"] for r in conn.execute(
+            "select posting_id from greenhouse_watches where session_id=%s and user_id=%s", (session, uid)))
     # hash_evidence는 포트폴리오를 제외한다. 여기서는 작성자 확인과 준비 기록까지 포함한다.
     profile_hash = hashlib.sha256(json.dumps(row["profile"], sort_keys=True).encode()).hexdigest()
     pending, history = [], {}
@@ -248,8 +251,11 @@ def _finish(pool, session, uid, row, pending, history, candidates):
                   and source_url=%s and source_updated_at is not distinct from %s
                   and coalesce((posting_json->>'deadline')::timestamptz,'infinity')>now()
                   and not exists (select 1 from checkpoints where thread_id=%s)
+                  and not exists (select 1 from greenhouse_watches where session_id=%s and user_id=%s
+                                  and posting_id=%s)
                 for share
-            """, (key, job.version, source.url, source.updated_at, db.thread_id(session, uid, key))).fetchone()
+            """, (key, job.version, source.url, source.updated_at, db.thread_id(session, uid, key),
+                  session, uid, key)).fetchone()
             if not current:
                 del history[key]
             elif key in by_id:
