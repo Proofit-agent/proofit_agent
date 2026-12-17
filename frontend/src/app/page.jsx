@@ -27,6 +27,9 @@ import {
 } from "lucide-react";
 import { Flight } from "../components/Flight";
 import { Result } from "../components/Result";
+
+import ExperienceCard from "../components/ExperienceCard";
+
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
 const modes = {
@@ -728,7 +731,9 @@ export default function Home() {
                 </p>
               )}
               {visible.map((i) =>
-                panel === "library" ? (
+                panel === "library" && i.proof ? (
+                  <ExperienceCard key={i.evidence_id} work={i} />
+                ) : panel === "library" ? (
                   <details key={i.evidence_id}>
                     <summary>
                       {i.title}

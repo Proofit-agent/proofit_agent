@@ -143,6 +143,22 @@ def create_live_app(*, serverless=False) -> FastAPI:
     app.state.profiles = profiles
     app.state.reassess = reassess
     app.state.session_guard = session_guard
+
+    def evidence_links(session_id: str, user_id: str) -> dict[str, list[dict]]:
+        """경험 카드(#87)의 연결 공고·요건. 저장한 공고의 마지막 판단에서 근거를 인용한 요건만 모은다."""
+        links: dict[str, list[dict]] = {}
+        for posting in postings.list(session_id, user_id):
+            state = conversations.state(session_id, user_id, posting.posting_id) or {}
+            texts = {r.requirement_id: r.text for r in (state.get("posting") or posting).requirements}
+            for match in state.get("matches") or []:
+                for evidence_id in match.evidence_ids:
+                    links.setdefault(evidence_id, []).append({
+                        "posting_id": posting.posting_id, "company": posting.company, "position": posting.position,
+                        "requirement_id": match.requirement_id,
+                        "requirement": texts.get(match.requirement_id, ""), "status": match.status})
+        return links
+
+    app.state.evidence_links = evidence_links
     # 토큰은 GitHub 요청 한도를 늘리는 데만 쓴다. 없으면 서버 전체가 시간당 60회를 나눠 쓴다
     jobs = None
     if serverless:

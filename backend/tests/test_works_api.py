@@ -105,6 +105,20 @@ class WorksApiTest(unittest.TestCase):
         self.assertEqual([e["excerpt"].splitlines()[0] for e in listed], [QUOTE])
         self.assertEqual(self.add_mine().json(), {"evidence_ids": [], "left": 0, "reassessing": False})
 
+    def test_experience_cards_s09_s08(self):
+        """#87: 팀원 커밋은 카드가 아니고, 같은 자료를 다시 넣어도 카드가 늘지 않는다. 판단에 쓰인 요건이 연결된다."""
+        self.assertEqual(self.client.put(JOB, json=POSTING).json()["decision"], "HOLD")
+        self.model_finds()
+        self.add_mine()
+        self.add_mine()
+        self.client.post(WORKS + "/til", json={"title": "일지", "text": "메모"})
+        self.client.post(WORKS + "/til", json={"title": "일지", "text": "메모"})
+        cards = self.client.get(WORKS).json()
+        self.assertEqual(sorted((c["kind"], c["proof"]) for c in cards), [("commit", "verified"), ("til", "stated")])
+        self.assertNotIn("mate@example.com", str(cards))
+        commit_card = next(c for c in cards if c["kind"] == "commit")
+        self.assertEqual([(l["posting_id"], l["requirement_id"]) for l in commit_card["links"]], [("survey", "survey")])
+
     def test_til_is_own_record(self):
         body = {"title": "노션 작업 일지", "text": "설문 응답을 집계했다"}
         first = self.client.post(WORKS + "/til", json=body).json()
