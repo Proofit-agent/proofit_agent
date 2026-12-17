@@ -122,7 +122,18 @@ class SavedPostings:
                       received_at=self._now())
         return self._handle(event, resolve)
 
-    def reassess(self, session_id: str, user_id: str, works, added) -> dict[str, AgentResponse]:
+    def recover_results(self, session_id: str, user_id: str, events: dict[str, str]) -> dict[str, AgentResponse]:
+        """중단된 작업이 실제로 완료한 사건만 복원한다. 다른 작업의 과거 ACTION은 제외한다."""
+        results = {}
+        for key, event_id in events.items():
+            with self._turn(session_id, user_id, key) as state:
+                response = state.get("response")
+                if response and response.event_id == event_id and event_id in state.get("done_event_ids", []):
+                    results[key] = response
+        return results
+
+    def reassess(self, session_id: str, user_id: str, works, added, *,
+                 before_event: Callable[[Event], None] | None = None) -> dict[str, AgentResponse]:
         """Works.event로 보류 공고마다 사건을 만든다. 같은 등록 결과로 재시도할 수 있다."""
         results = {}
         if not added.evidence_ids:
@@ -137,5 +148,7 @@ class SavedPostings:
                 if posting.deadline and posting.deadline <= self._now():
                     continue
                 event = works.event(session_id, user_id, key, posting.version, added)
+                if before_event:
+                    before_event(event)
                 results[key] = self._handle(event, lambda: posting)
         return results

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { api, conversation, reviewable, approvalBody, submitPosting } from "../src/lib/api.mjs";
+import { api, conversation, reviewable, approvalBody, submitPosting, gatewayTimeout } from "../src/lib/api.mjs";
 
 const job = { company: "가상 기업", position: "시장 조사", raw_text: "설문 분석" };
 
@@ -132,4 +132,12 @@ test("정정·재평가 대기 안내와 상태 코드를 보존한다", async (
 test("세션 초기화는 응답 본문 없이 완료된다", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 204 }));
   assert.equal(await api("/session", "DELETE"), null);
+});
+
+test("함수 시간 한도에 걸린 상태 조회는 실패가 아니라 다시 물을 대상이다", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("<html>timeout</html>", { status: 504 }));
+  const error = await api("/users/guest/works/reassess").catch((e) => e);
+  assert.equal(gatewayTimeout(error), true);
+  for (const status of [400, 409, 500]) assert.equal(gatewayTimeout({ status }), false);
+  assert.equal(gatewayTimeout(Error("API 연결을 확인해 주세요.")), false);
 });

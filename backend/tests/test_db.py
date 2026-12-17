@@ -59,7 +59,8 @@ def tearDownModule():
 
 def clear():
     with POOL.connection() as conn:
-        conn.execute("truncate greenhouse_alerts, greenhouse_watches, greenhouse_postings, " + ", ".join(TABLES))
+        conn.execute("truncate work_reassessments, greenhouse_alerts, greenhouse_watches, greenhouse_postings, "
+                     + ", ".join(TABLES))
 
 
 def count(table: str, where: str = "true", params=()) -> int:
