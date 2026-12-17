@@ -28,7 +28,7 @@ import {
 import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
 import { Result } from "../components/Result";
-import { api, user, works, conversation, statuses, approvalBody, submitPosting } from "../lib/api.mjs";
+import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
 const modes = {
   job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
@@ -198,6 +198,7 @@ export default function Home() {
     if (!checking) return;
     const n = runId.current;
     let timer;
+    let lost = 0;
     async function poll() {
       try {
         const state = await api(works + "/reassess");
@@ -217,11 +218,16 @@ export default function Home() {
             ...results.map((data) => ({ data })),
           );
         else if (!state.failed) append({ note: "지금 다시 검토할 보류 공고가 없어요." });
-      } catch {
-        if (n === runId.current) {
-          setChecking(false);
-          setRetry(true);
+      } catch (error) {
+        if (n !== runId.current) return;
+        // Vercel에서는 상태 조회가 남은 재평가를 이어서 돌린다. 함수 시간 한도에 걸린 응답(502~504)은
+        // 재평가 실패가 아니므로 몇 번 더 묻는다. 서버는 같은 재평가를 정해진 횟수 넘게 다시 돌리지 않는다.
+        if (gatewayTimeout(error) && ++lost < 3) {
+          timer = setTimeout(poll, 2200);
+          return;
         }
+        setChecking(false);
+        setRetry(true);
       }
     }
     timer = setTimeout(poll, 800);

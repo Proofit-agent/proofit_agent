@@ -41,6 +41,9 @@ export async function api(path, method = "GET", body) {
   return data;
 }
 
+// 함수 시간 한도나 게이트웨이 오류로 응답을 받지 못했다. 요청이 실패했다는 뜻은 아니다
+export const gatewayTimeout = (error) => [502, 503, 504].includes(error?.status);
+
 function postingId() {
   if (crypto.randomUUID) return crypto.randomUUID();
   // 로컬 네트워크의 HTTP 시연에서는 randomUUID가 제공되지 않을 수 있다.
