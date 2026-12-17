@@ -9,8 +9,7 @@
     "api": {
       "root": ".",
       "framework": "fastapi",
-      "entrypoint": "main:app",
-      "runtime": "python3.12"
+      "entrypoint": "main:app"
     }
   },
   "rewrites": [
