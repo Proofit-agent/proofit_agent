@@ -4,7 +4,9 @@
 - 확인: 저장돼 있고 만료되지 않았으면 유효하다. 초기화한 세션은 저장소에 없으므로 무효다
 - 초기화: 그 세션의 대화, 모의 지원함, 근거, 세션 행을 지운다
 """
+import hashlib
 import secrets
+from uuid import UUID
 import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
@@ -80,6 +82,34 @@ class PostgresSessions:
 
     def __init__(self, connections: ConnectionPool, locks: ConnectionPool, ttl: timedelta = SESSION_TTL) -> None:
         self.ttl, self._connections, self._locks = ttl, connections, locks
+
+    @staticmethod
+    def _digest(token: str) -> str:
+        return hashlib.sha256(token.encode()).hexdigest()
+
+    def sign_in(self, account: UUID, label: str, previous: str | None) -> str:
+        # Supabase가 확인한 계정에만 고정 저장 공간을 배정한다. 이 ID 자체는 인증 수단이 아니다.
+        workspace, token = "member:" + str(account), new_session_id()
+        with self._connections.connection() as conn, conn.transaction():
+            conn.execute("""insert into sessions (session_id, expires_at) values (%s, now()+%s)
+                            on conflict (session_id) do update
+                            set expires_at=greatest(sessions.expires_at, excluded.expires_at)""",
+                         (workspace, self.ttl))
+            conn.execute("delete from account_logins where token_hash=%s or (session_id=%s and expires_at<=now())",
+                         (self._digest(previous or ""), workspace))
+            conn.execute("insert into account_logins(token_hash,session_id,label,expires_at) values (%s,%s,%s,now()+%s)",
+                         (self._digest(token), workspace, label, self.ttl))
+        return token
+
+    def login(self, token: str) -> dict | None:
+        with self._connections.connection() as conn:
+            return conn.execute("""select session_id,label from account_logins join sessions using(session_id)
+                                   where token_hash=%s and account_logins.expires_at>now() and sessions.expires_at>now()""",
+                                (self._digest(token),)).fetchone()
+
+    def sign_out(self, token: str) -> None:
+        with self._connections.connection() as conn:
+            conn.execute("delete from account_logins where token_hash=%s", (self._digest(token),))
 
     def create(self) -> str:
         session_id = new_session_id()

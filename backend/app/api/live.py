@@ -13,7 +13,7 @@ import os
 from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from backend.app import db
@@ -21,7 +21,7 @@ from backend.app.agents.base import Agents
 from backend.app.agents.experience import experience_agent
 from backend.app.agents.fit_search import check_model_config
 from backend.app.agents.strategy import strategy_agent
-from backend.app.api import COOKIE, _Serial, create_app
+from backend.app.api import _Serial, create_app
 from backend.app.api import works as work_routes
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import fit_agent
@@ -109,10 +109,7 @@ def create_live_app() -> FastAPI:
                      lifespan=lifespan)
     postings = SavedPostings(agents, profiles, outbox, saver, sessions, locks=locks)
 
-    def current(cookie: Annotated[str | None, Cookie(alias=COOKIE)] = None) -> str:
-        if not cookie or not sessions.valid(cookie):
-            raise db.SessionGone()
-        return cookie
+    current = app.state.current_session
 
     def reassess(session_id: str, user_id: str, works: "Works", added: "Added") -> dict[str, AgentResponse]:
         """A의 작업물 API에서 등록 직후 호출한다. 재시도에는 같은 Added를 전달한다."""
@@ -136,7 +133,6 @@ def create_live_app() -> FastAPI:
                 yield
 
     # 작업물 라우터도 같은 쿠키 의존성과 근거 저장소를 사용한다.
-    app.state.current_session = current
     app.state.profiles = profiles
     app.state.reassess = reassess
     app.state.session_guard = session_guard

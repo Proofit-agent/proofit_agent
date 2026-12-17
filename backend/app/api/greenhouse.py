@@ -20,7 +20,6 @@ from fastapi.responses import FileResponse, JSONResponse
 from psycopg_pool import PoolTimeout
 
 from backend.app import db
-from backend.app.api import COOKIE
 from backend.app.api.live import create_live_app, live_agents
 from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
 from contracts import AgentResponse
@@ -103,7 +102,11 @@ def create_app() -> FastAPI:
         if request.method == "PUT" and "/postings/greenhouse-" in path:
             return JSONResponse({"detail": "Greenhouse 공고는 원본에서 갱신합니다."}, status_code=409)
         approval = APPROVAL.fullmatch(path) if request.method == "POST" else None
-        session_id = request.cookies.get(COOKIE)
+        try:
+            session_id = await asyncio.to_thread(app.state.resolve_session, request) if approval else None
+        except HTTPException as error:
+            return JSONResponse({"detail": error.detail}, status_code=error.status_code,
+                                headers={"Cache-Control": "no-store"})
         watch = getattr(app.state, "watch", None)
         if approval and session_id and watch and await _approving(request):
             return await approve(request, call_next, watch, session_id, approval["user"], approval["posting"])
