@@ -6,7 +6,7 @@
 
 ## 배포 전 설정
 
-1. PostgreSQL에 `supabase/migrations/20261217024426_google_login.sql`을 적용한다. 이 파일은 #82의 `20261217090000`보다 번호가 앞선다. 이미 그 버전을 적용했다면 누락된 파일과 적용 이력을 확인한다.
+1. 운영 PostgreSQL의 마이그레이션 이력을 확인하고 `supabase/migrations/20261217100000_google_login.sql`을 적용한다. 이 파일은 #82의 `20261217090000_work_reassessment_events.sql` 다음 순서다.
 2. [Supabase Google 설정](https://supabase.com/docs/guides/auth/social-login/auth-google)에 따라 Google Cloud에 웹용 OAuth 클라이언트를 만든다. Google의 승인된 리디렉션 URI는 Supabase의 Google 공급자 화면에 나온 `https://<ref>.supabase.co/auth/v1/callback`이다. 클라이언트 ID와 Secret은 Supabase Google 공급자 설정에 넣고 활성화한다.
 3. Supabase Auth의 URL Configuration에서 Site URL에 앱 주소를, Redirect URLs에 정확한 `https://<앱 도메인>/api/auth/callback`을 등록한다. 테스트 환경은 실제 사용할 호스트만 추가한다.
 4. FastAPI 환경에 아래 값을 설정한다. 로컬은 프런트 주소 `http://localhost:3000`과 `COOKIE_SECURE=0`을 사용한다. Supabase에도 로컬 콜백 주소를 등록한다.
