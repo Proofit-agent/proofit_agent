@@ -60,6 +60,7 @@ def reassess(
     previous_evidence: Sequence[Evidence] = (),
     document_only_requirement_ids: Collection[str] = (),
     find: Callable[[list[Evidence]], Mapping[str, Support]] | None = None,
+    unconfirmed_commits: bool = False,
 ) -> AgentState:
     """Evaluate one posting using evidence already scoped to the event's user.
 
@@ -74,6 +75,9 @@ def reassess(
 
     find를 주면 검색어 표 대신 모델이 찾은 근거를 쓴다. 본인 근거를 받아 요건 ID별 Support를 돌려준다.
     일찍 SILENT로 끝나는 사건에서는 부르지 않는다. 판단 규칙(ACTION/HOLD/SILENT)은 검색어 표와 같다.
+
+    unconfirmed_commits는 등록한 커밋이 있지만 그중 본인 작성자로 고른 것이 하나도 없다는 뜻이다(S09).
+    이때 HOLD는 커밋을 더 달라고 하지 않고 어느 작업이 본인 것인지 묻는다.
     """
     event = state["event"]
     posting = state["posting"]
@@ -166,10 +170,22 @@ def reassess(
         }
     if (not is_posting_event and not targets) or (required and not pending):
         return {**result, "decision": Decision.SILENT, "reason": "새로 검토할 개인 증빙이 없습니다."}
+    if unconfirmed_commits and not any(item.kind == EvidenceKind.COMMIT for item, _ in personal_sources):
+        # 자료는 있지만 누구의 작업인지 모른다. 팀의 구현을 본인 것으로 쓰지 않도록 먼저 묻는다(S09)
+        return {
+            **result, "decision": Decision.HOLD, "reason": "등록한 작업물 중 본인이 작성한 커밋을 확인할 수 없습니다.",
+            "ask_user": "작업 목록에서 직접 하신 부분은 어느 것인가요?",
+        }
     return {
         **result, "decision": Decision.HOLD, "reason": "필수 요건 또는 본인 작업을 확인할 자료가 부족합니다.",
         "ask_user": "공고의 필수 요건과 직접 구현한 범위를 확인할 수 있는 커밋을 연결해 주세요.",
     }
+
+
+def unconfirmed_commits(profile) -> bool:
+    """프로필(services.profiles.Profile)에 등록한 커밋이 있는데 본인 작성자로 고른 커밋이 하나도 없다."""
+    commits = [e for e in profile.evidence if e.kind == EvidenceKind.COMMIT]
+    return bool(commits) and not any(e.author_id in profile.confirmed_author_ids for e in commits)
 
 
 Hits = list[tuple[Evidence, list[tuple[str, str]]]]
@@ -230,6 +246,7 @@ def fit_agent(
             state,
             preferred_positions=preferred_positions,
             verified_author_ids=profile.confirmed_author_ids,
+            unconfirmed_commits=unconfirmed_commits(profile),
             requirement_terms={},
             document_only_requirement_ids=document_only_requirement_ids,
             find=find,
@@ -252,10 +269,12 @@ def reassessment_agent(
     """
     def run(state: AgentState) -> AgentState:
         event = state["event"]
+        profile = profiles.get(event.session_id, event.user_id)
         return reassess(
             state,
             preferred_positions=preferred_positions,
-            verified_author_ids=profiles.get(event.session_id, event.user_id).confirmed_author_ids,
+            verified_author_ids=profile.confirmed_author_ids,
+            unconfirmed_commits=unconfirmed_commits(profile),
             requirement_terms=requirement_terms,
             document_only_requirement_ids=document_only_requirement_ids,
         )

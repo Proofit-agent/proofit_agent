@@ -354,6 +354,55 @@ class ReassessmentIntegrationTest(TestCase):
 USER = "A-start"  # 가짜 지원 전략이 예제 사용자의 이력서 문장을 읽는다
 
 
+class UnconfirmedAuthorTest(TestCase):
+    """S09: 등록한 커밋은 있지만 본인 작성자를 고르지 않았으면, 커밋을 더 달라고 하지 않고 어느 작업이 본인 것인지 묻는다."""
+
+    def handle(self, user, job, version):
+        import json
+        from backend.app.agents.fake import EXAMPLES, _user
+        from backend.tests.test_fit_search import FakeModel
+
+        items = {e["evidence_id"]: Evidence(**e) for e in json.loads(
+            (EXAMPLES / "portfolios" / "evidence.json").read_text(encoding="utf-8"))["items"]}
+        found = _user(user)
+        profiles, outbox = MemoryProfiles(), MemoryOutbox()
+        profiles.put("session-1", user, Profile(evidence=[items[i] for i in found["registered_evidence_ids"]],
+                                                confirmed_author_ids=found["confirmed_author_ids"]))
+        model = FakeModel(responses=[], seen=[])  # 본인 근거가 없으면 모델을 부르지 않는다
+        app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(profiles), fit=fit_agent(profiles, llm=model)),
+                           outbox, memory_checkpointer())
+        response = app.handle(example_event("e", user, job, version))
+        self.assertEqual((model.seen, outbox.list("session-1")), ([], []))
+        return response
+
+    def test_s09_asks_which_work_is_yours(self):
+        from backend.app.agents.fake import _load
+
+        d4 = next(d for d in _load("expected/expected.json")["decisions"] if d["id"] == "D4")
+        response = self.handle("C", "learning-agent-junior", 2)
+        self.assertEqual((response.decision.value, response.ask_user), (d4["action"], d4["ask_user"]))
+        self.assertEqual(response.citations, [])
+
+    def test_team_document_only_keeps_asking_for_commits(self):
+        """A-start는 팀 README만 있고 본인 작성자는 골랐다. 커밋이 없으니 본인 커밋을 달라고 한다(S08 첫 단계)."""
+        response = self.handle("A-start", "edu-ai-service", 1)
+        self.assertEqual(response.decision, Decision.HOLD)
+        self.assertIn("커밋", response.ask_user)
+        self.assertNotIn("어느 것", response.ask_user)
+
+    def test_flag_needs_commits_without_chosen_author(self):
+        from backend.app.graph.reassessment import unconfirmed_commits
+
+        mine = Evidence(evidence_id="m", version="1", kind=EvidenceKind.COMMIT, author_id="me", title="t",
+                        excerpt="x", location="a.py:1")
+        team = mine.model_copy(update={"evidence_id": "t", "author_id": "mate"})
+        doc = mine.model_copy(update={"evidence_id": "d", "kind": EvidenceKind.TEAM_DOC})
+        self.assertTrue(unconfirmed_commits(Profile(evidence=[team, doc])))
+        self.assertFalse(unconfirmed_commits(Profile(evidence=[team, mine], confirmed_author_ids=["me"])))
+        self.assertFalse(unconfirmed_commits(Profile(evidence=[doc])))
+        self.assertFalse(unconfirmed_commits(Profile()))
+
+
 class GitHubToFitTest(TestCase):
     """S08·S09: GitHub에서 가져온 근거가 작성자 확인을 거쳐 같은 공고의 판단을 바꾼다."""
 
