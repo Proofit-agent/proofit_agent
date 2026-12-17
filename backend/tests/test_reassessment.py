@@ -460,3 +460,61 @@ class DocumentOnlyFitAgentTest(TestCase):
     def test_without_classifier_answer_document_requirement_stays_pending(self):
         self.classify = lambda requirements: set()
         self.assertEqual(self.handle(["llm-eval"]).decision, Decision.HOLD)
+
+
+class ActionCitesJudgedRequirementTest(TestCase):
+    """#100: 적합도가 ACTION을 내면 이번에 다시 판단한 요건을 공고 인용으로 남긴다.
+
+    지원 전략(strategy._plan)은 같은 공고·버전의 공고 인용(location=요건 ID)에 해당하는 요건만 문장·질문 대상으로 잡는다.
+    그래서 ACTION마다 그런 요건이 하나 이상 있고, 그 요건에 인용된 본인 근거가 붙어 있어야 한다.
+    인용된 본인 근거는 모두 그런 요건 중 하나에 붙어 있어야 한다. 아니면 대비 팩이 근거를 쓰지 못한다.
+    """
+
+    CASES = [  # (사용자, 공고, 버전, 이번에 추가한 근거)
+        ("A", "learning-agent-junior", 2, ()),
+        ("A", "learning-agent-junior", 3, ()),
+        ("A-docs", "learning-agent-junior", 2, ()),
+        ("B", "learning-agent-junior", 3, ()),
+        ("A", "edu-ai-service", 1, ()),
+        ("A-start", "edu-ai-service", 1, ("RAG-CHUNK", "RAG-TABLE")),
+        ("A-start", "learning-agent-junior", 3, ("RAG-LOG", "RAG-CALC")),
+    ]
+    USABLE = (MatchStatus.CONFIRMED, MatchStatus.PARTIAL, MatchStatus.SELF_REPORTED)
+
+    @staticmethod
+    def every_line(state):
+        """모델이 근거마다 첫 줄을 모든 요건에 인용했다고 친다. 같은 근거가 여러 요건에 붙는 가장 나쁜 경우다."""
+        def find(personal):
+            quotes = [Quote(e.evidence_id, e.excerpt.splitlines()[0]) for e in personal]
+            return {r.requirement_id: Support(
+                match=RequirementMatch(requirement_id=r.requirement_id, status=MatchStatus.PARTIAL), quotes=quotes)
+                for r in state["posting"].requirements}
+        return find
+
+    def evaluate(self, user, job, version, added, model):
+        state = {"event": example_event("e", user, job, version, added), "previous_posting": None}
+        state |= FAKE_AGENTS.posting(state)
+        state |= FAKE_AGENTS.experience(state)
+        return state, reassess(state, preferred_positions=[], verified_author_ids=["author-01"],
+                               requirement_terms=EXAMPLE_TERMS, find=self.every_line(state) if model else None)
+
+    def test_every_action_names_a_judged_requirement_with_cited_evidence(self):
+        actions = 0
+        for case in self.CASES:
+            for model in (False, True):
+                with self.subTest(case=case, model=model):
+                    state, result = self.evaluate(*case, model)
+                    if result["decision"] != Decision.ACTION:
+                        continue
+                    actions += 1
+                    posting = state["posting"]
+                    judged = {c.location for c in result["citations"] if c.source_type == SourceType.POSTING
+                              and c.source_id == posting.posting_id and c.source_version == str(posting.version)}
+                    self.assertTrue(judged)
+                    self.assertLessEqual(judged, {r.requirement_id for r in posting.requirements})
+                    cited = {c.source_id for c in result["citations"] if c.source_type == SourceType.EVIDENCE}
+                    carried = {i for m in result["matches"] if m.requirement_id in judged and m.status in self.USABLE
+                               for i in m.evidence_ids}
+                    self.assertTrue(cited)
+                    self.assertLessEqual(cited, carried)
+        self.assertGreaterEqual(actions, 8)  # 검사가 비어 있지 않게: 두 방식 모두에서 ACTION이 여러 번 나온다
