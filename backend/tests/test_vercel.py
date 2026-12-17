@@ -35,9 +35,18 @@ class VercelConfigTest(unittest.TestCase):
         cron, = self.config["crons"]
         self.assertEqual((cron["path"], cron["schedule"]), (CRON, "*/30 * * * *"))
 
-    def test_root_requirements_point_to_backend(self):
-        self.assertEqual((ROOT / "requirements.txt").read_text(encoding="utf-8").split(),
-                         ["-r", "backend/requirements.txt"])
+    def test_root_requirements_list_packages_without_includes(self):
+        """Vercel은 루트 requirements.txt의 -r 포함을 읽지 못해 빌드가 멈춘다(#92). 패키지는 루트에 직접 적는다."""
+        lines = [line.strip() for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()]
+        packages = [line for line in lines if line and not line.startswith("#")]
+        self.assertTrue(packages)
+        self.assertFalse([line for line in packages if line.startswith("-")])
+        self.assertIn("fastapi", " ".join(packages))
+
+    def test_backend_requirements_include_the_root_list(self):
+        """CI와 AGENTS.md의 pip install -r backend/requirements.txt가 같은 목록을 설치한다."""
+        lines = (ROOT / "backend" / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual([line for line in lines if line and not line.startswith("#")], ["-r ../requirements.txt"])
 
 
 @unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
