@@ -100,9 +100,15 @@ def _plan(state: AgentState) -> _Plan:
     if unknown := sorted({m.requirement_id for m in state["matches"]} - known):
         raise StrategyError(f"공고 V{posting.version}에 없는 요건 ID가 적합도 결과에 있다: {unknown}")
     cited = {c.source_id for c in state["citations"] if c.source_type == SourceType.EVIDENCE}
+    # 적합도 검증은 이번 사건에서 다시 판단한 요건을 공고 인용(location=요건 ID)으로 남긴다.
+    # 같은 근거가 다른 요건에도 붙어 있어도, 그 요건은 이번 사건의 대상이 아니다 (#99)
+    judged = {c.location for c in state["citations"] if c.source_type == SourceType.POSTING
+              and c.source_id == posting.posting_id and c.source_version == str(posting.version)}
+    if not judged:
+        raise StrategyError("적합도 검증이 이번 사건에서 다시 판단한 요건(공고 인용)이 없어 대비 팩을 만들 수 없다.")
     # 팀 문서와 정리 문서(포트폴리오·노션)는 인용됐더라도 본인 작업의 근거가 아니다 (contracts/README.md)
     own = {e.evidence_id for e in state["evidence"] if e.kind not in NOT_EVIDENCE} & cited
-    targets = [m for m in state["matches"] if own & set(m.evidence_ids)
+    targets = [m for m in state["matches"] if m.requirement_id in judged and own & set(m.evidence_ids)
                and m.status in (MatchStatus.CONFIRMED, MatchStatus.PARTIAL, MatchStatus.SELF_REPORTED)]
     if not targets:
         raise StrategyError("인용된 본인 근거가 붙은 요건이 없어 대비 팩을 만들 수 없다.")
@@ -258,8 +264,12 @@ def main() -> None:
     state: AgentState = {
         "run_id": "d9", "posting": posting, "matches": matches, "preparation": Preparation(),
         "evidence": [items["TEAM-README"], *own],  # 팀 문서가 섞여 들어와도 인용된 근거만 쓴다
-        "citations": [Citation(source_type=SourceType.EVIDENCE, source_id=e.evidence_id, source_version=e.version,
-                               location=e.location, quote=e.excerpt.splitlines()[0]) for e in own],
+        # 적합도 검증이 이번에 다시 판단한 요건은 공고 인용으로 남는다
+        "citations": [Citation(source_type=SourceType.POSTING, source_id=posting.posting_id,
+                               source_version=str(posting.version), location=r.requirement_id, quote=r.text)
+                      for r in posting.requirements if r.requirement_id in ("rag-pipeline", "python-llm-api")]
+        + [Citation(source_type=SourceType.EVIDENCE, source_id=e.evidence_id, source_version=e.version,
+                    location=e.location, quote=e.excerpt.splitlines()[0]) for e in own],
     }
     pack = write_pack(state, _user("A-start")["resume_sentence"])
     print(f"문장\n  전: {pack.sentence.before}\n  후: {pack.sentence.after}\n  근거: {pack.sentence.evidence_ids}")
