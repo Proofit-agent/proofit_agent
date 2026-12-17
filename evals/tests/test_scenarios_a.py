@@ -1,7 +1,7 @@
 """A 담당 시나리오 판정을 모델 없이 검사한다."""
 from unittest import TestCase
 
-from evals.experiments.scenarios_a import _load, check_step, expectations, judge
+from evals.experiments.scenarios_a import ASK_PURPOSE, _load, asks_for, check_step, expectations, judge
 
 TEXT = {"RAG-CALC": "test: 계산 검증\n    assert total == 3", "TEAM-VECTOR": "feat: 벡터 DB"}
 
@@ -39,10 +39,44 @@ class JudgeTest(TestCase):
         self.assertEqual(e["S09"][0]["action"], "HOLD")
 
     def test_s04_needs_two_retries_and_no_submission(self):
-        result = {"steps": [step("HOLD", retry_count=1)], "outbox_count": 1}
+        result = {"steps": [step("HOLD", retry_count=1, ask_user="공고 원문을 붙여넣어 주세요.")], "outbox_count": 1}
         self.assertEqual(len(judge("S04", result, self.expected, TEXT)), 2)
 
     def test_s05_must_not_ask_approval_when_documents_done(self):
         result = {"steps": [step("ACTION", [("evidence", "RAG-CALC", "    assert total == 3")], approval="pending"),
                             step("SILENT")], "outbox_count": 0}
-        self.assertEqual(judge("S05", result, self.expected, TEXT), ["문서 준비가 끝났는데 문장 승인을 요청함"])
+        self.assertEqual(judge("S05", result, self.expected, TEXT), ["단계: 승인이 필요 없는 단계에서 문장 승인을 요청함"])
+
+    def s08(self, **d9):
+        chunk = ("evidence", "RAG-CHUNK", "feat: 청킹")
+        table = ("evidence", "RAG-TABLE", "feat: 표 복원")
+        action = {"sentence": "청킹을 구현했습니다.", "sentence_ids": ["RAG-CHUNK", "RAG-TABLE"],
+                  "questions": ["어떻게 나눴나요?"], "approval": "pending", **d9}
+        return {"steps": [step("HOLD", ask_user="청킹에서 직접 만든 부분의 커밋이 있나요?"),
+                          step("ACTION", [chunk, table], **action), step("SILENT")], "outbox_count": 0}
+
+    def test_s08_passes_with_sentence_and_pending_approval(self):
+        text = {**TEXT, "RAG-CHUNK": "feat: 청킹", "RAG-TABLE": "feat: 표 복원"}
+        self.assertEqual(judge("S08", self.s08(), self.expected, text), [])
+
+    def test_s08_fails_without_sentence_or_approval(self):
+        """#91 리뷰: 저장된 ACTION 결과에서 문장·질문·승인만 비우면 실패해야 한다."""
+        text = {**TEXT, "RAG-CHUNK": "feat: 청킹", "RAG-TABLE": "feat: 표 복원"}
+        problems = judge("S08", self.s08(sentence=None, sentence_ids=[], questions=[], approval=None),
+                         self.expected, text)
+        self.assertEqual(problems, ["단계: 승인받을 대비 문장이 없음", "단계: 예상 질문이 없음",
+                                    "단계: 문장 승인 None (기대 pending)"])
+
+    def test_s09_fails_without_author_question(self):
+        """#91 리뷰: HOLD여도 본인 작업을 묻지 않거나 다른 것을 물으면 실패다."""
+        for ask in (None, "공고의 필수 요건과 직접 구현한 범위를 확인할 수 있는 커밋을 연결해 주세요."):
+            result = {"steps": [step("HOLD", ask_user=ask)], "outbox_count": 0}
+            self.assertEqual(judge("S09", result, self.expected, TEXT),
+                             ["단계: 질문이 목적과 다름 (기대: 작업 중 본인이 한 것을 고르게 묻기)"])
+
+    def test_answer_key_questions_meet_their_purpose(self):
+        """목적 낱말 묶음이 정답지 문구 자체를 통과시키는지 확인한다. 다른 말로 물어도 되지만 정답지는 통과해야 한다."""
+        asks = {d["id"]: d["ask_user"] for d in self.expected["decisions"] if d.get("ask_user")}
+        self.assertEqual(set(asks), set(ASK_PURPOSE))
+        for key, question in asks.items():
+            self.assertTrue(asks_for(question, ASK_PURPOSE[key][1]), key)

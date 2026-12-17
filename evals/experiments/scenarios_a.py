@@ -11,9 +11,11 @@ experience_agent, 요건별 근거는 fit_agent(모델), 대비 팩은 strategy_
 - 기대 행동(ACTION·HOLD·SILENT)과 S04의 재검색 횟수
 - 인용한 근거 줄이 그 근거 원문에 그대로 있는지
 - must_cite 근거를 인용했는지, must_not_claim 근거를 인용하거나 문장에 쓰지 않았는지
+- needs_approval이면 대비 문장·예상 질문과 pending 승인이 있는지, 아니면 승인을 요청하지 않았는지
+- 정답지에 문의가 있으면 질문이 같은 목적을 묻는지(문구 일치가 아니라 ASK_PURPOSE의 낱말 묶음)
 - 모의 지원함 0건
 
-실제 모델을 부른다. .env에 OPENAI_API_KEY와 LangSmith 키가 있어야 한다.
+실제 모델을 부른다. --rejudge는 모델 없이 저장된 결과만 다시 판정한다. .env에 OPENAI_API_KEY와 LangSmith 키가 있어야 한다.
 
     python -m evals.experiments.scenarios_a [--only S04 S08] [--out evals/results/....json]
 """
@@ -46,15 +48,41 @@ def header(name: str) -> dict:
 
 # --- 판정 (모델 없이 검사한다) ---
 
+# 정답지의 문의(ask_user)가 묻는 목적. 문구가 같을 필요는 없고, 묶음마다 낱말 하나 이상이 질문에 있어야 한다
+ASK_PURPOSE = {
+    "D4": ("작업 중 본인이 한 것을 고르게 묻기", (("어느", "어떤", "누구", "골라", "선택"), ("직접", "본인"))),
+    "D7": ("공고 원문을 붙여 달라고 묻기", (("원문", "본문", "텍스트"), ("붙여", "보내", "입력", "올려"))),
+    "D8": ("직접 만든 부분의 커밋이나 PR을 묻기", (("직접", "본인"), ("커밋", "PR", "작업물"))),
+}
+
+
+def asks_for(question: str | None, purpose: tuple[tuple[str, ...], ...]) -> bool:
+    return bool(question) and all(any(word in question for word in group) for group in purpose)
+
+
 def check_step(step: dict, expect: dict, evidence_text: dict[str, str]) -> list[str]:
     """한 단계의 결과를 기대와 비교해 실패 이유를 돌려준다. 빈 목록이면 통과다.
 
-    step: decision, citations[(source_type, source_id, location, quote)], sentence_ids
-    expect: action, must_cite, must_not_claim
+    step: decision, citations[(source_type, source_id, location, quote)], sentence_ids, sentence, questions,
+          approval, ask_user
+    expect: action, must_cite, must_not_claim, 있으면 needs_approval과 ask(목적 이름, 낱말 묶음)
     """
     problems = []
     if step["decision"] != expect["action"]:
         problems.append(f"행동 {step['decision']} (기대 {expect['action']})")
+    if expect.get("needs_approval"):
+        if not step.get("sentence") or not step.get("sentence_ids"):
+            problems.append("승인받을 대비 문장이 없음")
+        if not step.get("questions"):
+            problems.append("예상 질문이 없음")
+        if step.get("approval") != "pending":
+            problems.append(f"문장 승인 {step.get('approval')} (기대 pending)")
+    elif expect.get("needs_approval") is False and step.get("approval") is not None:
+        problems.append("승인이 필요 없는 단계에서 문장 승인을 요청함")
+    if ask := expect.get("ask"):
+        name, purpose = ask
+        if not asks_for(step.get("ask_user"), purpose):
+            problems.append(f"질문이 목적과 다름 (기대: {name})")
     cited = {c["source_id"] for c in step["citations"] if c["source_type"] == "evidence"}
     for c in step["citations"]:
         if c["source_type"] == "evidence" and c["quote"].strip() not in evidence_text.get(c["source_id"], ""):
@@ -222,7 +250,12 @@ def run_scenario(sid: str, runner: Runner) -> dict:
 def expectations(expected: dict) -> dict[str, list[dict]]:
     d = {x["id"]: x for x in expected["decisions"]}
     scen = {s["id"]: s["expect"] for s in expected["scenarios"]}
-    pick = lambda key: {k: d[key][k] for k in ("action", "must_cite", "must_not_claim")}
+    def pick(key: str) -> dict:
+        expect = {k: d[key][k] for k in ("action", "must_cite", "must_not_claim", "needs_approval")}
+        if d[key].get("ask_user"):
+            expect["ask"] = ASK_PURPOSE[key]
+        return expect
+
     return {
         "S04": [pick("D7")],
         "S05": [pick("D2"), {"action": scen["S05"]["action_after"], "must_cite": [], "must_not_claim": []}],
@@ -240,8 +273,6 @@ def judge(sid: str, result: dict, expected: dict, evidence_text: dict[str, str])
         problems.append(f"모의 지원함 {result['outbox_count']}건 (기대 {scen['outbox_count']})")
     if sid == "S04" and result["steps"][0]["retry_count"] != scen["max_retries"]:
         problems.append(f"재검색 {result['steps'][0]['retry_count']}회 (기대 {scen['max_retries']})")
-    if sid == "S05" and result["steps"][0]["approval"] is not None:
-        problems.append("문서 준비가 끝났는데 문장 승인을 요청함")  # D2: 질문만 제시
     return problems
 
 
@@ -273,11 +304,30 @@ def markdown(result: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def rejudge(path: Path) -> None:
+    """판정 기준을 고친 뒤 저장된 실행 결과에 다시 적용한다. 실행 결과(단계·인용·문장)는 바꾸지 않는다."""
+    result = json.loads(path.read_text(encoding="utf-8"))
+    expected = _load("expected/expected.json")
+    evidence_text = {e["evidence_id"]: e["excerpt"] for e in _load("portfolios/evidence.json")["items"]}
+    for sid, r in result["scenarios"].items():
+        r["problems"] = judge(sid, r, expected, evidence_text)
+        print(f"{sid}: {'통과' if not r['problems'] else '실패 ' + '; '.join(r['problems'])}", flush=True)
+    path.write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    report = path.with_suffix(".md")
+    # 사람이 쓴 정리 절은 그대로 둔다
+    notes = report.read_text(encoding="utf-8").partition("\n## 정리\n")[2] if report.exists() else ""
+    report.write_text(markdown(result) + (f"\n## 정리\n{notes}" if notes else ""), encoding="utf-8")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", nargs="+", choices=SCENARIOS, default=list(SCENARIOS))
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--rejudge", type=Path, help="모델을 부르지 않고 저장된 결과를 다시 판정해 같은 파일에 쓴다")
     args = parser.parse_args()
+    if args.rejudge:
+        rejudge(args.rejudge)
+        return
 
     from backend.app.agents.posting_extract import _load_env
     _load_env()
