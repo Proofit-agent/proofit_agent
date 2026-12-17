@@ -5,12 +5,12 @@ import unicodedata
 from collections.abc import Callable, Collection, Mapping, Sequence
 
 from backend.app.agents.base import Agent
-from backend.app.agents.fit_search import Support, find_support
+from backend.app.agents.fit_search import Support, document_only_ids, find_support
 from backend.app.services.profiles import Profiles
 
 from contracts.event import EventType
 from contracts.response import Citation, Decision, MatchStatus, RequirementMatch, SourceType
-from contracts.state import AgentState, Evidence, EvidenceKind, Preparation, RequirementLevel
+from contracts.state import AgentState, Evidence, EvidenceKind, Preparation, Requirement, RequirementLevel
 
 
 def normalized(text: str) -> str:
@@ -205,16 +205,29 @@ def fit_agent(
     llm=None,
     preferred_positions: Collection[str] = (),
     document_only_requirement_ids: Collection[str] = (),
+    classify: Callable[[list[Requirement]], set[str]] | None = None,
 ) -> Agent:
     """총괄의 적합도 자리에 넣는 실제 구현. 요건별 근거는 모델이 찾는다(fit_search).
 
     사용자가 붙여넣은 제출용 포트폴리오 문서(kind=portfolio)는 프로필에서 읽어 documented_ids를 찾는 데만 넘긴다.
     본인 기록(kind=til)은 근거로 넘기고, fit_search가 정리된 곳을 찾을 때도 함께 본다.
+
+    제출 자료처럼 문서만 갖추면 되는 요건은 classify(기본은 모델)가 가린다. 문서는 끝났고 연습은 안 한
+    필수 요건만 묻는다. 그 밖의 요건은 답이 판단을 바꾸지 않으므로 모델을 부르지 않는다(S05).
     """
+    if classify is None:
+        classify = lambda requirements: document_only_ids(requirements, llm)  # noqa: E731
+
     def run(state: AgentState) -> AgentState:
         event = state["event"]
         profile = profiles.get(event.session_id, event.user_id)
         documents = [e for e in profile.evidence if e.kind == EvidenceKind.PORTFOLIO]
+        preparation = state.get("preparation", Preparation())
+        undecided = [r for r in state["posting"].requirements
+                     if r.level == RequirementLevel.REQUIRED and r.requirement_id in preparation.document_done
+                     and r.requirement_id not in preparation.practice_done
+                     and r.requirement_id not in document_only_requirement_ids]
+        document_only = {*document_only_requirement_ids, *(classify(undecided) if undecided else ())}
 
         def find(personal: list[Evidence]) -> dict[str, Support]:
             found = find_support(state["posting"].requirements, personal, llm, documents)
@@ -225,7 +238,7 @@ def fit_agent(
             preferred_positions=preferred_positions,
             verified_author_ids=profile.confirmed_author_ids,
             requirement_terms={},
-            document_only_requirement_ids=document_only_requirement_ids,
+            document_only_requirement_ids=document_only,
             find=find,
         )
 

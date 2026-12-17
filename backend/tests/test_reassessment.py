@@ -413,3 +413,50 @@ class FitAgentTest(TestCase):
                          (MatchStatus.PARTIAL, ["RAG-CHUNK"], ["resume-1"]))
         prompt = " ".join(str(m.content) for m in model.seen[0])
         self.assertNotIn("설명서를 제목 기준으로 청킹했다", prompt)  # 포트폴리오 문서는 도구로만 본다
+
+
+class DocumentOnlyFitAgentTest(TestCase):
+    """S05: 실제 적합도 자리에서 문서만 갖추면 되는 요건은 연습 없이 준비 완료다. 모델은 가짜다."""
+
+    def setUp(self):
+        import json
+        from backend.app.agents.fake import EXAMPLES, _user
+
+        items = {e["evidence_id"]: Evidence(**e) for e in json.loads(
+            (EXAMPLES / "portfolios" / "evidence.json").read_text(encoding="utf-8"))["items"]}
+        self.user = _user("A-docs")
+        self.items = [items[i] for i in self.user["registered_evidence_ids"]]
+        self.asked = []
+
+    def classify(self, requirements):
+        self.asked.append(sorted(r.requirement_id for r in requirements))
+        return {"project-docs"}
+
+    def handle(self, practice_done):
+        from backend.tests.test_fit_search import APPROVE_ALL, FakeModel, answer, item
+
+        profiles = MemoryProfiles()
+        profiles.put("session-1", "A-docs", Profile(
+            evidence=self.items, confirmed_author_ids=self.user["confirmed_author_ids"],
+            preparation=Preparation(practice_done=practice_done, document_done=self.user["document_done"])))
+        line = next(i for i in self.items if i.evidence_id == "RAG-CALC").excerpt.splitlines()[0]
+        model = FakeModel(responses=[answer(item("llm-eval", ("RAG-CALC", line), status="partial")), APPROVE_ALL],
+                          seen=[])
+        app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(profiles),
+                                   fit=fit_agent(profiles, llm=model, classify=self.classify)),
+                           MemoryOutbox(), memory_checkpointer())
+        return app.handle(example_event("v2", "A-docs", "learning-agent-junior", 2))
+
+    def test_practice_done_turns_action_into_silent(self):
+        before = self.handle([])
+        self.assertEqual(before.decision, Decision.ACTION)
+        self.assertIsNone(before.approval_status)  # 문서는 끝났으니 질문만 낸다
+        self.assertEqual(self.asked, [["llm-eval", "project-docs"]])
+
+        self.asked.clear()
+        self.assertEqual(self.handle(["llm-eval"]).decision, Decision.SILENT)
+        self.assertEqual(self.asked, [["project-docs"]])
+
+    def test_without_classifier_answer_document_requirement_stays_pending(self):
+        self.classify = lambda requirements: set()
+        self.assertEqual(self.handle(["llm-eval"]).decision, Decision.HOLD)
