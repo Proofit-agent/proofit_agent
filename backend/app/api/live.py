@@ -22,6 +22,7 @@ from backend.app.agents.experience import experience_agent
 from backend.app.agents.fit_search import check_model_config
 from backend.app.agents.strategy import strategy_agent
 from backend.app.api import _Serial, create_app
+from backend.app.api import chat as chat_routes
 from backend.app.api import works as work_routes
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import fit_agent
@@ -148,6 +149,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
         jobs = PostgresJobs(connections, url, postings.recover_results)
         profiles.on_work = lambda key, conn: jobs.start(key, conn)
     work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None), jobs)
+    chat_routes.install(app, current)
     Session = Annotated[str, Depends(current)]
 
     @app.get("/api/users/{user_id}/postings")
