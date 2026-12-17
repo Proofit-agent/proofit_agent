@@ -146,7 +146,9 @@ def create_live_app(*, serverless=False) -> FastAPI:
     app.state.session_guard = session_guard
 
     def evidence_links(session_id: str, user_id: str) -> dict[str, list[dict]]:
-        """경험 카드(#87)의 연결 공고·요건. 저장한 공고의 마지막 판단에서 이 근거를 찾은 요건(확인·부분·본인 진술)을 모은다.
+        """경험 카드(#87)의 연결 공고·요건. 저장한 공고에서 마지막으로 평가한 요건 중 이 근거를 찾은 요건(확인·부분·본인 진술)을 모은다.
+
+        요건이 그대로라 판단을 건너뛴 정정은 이전 연결을 유지하고, 요건이 바뀌면 새 평가로 바뀐다(reassess).
 
         ACTION에 인용된 요건만이 아니라 HOLD 판단이나 우대 요건에서 찾은 근거도 포함한다. 공고마다 대화 상태를 한 번씩 읽는다."""
         links: dict[str, list[dict]] = {}

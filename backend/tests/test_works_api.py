@@ -119,6 +119,28 @@ class WorksApiTest(unittest.TestCase):
         commit_card = next(c for c in cards if c["kind"] == "commit")
         self.assertEqual([(l["posting_id"], l["requirement_id"]) for l in commit_card["links"]], [("survey", "survey")])
 
+    def test_experience_card_links_survive_unchanged_requirement_edit(self):
+        """#87: 요건은 그대로 두고 기업명만 고치면 판단을 건너뛰어도 연결이 남고, 요건이 바뀌면 이전 연결이 사라진다."""
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        self.add_mine()
+
+        def links():
+            return [(l["posting_id"], l["requirement_id"])
+                    for c in self.client.get(WORKS).json() if c["kind"] == "commit" for l in c["links"]]
+        self.assertEqual(links(), [("survey", "survey")])
+
+        renamed = self.client.put(JOB, json={**POSTING, "expected_version": 1, "company": "다른 기업"})
+        self.assertEqual((renamed.status_code, renamed.json()["decision"]), (200, "SILENT"))
+        self.assertEqual(links(), [("survey", "survey")])
+
+        model = self.enterContext(patch("backend.app.agents.posting_extract.default_llm"))
+        model.return_value.with_structured_output.return_value.invoke.return_value = _Extraction(requirements=[
+            {"requirement_id": "report", "text": "보고서 작성", "level": "required"}])
+        changed = self.client.put(JOB, json={**POSTING, "expected_version": 2, "raw_text": "보고서 작성"})
+        self.assertEqual(changed.status_code, 200)
+        self.assertEqual(links(), [])
+
     def test_til_is_own_record(self):
         body = {"title": "노션 작업 일지", "text": "설문 응답을 집계했다"}
         first = self.client.post(WORKS + "/til", json=body).json()
