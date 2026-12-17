@@ -203,6 +203,26 @@ class ReassessmentTest(TestCase):
         result = self.evaluate([self.commit], preferred=["백엔드 엔지니어"], find=find)
         self.assertEqual((result["decision"], self.seen), (Decision.SILENT, []))
 
+    def test_s04_posting_without_requirements_asks_for_posting_text(self):
+        """S04: 요건을 하나도 읽지 못한 공고는 커밋이 아니라 공고 원문을 다시 묻는다. 모델은 부르지 않는다."""
+        find = self.found(("chunking", self.commit.excerpt))
+        for version, changed_ids, ask in ((2, [self.requirement.requirement_id], "변경된 자격 요건"),
+                                          (1, [], "자격 요건")):
+            with self.subTest(version=version):
+                self.posting = self.posting.model_copy(update={"requirements": [], "version": version})
+                result = self.evaluate([self.commit], changed_ids=changed_ids, find=find)
+                self.assertEqual((result["decision"], result["citations"]), (Decision.HOLD, []))
+                self.assertTrue(result["ask_user"].startswith(ask))
+                self.assertIn("공고 원문", result["ask_user"])
+        self.assertEqual(self.seen, [])
+        # 작업물을 추가해도 요건이 없으면 같은 질문이다
+        result = self.evaluate([self.commit], newly_added=["chunking"], changed_ids=[])
+        self.assertEqual(result["decision"], Decision.HOLD)
+        self.assertIn("공고 원문", result["ask_user"])
+        # 관심 직무가 아니면 묻지 않는다
+        result = self.evaluate([self.commit], changed_ids=[], preferred=["백엔드 엔지니어"])
+        self.assertEqual((result["decision"], result["ask_user"]), (Decision.SILENT, None))
+
     def test_til_is_self_reported_and_preference_limits_candidates(self):
         result = self.evaluate([self.til])
         self.assertEqual(result["decision"], Decision.HOLD)
@@ -287,6 +307,17 @@ class ReassessmentIntegrationTest(TestCase):
         app = self.make(experience=practiced)
         self.assertEqual(app.handle(example_event("v2", "A-docs", job, 2)).decision, Decision.SILENT)
         self.assertEqual(self.make().handle(example_event("v2", "B", job, 2)).decision, Decision.SILENT)
+
+    def test_s04_missing_posting_holds_with_answer_key_question(self):
+        """S04: 요건이 이미지에만 있는 V2 누락본. 정답지 D7의 질문으로 HOLD, 재검색 2회, 제출 0건."""
+        from backend.app.agents.fake import _load, posting_agent
+
+        d7 = next(d for d in _load("expected/expected.json")["decisions"] if d["id"] == "D7")
+        app = self.make(posting=lambda s: posting_agent(s, "-missing"))
+        response = app.handle(example_event("v2-missing", "A", "learning-agent-junior", 2))
+        self.assertEqual((response.decision.value, response.ask_user), (d7["action"], d7["ask_user"]))
+        self.assertEqual(app.state("session-1", "A", "learning-agent-junior")["retry_count"], 2)
+        self.assertEqual(self.outbox.list("session-1"), [])
 
     def test_s08_registered_evidence_can_include_filtered_team_sources(self):
         app = self.make()

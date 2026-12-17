@@ -85,7 +85,8 @@ def reassess(
     if event.posting_id != posting.posting_id or (event.posting_version != posting.version and not older_posting):
         raise ValueError("사건과 평가할 공고의 ID 또는 버전이 다릅니다.")
     result: AgentState = {"matches": [], "citations": [], "ask_user": None}
-    if is_posting_event and (older_posting or changed_ids == []):
+    # 요건이 하나도 없는 공고는 바뀐 것이 없어서가 아니라 읽지 못한 것이다. 아래에서 원문을 다시 묻는다
+    if is_posting_event and (older_posting or (changed_ids == [] and posting.requirements)):
         return {**result, "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
     targets = set(changed_ids or ())
     preferences = {normalized(position) for position in preferred_positions}
@@ -93,6 +94,11 @@ def reassess(
         return {**result, "decision": Decision.SILENT, "reason": "관심 직무에 해당하지 않습니다."}
     if posting.deadline is not None and posting.deadline <= event.received_at:
         return {**result, "decision": Decision.SILENT, "reason": "이미 마감된 공고입니다."}
+    if not posting.requirements and not older_posting:
+        # 예: 요건이 첨부 이미지에만 있다(S04). 근거를 찾을 요건이 없으니 모델을 부르지 않는다
+        changed = "변경된 " if posting.version > 1 else ""
+        return {**result, "decision": Decision.HOLD, "reason": "공고 원문에서 자격 요건을 확인할 수 없습니다.",
+                "ask_user": f"{changed}자격 요건과 제출 자료가 적힌 공고 원문을 붙여넣어 주시겠어요?"}
 
     previous_keys = {(item.evidence_id, item.version) for item in previous_evidence}
     added_ids = set(event.evidence_ids)
