@@ -7,12 +7,16 @@ import secrets
 from urllib.parse import urlencode, urlsplit
 from uuid import UUID
 
+import logging
+
 import httpx
+import psycopg
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
 from backend.app.services.sessions import PostgresSessions, Sessions
 
+log = logging.getLogger(__name__)
 LOGIN = "proofit_login"
 VERIFIER = "proofit_verifier"
 CALLBACK = "/api/auth/callback"
@@ -37,8 +41,13 @@ def _exchange(base: str, key: str, code: str, verifier: str) -> tuple[UUID, str]
     email = user.get("email") or ""
     if not user.get("email_confirmed_at") or "@" not in email or user.get("is_anonymous"):
         raise ValueError("unverified")
+    return UUID(user["id"]), _masked(email)
+
+
+def _masked(email: str) -> str:
+    """화면과 DB에 남길 표시명. 짧은 주소도 전부 드러나지 않게 @ 앞은 최대 2글자이면서 적어도 1글자는 가린다."""
     local, domain = email.rsplit("@", 1)
-    return UUID(user["id"]), f"{local[:2]}***@{domain}"
+    return f"{local[:max(0, min(2, len(local) - 1))]}***@{domain}"
 
 
 def install(app: FastAPI, sessions: Sessions, secure: bool, guest_cookie: str):
@@ -105,7 +114,11 @@ def install(app: FastAPI, sessions: Sessions, secure: bool, guest_cookie: str):
             account, label = _exchange(base, key, code, verifier)
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             return result
-        token = sessions.sign_in(account, label, request.cookies.get(LOGIN))
+        try:
+            token = sessions.sign_in(account, label, request.cookies.get(LOGIN))
+        except psycopg.Error as error:  # PoolTimeout 포함. JSON 오류 대신 앱으로 돌아가 실패를 알린다
+            log.warning("로그인 저장 실패 (%s)", type(error).__name__)
+            return result
         result.set_cookie(LOGIN, token, httponly=True, secure=secure, samesite="lax",
                           max_age=int(sessions.ttl.total_seconds()))
         result.headers["location"] = "/?login=success"
@@ -115,7 +128,7 @@ def install(app: FastAPI, sessions: Sessions, secure: bool, guest_cookie: str):
     def logout(request: Request, response: Response):
         if not origin or request.headers.get("origin") != origin:
             raise HTTPException(403, "요청 주소를 확인해 주세요.")
-        resolve(request)
+        # 탭 context는 확인하지 않는다. 다른 탭에서 계정이 바뀐 뒤에도 이 브라우저의 로그인은 지울 수 있어야 한다
         token = request.cookies.get(LOGIN)
         if token and postgres:
             sessions.sign_out(token)

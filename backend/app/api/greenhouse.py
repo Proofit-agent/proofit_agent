@@ -151,6 +151,10 @@ def create_app(*, serverless=False) -> FastAPI:
         except HTTPException as error:
             return JSONResponse({"detail": error.detail}, status_code=error.status_code,
                                 headers={"Cache-Control": "no-store"})
+        except (PoolTimeout, psycopg.OperationalError):
+            # 로그인 확인은 DB를 읽는다. 미들웨어 예외는 앱의 PoolTimeout 처리기를 거치지 않으니 같은 503을 직접 돌려준다
+            return JSONResponse({"detail": "요청이 많아요. 잠시 후 다시 시도해 주세요."}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
         watch = getattr(app.state, "watch", None)
         if approval and session_id and serverless and watch is None:
             # 시작 단계(lifespan)가 돌지 않았다. 바뀐 공고 확인 없이 승인하면 이전 버전 문장이 제출될 수 있어 막는다

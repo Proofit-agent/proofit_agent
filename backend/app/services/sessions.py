@@ -95,8 +95,9 @@ class PostgresSessions:
                             on conflict (session_id) do update
                             set expires_at=greatest(sessions.expires_at, excluded.expires_at)""",
                          (workspace, self.ttl))
-            conn.execute("delete from account_logins where token_hash=%s or (session_id=%s and expires_at<=now())",
-                         (self._digest(previous or ""), workspace))
+            # 이 브라우저의 이전 로그인과, 로그아웃 없이 만료된 모든 기기의 로그인을 지운다
+            conn.execute("delete from account_logins where token_hash=%s or expires_at<=now()",
+                         (self._digest(previous or ""),))
             conn.execute("insert into account_logins(token_hash,session_id,label,expires_at) values (%s,%s,%s,now()+%s)",
                          (self._digest(token), workspace, label, self.ttl))
         return token

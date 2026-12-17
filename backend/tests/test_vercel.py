@@ -125,6 +125,16 @@ class CronTest(unittest.TestCase):
         self.assertEqual((response.status_code, response.json()), (503, {"failures": 1}))
         self.assertEqual(len(jobs.pending()), greenhouse.CRON_JOBS + 2)  # 나머지는 다음 cron이나 상태 조회가 한다
 
+    def test_busy_login_lookup_on_approval_is_503(self):
+        """#84 리뷰(P1): 승인 미들웨어의 로그인 확인이 DB 풀을 기다리다 실패하면 500이 아니라 503이다."""
+        from psycopg_pool import PoolTimeout
+
+        with patch.object(self.app.state, "resolve_session", side_effect=PoolTimeout("busy")):
+            response = self.client.post("/api/conversations/guest/greenhouse-sample-1/approval",
+                                        json={"approval_id": "a", "document_hash": "h", "approve": True})
+        self.assertEqual((response.status_code, response.json()["detail"]), (503, "요청이 많아요. 잠시 후 다시 시도해 주세요."))
+        self.assertEqual(response.headers["cache-control"], "no-store")
+
     def test_approval_is_refused_when_lifespan_did_not_run(self):
         """시작 단계가 돌지 않아 공고 감시가 없으면 바뀐 공고 확인 없이 승인하지 않는다."""
         self.client.post("/api/session")

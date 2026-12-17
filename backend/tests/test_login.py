@@ -9,9 +9,11 @@ from uuid import uuid4
 
 import httpx
 from fastapi.testclient import TestClient
+from psycopg_pool import PoolTimeout
 
 from backend.app.api import COOKIE, auth
 from backend.app.api.live import create_live_app
+from backend.app.services.sessions import PostgresSessions
 from backend.tests import test_db
 
 ORIGIN = "https://proofit.example"
@@ -126,6 +128,34 @@ class LoginTest(unittest.TestCase):
                 self.assertEqual(guest.post("/api/session").status_code, 200)
                 self.assertEqual(guest.get(WORKS).json(), [])
 
+    def test_sign_in_storage_failure_returns_to_app(self):
+        """#84 리뷰: 로그인 저장이 실패하면 JSON 오류 대신 앱으로 돌아가 실패를 알린다."""
+        c = self.client
+        c.post("/api/auth/google", headers=HEADERS)
+        with patch.object(auth, "_exchange", return_value=(self.uid, "te***@example.org")), \
+                patch.object(PostgresSessions, "sign_in", side_effect=PoolTimeout("busy")):
+            done = c.get(auth.CALLBACK + "?code=valid")
+        self.assertEqual((done.status_code, done.headers["location"]), (303, "/?login=failed"))
+        self.assertNotIn(auth.LOGIN, c.cookies)
+        self.assertEqual(test_db.count("account_logins"), 0)
+
+    def test_logout_works_from_a_stale_tab(self):
+        """#84 리뷰: 다른 탭에서 다시 로그인해 context가 바뀌어도 이 브라우저의 로그인은 지울 수 있다."""
+        old = self.sign_in(self.client, self.uid)
+        self.sign_in(self.client, uuid4())
+        self.assertEqual(self.client.post("/api/auth/logout",
+                                          headers={**HEADERS, "X-Proofit-Context": old}).status_code, 204)
+        self.assertNotIn(auth.LOGIN, self.client.cookies)
+        self.assertEqual(test_db.count("account_logins"), 0)
+
+    def test_expired_logins_of_any_account_are_removed(self):
+        """#84 리뷰: 로그아웃 없이 떠난 기기의 만료된 로그인 행은 다음 로그인 때 계정과 상관없이 지운다."""
+        self.sign_in(self.other, uuid4())
+        with test_db.POOL.connection() as conn:
+            conn.execute("update account_logins set expires_at=now()")
+        self.sign_in(self.client, self.uid)
+        self.assertEqual(test_db.count("account_logins"), 1)
+
     def test_callback_failure_and_origin(self):
         c = self.client
         self.assertEqual(c.post("/api/auth/google", headers={"Origin": "https://other.example"}).status_code, 403)
@@ -139,3 +169,11 @@ class LoginTest(unittest.TestCase):
             self.assertNotIn(auth.LOGIN, c.cookies)
             self.assertNotIn(auth.VERIFIER, c.cookies)
             self.assertEqual(test_db.count("account_logins"), 0)
+
+
+class MaskTest(unittest.TestCase):
+    def test_short_emails_are_not_fully_shown(self):
+        """#84 리뷰: @ 앞이 짧아도 전체 주소가 표시명에 남지 않는다."""
+        for email, label in (("tester@example.org", "te***@example.org"), ("abc@x.io", "ab***@x.io"),
+                             ("ab@x.io", "a***@x.io"), ("a@x.io", "***@x.io")):
+            self.assertEqual(auth._masked(email), label)
