@@ -6,10 +6,13 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
 
+from backend.app.services.preferences import Preferences
+
 from contracts import Evidence, Preparation
 
 
 class Profile(BaseModel):
+    preferences: Preferences | None = None
     evidence: list[Evidence] = []  # 팀원 커밋과 팀 문서도 들어 있다
     confirmed_author_ids: list[str] = []
     preparation: Preparation = Preparation()

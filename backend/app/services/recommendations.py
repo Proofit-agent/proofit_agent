@@ -17,6 +17,7 @@ from backend.app.agents.experience import experience_agent
 from backend.app.agents.posting_extract import default_llm
 from backend.app.graph.reassessment import fit_agent
 from backend.app.services.profiles import MemoryProfiles, Profile, Profiles
+from backend.app.services.preferences import LEVELS, REGIONS, ROLES, TYPES, expand
 from backend.app.tools.greenhouse import GreenhousePosting
 from contracts import (AgentState, Decision, Event, EventType, EvidenceKind, MatchStatus,
                        Posting, SourceType, hash_evidence)
@@ -29,6 +30,14 @@ class Filters:
     locations: tuple[str, ...] = ()
     seniority: tuple[str, ...] = ()
     employment: tuple[str, ...] = ()
+
+    @classmethod
+    def for_profile(cls, profile):
+        p = profile.preferences
+        if not p:
+            return cls()
+        return cls(expand(p.positions, ROLES), expand(p.locations, REGIONS),
+                   expand(p.seniority, LEVELS), expand(p.employment, TYPES))
 
 
 def _normalize(text: str) -> str:
@@ -186,7 +195,13 @@ def _claim(pool, session, uid):
         """, (session, uid)).fetchone()
 
 
-def _pending(pool, session, uid, catalog, row, seen):
+def _fingerprint(profile_hash, source, job):
+    inputs = [profile_hash, job.version, source.location, source.seniority, source.employment,
+              source.url, str(source.updated_at)]
+    return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
+
+
+def _pending(pool, session, uid, catalog, row, seen, filters, *, cached=False):
     threads = {db.thread_id(session, uid, job.posting_id): job.posting_id for _, job in catalog}
     with pool.connection() as conn:
         saved = {threads[r["thread_id"]] for r in conn.execute(
@@ -197,11 +212,16 @@ def _pending(pool, session, uid, catalog, row, seen):
     now = datetime.now(timezone.utc)
     for source, job in catalog:
         key = job.posting_id
-        if key in saved or (key, job.version) in seen or not _eligible(source, job, Filters(), now):
+        if key in saved or (key, job.version) in seen or not _eligible(source, job, filters, now):
             continue
-        inputs = [profile_hash, job.version, source.location, source.seniority, source.employment]
-        fingerprint = hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
-        if row["recommendation_history"].get(key, {}).get("fingerprint") == fingerprint:
+        fingerprint = _fingerprint(profile_hash, source, job)
+        previous = row["recommendation_history"].get(key, {})
+        if cached:
+            if previous.get("fingerprint") == fingerprint and previous.get("decision"):
+                pending.append((source, job))
+                history[key] = previous
+            continue
+        if previous.get("fingerprint") == fingerprint:
             continue
         pending.append((source, job))
         history[key] = dict(fingerprint=fingerprint, version=job.version, decision=None)
@@ -234,7 +254,9 @@ def _finish(pool, session, uid, row, pending, history, candidates):
                 del history[key]
             elif key in by_id:
                 c = by_id[key]
-                history[key].update(decision=c.fit["decision"].value, interest_id=c.requirement_id,
+                history[key].update(checked_at=c.checked_at.isoformat(), rank=candidates.index(c),
+                                    line_hash=hashlib.sha256(c.portfolio_line.encode()).hexdigest(),
+                                    decision=c.fit["decision"].value, interest_id=c.requirement_id,
                                     interest_status=c.interest_status.value, action_ids=c.action_requirement_ids)
         conn.execute("""
             update profiles set recommendation_history=recommendation_history || %s
@@ -243,8 +265,23 @@ def _finish(pool, session, uid, row, pending, history, candidates):
     return [c for c in candidates if c.posting.posting_id in history]
 
 
+def _catalog(pool, sources):
+    fresh = {source.posting_id: source for source in sources}
+    if not fresh:
+        return []
+    with pool.connection() as conn:
+        rows = conn.execute("""
+            select posting_id, posting_json, source_url, source_updated_at from greenhouse_postings
+            where posting_id = any(%s) order by source_updated_at desc nulls last, posting_id
+        """, (list(fresh),)).fetchall()
+    return [(fresh[r["posting_id"]], Posting.model_validate(r["posting_json"])) for r in rows
+            if fresh[r["posting_id"]].url == r["source_url"]
+            and fresh[r["posting_id"]].updated_at == r["source_updated_at"]]
+
+
 def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
-                  checked_at: datetime, seen_by_user=None, llm=None, fit_llm=None, stats: BatchStats | None = None):
+                  checked_at: datetime, seen_by_user=None, llm=None, fit_llm=None, stats: BatchStats | None = None,
+                  target: tuple[str, str] | None = None, onboarded=False):
     """수집 직후 호출한다. 결과를 순회하면 stats에서 실패와 정상적인 빈 결과를 구분할 수 있다.
 
     이력은 후보 평가 완료를 뜻한다. 실제 화면 노출이나 알림 전달 확인은 별도다.
@@ -252,25 +289,16 @@ def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
     if checked_at.utcoffset() is None or checked_at > datetime.now(timezone.utc):
         raise ValueError("수집 확인 시각이 올바르지 않습니다.")
     stats = stats if stats is not None else BatchStats()
-    fresh = {source.posting_id: source for source in sources}
-    if not fresh:
+    catalog = _catalog(pool, sources)
+    if not catalog:
         return
     with pool.connection() as conn:
-        rows = conn.execute("""
-            select posting_id, posting_json, source_url, source_updated_at from greenhouse_postings
-            where posting_id = any(%s) order by source_updated_at desc nulls last, posting_id
-        """, (list(fresh),)).fetchall()
         users = conn.execute("""
             select p.session_id, p.user_id from profiles p join sessions s using (session_id)
             where s.expires_at > now() and p.profile->'evidence' @> '[{"kind":"portfolio"}]'::jsonb
-        """).fetchall()
-    catalog = []
-    for row in rows:
-        source = fresh[row["posting_id"]]
-        if source.url == row["source_url"] and source.updated_at == row["source_updated_at"]:
-            catalog.append((source, Posting.model_validate(row["posting_json"])))
-    if not catalog:
-        return
+              and (not %s or p.profile->>'preferences' is not null)
+              and (not %s or (p.session_id=%s and p.user_id=%s))
+        """, (onboarded, target is not None, *(target or ("", "")))).fetchall()
     log = logging.getLogger(__name__)
     for user in users:
         session, uid = user["session_id"], user["user_id"]
@@ -280,14 +308,18 @@ def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
             continue
         try:
             seen = set((seen_by_user or {}).get((session, uid), ()))
-            pending, history = _pending(pool, session, uid, catalog, row, seen)
+            profile = Profile.model_validate(row["profile"])
+            if onboarded and not profile.preferences:
+                continue
+            filters = Filters.for_profile(profile)
+            pending, history = _pending(pool, session, uid, catalog, row, seen, filters)
             if not pending:
                 stats.skipped_users += 1
                 continue
             snapshot = MemoryProfiles()
-            snapshot.put(session, uid, Profile.model_validate(row["profile"]))
+            snapshot.put(session, uid, profile)
             candidates = recommend(snapshot, session, uid, pending, checked_at=checked_at,
-                                   saved_ids=(), llm=llm, fit_llm=fit_llm, strict=True)
+                                   saved_ids=(), filters=filters, llm=llm, fit_llm=fit_llm, strict=True)
             ready = _finish(pool, session, uid, row, pending, history, candidates)
             stats.evaluated_users += 1
         except Exception as error:
