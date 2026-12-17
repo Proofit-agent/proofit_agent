@@ -46,13 +46,19 @@ class FakeLLM:
         return answer
 
 
-def d9_state(preparation=Preparation(), cited=("RAG-CHUNK", "RAG-TABLE")):
-    """예제 D9: edu-ai-service V1에서 청킹·표 복원 커밋이 확인된 뒤의 상태."""
-    return {"run_id": "r1", "posting": _posting("edu-ai-service", 1), "preparation": preparation,
+def d9_state(preparation=Preparation(), cited=("RAG-CHUNK", "RAG-TABLE"), judged=("rag-pipeline", "python-llm-api")):
+    """예제 D9: edu-ai-service V1에서 청킹·표 복원 커밋이 확인된 뒤의 상태.
+
+    judged는 적합도 검증이 이번 사건에서 다시 판단해 공고 인용(location=요건 ID)으로 남긴 요건이다."""
+    posting = _posting("edu-ai-service", 1)
+    texts = {r.requirement_id: r.text for r in posting.requirements}
+    return {"run_id": "r1", "posting": posting, "preparation": preparation,
             "matches": [RequirementMatch(**m) for m in EXPECTED["pack_for_D9"]["matches"]],
             "evidence": [ITEMS["TEAM-README"], ITEMS["RAG-CHUNK"], ITEMS["RAG-TABLE"]],
-            "citations": [Citation(source_type=SourceType.EVIDENCE, source_id=i, source_version=ITEMS[i].version,
-                                   location=ITEMS[i].location, quote=ITEMS[i].excerpt.splitlines()[0]) for i in cited]}
+            "citations": [Citation(source_type=SourceType.POSTING, source_id=posting.posting_id,
+                                   source_version=str(posting.version), location=i, quote=texts[i]) for i in judged]
+            + [Citation(source_type=SourceType.EVIDENCE, source_id=i, source_version=ITEMS[i].version,
+                        location=ITEMS[i].location, quote=ITEMS[i].excerpt.splitlines()[0]) for i in cited]}
 
 
 class WritePackTest(unittest.TestCase):
@@ -233,6 +239,41 @@ class ReviewFixTest(unittest.TestCase):
         llm = FakeLLM(bad, draft())
         write_pack(d9_state(), BEFORE, llm)
         self.assertEqual(llm.calls[1][-2], ("ai", bad.model_dump_json()))
+
+
+class JudgedRequirementsTest(unittest.TestCase):
+    """#99: 대비 팩은 적합도 검증이 이번 사건에서 다시 판단한 요건(공고 인용)만 다룬다."""
+
+    def test_shared_evidence_does_not_pull_in_other_requirements(self):
+        """같은 근거가 붙은 python-llm-api는 이번에 판단하지 않았으니 문장·질문 대상이 아니다."""
+        state = d9_state(judged=("rag-pipeline",))
+        texts = {r.requirement_id: r.text for r in state["posting"].requirements}
+        llm = FakeLLM(draft())
+        write_pack(state, BEFORE, llm)
+        targets = llm.calls[0][1][1].split("<posting>")[1].split("</posting>")[0]
+        self.assertIn(texts["rag-pipeline"], targets)
+        self.assertNotIn(texts["python-llm-api"], targets)
+
+    def test_s05_documented_requirement_gets_questions_only(self):
+        """S05 첫 단계: 문서를 마친 요건만 다시 판단했으면 문장 없이 질문만 만든다(승인 요청 없음)."""
+        state = d9_state(Preparation(document_done=["rag-pipeline"]), judged=("rag-pipeline",))
+        pack = write_pack(state, BEFORE, FakeLLM(draft()))
+        self.assertIsNone(pack.sentence)
+        self.assertEqual(len(pack.questions), 3)
+
+    def test_citation_of_another_posting_or_version_is_ignored(self):
+        state = d9_state(judged=())
+        state["citations"] += [
+            Citation(source_type=SourceType.POSTING, source_id="other-posting", source_version="1",
+                     location="rag-pipeline", quote="-"),
+            Citation(source_type=SourceType.POSTING, source_id="edu-ai-service", source_version="2",
+                     location="rag-pipeline", quote="-")]
+        with self.assertRaisesRegex(StrategyError, "다시 판단한 요건"):
+            write_pack(state, BEFORE, FakeLLM())
+
+    def test_no_judged_requirement_is_refused(self):
+        with self.assertRaisesRegex(StrategyError, "다시 판단한 요건"):
+            write_pack(d9_state(judged=()), BEFORE, FakeLLM())
 
 
 def _validation_error() -> ValidationError:
