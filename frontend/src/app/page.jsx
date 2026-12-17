@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 import { Flight } from "../components/Flight";
 import { Result } from "../components/Result";
+import ExperienceCard from "../components/ExperienceCard";
+import { uniqueWorks } from "../lib/experience.mjs";
 import { ChatAction } from "../components/ChatAction";
 import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
@@ -275,7 +277,9 @@ export default function Home() {
     if (key === "library")
       task("작업물 확인 중", async () => {
         const [list, doc] = await Promise.all([api(works), api(works + "/portfolio")]);
-        setItems(doc ? [doc, ...list] : list);
+        // S08: 같은 근거는 카드 한 장만 보인다
+        const cards = uniqueWorks(list);
+        setItems(doc ? [doc, ...cards] : cards);
       });
   }
   async function view(id, alertId) {
@@ -798,7 +802,9 @@ export default function Home() {
                 </p>
               )}
               {visible.map((i) =>
-                panel === "library" ? (
+                panel === "library" && i.proof ? (
+                  <ExperienceCard key={i.evidence_id} work={i} />
+                ) : panel === "library" ? (
                   <details key={i.evidence_id}>
                     <summary>
                       {i.title}
