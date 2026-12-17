@@ -140,6 +140,7 @@ export default function Home() {
     setSide(false);
     setProblem("");
     setAuthors(null);
+    setPrefill({});
   }
   async function syncAlerts() {
     const n = ++reading.current;
@@ -242,6 +243,7 @@ export default function Home() {
     }
   }
   function choose(key) {
+    setPrefill({});
     setMode(key);
     setPanel("");
     setSide(false);
@@ -256,6 +258,7 @@ export default function Home() {
     setSide(false);
     setPanel("");
     setMode("chat");
+    setPrefill({});
     setProblem("");
     input.current?.focus();
   }
@@ -305,9 +308,10 @@ export default function Home() {
       const value = text.trim();
       const messages = outgoing(chat, value);
       task("답을 준비하고 있어요.", async () => {
-        append({ mine: value, say: messages.at(-1) });
-        setText("");
+        // 답을 받은 뒤에만 대화에 남기고 입력창을 비운다. 실패하면 입력이 그대로 남아 다시 보낼 수 있다
         const result = await api("/chat", "POST", { messages });
+        setText("");
+        append({ mine: value, say: messages.at(-1) });
         append({
           note: result.reply,
           say: { role: "assistant", content: result.reply },
@@ -338,15 +342,20 @@ export default function Home() {
       setProblem("내용이 너무 길어요. 입력 모드를 바꿔 나눠서 등록해 주세요.");
       return;
     }
-    setMode(key);
-    setDrafts((old) => ({ ...old, [key]: value }));
-    setPrefill({ company: action.company, position: action.position, title: action.title, fromChat: true });
+    const show = () => {
+      setMode(key);
+      // 그 모드에 쓰던 초안은 양식을 닫을 때 되돌린다
+      setPrefill({ company: action.company, position: action.position, title: action.title,
+        fromChat: true, draft: drafts[key] });
+      setDrafts((old) => ({ ...old, [key]: value }));
+      setPanel("submit");
+    };
     if (key === "github")
       task("저장소의 작성자를 확인하고 있어요.", async () => {
         setAuthors(await api(works + "/github/preview", "POST", { url: value }));
-        setPanel("submit");
+        show();
       });
-    else setPanel("submit");
+    else show();
   }
   function submit(event) {
     event.preventDefault();
@@ -424,6 +433,7 @@ export default function Home() {
   function close() {
     if (!busy) {
       if (panel === "submit" && prefill.fromChat) {
+        setDrafts((old) => ({ ...old, [mode]: prefill.draft || "" }));
         setMode("chat");
         setAuthors(null);
       }

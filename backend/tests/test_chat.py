@@ -51,12 +51,24 @@ class RespondTest(unittest.TestCase):
             self.assertIsNone(reply.action)
             self.assertEqual(reply.reply, chat.MISSING["analyze_posting"])
 
+    def test_records_need_enough_original_text(self):
+        record = "고객 인터뷰 12건을 정리해 불편 사항을 세 가지로 묶었다."
+        ok = respond(say(record), model(turn(action="add_til", source_index=0, title="인터뷰 정리")))
+        self.assertEqual((ok.action.type, ok.action.source_index, ok.action.title), ("add_til", 0, "인터뷰 정리"))
+        short = respond(say("기록 저장해 줘"), model(turn(action="add_til", source_index=0)))
+        self.assertEqual((short.action, short.reply), (None, chat.MISSING["add_til"]))
+        portfolio = respond(say(record), model(turn(action="add_portfolio", source_index=0)))
+        self.assertEqual((portfolio.action, portfolio.reply), (None, chat.MISSING["add_portfolio"]))
+        self.assertEqual(respond(say(POSTING), model(turn(action="add_portfolio", source_index=0))).action.type,
+                         "add_portfolio")
+
     def test_github_url_must_be_what_the_user_wrote(self):
         said = "내 저장소 https://github.com/me/survey 추가해 줘"
         ok = respond(say(said), model(turn(action="add_github", url="https://github.com/me/survey")))
         self.assertEqual(ok.action.url, "https://github.com/me/survey")
         for url in ("https://github.com/other/repo", "http://github.com/me/survey", "https://evil.example/me"):
-            self.assertIsNone(respond(say(said), model(turn(action="add_github", url=url))).action)
+            dropped = respond(say(said), model(turn(reply="추가할게요.", action="add_github", url=url)))
+            self.assertEqual((dropped.action, dropped.reply), (None, chat.MISSING["add_github"]))
 
     def test_find_postings_needs_no_source(self):
         reply = respond(say("마케팅 공고 보여 줘"), model(turn(action="find_postings", query="마케팅")))
