@@ -7,7 +7,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
 from backend.app.services.preferences import Preferences
 
-from contracts import Evidence, Preparation
+from contracts import Evidence, EvidenceKind, Preparation
 
 
 class Profile(BaseModel):
@@ -70,6 +70,7 @@ class PostgresProfiles:
 
     def __init__(self, connections: ConnectionPool) -> None:
         self._connections = connections
+        self.on_work = None
 
     def get(self, session_id: str, user_id: str) -> Profile:
         with self._connections.connection() as conn:
@@ -104,4 +105,7 @@ class PostgresProfiles:
                 profile.evidence = list(({e.evidence_id: e for e in profile.evidence} | new).values())
                 profile.confirmed_author_ids = confirmed
                 self._put(conn, session_id, user_id, profile)
+                # 서버리스에서는 새 작업물과 재평가 예약이 함께 커밋되거나 함께 취소된다.
+                if self.on_work and any(e.kind in (EvidenceKind.COMMIT, EvidenceKind.TIL) for e in new.values()):
+                    self.on_work((session_id, user_id), conn)
         return list(new)

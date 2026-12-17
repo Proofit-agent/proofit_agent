@@ -100,19 +100,22 @@ class GreenhouseWatch:
                 """, (session, key, user)).fetchone()
             if not candidate:
                 continue
-            with db._locked(self.locks, session, row["thread_id"]):
-                previous = (graph.state(session, user, key) or {}).get("done_posting")
-                if not previous or previous.posting_id != key:
-                    continue
-                with self.connections.connection() as conn:
-                    conn.execute("""
-                        insert into proofit_private.greenhouse_watches
-                        select s.session_id, %s, g.posting_id, %s
-                        from proofit_private.sessions s, proofit_private.greenhouse_postings g
-                        where s.session_id=%s and s.expires_at>now() and g.posting_id=%s
-                          and (g.posting_json->>'version')::int >= %s
-                        on conflict do nothing
-                    """, (user, previous.version, session, key, previous.version))
+            try:
+                with db._locked(self.locks, session, row["thread_id"]):
+                    previous = (graph.state(session, user, key) or {}).get("done_posting")
+                    if not previous or previous.posting_id != key:
+                        continue
+                    with self.connections.connection() as conn:
+                        conn.execute("""
+                            insert into proofit_private.greenhouse_watches
+                            select s.session_id, %s, g.posting_id, %s
+                            from proofit_private.sessions s, proofit_private.greenhouse_postings g
+                            where s.session_id=%s and s.expires_at>now() and g.posting_id=%s
+                              and (g.posting_json->>'version')::int >= %s
+                            on conflict do nothing
+                        """, (user, previous.version, session, key, previous.version))
+            except db.ConversationBusy:
+                continue  # 사용자가 이 대화를 쓰는 중이다. 다음 cron이나 다음 시작 때 이어받는다
 
     def catalog(self, session_id: str, user_id: str) -> list[dict]:
         with self.connections.connection() as conn:
