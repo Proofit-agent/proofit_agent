@@ -262,14 +262,22 @@ class JudgedRequirementsTest(unittest.TestCase):
         self.assertEqual(len(pack.questions), 3)
 
     def test_citation_of_another_posting_or_version_is_ignored(self):
+        def others(requirement_id):
+            return [Citation(source_type=SourceType.POSTING, source_id="other-posting", source_version="1",
+                             location=requirement_id, quote="-"),
+                    Citation(source_type=SourceType.POSTING, source_id="edu-ai-service", source_version="2",
+                             location=requirement_id, quote="-")]
         state = d9_state(judged=())
-        state["citations"] += [
-            Citation(source_type=SourceType.POSTING, source_id="other-posting", source_version="1",
-                     location="rag-pipeline", quote="-"),
-            Citation(source_type=SourceType.POSTING, source_id="edu-ai-service", source_version="2",
-                     location="rag-pipeline", quote="-")]
+        state["citations"] += others("rag-pipeline")
         with self.assertRaisesRegex(StrategyError, "다시 판단한 요건"):
             write_pack(state, BEFORE, FakeLLM())
+        # 올바른 인용과 함께 와도 다른 공고·버전의 인용은 대상을 늘리지 않는다
+        state = d9_state(judged=("rag-pipeline",))
+        state["citations"] += others("python-llm-api")
+        texts = {r.requirement_id: r.text for r in state["posting"].requirements}
+        llm = FakeLLM(draft())
+        write_pack(state, BEFORE, llm)
+        self.assertNotIn(texts["python-llm-api"], llm.calls[0][1][1].split("</posting>")[0])
 
     def test_no_judged_requirement_is_refused(self):
         with self.assertRaisesRegex(StrategyError, "다시 판단한 요건"):
