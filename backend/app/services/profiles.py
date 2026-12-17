@@ -5,7 +5,6 @@ from typing import Protocol
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel
-
 from backend.app.services.preferences import Preferences
 
 from contracts import Evidence, Preparation

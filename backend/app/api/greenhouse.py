@@ -21,8 +21,8 @@ from psycopg_pool import PoolTimeout
 
 from backend.app import db
 from backend.app.api import COOKIE
-from backend.app.api.live import create_live_app, live_agents
 from backend.app.api.discovery import install
+from backend.app.api.live import create_live_app, live_agents
 from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
 from contracts import AgentResponse
 
