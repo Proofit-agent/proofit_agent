@@ -29,6 +29,7 @@ import { Flight } from "../components/Flight";
 import { Result } from "../components/Result";
 
 import ExperienceCard from "../components/ExperienceCard";
+import { uniqueWorks } from "../lib/experience.mjs";
 
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
@@ -269,7 +270,9 @@ export default function Home() {
     if (key === "library")
       task("작업물 확인 중", async () => {
         const [list, doc] = await Promise.all([api(works), api(works + "/portfolio")]);
-        setItems(doc ? [doc, ...list] : list);
+        // S08: 같은 근거는 카드 한 장만 보인다
+        const cards = uniqueWorks(list);
+        setItems(doc ? [doc, ...cards] : cards);
       });
   }
   async function view(id, alertId) {
