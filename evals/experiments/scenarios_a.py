@@ -50,7 +50,9 @@ def header(name: str) -> dict:
 
 # 정답지의 문의(ask_user)가 묻는 목적. 문구가 같을 필요는 없고, 묶음마다 낱말 하나 이상이 질문에 있어야 한다
 ASK_PURPOSE = {
-    "D4": ("작업 중 본인이 한 것을 고르게 묻기", (("어느", "어떤", "누구", "골라", "선택"), ("직접", "본인"))),
+    # 증빙 커밋을 새로 달라는 질문(D8)과 구분한다. 이미 있는 작업·작성자 중 본인 몫을 가리키게 묻는다
+    "D4": ("작업 중 본인이 한 것을 고르게 묻기", (("어느", "어떤", "누구", "골라", "선택"), ("직접", "본인"),
+                                         ("부분", "작성자", "담당", "계정", "목록"))),
     "D7": ("공고 원문을 붙여 달라고 묻기", (("원문", "본문", "텍스트"), ("붙여", "보내", "입력", "올려"))),
     "D8": ("직접 만든 부분의 커밋이나 PR을 묻기", (("직접", "본인"), ("커밋", "PR", "작업물"))),
 }
@@ -77,8 +79,14 @@ def check_step(step: dict, expect: dict, evidence_text: dict[str, str]) -> list[
             problems.append("예상 질문이 없음")
         if step.get("approval") != "pending":
             problems.append(f"문장 승인 {step.get('approval')} (기대 pending)")
-    elif expect.get("needs_approval") is False and step.get("approval") is not None:
-        problems.append("승인이 필요 없는 단계에서 문장 승인을 요청함")
+    elif expect.get("needs_approval") is False:
+        if step.get("approval") is not None:
+            problems.append("승인이 필요 없는 단계에서 문장 승인을 요청함")
+        if expect["action"] == "ACTION":  # D2: 문서는 끝났으니 문장 없이 면접 질문만 보여 준다
+            if step.get("sentence") or step.get("sentence_ids"):
+                problems.append("승인이 필요 없는 단계에서 수정 문장을 제시함")
+            if not step.get("questions"):
+                problems.append("예상 질문이 없음")
     if ask := expect.get("ask"):
         name, purpose = ask
         if not asks_for(step.get("ask_user"), purpose):

@@ -43,9 +43,21 @@ class JudgeTest(TestCase):
         self.assertEqual(len(judge("S04", result, self.expected, TEXT)), 2)
 
     def test_s05_must_not_ask_approval_when_documents_done(self):
-        result = {"steps": [step("ACTION", [("evidence", "RAG-CALC", "    assert total == 3")], approval="pending"),
+        result = {"steps": [step("ACTION", [("evidence", "RAG-CALC", "    assert total == 3")], approval="pending",
+                                 questions=["어떻게 검증했나요?"]),
                             step("SILENT")], "outbox_count": 0}
         self.assertEqual(judge("S05", result, self.expected, TEXT), ["단계: 승인이 필요 없는 단계에서 문장 승인을 요청함"])
+
+    def test_s05_shows_questions_only(self):
+        """#91 리뷰: D2는 면접 질문만 보여 준다. 질문이 없거나 수정 문장을 내면 실패다."""
+        calc = [("evidence", "RAG-CALC", "    assert total == 3")]
+        passing = {"steps": [step("ACTION", calc, questions=["어떻게 검증했나요?"]), step("SILENT")], "outbox_count": 0}
+        self.assertEqual(judge("S05", passing, self.expected, TEXT), [])
+        empty = {"steps": [step("ACTION", calc, questions=[]), step("SILENT")], "outbox_count": 0}
+        self.assertEqual(judge("S05", empty, self.expected, TEXT), ["단계: 예상 질문이 없음"])
+        sentence = {"steps": [step("ACTION", calc, questions=["어떻게 검증했나요?"], sentence="검증했습니다.",
+                                   sentence_ids=["RAG-CALC"]), step("SILENT")], "outbox_count": 0}
+        self.assertEqual(judge("S05", sentence, self.expected, TEXT), ["단계: 승인이 필요 없는 단계에서 수정 문장을 제시함"])
 
     def s08(self, **d9):
         chunk = ("evidence", "RAG-CHUNK", "feat: 청킹")
@@ -69,7 +81,8 @@ class JudgeTest(TestCase):
 
     def test_s09_fails_without_author_question(self):
         """#91 리뷰: HOLD여도 본인 작업을 묻지 않거나 다른 것을 물으면 실패다."""
-        for ask in (None, "공고의 필수 요건과 직접 구현한 범위를 확인할 수 있는 커밋을 연결해 주세요."):
+        for ask in (None, "공고의 필수 요건과 직접 구현한 범위를 확인할 수 있는 커밋을 연결해 주세요.",
+                    "직접 구현을 확인할 수 있는 커밋은 어떤 건가요?"):  # 증빙 커밋 요청은 본인 몫 식별이 아니다
             result = {"steps": [step("HOLD", ask_user=ask)], "outbox_count": 0}
             self.assertEqual(judge("S09", result, self.expected, TEXT),
                              ["단계: 질문이 목적과 다름 (기대: 작업 중 본인이 한 것을 고르게 묻기)"])
