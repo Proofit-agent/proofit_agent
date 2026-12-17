@@ -102,6 +102,32 @@ class ResumeReviewTest(unittest.TestCase):
             review_resume(RESUME, POSTING, llm=self.model)
         self.verifier.invoke.assert_called()
 
+    def test_model_cannot_quote_only_the_teammates_action(self):
+        resume = "팀 동료가 SQL 파이프라인을 구축했습니다. 저는 문서화를 담당했습니다.\n" + RESUME
+        draft = sample()
+        draft.edits[0].before = "SQL 파이프라인을 구축했습니다."
+        draft.edits[0].after = "SQL 파이프라인을 구축하고 문서화했습니다."
+        self.author.invoke.return_value = draft
+        with self.assertRaises(ResumeReviewError):
+            review_resume(resume, POSTING, llm=self.model)
+        self.verifier.invoke.assert_not_called()
+
+    def test_verifier_receives_attribution_from_outside_the_selected_line(self):
+        resume = "다음은 동료가 담당한 업무입니다.\nSQL 파이프라인 구축\n" + RESUME
+        draft = sample()
+        draft.edits[0].before = "SQL 파이프라인 구축"
+        draft.edits[0].after = "SQL 파이프라인을 구축했습니다."
+        self.author.invoke.side_effect = [draft, sample()]
+
+        def verify(messages, **kwargs):
+            data = json.loads(messages[1][1])
+            self.assertEqual(data["resume"], resume)
+            return _Verification(rejected=[0] if data["edits"][0]["before"] == "SQL 파이프라인 구축" else [])
+
+        self.verifier.invoke.side_effect = verify
+        self.assertEqual(review_resume(resume, POSTING, llm=self.model), sample())
+        self.assertEqual(self.verifier.invoke.call_count, 2)
+
     def test_unchanged_and_duplicate_checklist_fail(self):
         for bad in ("edit", "list"):
             with self.subTest(bad=bad):
