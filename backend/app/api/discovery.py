@@ -38,14 +38,21 @@ def install(app: FastAPI):
     Session = Annotated[str, Depends(app.state.current_session)]
     path = "/api/users/guest/preferences"
 
+    def watch():
+        # 시작 단계(lifespan)가 돌지 않은 서버리스 인스턴스는 500 대신 승인과 같은 503으로 답한다
+        found = getattr(app.state, "watch", None)
+        if found is None:
+            raise HTTPException(503, "서버가 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요.")
+        return found
+
     @app.get(path)
     def read(session: Session):
-        return setup(app.state.watch.profiles.get(session, "guest"))
+        return setup(watch().profiles.get(session, "guest"))
 
     def change(session, preferences):
         with app.state.session_guard(session, "guest"):
             profile = Profile(preferences=preferences)
-            with app.state.watch.connections.connection() as conn:
+            with watch().connections.connection() as conn:
                 conn.execute("""
                     insert into profiles(session_id,user_id,profile) values (%s,'guest',%s)
                     on conflict(session_id,user_id) do update
@@ -68,7 +75,7 @@ def install(app: FastAPI):
         state = read(session)
         if not state["preferences"] or not state["portfolio"]:
             return dict(**state, items=[], busy=False, incomplete=False)
-        pool = app.state.watch.connections
+        pool = watch().connections
         sources, incomplete = fresh_sources(pool)
         stats = BatchStats()
         for _ in recommend_all(pool, sources, checked_at=datetime.now(timezone.utc),

@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.api.discovery import install
 from backend.app.graph.reassessment import fit_agent
-from backend.app.services.greenhouse_watch import collect
+from backend.app.services.greenhouse_watch import collect, recommend_fresh
 from backend.app.services.preferences import Preferences
 
 from backend.app.services.greenhouse_sync import sync_posting
@@ -225,15 +225,41 @@ class BatchTest(unittest.TestCase):
         with self.client() as client, patch("backend.app.services.greenhouse_watch.list_postings",
                                            return_value=[self.source]), \
                 patch("backend.app.services.recommendations.default_llm", return_value=self.model):
-            self.assertEqual(collect(test_db.URL, None, []), 0)
+            fresh = []
+            self.assertEqual(collect(test_db.URL, None, [], fresh), 0)
+            self.assertEqual(recommend_fresh(test_db.URL, fresh), 0)
             self.invoke.assert_not_called()
             client.put("preferences", json={"positions": ["마케팅"]})
+            self.assertEqual(collect(test_db.URL, None, []), 0)
+            self.invoke.assert_not_called()  # 수집은 추천을 하지 않는다(#86 리뷰). 추천은 승인 전 재평가 뒤에 따로 한다
             for _ in range(2):
-                self.assertEqual(collect(test_db.URL, None, []), 0)
+                fresh = []
+                self.assertEqual(collect(test_db.URL, None, [], fresh), 0)
+                self.assertEqual(recommend_fresh(test_db.URL, fresh), 0)
             self.invoke.assert_called_once()
             with patch("backend.app.api.discovery.fresh_sources", return_value=([self.source], False)):
                 self.assertEqual(len(client.post("recommendations").json()["items"]), 1)
             self.invoke.assert_called_once()
+
+    def test_time_budget_defers_remaining_users_to_the_next_run(self):
+        """시간 예산이 끝나면 새 사용자를 시작하지 않는다. 이력이 그대로라 다음 주기에 평가한다."""
+        stats = BatchStats()
+        self.assertEqual(list(recommend_all(self.pool, [self.source], checked_at=NOW, llm=self.model,
+                                            stats=stats, deadline=0)), [])
+        self.invoke.assert_not_called()
+        self.assertEqual((stats.deferred_users, stats.evaluated_users), (2, 0))  # 만료된 세션은 대상이 아니다
+        self.assertEqual(len(list(recommend_all(self.pool, [self.source], checked_at=NOW, llm=self.model))), 2)
+
+    def test_discovery_is_503_without_watch(self):
+        """서버리스에서 시작 단계가 돌지 않았으면 승인과 같은 503으로 답한다."""
+        app = FastAPI()
+        app.state.current_session = lambda: "s"
+        app.state.session_guard = lambda *_: nullcontext()
+        install(app)
+        with TestClient(app, base_url="http://testserver/api/users/guest/") as client:
+            for method, path in (("get", "preferences"), ("put", "preferences"), ("post", "recommendations")):
+                body = {"json": {"positions": ["마케팅"]}} if method == "put" else {}
+                self.assertEqual(getattr(client, method)(path, **body).status_code, 503, (method, path))
 
     def test_only_active_sessions_and_unseen_versions(self):
         seen = {("other", "guest"): {(self.source.posting_id, 1)}}

@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -101,6 +102,7 @@ class BatchStats:
     evaluated_users: int = 0
     failed_users: int = 0
     skipped_users: int = 0
+    deferred_users: int = 0  # 시간 예산이 끝나 이번 주기에 시작하지 않은 사용자
     candidates: int = 0
 
 
@@ -289,8 +291,10 @@ def _catalog(pool, sources):
 
 def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
                   checked_at: datetime, seen_by_user=None, llm=None, fit_llm=None, stats: BatchStats | None = None,
-                  target: tuple[str, str] | None = None, onboarded=False):
+                  target: tuple[str, str] | None = None, onboarded=False, deadline: float | None = None):
     """수집 직후 호출한다. 결과를 순회하면 stats에서 실패와 정상적인 빈 결과를 구분할 수 있다.
+
+    deadline(time.monotonic 기준)이 지나면 남은 사용자는 시작하지 않고 deferred_users로 센다.
 
     이력은 후보 평가 완료를 뜻한다. 실제 화면 노출이나 알림 전달 확인은 별도다.
     """
@@ -308,7 +312,10 @@ def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
               and (not %s or (p.session_id=%s and p.user_id=%s))
         """, (onboarded, target is not None, *(target or ("", "")))).fetchall()
     log = logging.getLogger(__name__)
-    for user in users:
+    for done, user in enumerate(users):
+        if deadline is not None and time.monotonic() >= deadline:
+            stats.deferred_users += len(users) - done
+            break
         session, uid = user["session_id"], user["user_id"]
         row = _claim(pool, session, uid)
         if not row:

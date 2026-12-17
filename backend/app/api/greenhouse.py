@@ -25,7 +25,7 @@ from backend.app import db
 from backend.app.api import COOKIE
 from backend.app.api.live import create_live_app, live_agents
 from backend.app.api.work_jobs import hold
-from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
+from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect, recommend_fresh
 from backend.app.api.discovery import install as install_discovery
 from contracts import AgentResponse
 
@@ -38,14 +38,17 @@ CRON_JOBS = 3  # cron 한 번에 이어서 돌릴 남은 작업물 재평가 수
 async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval: int, stop: asyncio.Event):
     with httpx.Client(timeout=15) as client:
         while not stop.is_set():
+            fresh = []
             try:
-                await asyncio.to_thread(collect, url, client, boards)
+                await asyncio.to_thread(collect, url, client, boards, fresh)
             except Exception as error:
                 log.warning("Greenhouse 수집 실패 (%s)", type(error).__name__)
             try:
                 await asyncio.to_thread(watch.pending)
             except Exception as error:
                 log.warning("공고 재평가 실패 (%s)", type(error).__name__)
+            # 맞춤 공고 추천은 승인 전 재평가 뒤에 한다
+            await asyncio.to_thread(recommend_fresh, url, fresh)
             try:
                 await asyncio.wait_for(stop.wait(), timeout=interval)
             except asyncio.TimeoutError:
@@ -114,9 +117,10 @@ def create_app(*, serverless=False) -> FastAPI:
                 hold(lock)
                 # 공고 수집과 알림을 먼저 한다. 남은 작업물 재평가가 시간 한도를 다 써서 수집이 밀리지 않게 한다
                 watch = app.state.watch
+                fresh = []
                 try:
                     with httpx.Client(timeout=15) as client:
-                        failures = collect(url, client, boards)
+                        failures = collect(url, client, boards, fresh)
                 except Exception as error:
                     log.warning("Greenhouse 수집 실패 (%s)", type(error).__name__)
                     failures = 1
@@ -134,6 +138,8 @@ def create_app(*, serverless=False) -> FastAPI:
                     except Exception as error:
                         log.warning("남은 작업물 재평가 실패 (%s)", type(error).__name__)
                         failures += 1
+                # 맞춤 공고 추천은 승인 전 재평가와 남은 재평가 뒤에, 정해 둔 시간 안에서만 한다(#86 리뷰)
+                failures += recommend_fresh(url, fresh)
                 # Vercel cron은 실패를 다시 부르지 않는다. 503은 로그에 남기는 표시이고, 재시도는 다음 cron이다
                 return JSONResponse({"failures": failures}, status_code=503 if failures else 200)
 
