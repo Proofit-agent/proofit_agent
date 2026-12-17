@@ -133,9 +133,26 @@ class Runner:
                                            company=h["company"], position=h["position"], raw_text=body(name),
                                            requirements=requirements)
         posting = self.extracted[name]
+        self._translate_preparation(event, name, posting)
         if previous is None and event.type == EventType.EVIDENCE_ADDED:
             return {"posting": posting, "changed_requirement_ids": []}
         return {"posting": posting, "changed_requirement_ids": changed_requirement_ids(previous, posting)}
+
+    def _translate_preparation(self, event, name: str, posting) -> None:
+        """예제 준비 기록은 정답지 요건 ID로 적혀 있다. 같은 문구로 추출된 요건의 ID로 옮긴다.
+
+        실제 서비스에서는 준비 기록이 서비스가 붙인 요건 ID로 남으므로, 이 옮기기는 예제를 실행할 때만 필요하다.
+        """
+        from backend.app.agents.posting_extract import _normalized
+        by_text = {_normalized(r.text): r.requirement_id for r in posting.requirements}
+        ids = {r["requirement_id"]: by_text.get(_normalized(r["text"]), r["requirement_id"])
+               for r in self.answers[name]}
+        profile = self.profiles.get(event.session_id, event.user_id)
+        moved = lambda done: list(dict.fromkeys(ids.get(i, i) for i in done))  # noqa: E731
+        preparation = profile.preparation.model_copy(update={
+            "practice_done": moved(profile.preparation.practice_done),
+            "document_done": moved(profile.preparation.document_done)})
+        self.profiles.put(event.session_id, event.user_id, profile.model_copy(update={"preparation": preparation}))
 
     def start(self, session: str, user_id: str, practice_done=()):
         from backend.app.services.profiles import Profile
