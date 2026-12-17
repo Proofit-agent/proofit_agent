@@ -71,9 +71,12 @@ class _Conversation(Orchestrator):
         raise HTTPException(422, "공고 또는 작업물 등록 API를 사용해 주세요.")
 
 
-def create_live_app() -> FastAPI:
+def create_live_app(*, serverless=False) -> FastAPI:
     check_model_config()  # LLM_PROVIDER 오타나 hybrid 키 누락은 서버를 띄우기 전에 알린다
     url = os.environ.get("DATABASE_URL")
+    if serverless and not url:
+        # 서버리스 인스턴스는 요청마다 바뀔 수 있어 메모리에 세션과 재평가 상태를 둘 수 없다
+        raise RuntimeError("Vercel에는 DATABASE_URL이 필요합니다.")
     locks = None
     lifespan = None
     if url:
@@ -119,7 +122,7 @@ def create_live_app() -> FastAPI:
         if not sessions.valid(session_id):
             raise db.SessionGone()
         try:
-            return postings.reassess(session_id, user_id, works, added)
+            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None)
         except PermissionError:
             raise db.SessionGone() from None
 
@@ -141,7 +144,14 @@ def create_live_app() -> FastAPI:
     app.state.reassess = reassess
     app.state.session_guard = session_guard
     # 토큰은 GitHub 요청 한도를 늘리는 데만 쓴다. 없으면 서버 전체가 시간당 60회를 나눠 쓴다
-    work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None))
+    jobs = None
+    if serverless:
+        from backend.app.api.work_jobs import PostgresJobs
+
+        # 응답 뒤 인스턴스가 멈출 수 있어 재평가 상태를 DB에 둔다. 실행 잠금은 풀 밖의 연결로 쥔다
+        jobs = PostgresJobs(connections, url, postings.recover_results)
+        profiles.on_work = lambda key, conn: jobs.start(key, conn)
+    work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None), jobs)
     Session = Annotated[str, Depends(current)]
 
     @app.get("/api/users/{user_id}/postings")
