@@ -148,6 +148,18 @@ class LoginTest(unittest.TestCase):
         self.assertNotIn(auth.LOGIN, self.client.cookies)
         self.assertEqual(test_db.count("account_logins"), 0)
 
+    def test_stale_inbox_cannot_save_into_the_new_account(self):
+        """#84 리뷰(P1): 받은 공고함을 연 뒤 다른 탭에서 계정이 바뀌면, 이전 화면의 저장·조회는 새 계정에 닿지 않는다."""
+        from backend.app.api import greenhouse
+
+        with TestClient(greenhouse.create_app(serverless=True), base_url=ORIGIN, follow_redirects=False) as inbox:
+            old = self.sign_in(inbox, self.uid)
+            new = self.sign_in(inbox, uuid4())  # 다른 탭에서 다른 계정으로 로그인해 쿠키가 바뀌었다
+            stale = {"X-Proofit-Context": old}
+            self.assertEqual(inbox.put("/api/users/guest/greenhouse/greenhouse-sample-1", headers=stale).status_code, 401)
+            self.assertEqual(inbox.get("/api/users/guest/alerts", headers=stale).status_code, 401)
+            self.assertEqual(inbox.get("/api/users/guest/alerts", headers={"X-Proofit-Context": new}).status_code, 200)
+
     def test_expired_logins_of_any_account_are_removed(self):
         """#84 리뷰: 로그아웃 없이 떠난 기기의 만료된 로그인 행은 다음 로그인 때 계정과 상관없이 지운다."""
         self.sign_in(self.other, uuid4())
