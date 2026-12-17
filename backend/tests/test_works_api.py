@@ -224,6 +224,66 @@ class ServerlessWorksApiTest(PostgresWorksApiTest):
 
     serverless = True
 
+    def test_enqueue_failure_rolls_back_evidence(self):
+        """예약이 실패하면 근거만 남아 같은 작업물을 다시 넣지 못하는 일이 없어야 한다."""
+        jobs = self.app.state.work_jobs
+        with patch.object(jobs, "start", side_effect=RuntimeError("예약 중단")):
+            with self.assertRaisesRegex(RuntimeError, "예약 중단"):
+                self.add_mine()
+            with self.assertRaisesRegex(RuntimeError, "예약 중단"):
+                self.client.post(WORKS + "/til", json={"title": "t", "text": "b"})
+        self.assertEqual(self.client.get(WORKS).json(), [])
+        self.assertEqual(jobs.pending(), [])
+        self.assertTrue(self.add_mine().json()["reassessing"])
+
+    def test_retry_after_commit_before_background_task(self):
+        """등록 응답 전 서버가 중단돼도 같은 TIL을 다시 넣으면 기존 예약을 이어받는다."""
+        from backend.app.services.works import Works
+
+        body = {"title": "t", "text": "b"}
+        original = Works.add_til
+
+        def interrupted(*args):
+            original(*args)
+            raise RuntimeError("응답 중단")
+
+        with patch.object(Works, "add_til", interrupted), self.assertRaisesRegex(RuntimeError, "응답 중단"):
+            self.client.post(WORKS + "/til", json=body)
+        jobs = self.app.state.work_jobs
+        self.assertEqual(jobs.pending(), [(self.client.cookies["proofit_session"], "guest")])
+        retry = self.client.post(WORKS + "/til", json=body).json()
+        self.assertEqual(retry, {"evidence_ids": [], "left": 0, "reassessing": True})
+        self.assertEqual(jobs.pending(), [])
+        self.assertFalse(self.client.post(WORKS + "/til", json=body).json()["reassessing"])
+
+    def test_crash_after_action_recovers_only_this_job(self):
+        """S08·S10: 대화만 커밋된 순간 중단되면 승인 요청을 다시 만들지 않고 복원한다."""
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        jobs = self.app.state.work_jobs
+        key = (self.client.cookies["proofit_session"], "guest")
+        with patch.object(jobs, "run"):
+            self.add_mine()
+        real = self.app.state.reassess
+
+        def stop_after_checkpoint(*args):
+            self.assertEqual(real(*args)["survey"].decision, "ACTION")
+            raise SystemExit
+
+        with patch.object(self.app.state, "reassess", side_effect=stop_after_checkpoint), self.assertRaises(SystemExit):
+            self.app.state.run_work_job(key)
+        path = "/api/conversations/guest/survey"
+        saved = self.client.get(path).json()
+        with TestClient(create_live_app(serverless=True)) as other:
+            other.cookies.update(self.client.cookies)
+            status = other.get(WORKS + "/reassess").json()
+            self.assertEqual(status, {"running": False, "failed": False, "results": {"survey": saved["response"]}})
+            current = other.get(path).json()
+            self.assertEqual(current["approval"], saved["approval"])
+            self.assertEqual(current["pack"], saved["pack"])
+            other.post(WORKS + "/reassess")
+            self.assertEqual(other.get(WORKS + "/reassess").json()["results"], {})
+
     def test_status_request_finishes_a_lost_background_job(self):
         """응답 뒤 인스턴스가 멈춰 BackgroundTasks가 돌지 못해도, 화면이 상태를 물을 때 이어서 끝낸다."""
         self.client.put(JOB, json=POSTING)

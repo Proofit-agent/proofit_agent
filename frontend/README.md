@@ -23,7 +23,8 @@ Next.js 앱은 브라우저와 같은 출처의 `/api/*`로 요청한다. Next.j
 
 - 프로젝트의 Root Directory는 비워 둔다(저장소 루트). `/api/*`는 FastAPI로, 나머지는 화면으로 간다. 화면은 `PROOFIT_INTEGRATED=1`로 빌드되므로 `PROOFIT_API_ORIGIN`은 넣지 않는다.
 - 환경변수는 API에만 쓰인다: `DATABASE_URL`(Supabase, 포트 5432), `OPENAI_API_KEY`, `GITHUB_TOKEN`, `GREENHOUSE_BOARDS`, `CRON_SECRET`(긴 임의 문자열). `COOKIE_SECURE`는 넣지 않는다(HTTPS 쿠키).
-- 배포 전에 `supabase/migrations/20261216100000_work_reassessments.sql`과 `20261216110000_work_reassessment_attempts.sql`을 적용한다. 서버리스 인스턴스는 요청마다 바뀔 수 있어 작업물 재평가 상태를 이 표에 둔다.
+- 배포 전에 `supabase/migrations/`에서 `20261216100000_work_reassessments.sql`, `20261216110000_work_reassessment_attempts.sql`, `20261217090000_work_reassessment_events.sql` 순서로 미적용 파일을 적용한다.
+- GitHub·TIL 근거와 재평가 예약을 함께 저장한다. 분석 결과가 대화에 저장된 직후 서버가 중단되면 다음 실행에서 공고별 사건 ID를 대조해 결과를 복구한다. 이미 완료한 공고의 대비 팩과 승인을 다시 만들지 않는다.
 - 응답을 보낸 뒤의 작업이 끝까지 돈다는 보장이 없다. 그래서
   - 작업물 재평가는 화면이 `GET /api/users/{user}/works/reassess`로 상태를 물을 때, 남은 일이 있으면 그 요청 안에서 끝까지 돌리고 결과를 준다. 그동안 화면은 '검토 중'이다. 다른 인스턴스가 돌리는 중이면 기다리지 않고 지금 상태를 주고, 화면은 2.2초 뒤 다시 묻는다.
   - 이 요청이 함수 시간 한도에 걸려 502~504가 오면 화면은 실패로 보지 않고 두 번 더 묻는다. 같은 재평가를 3번 시작하고도 끝내지 못하면 실패로 끝낸다(모델 비용 상한). 사용자가 다시 시도하면 새로 센다.

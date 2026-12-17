@@ -29,23 +29,37 @@ class PostgresJobs:
 
     resumable = True  # 상태 조회가 남은 작업을 이어서 돌려도 된다
 
-    def __init__(self, connections, url):
+    def __init__(self, connections, url, recover_results):
         self.connections = connections
         self.url = url
+        self.recover_results = recover_results
 
-    def start(self, key):
-        with self.connections.connection() as conn:
-            row = conn.execute("""
-                insert into work_reassessments as j (session_id, user_id)
-                select session_id, %s from sessions where session_id=%s and expires_at>now()
-                on conflict (session_id, user_id) do update
-                set generation=j.generation+1, running=true, failed=false, attempts=0,
-                    results=case when j.running then j.results else '{}'::jsonb end
-                returning generation
-            """, (key[1], key[0])).fetchone()
-            if not row:
-                raise db.SessionGone()
+    def start(self, key, conn=None):
+        if conn is None:  # 사용자가 직접 재시도한 경우
+            with self.connections.connection() as connection:
+                return self.start(key, connection)
+        row = conn.execute("""
+            insert into work_reassessments as j (session_id, user_id)
+            select session_id, %s from sessions where session_id=%s and expires_at>now()
+            on conflict (session_id, user_id) do update
+            set generation=j.generation+1, running=true, failed=false, attempts=0,
+                events=case when j.running or j.failed then j.events else '{}'::jsonb end,
+                results=case when j.running then j.results else '{}'::jsonb end
+            returning generation
+        """, (key[1], key[0])).fetchone()
+        if not row:
+            raise db.SessionGone()
         return True
+
+    def remember(self, event):
+        # 체크포인트가 먼저 커밋될 수 있으므로 그래프 실행 전에 사건 ID를 기록한다.
+        with self.connections.connection() as conn:
+            updated = conn.execute("""
+                update work_reassessments set events=events || %s
+                where session_id=%s and user_id=%s and running
+            """, (Jsonb({event.posting_id: event.event_id}), event.session_id, event.user_id))
+            if not updated.rowcount:
+                raise db.SessionGone()
 
     def status(self, key):
         with self.connections.connection() as conn:
@@ -72,31 +86,33 @@ class PostgresJobs:
                     return
                 hold(lock)
                 row = lock.execute("""
-                    select generation, attempts from proofit_private.work_reassessments
+                    select generation, attempts, events from proofit_private.work_reassessments
                     join proofit_private.sessions using (session_id)
                     where session_id=%s and user_id=%s and running and expires_at>now()
                 """, key).fetchone()
                 if not row:
                     return
+                restored = self.recover_results(*key, row["events"])
+                results = {k: v.model_dump(mode="json") for k, v in restored.items()}
                 with self.connections.connection() as conn:
                     # 시작 기록은 잠금 트랜잭션 밖에서 바로 남긴다. 도중에 꺼져도 횟수는 남는다
                     if row["attempts"] >= MAX_ATTEMPTS:
                         log.warning("작업물 재평가를 %d번 끝내지 못해 실패로 둡니다", row["attempts"])
                         conn.execute("""
-                            update work_reassessments set running=false, failed=true
+                            update work_reassessments set running=false, failed=true, results=results || %s
                             where session_id=%s and user_id=%s and generation=%s
-                        """, (*key, row["generation"]))
+                        """, (Jsonb(results), *key, row["generation"]))
                         return
                     conn.execute("""
                         update work_reassessments set attempts=attempts+1
                         where session_id=%s and user_id=%s and generation=%s
                     """, (*key, row["generation"]))
                 try:
-                    results = {k: v.model_dump(mode="json") for k, v in once().items()}
+                    results.update({k: v.model_dump(mode="json") for k, v in once().items()})
                     failed = False
                 except Exception as error:
                     log.warning("작업물 재평가 실패 (%s)", type(error).__name__)
-                    results, failed = {}, True
+                    failed = True
                 with self.connections.connection() as conn:
                     conn.execute("""
                         update work_reassessments set results=results || %s, attempts=0,

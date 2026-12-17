@@ -122,7 +122,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
         if not sessions.valid(session_id):
             raise db.SessionGone()
         try:
-            return postings.reassess(session_id, user_id, works, added)
+            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None)
         except PermissionError:
             raise db.SessionGone() from None
 
@@ -149,7 +149,8 @@ def create_live_app(*, serverless=False) -> FastAPI:
         from backend.app.api.work_jobs import PostgresJobs
 
         # 응답 뒤 인스턴스가 멈출 수 있어 재평가 상태를 DB에 둔다. 실행 잠금은 풀 밖의 연결로 쥔다
-        jobs = PostgresJobs(connections, url)
+        jobs = PostgresJobs(connections, url, postings.recover_results)
+        profiles.on_work = lambda key, conn: jobs.start(key, conn)
     work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None), jobs)
     Session = Annotated[str, Depends(current)]
 

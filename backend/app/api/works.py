@@ -162,6 +162,13 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
             tasks.add_task(run_job, key)
 
     def added_out(tasks: BackgroundTasks, session_id: str, user_id: str, added: Added) -> AddedOut:
+        if getattr(jobs, "resumable", False):
+            # 저장 트랜잭션에서 이미 예약했다. 응답 유실 뒤 동일 입력을 보내도 남은 작업을 확인한다.
+            key = (session_id, user_id)
+            pending = bool(added.evidence_ids) or jobs.status(key).running
+            if pending:
+                tasks.add_task(run_job, key)
+            return AddedOut(evidence_ids=added.evidence_ids, left=added.left, reassessing=pending)
         if added.evidence_ids:
             schedule(tasks, session_id, user_id)
         return AddedOut(evidence_ids=added.evidence_ids, left=added.left, reassessing=bool(added.evidence_ids))
