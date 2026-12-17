@@ -77,6 +77,14 @@ class PostgresJobs:
             """).fetchall()
         return [(r["session_id"], r["user_id"]) for r in rows]
 
+    def _restore(self, key, events):
+        """중단된 작업이 끝낸 결과를 되살린다. 대화 잠금을 못 얻거나 세션이 끝났으면 복원 없이 넘어간다."""
+        try:
+            return {k: v.model_dump(mode="json") for k, v in self.recover_results(*key, events).items()}
+        except Exception as error:
+            log.warning("작업물 재평가 결과 복원 실패 (%s)", type(error).__name__)
+            return {}
+
     def run(self, key, once):
         # 잠금과 결과 저장을 분리한다. 분석 중 새 근거가 들어오면 세대 번호가 바뀐다.
         while True:
@@ -92,8 +100,6 @@ class PostgresJobs:
                 """, key).fetchone()
                 if not row:
                     return
-                restored = self.recover_results(*key, row["events"])
-                results = {k: v.model_dump(mode="json") for k, v in restored.items()}
                 with self.connections.connection() as conn:
                     # 시작 기록은 잠금 트랜잭션 밖에서 바로 남긴다. 도중에 꺼져도 횟수는 남는다
                     if row["attempts"] >= MAX_ATTEMPTS:
@@ -101,12 +107,14 @@ class PostgresJobs:
                         conn.execute("""
                             update work_reassessments set running=false, failed=true, results=results || %s
                             where session_id=%s and user_id=%s and generation=%s
-                        """, (Jsonb(results), *key, row["generation"]))
+                        """, (Jsonb(self._restore(key, row["events"])), *key, row["generation"]))
                         return
                     conn.execute("""
                         update work_reassessments set attempts=attempts+1
                         where session_id=%s and user_id=%s and generation=%s
                     """, (*key, row["generation"]))
+                # 복원은 횟수를 올린 뒤에 한다. 대화가 쓰이는 중이라 실패해도 상한에 걸린다
+                results = self._restore(key, row["events"])
                 try:
                     results.update({k: v.model_dump(mode="json") for k, v in once().items()})
                     failed = False

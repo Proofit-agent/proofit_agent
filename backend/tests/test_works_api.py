@@ -293,6 +293,21 @@ class ServerlessWorksApiTest(PostgresWorksApiTest):
         status = self.client.get(WORKS + "/reassess").json()
         self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
 
+    def test_restore_failure_does_not_stop_the_job(self):
+        """중단된 결과를 되살리다 대화가 쓰이는 중이어도 상태 조회가 500으로 끝나지 않고 재평가를 마친다."""
+        from backend.app import db
+
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        jobs = self.app.state.work_jobs
+        with patch.object(jobs, "run"):
+            self.add_mine()
+        with patch.object(jobs, "recover_results", side_effect=db.ConversationBusy()):
+            response = self.client.get(WORKS + "/reassess")
+        self.assertEqual(response.status_code, 200)
+        status = response.json()
+        self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
+
     def test_job_that_keeps_dying_ends_as_failed(self):
         """재평가 도중 인스턴스가 계속 꺼져도 같은 재평가를 끝없이 다시 돌리지 않는다(모델 비용 상한)."""
         from contextlib import suppress
