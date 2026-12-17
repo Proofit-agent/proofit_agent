@@ -254,7 +254,9 @@ def _finish(pool, session, uid, row, pending, history, candidates):
                 del history[key]
             elif key in by_id:
                 c = by_id[key]
+                match = next((m for m in c.fit["matches"] if m.requirement_id == c.requirement_id), None)
                 history[key].update(checked_at=c.checked_at.isoformat(), rank=candidates.index(c),
+                                    evidence_ids=match.evidence_ids if match else [],
                                     line_hash=hashlib.sha256(c.portfolio_line.encode()).hexdigest(),
                                     decision=c.fit["decision"].value, interest_id=c.requirement_id,
                                     interest_status=c.interest_status.value, action_ids=c.action_requirement_ids)
@@ -337,3 +339,39 @@ def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
             yield session, uid, candidate
     if stats.failed_users and not stats.evaluated_users:
         log.error("추천 평가 전체 실패 (%d명)", stats.failed_users)
+
+
+def current_results(pool, session, uid, sources):
+    """새 평가와 캐시 모두 현재 원문, 사용자 입력, 저장 여부를 다시 대조한다."""
+    catalog = _catalog(pool, sources)
+    with pool.connection() as conn:
+        row = conn.execute("""
+            select profile, recommendation_history, recommendation_lease_until > now() as busy
+            from profiles join sessions using(session_id)
+            where session_id=%s and user_id=%s and expires_at>now()
+        """, (session, uid)).fetchone()
+    if not row:
+        raise db.SessionGone()
+    profile = Profile.model_validate(row["profile"])
+    doc = next((e for e in reversed(profile.evidence) if e.kind == EvidenceKind.PORTFOLIO), None)
+    if not profile.preferences or not doc:
+        return [], False
+    lines = {hashlib.sha256(line.strip().encode()).hexdigest(): line.strip()
+             for line in doc.excerpt.splitlines()}
+    pairs, history = _pending(pool, session, uid, catalog, row, set(), Filters.for_profile(profile), cached=True)
+    titles = {e.evidence_id: e.title for e in profile.evidence if e.kind != EvidenceKind.PORTFOLIO}
+    items = []
+    for source, job in pairs:
+        h = history[job.posting_id]
+        text = next((r.text for r in job.requirements if r.requirement_id == h["interest_id"]), None)
+        line = lines.get(h.get("line_hash"))
+        if text and text in job.raw_text and line:
+            items.append(dict(posting_id=job.posting_id, version=job.version, company=job.company,
+                              position=job.position, location=source.location, seniority=source.seniority,
+                              employment=source.employment, source_url=source.url, deadline=job.deadline,
+                              portfolio_line=line, requirement=text, interest_status=h["interest_status"],
+                              evidence_titles=[titles[k] for k in h.get("evidence_ids", []) if k in titles],
+                              checked_at=h["checked_at"], decision=h["decision"]))
+    items.sort(key=lambda i: history[i["posting_id"]]["rank"])
+    items.sort(key=lambda i: i["checked_at"], reverse=True)
+    return items[:3], bool(row["busy"])

@@ -22,6 +22,7 @@ from psycopg_pool import PoolTimeout
 from backend.app import db
 from backend.app.api import COOKIE
 from backend.app.api.live import create_live_app, live_agents
+from backend.app.api.discovery import install
 from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
 from contracts import AgentResponse
 
@@ -141,6 +142,8 @@ def create_app() -> FastAPI:
         await asyncio.to_thread(guard.__exit__, None, None, None)
         response.headers["Cache-Control"] = "no-store"
         return response
+
+    install(app)
 
     @app.get("/inbox", include_in_schema=False)
     def inbox():

@@ -18,6 +18,7 @@ from backend.app.graph.orchestrator import Orchestrator
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.outbox import PostgresOutbox
 from backend.app.services.profiles import PostgresProfiles
+from backend.app.services.recommendations import BatchStats, recommend_all
 from backend.app.tools.greenhouse import list_postings
 from contracts import AgentResponse, AgentState, Decision, Event, EventType, Posting, hash_evidence
 
@@ -31,6 +32,7 @@ class EvaluationPending(Exception):
 def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
     """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다."""
     failures = 0
+    fresh = []
     configured = {name.strip().lower() for name in boards if name.strip()}
     with psycopg.connect(url, autocommit=True, prepare_threshold=None, connect_timeout=10) as conn:
         known = {row[0] for row in conn.execute("select posting_id from proofit_private.greenhouse_postings")}
@@ -47,9 +49,21 @@ def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
                     continue
                 try:
                     sync_posting(conn, source)
+                    fresh.append(source)
                 except Exception as error:
                     log.warning("공고 %s 수집 실패 (%s)", source.posting_id, type(error).__name__)
                     failures += 1
+    if fresh:
+        stats = BatchStats()
+        try:
+            with db.pool(url, max_size=1) as pool:
+                for _ in recommend_all(pool, fresh, checked_at=datetime.now(timezone.utc),
+                                       onboarded=True, stats=stats):
+                    pass
+            failures += stats.failed_users
+        except Exception as error:
+            log.warning("추천 갱신 실패 (%s)", type(error).__name__)
+            failures += 1
     return failures
 
 

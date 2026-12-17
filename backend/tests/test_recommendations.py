@@ -1,9 +1,17 @@
 import unittest
 from dataclasses import replace
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from contextlib import nullcontext
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import httpx
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from backend.app.api.discovery import install
+from backend.app.services.greenhouse_watch import collect
+from backend.app.services.preferences import Preferences
 
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profile
@@ -139,6 +147,71 @@ class BatchTest(unittest.TestCase):
         self.picks = _Picks(items=[_Pick(posting_id=self.source.posting_id,
                                          portfolio_line=LINE, requirement_id="survey")])
         self.invoke.return_value = self.picks
+
+    def client(self, session="s"):
+        app = FastAPI()
+        app.state.current_session = lambda: session
+        app.state.session_guard = lambda *_: nullcontext()
+        app.state.watch = SimpleNamespace(profiles=PostgresProfiles(self.pool), connections=self.pool)
+        install(app)
+        return TestClient(app, base_url="http://testserver/api/users/guest/")
+
+    def test_preferences_are_scoped_and_do_not_overwrite_portfolio(self):
+        with self.client() as client, self.client("other") as other:
+            for bad in ([], [" "], ["a"] * 7, ["x" * 61], ["\x00"]):
+                self.assertEqual(client.put("preferences", json={"positions": bad}).status_code, 422)
+            response = client.put("preferences", json={"positions": ["  Ｓales ", "sales"]}).json()
+            self.assertEqual(response["preferences"]["positions"], ["sales"])
+            self.assertTrue(response["portfolio"])
+            self.assertIsNone(other.get("preferences").json()["preferences"])
+            PostgresProfiles(self.pool).add_evidence("s", "guest", [evidence("work", "설문 분석")])
+            self.assertEqual(client.get("preferences").json(), response)
+            self.assertIsNone(client.delete("preferences").json()["preferences"])
+            with patch("backend.app.api.discovery.fresh_sources") as fetch:
+                self.assertFalse(client.post("recommendations").json()["items"])
+                fetch.assert_not_called()
+
+    def test_scoped_discovery_rechecks_portfolio_and_current_source(self):
+        prefs = dict(positions=["브랜드 마케팅", "영업"], locations=["부산", "서울"],
+                     seniority=["주니어"], employment=["전일제"])
+        with self.client() as client, self.client("other") as other, \
+                patch("backend.app.api.discovery.fresh_sources") as fetch, \
+                patch("backend.app.services.recommendations.default_llm", return_value=self.model):
+            fetch.return_value = ([self.source], False)
+            other.put("preferences", json=prefs)
+            client.put("preferences", json={**prefs, "locations": ["부산"]})
+            self.assertFalse(client.post("recommendations").json()["items"])
+            self.invoke.assert_not_called()
+            client.put("preferences", json=prefs)
+            result, = client.post("recommendations").json()["items"]
+            self.assertEqual((result["portfolio_line"], result["requirement"]), (LINE, "설문 분석"))
+            self.assertEqual((result["decision"], result["interest_status"]), ("HOLD", "unverified"))
+            client.put("preferences", json={**prefs, "locations": ["서울", "부산"]})
+            self.assertEqual(client.post("recommendations").json()["items"], [result])
+            for sources in ([], [replace(self.source, location="")], [replace(self.source, raw_text="변경")]):
+                fetch.return_value = (sources, False)
+                self.assertFalse(client.post("recommendations").json()["items"])
+            self.invoke.assert_called_once()
+            self.assertEqual(test_db.count("checkpoints"), 0)
+            self.assertEqual(test_db.count("submissions"), 0)
+            fetch.return_value = ([self.source], False)
+            PostgresProfiles(self.pool).put("s", "guest", Profile(preferences=Preferences(**prefs)))
+            self.assertFalse(client.post("recommendations").json()["items"])
+            self.invoke.assert_called_once()
+
+    def test_collection_only_runs_for_opted_in_users(self):
+        with self.client() as client, patch("backend.app.services.greenhouse_watch.list_postings",
+                                           return_value=[self.source]), \
+                patch("backend.app.services.recommendations.default_llm", return_value=self.model):
+            self.assertEqual(collect(test_db.URL, None, []), 0)
+            self.invoke.assert_not_called()
+            client.put("preferences", json={"positions": ["마케팅"]})
+            for _ in range(2):
+                self.assertEqual(collect(test_db.URL, None, []), 0)
+            self.invoke.assert_called_once()
+            with patch("backend.app.api.discovery.fresh_sources", return_value=([self.source], False)):
+                self.assertEqual(len(client.post("recommendations").json()["items"]), 1)
+            self.invoke.assert_called_once()
 
     def test_only_active_sessions_and_unseen_versions(self):
         seen = {("other", "guest"): {(self.source.posting_id, 1)}}
