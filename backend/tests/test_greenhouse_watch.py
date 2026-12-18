@@ -229,6 +229,19 @@ class WatchTest(unittest.TestCase):
 
 @unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
 class ApprovalHttpTest(unittest.TestCase):
+    def test_saved_resume_checks_new_greenhouse_posting_once(self):
+        path = "/api/me/resume"
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            revision = self.client.put(path, json={"body": "신입", "previous": None}).json()["revision"]
+            self.assertEqual(self.client.get(path + "/revision").json(), {"revision": revision})
+            self.assertEqual(self.client.get(path + "/checks").json(), [])
+            for _ in range(2):
+                self.assertEqual(self.client.put(f"/api/users/guest/greenhouse/{KEY}").status_code, 200)
+                [report] = self.client.get(path + "/checks").json()
+                self.assertEqual(report["posting_id"], KEY)
+                self.assertIsNotNone(report["assessment"])
+            self.assertEqual(model.call_count, 1)
+
     """#62 P1. 승인 요청과 새 버전 수집이 겹쳐도 바뀐 공고에 이전 버전 문장이 제출되지 않는다."""
 
     serverless = False

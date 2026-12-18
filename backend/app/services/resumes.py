@@ -19,6 +19,15 @@ class Resumes:
         self.pool = pool
         self.memory = memory
 
+    def revision(self, session):
+        if not self.pool:
+            item = self.memory.get(session)
+            return item.revision if item else None
+        with self.pool.connection() as conn:
+            row = conn.execute("select revision::text from saved_resumes where session_id=%s",
+                               (session,)).fetchone()
+        return row["revision"] if row else None
+
     def get(self, session):
         if not self.pool:
             return self.memory.get(session)

@@ -23,6 +23,12 @@ def install(app, store, postings):
     Session = Annotated[str, Depends(app.state.current_session)]
     path = "/api/me/resume"
 
+    @app.get(path + "/revision")
+    def revision(session: Session, response: Response):
+        response.headers.update(NO_STORE)
+        with app.state.session_guard(session, "guest"):
+            return {"revision": store.revision(session)}
+
     @app.get(path)
     def read(session: Session, response: Response):
         response.headers.update(NO_STORE)

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../lib/api.mjs";
 import { guidance, summary } from "../lib/qualifications.mjs";
 import styles from "./SavedResume.module.css";
@@ -25,11 +25,24 @@ function Report({ row }) {
 
 export function SavedResume({ text, setText, disabled, loading, setLoading }) {
   const [revision, setRevision] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [note, setNote] = useState("");
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
+  useEffect(() => {
+    // 저장본이 있으면 버전만 알아 둔다. 입력 중인 글은 바꾸지 않는다(불러오기 없이 수정 저장해도 충돌로 막히지 않게)
+    let live = true;
+    api(path + "/revision")
+      .then(data => { if (live) setRevision(data.revision); })
+      .catch(() => { if (live) setError("저장 여부를 확인하지 못했어요. 불러오기로 다시 확인해 주세요."); })
+      .finally(() => { if (live) setChecking(false); });
+    return () => { live = false; };
+  }, []);
   async function act(kind) {
-    if (disabled || loading) return;
+    if (disabled || loading || checking) return;
+    if (kind === "save" && revision && !loaded &&
+        !window.confirm("저장된 이력서를 불러오지 않았어요. 지금 입력한 내용으로 덮어쓸까요?")) return;
     if (kind === "load" && text && !window.confirm("입력 중인 내용을 저장된 이력서로 바꿀까요?")) return;
     if (kind === "delete" && !window.confirm("저장된 이력서와 서류 비교 결과를 삭제할까요?")) return;
     setLoading(true);
@@ -39,13 +52,15 @@ export function SavedResume({ text, setText, disabled, loading, setLoading }) {
         await api(path + "?previous=" + encodeURIComponent(revision), "DELETE");
         setRevision(null);
         setRows([]);
-        setText("");
+        if (loaded) setText("");
+        setLoaded(false);
         setNote("이력서와 서류 비교 결과를 삭제했어요.");
         return;
       }
       if (kind === "load" || kind === "save") {
         const data = kind === "load" ? await api(path) : await api(path, "PUT", { body: text, previous: revision });
         setRevision(data.revision);
+        setLoaded(Boolean(data.revision));
         setRows([]);
         if (!data.revision) return setNote("저장된 이력서가 없어요.");
         if (kind === "load") setText(data.body);
@@ -60,9 +75,9 @@ export function SavedResume({ text, setText, disabled, loading, setLoading }) {
       setLoading(false);
     }
   }
-  return <fieldset className={styles.box} disabled={disabled || loading}>
+  return <fieldset className={styles.box} disabled={disabled || loading || checking}>
     <legend>내 이력서 · 선택 저장</legend>
-    <small>저장하면 이력서 한 부를 서버에 보관하고, 서류가 바뀔 때 저장 공고별로 AI가 이력서·포트폴리오를 비교해요. 연락처는 빼도 돼요.</small>
+    <small>저장하면 이력서 한 부를 서버에 보관하고, 공고 저장이나 서류·작업물 변경 시 공고별로 AI가 이력서·포트폴리오를 비교해요. 연락처는 빼도 돼요.</small>
     <div className={styles.actions}>
       <button type="button" onClick={() => act("load")}>불러오기</button>
       <button type="button" disabled={!text.trim()} onClick={() => act("save")}>

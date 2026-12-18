@@ -93,6 +93,8 @@ class DocumentCheck:
                     continue
                 now = self.app.state.profiles.get(session, "guest")
                 if now.evidence != profile.evidence or now.confirmed_author_ids != profile.confirmed_author_ids:
+                    # 낡은 근거로 만든 결과는 버리되, 진행 중 표시를 남겨 다시 비교를 2분 동안 막지 않는다
+                    self.store.publish(session, item.revision, latest.reports | {key: {"previous": claim["previous"]}})
                     return
                 previous = old.get("summary") or old.get("previous")
                 summary = assessment.model_dump(exclude={"findings"})

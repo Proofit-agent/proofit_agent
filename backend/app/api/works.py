@@ -193,6 +193,9 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
 
     def run_job(key):
         jobs.run(key, lambda: once(*key))
+        # 새 근거로 판단이 바뀐 공고는 서류 비교 결과도 낡는다. 저장한 이력서가 없으면 아무것도 하지 않는다
+        if key[1] == "guest" and hasattr(app.state, "document_check"):
+            app.state.document_check.refresh(key[0])
 
     app.state.run_work_job = run_job
 

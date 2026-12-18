@@ -22,6 +22,9 @@ class ResumeStorageTest(unittest.TestCase):
         data = {"body": "총 경력 3년", "previous": None}
         saved = c.put(PATH, json=data).json()
         self.assertTrue(saved["changed"])
+        meta = c.get(PATH + "/revision")
+        self.assertEqual(meta.json(), {"revision": saved["revision"]})
+        self.assertEqual(meta.headers["cache-control"], "no-store")
         other = self.enterContext(TestClient(self.app))
         other.post("/api/session")
         self.assertEqual(other.get(PATH).json()["body"], "")

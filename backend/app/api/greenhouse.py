@@ -18,7 +18,7 @@ from typing import Annotated
 
 import httpx
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from psycopg_pool import PoolTimeout
 
@@ -233,9 +233,12 @@ def create_app(*, serverless=False) -> FastAPI:
         return app.state.watch.catalog(session_id, user_id)
 
     @app.put("/api/users/{user_id}/greenhouse/{posting_id}")
-    def save(session_id: Session, user_id: str, posting_id: str) -> AgentResponse | None:
+    def save(session_id: Session, user_id: str, posting_id: str, tasks: BackgroundTasks) -> AgentResponse | None:
         try:
-            return app.state.watch.evaluate(session_id, user_id, posting_id, save=True)
+            response = app.state.watch.evaluate(session_id, user_id, posting_id, save=True)
+            if user_id == "guest" and hasattr(app.state, "document_check"):
+                tasks.add_task(app.state.document_check.refresh, session_id)
+            return response
         except PermissionError:
             raise db.SessionGone() from None
         except EvaluationPending as error:

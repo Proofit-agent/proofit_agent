@@ -111,6 +111,49 @@ class LiveApiTest(unittest.TestCase):
             client.delete(path, params={"previous": second["revision"]})
             self.assertEqual(client.get(path + "/checks").json(), [])
 
+    def test_new_work_and_new_posting_recheck_saved_resume(self):
+        client = self.client
+        path = "/api/me/resume"
+        client.put(JOB, json=BODY)
+        commit_evidence = Evidence(evidence_id="c1", version="a" * 40, kind=EvidenceKind.COMMIT, author_id="me",
+                                   title="설문 분석", excerpt="응답 집계", location="survey.py")
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model, \
+                patch("backend.app.graph.reassessment.find_support", return_value=[]):
+            client.put(path, json={"body": "신입", "previous": None})
+            self.assertEqual(model.call_count, 1)
+            # 작업물이 늘어 재평가가 끝나면 서류 비교도 다시 돈다(비교 대기 중으로 남지 않는다)
+            self.app.state.profiles.add_evidence(self.sid, "guest", [commit_evidence], ["me"])
+            client.post("/api/users/guest/works/reassess")
+            self.assertIsNotNone(client.get(path + "/checks").json()[0]["assessment"])
+            self.assertEqual(model.call_count, 2)
+            # 이력서를 저장한 뒤 새 공고를 넣어도 바로 비교한다
+            client.put(LIST + "/second", json=BODY | {"position": "데이터 분석"})
+            reports = {r["posting_id"]: r for r in client.get(path + "/checks").json()}
+            self.assertIsNotNone(reports["second"]["assessment"])
+            self.assertEqual(model.call_count, 3)
+
+    def test_check_dropped_for_new_evidence_can_run_again_at_once(self):
+        client = self.client
+        path = "/api/me/resume"
+        client.put(JOB, json=BODY)
+        with patch("backend.app.agents.qualifications.extract", side_effect=ValueError("private")):
+            client.put(path, json={"body": "신입", "previous": None})
+
+        def evidence_arrives(*args):
+            self.app.state.profiles.add_evidence(self.sid, "guest", [Evidence(
+                evidence_id="c1", version="a" * 40, kind=EvidenceKind.COMMIT, author_id="me", title="t",
+                excerpt="x", location="f.py")], ["me"])
+            return []
+
+        with patch("backend.app.agents.qualifications.extract", side_effect=evidence_arrives):
+            self.app.state.document_check.refresh(self.sid)
+        self.assertNotIn("pending", self.app.state.document_check.store.get(self.sid).reports["survey"])
+        # 낡은 결과를 버린 뒤 2분을 기다리지 않고 바로 다시 비교할 수 있다
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            result = client.post(path + "/checks").json()
+            self.assertEqual(model.call_count, 1)
+            self.assertIsNotNone(result[0]["assessment"])
+
     def test_work_to_pack_and_approval(self):
         self._work_to_pack()
 
