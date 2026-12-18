@@ -218,6 +218,43 @@ class OrchestratorTest(unittest.TestCase):
         self.setUp()
         self.assertEqual(self.hold_with([False, True, True]), (3, 3, 2))
 
+    def test_hold_rejudges_when_author_or_preparation_changes_during_event(self):
+        """실제 경험 단계에서 근거 해시는 그대로인데 결과가 바뀌는 두 경우(#125 리뷰): 판단 중에 본인 작성자를
+        확정하거나 준비 기록이 바뀌면 다시 판단한다. 이 분기는 이 두 경우를 위한 것이다."""
+        from backend.app.agents.experience import experience_agent
+        from backend.app.agents.fake import _evidence, _user
+        from backend.app.services.profiles import MemoryProfiles, Profile
+
+        found, items = _user("A"), _evidence()
+        authors = found["confirmed_author_ids"]
+        for name, before, after in (
+                ("author", {"confirmed_author_ids": []}, {"confirmed_author_ids": authors}),
+                ("preparation", {"confirmed_author_ids": authors},
+                 {"confirmed_author_ids": authors, "practice_done": ["llm-eval"]})):
+            with self.subTest(name):
+                self.setUp()
+                profiles, fits = MemoryProfiles(), []
+
+                def put(values):
+                    profile = Profile(evidence=[items[i] for i in found["registered_evidence_ids"]],
+                                      confirmed_author_ids=values["confirmed_author_ids"])
+                    if "practice_done" in values:
+                        profile.preparation = profile.preparation.model_copy(
+                            update={"practice_done": values["practice_done"]})
+                    profiles.put("session-1", "A", profile)
+
+                def fit(state, after=after):
+                    if not fits:
+                        put(after)  # 첫 판단 중에 사용자가 다른 화면에서 바꿨다
+                    fits.append(1)
+                    return FAKE_AGENTS.fit(state)
+
+                put(before)
+                self.app = self.make(posting=lambda s: posting_agent(s, "-missing"),
+                                     experience=experience_agent(profiles), fit=fit)
+                self.assertEqual(self.app.handle(example_event("e1", "A", JOB, 2)).decision, Decision.HOLD)
+                self.assertEqual((len(fits), self.state()["retry_count"]), (2, 1))
+
     def test_silent_when_prepared(self):
         """S05: 면접 연습까지 마치면 조용히 끝난다."""
         self.assertEqual(self.app.handle(example_event("e1", "A-docs", JOB, 2)).decision, Decision.ACTION)

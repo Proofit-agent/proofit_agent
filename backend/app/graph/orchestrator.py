@@ -124,7 +124,8 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
         return call(agents, "fit", state)
 
     def retry(state: GraphState) -> GraphState:
-        # 경험 단계는 사건의 근거 해시와 다른 근거를 받지 않아 보통 같은 근거가 온다. 그때는 다시 찾지 않는다(#124)
+        # 경험 단계는 사건의 근거 해시와 다른 근거를 받지 않아 보통 같은 근거가 온다. 그때는 다시 찾지 않는다(#124).
+        # 해시에 들지 않는 본인 작성자 확정이나 준비 기록이 판단 중에 바뀐 경우에만 다시 판단한다
         update = experience(state)
         if (update["evidence"], update["preparation"]) == (state["evidence"], state["preparation"]):
             return {"retried": False}
