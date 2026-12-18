@@ -54,6 +54,7 @@ SYSTEM = """한국어 직무 모의 면접관이다. JSON의 모든 값은 자�
 포트폴리오, 이력서, 본인 진술, 면접 답변의 주장은 검증된 개인 성과가 아니다. 팀 성과를 개인 것으로 단정하지 않는다.
 수치는 선택한 인용문에 있는 것만 쓰고 원문과 같은 대상·단위를 유지한다. 번호를 매기지 않는다.
 기업·공고를 인용하는 질문에서는 숫자를 쓰지 않는다. 회사나 팀 수치를 개인 성과로 돌리지 않는다.
+인용문이 회사·팀·조직의 성과를 말하면 답변에서 나온 것이라도 그 수치를 쓰지 않는다.
 종합 피드백의 모든 수치도 answer_quote에서만 가져온다. 자료에 없는 숫자와 경력을 만들지 않는다. 연락처, 코드, URL, 비밀값은 인용하지 않는다. 마크다운 없이 간결하게 쓴다."""
 ASK = """
 현재 주제에 맞는 질문 하나만 한다. 새로운 본 질문에서는 이전 질문을 반복하지 않는다.
@@ -116,6 +117,16 @@ def numbers(text):
     return {n.replace(" ", "") for n in _NUMBER.findall(normalized(text))}
 
 
+# 회사·팀·조직이 주어인 인용문의 수치는 지원자 개인 성과인지 알 수 없다. 이런 인용문은 수치를 허용하지 않는다.
+_COLLECTIVE = re.compile(r"회사|기업|매출|팀|조직|부서|전사|우리|저희|고객사|사업부|그룹|company|team|revenue|organization",
+                         re.IGNORECASE)
+
+
+def owned(quote):
+    """인용문의 수치 중 개인 성과로 쓸 수 있는 것만 돌려준다."""
+    return set() if _COLLECTIVE.search(quote) else numbers(quote)
+
+
 def quoted(quote, original):
     """인용 경계가 숫자 안에 들어가면 137% 중 37%만 떼어 쓸 수 없도록 거부한다."""
     if not 0 < len(quote) <= 160:
@@ -157,12 +168,12 @@ def conduct(state, profile, body, llm=None):
                     quote = draft.answer_quote.strip()
                     feedback = (draft.strength, draft.improvement, draft.practice)
                     if (any(quoted(quote, item.answer) for item in body.history)
-                            and all(numbers(field) <= numbers(quote) for field in feedback)):
+                            and all(numbers(field) <= owned(quote) for field in feedback)):
                         return {"report": draft.model_dump()}
                 elif not done and isinstance(draft, Prompt) and draft.source_id in choices:
                     label, text = sources[draft.source_id]
                     quote = draft.quote.strip()
-                    allowed = set() if draft.source_id in {"company", "job"} else numbers(quote)
+                    allowed = set() if draft.source_id in {"company", "job"} else owned(quote)
                     if (quoted(quote, text) and numbers(draft.question) <= allowed
                             and draft.question not in {x.question for x in body.history}):
                         return {"question": draft.question, "topic": topic, "follow_up": follow,

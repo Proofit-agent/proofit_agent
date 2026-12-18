@@ -92,6 +92,27 @@ class InterviewTest(unittest.TestCase):
                     conduct({"posting": posting()}, profile(), body, model)
                 self.assertEqual(call.call_count, 2)
 
+    def test_company_metric_in_answer_is_not_personal(self):
+        model = Mock()
+        call = model.with_structured_output.return_value.invoke
+        said = "회사의 매출이 37% 성장했습니다."
+        turn = {"question": "회사에서 무엇이 바뀌었나요?", "answer": said}
+        for step, draft in [
+            (1, Prompt(question="매출을 37% 성장시킨 본인의 기여는?", source_id="last", quote=said)),
+            (6, Review(strength="지원자가 매출을 37% 성장시켰습니다.", improvement="사례", practice="설명",
+                       answer_quote=said)),
+        ]:
+            with self.subTest(step=step):
+                call.reset_mock()
+                call.return_value = draft
+                with self.assertRaises(InterviewError):
+                    conduct({"posting": posting()}, profile(), InterviewInput(version=2, history=[turn] * step), model)
+                self.assertEqual(call.call_count, 2)
+        call.reset_mock()
+        call.return_value = Prompt(question="매출 성장에서 본인이 맡은 일은 무엇인가요?", source_id="last", quote=said)
+        result = conduct({"posting": posting()}, profile(), InterviewInput(version=2, history=[turn]), model)
+        self.assertEqual(result["reference"]["quote"], said)
+
     def test_number_must_come_from_the_quote_and_not_another_sentence(self):
         model = Mock()
         call = model.with_structured_output.return_value.invoke
