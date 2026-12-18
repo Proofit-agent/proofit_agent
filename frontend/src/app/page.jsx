@@ -29,6 +29,7 @@ import {
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
+import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
@@ -931,7 +932,7 @@ export default function Home() {
                         {i.company} · {i.position}
                         <small>
                           {panel === "alerts"
-                            ? (i.read_at ? "읽음 · " : "새 소식 · ") + i.reason
+                            ? (i.read_at ? "읽음 · " : "새 소식 · ") + alertInfo(i).cause
                             : panel === "jobs" && !i.saved
                               ? "저장하고 분석하기"
                               : "대화 열기"}
@@ -939,6 +940,7 @@ export default function Home() {
                       </span>
                       <ChevronRight />
                     </button>
+                    {panel === "alerts" && <AlertChanges alert={i} />}
                     {panel === "jobs" && i.source_url?.startsWith("https://") && (
                       <a href={i.source_url} rel="noopener noreferrer" target="_blank">
                         원문 보기 ↗
@@ -952,6 +954,33 @@ export default function Home() {
           {pending}
           {tip}
         </Dialog>
+      )}
+    </div>
+  );
+}
+
+// 알림 한 건에서 판단이 바뀐 요건과 이유(#111). 판단 자체는 적합도 검증이 내리고, 여기서는 이전·이후만 보인다
+function AlertChanges({ alert }) {
+  const info = alertInfo(alert);
+  return (
+    <div className="alertChanges">
+      <p>
+        {info.decision && <strong>{info.decision} · </strong>}
+        {alert.reason}
+      </p>
+      {info.requirements.length > 0 && (
+        <ul>
+          {info.requirements.map((r) => (
+            <li key={r.key}>
+              <span>{r.text}</span>
+              <small>
+                {r.before} → {r.after}
+                {r.postingChanged && " · 공고 문구가 바뀜"}
+              </small>
+              {r.note && <small className="note">{r.note}</small>}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

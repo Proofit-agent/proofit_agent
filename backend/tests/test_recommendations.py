@@ -275,12 +275,15 @@ class BatchTest(unittest.TestCase):
             key = (client.cookies[COOKIE], "guest")
             with patch.object(app.state, "reassess", stop_after_checkpoint), self.assertRaises(SystemExit):
                 app.state.run_work_job(key)
-            self.assertEqual(client.get(alerts).json(), [])
+            # #111: 알림은 재평가한 대화 잠금 안에서 바로 남는다. 작업 결과 저장 전에 멈춰도 알림은 있다
+            early, = client.get(alerts).json()
+            self.assertEqual((early["cause"], early["decision"]), ("work", "ACTION"))
             completed = client.get(state).json()
             self.assertFalse(completed["running"])
             self.assertFalse(completed["failed"])
             self.assertEqual(completed["results"][posting_id]["decision"], "ACTION")
             alert, = client.get(alerts).json()
+            self.assertEqual(alert["id"], early["id"])
             self.assertEqual((alert["posting_id"], alert["version"], alert["read_at"]), (posting_id, 1, None))
             self.assertEqual(other.get(alerts).json(), [])
             self.assertEqual(other.put(f"{alerts}/{alert['id']}/read").status_code, 404)

@@ -122,15 +122,9 @@ def create_live_app(*, serverless=False) -> FastAPI:
         if not sessions.valid(session_id):
             raise db.SessionGone()
         try:
-            results = postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None)
-            watch = getattr(app.state, "watch", None)
-            if results and watch is not None and jobs is None:
-                from backend.app.services.greenhouse_watch import record_work_alerts
-
-                with watch.connections.connection() as conn:
-                    record_work_alerts(conn, (session_id, user_id),
-                                       {key: value.model_dump(mode="json") for key, value in results.items()})
-            return results
+            # Greenhouse 서버(greenhouse.create_app)가 판단 변화 알림을 연결한다(#111)
+            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None,
+                                     after_event=getattr(app.state, "on_reassessed", None))
         except PermissionError:
             raise db.SessionGone() from None
 

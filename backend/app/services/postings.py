@@ -189,8 +189,13 @@ class SavedPostings:
         return results
 
     def reassess(self, session_id: str, user_id: str, works, added, *,
-                 before_event: Callable[[Event], None] | None = None) -> dict[str, AgentResponse]:
-        """Works.event로 보류 공고마다 사건을 만든다. 같은 등록 결과로 재시도할 수 있다."""
+                 before_event: Callable[[Event], None] | None = None,
+                 after_event: Callable[[Event, AgentState, AgentState, AgentResponse], None] | None = None,
+                 ) -> dict[str, AgentResponse]:
+        """Works.event로 보류 공고마다 사건을 만든다. 같은 등록 결과로 재시도할 수 있다.
+
+        after_event는 대화 잠금 안에서 재평가 전·후 상태와 응답을 받는다(판단 변화 알림, #111).
+        """
         results = {}
         if not added.evidence_ids:
             return results
@@ -207,4 +212,6 @@ class SavedPostings:
                 if before_event:
                     before_event(event)
                 results[key] = self._handle(event, lambda: posting)
+                if after_event:
+                    after_event(event, state, self._reader.state(session_id, user_id, key) or {}, results[key])
         return results
