@@ -16,7 +16,7 @@ live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current
 - POST /api/users/{user_id}/works/portfolio       제출용 포트폴리오 한 편. 근거가 아니라서 재평가하지 않는다(#67)
 - GET  /api/users/{user_id}/works/portfolio       지금 등록된 제출용 포트폴리오. 없으면 null
 
-재평가 상태는 서버 프로세스 메모리에 둔다. 서버는 프로세스 하나로 띄운다(#62와 같다).
+기본 서버는 메모리, Vercel은 PostgresJobs에 상태를 둔다.
 """
 import logging
 import threading
@@ -80,6 +80,22 @@ class AddedOut(BaseModel):
     reassessing: bool = False  # 새 근거로 보류 공고를 뒤에서 다시 보는 중이다. GET works/reassess로 끝났는지 본다
 
 
+class LinkOut(BaseModel):
+    posting_id: str
+    company: str = ""
+    position: str = ""
+    requirement_id: str
+    requirement: str = ""
+    status: str
+
+
+class WorkOut(Evidence):
+    """경험 카드(#87). Evidence 필드는 그대로 두고 증빙 상태와 연결 요건만 더한다."""
+
+    proof: str  # verified(자료 확인: 본인 작성자 커밋) / stated(본인 진술: TIL)
+    links: list[LinkOut] = []
+
+
 class ReassessOut(BaseModel):
     running: bool = False
     failed: bool = False  # 마지막 재평가가 끝까지 돌지 못했다. POST works/reassess로 다시 돌린다
@@ -138,9 +154,9 @@ def _rejected(error: Exception) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": str(error)})
 
 
-def install(app: FastAPI, github: GitHub) -> None:
+def install(app: FastAPI, github: GitHub, jobs=None) -> None:
     works = Works(app.state.profiles, github)
-    jobs = _Jobs()
+    jobs = jobs or _Jobs()
     app.state.work_jobs = jobs
     Session = Annotated[str, Depends(app.state.current_session)]
 
@@ -151,12 +167,24 @@ def install(app: FastAPI, github: GitHub) -> None:
         mine = [e.evidence_id for e in profile.evidence if e.kind in OWN]
         return app.state.reassess(session_id, user_id, works, Added(mine, hash_evidence(profile.evidence)))
 
+    def run_job(key):
+        jobs.run(key, lambda: once(*key))
+
+    app.state.run_work_job = run_job
+
     def schedule(tasks: BackgroundTasks, session_id: str, user_id: str) -> None:
         key = (session_id, user_id)
         if jobs.start(key):
-            tasks.add_task(jobs.run, key, lambda: once(session_id, user_id))
+            tasks.add_task(run_job, key)
 
     def added_out(tasks: BackgroundTasks, session_id: str, user_id: str, added: Added) -> AddedOut:
+        if getattr(jobs, "resumable", False):
+            # 저장 트랜잭션에서 이미 예약했다. 응답 유실 뒤 동일 입력을 보내도 남은 작업을 확인한다.
+            key = (session_id, user_id)
+            pending = bool(added.evidence_ids) or jobs.status(key).running
+            if pending:
+                tasks.add_task(run_job, key)
+            return AddedOut(evidence_ids=added.evidence_ids, left=added.left, reassessing=pending)
         if added.evidence_ids:
             schedule(tasks, session_id, user_id)
         return AddedOut(evidence_ids=added.evidence_ids, left=added.left, reassessing=bool(added.evidence_ids))
@@ -191,7 +219,14 @@ def install(app: FastAPI, github: GitHub) -> None:
 
     @app.get("/api/users/{user_id}/works/reassess")
     def reassess_status(session_id: Session, user_id: str) -> ReassessOut:
-        return jobs.status((session_id, user_id))
+        key = (session_id, user_id)
+        status = jobs.status(key)
+        if status.running and getattr(jobs, "resumable", False):
+            # 서버리스는 응답 뒤 BackgroundTasks가 끝까지 돈다는 보장이 없다. 화면이 상태를 물을 때 남은 재평가를
+            # 이어서 돌린다. 다른 요청이 이미 돌리고 있으면 잠금을 얻지 못해 바로 지금 상태를 돌려준다
+            run_job(key)
+            status = jobs.status(key)
+        return status
 
     @app.post("/api/users/{user_id}/works/reassess", status_code=202)
     def retry(session_id: Session, user_id: str, tasks: BackgroundTasks) -> ReassessOut:
@@ -214,7 +249,22 @@ def install(app: FastAPI, github: GitHub) -> None:
         return works.portfolio(session_id, user_id)
 
     @app.get("/api/users/{user_id}/works")
-    def listed(session_id: Session, user_id: str) -> list[Evidence]:
+    def listed(session_id: Session, user_id: str) -> list[WorkOut]:
         profile = app.state.profiles.get(session_id, user_id)
         mine = set(profile.confirmed_author_ids)
-        return [e for e in profile.evidence if e.kind in OWN and e.author_id in mine]
+        found = getattr(app.state, "evidence_links", None)
+        try:
+            links = found(session_id, user_id) if found else {}
+        except Exception as error:  # 연결 정보가 없어도 카드 목록은 보여준다
+            log.warning("경험 카드 연결 조회 실패 (%s)", type(error).__name__)
+            links = {}
+        out, seen = [], set()
+        for e in profile.evidence:
+            # S09: 팀원 커밋과 작성자를 확인하지 못한 근거는 카드가 아니다. S08: 같은 근거는 한 장만
+            if e.kind not in OWN or e.author_id is None or e.author_id not in mine or e.evidence_id in seen:
+                continue
+            seen.add(e.evidence_id)
+            unique = list({(l["posting_id"], l["requirement_id"]): l for l in links.get(e.evidence_id, [])}.values())
+            out.append(WorkOut(**e.model_dump(), proof="verified" if e.kind == EvidenceKind.COMMIT else "stated",
+                               links=unique))
+        return out

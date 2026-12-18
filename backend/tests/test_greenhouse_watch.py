@@ -145,6 +145,22 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(self.watch.pending(), 0)
         self.assertEqual(test_db.count("greenhouse_alerts"), 1)
 
+    def test_recover_skips_a_conversation_in_use(self):
+        """Vercel에서는 cron마다 이어받기를 돈다(#80). 사용자가 쓰는 대화를 만나도 수집을 멈추지 않고 다음에 한다."""
+        import psycopg
+
+        self.save()
+        with test_db.POOL.connection() as conn:
+            conn.execute("delete from greenhouse_watches")
+            thread = conn.execute("select distinct thread_id from checkpoints "
+                                  "where thread_id like '%greenhouse-%'").fetchone()["thread_id"]
+        with psycopg.connect(test_db.URL) as other, patch.object(db, "LOCK_WAIT", timedelta(milliseconds=200)):
+            other.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))", (thread,))
+            self.watch.recover()
+            self.assertEqual(test_db.count("greenhouse_watches"), 0)
+        self.watch.recover()
+        self.assertEqual(test_db.count("greenhouse_watches"), 1)
+
     def test_expired_and_closed(self):
         self.save()
         with test_db.POOL.connection() as conn:
@@ -160,6 +176,8 @@ class WatchTest(unittest.TestCase):
 @unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
 class ApprovalHttpTest(unittest.TestCase):
     """#62 P1. 승인 요청과 새 버전 수집이 겹쳐도 바뀐 공고에 이전 버전 문장이 제출되지 않는다."""
+
+    serverless = False
 
     @classmethod
     def setUpClass(cls):
@@ -179,7 +197,7 @@ class ApprovalHttpTest(unittest.TestCase):
                                           fit=reassessment_agent(profiles, {"survey": ["응답 집계"]}))
         self.enterContext(patch("backend.app.api.live.live_agents", agents))
         self.enterContext(patch("backend.app.api.greenhouse.live_agents", agents))
-        self.app = greenhouse.create_app()
+        self.app = greenhouse.create_app(serverless=self.serverless)
         self.client = self.enterContext(TestClient(self.app))
         self.client.post("/api/session")
         self.sid = self.client.cookies[COOKIE]
@@ -276,4 +294,45 @@ class ApprovalHttpTest(unittest.TestCase):
             response = self.approve()
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(self.submitted(), 0)
+
+
+class ServerlessApprovalHttpTest(ApprovalHttpTest):
+    """Vercel(#80). 응답 뒤 작업이 이어진다는 보장이 없어 409를 돌려주기 전에 요청 안에서 재평가를 끝낸다."""
+
+    serverless = True
+
+    def test_stale_approval_is_evaluated_before_answering(self):
+        WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석과 보고서"))  # V3, 아직 평가 전
+        self.assertTrue(self.app.state.watch.stale(self.sid, "A", KEY))
+        self.assertEqual(self.approve().status_code, 409)
+        self.assertFalse(self.app.state.watch.stale(self.sid, "A", KEY))  # 응답 전에 이미 끝났다
+        self.assertEqual(self.submitted(), 0)
+
+    def test_repeated_clicks_wait_for_one_evaluation(self):
+        """여러 번 눌러도 한 요청만 평가를 기다린다. 나머지는 대화 잠금을 붙잡고 기다리지 않고 바로 409다."""
+        import threading
+        import time
+
+        WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석과 보고서"))
+        watch, started, release, calls = self.app.state.watch, threading.Event(), threading.Event(), []
+        evaluate = watch.evaluate
+
+        def slow(*args, **kwargs):
+            calls.append(args)
+            started.set()
+            release.wait(10)
+            return evaluate(*args, **kwargs)
+
+        with patch.object(watch, "evaluate", slow), ThreadPoolExecutor(2) as pool:
+            first = pool.submit(self.approve)
+            self.assertTrue(started.wait(10))
+            begin = time.monotonic()
+            second = self.approve()
+            self.assertEqual((second.status_code, len(calls)), (409, 1))
+            self.assertLess(time.monotonic() - begin, 5)
+            self.assertFalse(first.done())  # 첫 요청은 평가가 끝나기를 기다린다
+            release.set()
+            self.assertEqual(first.result(10).status_code, 409)
+        self.assertFalse(watch.stale(self.sid, "A", KEY))
         self.assertEqual(self.submitted(), 0)
