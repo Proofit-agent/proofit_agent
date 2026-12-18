@@ -82,7 +82,7 @@ class PreviewOut(BaseModel):
 
 class RepoOut(BaseModel):
     repo: str
-    commits: int  # 최근 1년간 기본 브랜치에 남긴 본인 커밋 수
+    commits: int  # 최근 1년간 기본 브랜치에 남긴 본인 커밋 수(GitHub 기여 기록). 병합 커밋도 세지만 등록하지 않는다
 
 
 class ProfileOut(BaseModel):
