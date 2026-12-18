@@ -86,7 +86,9 @@ def reassess(
         raise ValueError("사건과 평가할 공고의 ID 또는 버전이 다릅니다.")
     result: AgentState = {"matches": [], "citations": [], "ask_user": None}
     if is_posting_event and (older_posting or changed_ids == []):
-        return {**result, "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
+        # 요건이 그대로라 다시 판단하지 않는다. 마지막으로 평가한 요건별 근거 연결은 그대로 둔다(경험 카드 #87)
+        return {**result, "matches": list(state.get("matches", [])),
+                "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
     targets = set(changed_ids or ())
     preferences = {normalized(position) for position in preferred_positions}
     if preferences and normalized(posting.position) not in preferences:
