@@ -284,8 +284,9 @@ def judge(sid: str, result: dict, expected: dict, evidence_text: dict[str, str])
     scen = next(s["expect"] for s in expected["scenarios"] if s["id"] == sid)
     if result["outbox_count"] != scen["outbox_count"]:
         problems.append(f"모의 지원함 {result['outbox_count']}건 (기대 {scen['outbox_count']})")
-    if sid == "S04" and result["steps"][0]["retry_count"] != scen["max_retries"]:
-        problems.append(f"재검색 {result['steps'][0]['retry_count']}회 (기대 {scen['max_retries']})")
+    # 근거가 그대로면 다시 찾지 않으므로(#124) 정답지의 횟수는 상한이다
+    if sid == "S04" and result["steps"][0]["retry_count"] > scen["max_retries"]:
+        problems.append(f"재검색 {result['steps'][0]['retry_count']}회 (최대 {scen['max_retries']})")
     return problems
 
 

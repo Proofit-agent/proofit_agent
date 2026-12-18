@@ -190,13 +190,70 @@ class OrchestratorTest(unittest.TestCase):
                 self.assertEqual([self.click(approval, approve), self.click(approval)], [status] * 2)
                 self.assertEqual(self.sent(), int(status == ApprovalStatus.APPROVED))
 
-    def test_hold_retries_twice(self):
-        """S04: 근거를 처음 1번, 다시 2번 찾고 멈춘다."""
-        calls = []
-        self.app = self.make(posting=lambda s: posting_agent(s, "-missing"),
-                             experience=lambda s: calls.append(1) or FAKE_AGENTS.experience(s))
+    def hold_with(self, changes):
+        """S04 누락본으로 HOLD를 만든다. changes[n]이 참이면 n번째로 근거를 읽을 때 근거가 바뀐다."""
+        reads, fits = [], []
+
+        def experience(state):
+            out = FAKE_AGENTS.experience(state)
+            reads.append(1)
+            if edits := sum(changes[:len(reads)]):  # 바뀐 횟수만큼 덧붙여 바뀌지 않은 읽기는 직전과 같다
+                first = out["evidence"][0]
+                out["evidence"] = [first.model_copy(update={"excerpt": f"{first.excerpt} {edits}"}),
+                                   *out["evidence"][1:]]
+            return out
+
+        self.app = self.make(posting=lambda s: posting_agent(s, "-missing"), experience=experience,
+                             fit=lambda s: fits.append(1) or FAKE_AGENTS.fit(s))
         self.assertEqual(self.app.handle(example_event("e1", "A", JOB, 2)).decision, Decision.HOLD)
-        self.assertEqual((len(calls), self.state()["retry_count"]), (3, 2))
+        return len(reads), len(fits), self.state()["retry_count"]
+
+    def test_hold_does_not_search_again_with_same_evidence(self):
+        """S04 (#124): 다시 읽은 근거가 같으면 같은 입력으로 다시 판단하지 않는다."""
+        self.assertEqual(self.hold_with([False] * 3), (2, 1, 0))
+
+    def test_hold_searches_again_only_while_evidence_changes(self):
+        """S04: 근거가 바뀌면 다시 판단하고, 최대 2번까지만 다시 찾는다."""
+        self.assertEqual(self.hold_with([False, True, False]), (3, 2, 1))
+        self.setUp()
+        self.assertEqual(self.hold_with([False, True, True]), (3, 3, 2))
+
+    def test_hold_rejudges_when_author_or_preparation_changes_during_event(self):
+        """실제 경험 단계에서 근거 해시는 그대로인데 결과가 바뀌는 두 경우(#125 리뷰): 판단 중에 본인 작성자를
+        확정하거나 준비 기록이 바뀌면 다시 판단한다. 이 분기는 이 두 경우를 위한 것이다."""
+        from backend.app.agents.experience import experience_agent
+        from backend.app.agents.fake import _evidence, _user
+        from backend.app.services.profiles import MemoryProfiles, Profile
+
+        found, items = _user("A"), _evidence()
+        authors = found["confirmed_author_ids"]
+        for name, before, after in (
+                ("author", {"confirmed_author_ids": []}, {"confirmed_author_ids": authors}),
+                ("preparation", {"confirmed_author_ids": authors},
+                 {"confirmed_author_ids": authors, "practice_done": ["llm-eval"]})):
+            with self.subTest(name):
+                self.setUp()
+                profiles, fits = MemoryProfiles(), []
+
+                def put(values):
+                    profile = Profile(evidence=[items[i] for i in found["registered_evidence_ids"]],
+                                      confirmed_author_ids=values["confirmed_author_ids"])
+                    if "practice_done" in values:
+                        profile.preparation = profile.preparation.model_copy(
+                            update={"practice_done": values["practice_done"]})
+                    profiles.put("session-1", "A", profile)
+
+                def fit(state, after=after):
+                    if not fits:
+                        put(after)  # 첫 판단 중에 사용자가 다른 화면에서 바꿨다
+                    fits.append(1)
+                    return FAKE_AGENTS.fit(state)
+
+                put(before)
+                self.app = self.make(posting=lambda s: posting_agent(s, "-missing"),
+                                     experience=experience_agent(profiles), fit=fit)
+                self.assertEqual(self.app.handle(example_event("e1", "A", JOB, 2)).decision, Decision.HOLD)
+                self.assertEqual((len(fits), self.state()["retry_count"]), (2, 1))
 
     def test_silent_when_prepared(self):
         """S05: 면접 연습까지 마치면 조용히 끝난다."""
