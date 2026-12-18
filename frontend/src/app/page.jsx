@@ -786,7 +786,7 @@ export default function Home() {
               <input aria-label="GitHub 주소" placeholder={placeholder} value={text} onChange={e => setText(e.target.value)} maxLength={500} /> :
               <textarea aria-label={modeLabel} value={text} onChange={e => setText(e.target.value)}
                 readOnly={mode === "til"} placeholder={placeholder} maxLength={limits[mode]} />}
-            <p>{text.length.toLocaleString()} / {limits[mode].toLocaleString()}자</p>
+            <p>{text.length.toLocaleString()}{limits[mode] && " / " + limits[mode].toLocaleString()}자</p>
             <button className="primary" disabled={!!busy || !text.trim()} onClick={send}>내용 확인하기</button>
           </>}
           {panel === "submit" && (
