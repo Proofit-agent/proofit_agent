@@ -96,6 +96,40 @@ class RecommendationTest(unittest.TestCase):
                                                for key in ("posting_id", "requirement_id", "portfolio_line")])
         self.assertEqual(self.run_for(), [])
 
+    def test_line_without_list_marker_matches_and_keeps_document_line(self):
+        """#128: 모델이 글머리표나 번호를 빼고 돌려줘도 같은 줄로 본다. 후보에는 문서의 원래 줄을 남긴다."""
+        for marker in ("- ", "* ", "• ", "· ", "1. ", "2) ", "(3) ", "● ", "■ ", "▶ ", "※ ", "– ", "・ ", "1. - "):
+            with self.subTest(marker=marker):
+                original = f"{marker}{LINE}"
+                self.profiles.put("s", "m", Profile(evidence=[evidence("doc", f"소개\n  {original}  ", "portfolio")]))
+                self.invoke.return_value = _Picks(items=[self.pick.model_copy(
+                    update={"portfolio_line": LINE.replace(" ", "  ")})])
+                result, = self.run_for(user="m")
+                self.assertEqual(result.portfolio_line, original)
+
+    def test_marker_needs_space_so_signed_numbers_stay(self):
+        from backend.app.services.recommendations import _line_key
+
+        self.assertEqual(_line_key("-3% 개선"), "-3% 개선")
+        self.assertEqual(_line_key("  - 3% 개선 "), "3% 개선")
+
+    def test_bad_pick_is_dropped_without_losing_good_ones(self):
+        """#128: 원문에 없는 답은 그 답만 버리고 어떤 공고였는지 남긴다."""
+        bad = self.pick.model_copy(update={"portfolio_line": "지어낸 줄"})
+        self.invoke.return_value = _Picks(items=[bad, self.pick])
+        dropped = []
+        result, = self.run_for(dropped=dropped)
+        self.assertEqual((result.portfolio_line, dropped), (LINE, [self.job.posting_id]))
+
+    def test_repeat_pick_of_judged_posting_is_not_dropped(self):
+        """같은 공고를 두 번 고르고 첫 판단이 SILENT여도 두 번째 답을 버린 답으로 세지 않는다(그래야 SILENT가 기록된다)."""
+        self.invoke.return_value = _Picks(items=[self.pick, self.pick.model_copy(update={"requirement_id": "survey"})])
+        dropped = []
+        silent = lambda profiles, llm=None: lambda state: {"decision": Decision.SILENT, "matches": [], "citations": []}
+        with patch("backend.app.services.recommendations.fit_agent", silent):
+            self.assertEqual(self.run_for(dropped=dropped), [])
+        self.assertEqual(dropped, [])
+
     def test_verified_work_and_same_role_across_users(self):
         work = evidence("work", "설문 분석 결과를 집계했습니다.")
         self.profiles.add_evidence("s", "a", [work])
@@ -382,9 +416,32 @@ class BatchTest(unittest.TestCase):
         self.invoke.return_value = _Picks(items=[self.picks.items[0].model_copy(
             update={"portfolio_line": "invented"})])
         stats = BatchStats()
-        with self.assertLogs("backend.app.services.recommendations", level="ERROR"):
+        # #128: 사용자 주기를 실패시키지 않고 그 답만 버린다. 그 공고는 다음 주기에 다시 고른다
+        with self.assertLogs("backend.app.services.recommendations", level="WARNING"):
             self.assertEqual(self.batch(stats), [])
-        self.assertEqual(stats.failed_users, 2)
+        self.assertEqual((stats.failed_users, stats.dropped_picks, stats.evaluated_users), (0, 2, 2))
+        self.invoke.return_value = self.picks
+        self.assertEqual(len(self.batch()), 2)
+
+    def test_invalid_then_silent_is_finished(self):
+        pick = self.picks.items[0]
+        self.invoke.return_value = _Picks(items=[pick.model_copy(update={"portfolio_line": "invented"}), pick])
+        with patch("backend.app.services.recommendations.fit_agent",
+                   return_value=lambda state: {"decision": Decision.SILENT}):
+            self.assertEqual(self.batch(), [])
+            self.assertEqual(self.batch(), [])
+        self.assertEqual(self.invoke.call_count, 2)
+
+    def test_invalid_cycles_are_bounded_and_reset_on_change(self):
+        bad = self.picks.items[0].model_copy(update={"portfolio_line": "invented"})
+        self.invoke.return_value = _Picks(items=[bad, bad])
+        for calls in (2, 4, 6, 6):
+            self.assertEqual(self.batch(), [])
+            self.assertEqual(self.invoke.call_count, calls)
+        self.source = replace(self.source, raw_text=self.source.raw_text + " updated")
+        with test_db.psycopg.connect(test_db.URL) as conn:
+            sync_posting(conn, self.source, lambda _, reqs: reqs)
+        self.assertEqual(self.batch(), [])
         self.invoke.return_value = self.picks
         self.assertEqual(len(self.batch()), 2)
 
