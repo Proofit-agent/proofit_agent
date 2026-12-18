@@ -9,6 +9,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 import httpx
 
@@ -280,21 +281,26 @@ class GitHub:
                  for r in found if not r["repository"]["isPrivate"]]
         return Profile(user["login"], f"github:{user['databaseId']}", repos)
 
-    def commits_by(self, repo: str, login: str, limit: int = MAX_COMMITS) -> Commits:
-        """저장소에서 그 계정이 작성한 커밋. 저장소 전체를 읽지 않아 요청이 적다. 병합 커밋은 뺀다.
+    def commits_by(self, repo: str, login: str, since: datetime | None = None, limit: int = MAX_COMMITS) -> Commits:
+        """저장소에서 그 계정이 since 이후 작성한 커밋. 저장소 전체를 읽지 않아 요청이 적다. 병합 커밋은 뺀다.
 
+        repo는 profile()이 공개 저장소로 확인한 정식 이름이다. 그래서 공개 여부를 다시 묻지 않는다.
         GitHub가 계정으로 거른 결과지만, 부르는 쪽이 작성자 번호로 한 번 더 거른다.
         """
-        owner, _, name = repo.partition("/")
-        repo = self.repo(Link(owner, name))
-        data, more = self._pages(f"/repos/{repo}/commits", limit, author=login)
+        query = {"author": login}
+        if since:
+            query["since"] = since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        data, more = self._pages(f"/repos/{repo}/commits", limit, **query)
         found = Commits(_commit(c) for c in data if not _is_merge(c))
         found.more = more
         return found
 
-    def evidence(self, link: Link, shas: Iterable[str] = ()) -> list[Evidence]:
-        """커밋 링크의 커밋, 또는 commits()에서 고른 커밋을 근거로 바꾼다. 커밋마다 요청을 1번 쓴다."""
-        repo = self.repo(link)
+    def evidence(self, link: Link, shas: Iterable[str] = (), public: str | None = None) -> list[Evidence]:
+        """커밋 링크의 커밋, 또는 commits()에서 고른 커밋을 근거로 바꾼다. 커밋마다 요청을 1번 쓴다.
+
+        public에 profile()이 공개 저장소로 확인한 정식 이름을 넘기면 공개 여부를 다시 묻지 않는다.
+        """
+        repo = public or self.repo(link)
         data = [self._get(f"/repos/{repo}/commits/{sha}").json() for sha in ([link.sha] if link.sha else shas)]
         if link.sha and _is_merge(data[0]):
             raise GitHubError("병합 커밋은 근거로 쓸 수 없습니다. 직접 작성한 커밋을 넣어 주세요.")

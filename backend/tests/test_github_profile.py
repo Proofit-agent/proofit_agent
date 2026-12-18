@@ -42,8 +42,9 @@ def profile_github(repos, requests=None, token="t", private=(), filter_author=Tr
             if path == f"/repos/{name}":
                 return httpx.Response(200, json={"private": name in private, "full_name": name})
             if path == f"/repos/{name}/commits":
-                author = request.url.params.get("author")
+                author, since = request.url.params.get("author"), request.url.params.get("since", "")
                 listed = [c for c in commits if not filter_author or (c["author"] or {}).get("login") == author]
+                listed = [c for c in listed if c["commit"]["author"].get("date", "9999") >= since]
                 return httpx.Response(200, json=listed)
             for c in commits:
                 if path == f"/repos/{name}/commits/{c['sha']}":
@@ -132,6 +133,31 @@ class ProfileTest(unittest.TestCase):
         self.assertEqual((third.evidence_ids, third.left), ([], 0))
         details = [p for p in requests if "/commits/" in p]
         self.assertEqual(details, [f"/repos/org/team-app/commits/{'g' * 40}", f"/repos/me/side/commits/{'h' * 40}"])
+
+    def test_reads_only_last_year_like_the_repo_list(self):
+        """#123 리뷰: 화면의 목록·커밋 수와 같은 최근 1년의 커밋만 넣는다."""
+        old = commit("e", "feat: 2년 전 작업", account=ME)
+        old["commit"]["author"]["date"] = "2024-12-01T00:00:00Z"
+        recent = commit("f", "feat: 올해 작업", account=ME)
+        recent["commit"]["author"]["date"] = "2026-06-01T00:00:00Z"
+        requests = []
+        github = profile_github({"me/side": [old, recent]})
+        original = github._http.request
+
+        def spy(method, url, **kwargs):
+            requests.append((url, (kwargs.get("params") or {}).get("since")))
+            return original(method, url, **kwargs)
+        github._http.request = spy
+        added = Works(self.profiles, github, lambda: NOW).add_profile(*USER, "me", ["me/side"])
+        self.assertEqual(added.evidence_ids, [f"me/side@{'f' * 40}"])
+        self.assertIn(("/repos/me/side/commits", "2025-12-18T00:00:00Z"), requests)
+
+    def test_does_not_ask_again_whether_listed_repos_are_public(self):
+        """#123 리뷰: 기여 목록에서 공개로 확인한 저장소는 저장소 정보를 다시 요청하지 않는다."""
+        self.works.add_profile(*USER, "me", ["org/team-app", "me/side"])
+        self.assertNotIn("/repos/org/team-app", self.requests)
+        self.assertNotIn("/repos/me/side", self.requests)
+        self.assertEqual(self.requests.count("/graphql"), 1)
 
     def test_same_commit_in_fork_is_added_once(self):
         app = Works(self.profiles, profile_github({"org/team-app": [self.mine], "me/team-app-fork": [self.mine]}),
