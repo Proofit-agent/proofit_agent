@@ -157,8 +157,10 @@ class WritePackTest(unittest.TestCase):
         state = d9_state()
         state["matches"] = [m.model_copy(update={"status": MatchStatus.SELF_REPORTED})
                             if m.status == MatchStatus.UNVERIFIED else m for m in state["matches"]]
-        pack = write_pack(state, BEFORE, FakeLLM(draft(gap_id=None, gap=None)))
+        llm = FakeLLM(draft(gap_id=None, gap=None))
+        pack = write_pack(state, BEFORE, llm)
         self.assertEqual((pack.gap, pack.gap_requirement_id), (None, None))
+        self.assertIn("<need>after, questions</need>", llm.calls[0][1][1])  # 후보가 없으면 보완점을 요청하지 않는다
 
     def test_gap_candidates_need_a_fit_result(self):
         """적합도 결과(matches)에 없는 필수 요건은 보완점 후보가 아니다. 팩은 matches에 있는 요건만 가리킨다."""
@@ -198,6 +200,8 @@ class WritePackTest(unittest.TestCase):
         self.assertIn("- vector-db: 벡터 DB에 자료를 넣고 검색하는 기능을 구축한 경험 (적합도 검증 메모: 팀 README", candidates)
         self.assertNotIn("rag-pipeline", candidates)  # 근거가 확인된 요건은 후보가 아니다
         self.assertNotIn("teaching", candidates)  # 우대 요건은 후보가 아니다
+        # 보완점 후보가 있으면 보완점도 요청한다. 빠지면 모델이 비워 두고 재시도하게 된다(#106)
+        self.assertIn("<need>after, questions, gap</need>", body)
 
     def test_finished_preparation_is_not_offered_again(self):
         """S05: 문서가 끝났으면 질문만, 연습이 끝났으면 문장만 만든다."""

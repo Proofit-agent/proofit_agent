@@ -1,0 +1,145 @@
+# LLM 토큰·비용 측정과 줄이기 (#106)
+
+값은 모두 **실측**, **추정**, **시뮬레이션**, **미측정** 중 하나로 적는다. 실제 모델 측정 결과는 `evals/results/llm-cost-*.json`에 남긴다.
+
+## 측정
+
+`backend/app/llm/usage.py`가 LangChain configure hook으로 모든 LangChain 모델 호출에 콜백을 붙인다. 에이전트 코드는 고치지 않는다.
+
+| 필드 | 출처 |
+|---|---|
+| agent_name | 호출의 조상 실행 중 `run_name`(posting_extract, strategy, fit_search, fit_search_review, portfolio). 없으면 가장 바깥 실행 이름 |
+| node_name | LangGraph 메타데이터 `langgraph_node` (총괄 그래프면 `step_posting` 등, Deep Agents 안이면 `model`) |
+| trace_id | 가장 바깥 실행의 run_id. LangSmith 추적이 켜져 있으면 LangSmith trace ID와 같다 |
+| model_name, provider | 응답 메타데이터 `model_name`, 호출 메타데이터 `ls_provider` |
+| input/output_tokens | `usage_metadata` |
+| cached_input_tokens, cache_creation_tokens | `usage_metadata.input_token_details`의 `cache_read`, `cache_creation`. 응답에 없으면 **None(미측정)**, 0으로 채우지 않는다 |
+| cache_hit_ratio | cache_read / input_tokens. 캐시 정보가 없으면 None |
+| estimated_cost | 측정 토큰 × 공개 가격표. 가격표에 없는 모델은 None |
+| latency_ms, execution_status | 콜백 시작~끝, success/error |
+
+- 켜기: `LLM_USAGE_LOG=1`이면 공고·작업물 사건마다 `proofit.llm_usage` 로거로 호출당 JSON 한 줄을 남긴다. 프롬프트, 답, 키, 세션·사용자 ID는 남기지 않는다.
+- 평가: `python -m evals.experiments.llm_cost` (`--dry-run`은 API 없이 예상 호출·비용만 본다).
+- 임베딩 호출은 LangChain 콜백을 거치지 않아 재지 않는다(미측정).
+
+### 가격 (공개 가격표, 2026-12-18 확인)
+
+https://developers.openai.com/api/docs/pricing, Standard, 272K 이하 문맥, USD / 1M 토큰
+
+| 모델 | 입력 | 캐시 읽기 | 캐시 쓰기(30분) | 출력 |
+|---|---|---|---|---|
+| gpt-6-luna | 0.10 | 0.01 | 0.125 | 0.50 |
+| claude-sonnet-5-5 (hybrid 근거 탐색) | 2.00 | 0.10 | 2.50 (5분) | 10.00 |
+
+Sonnet은 Anthropic Claude API 모델 표(2026-11-03 기준)의 값이다. 5분 쓰기는 입력 단가 × 1.25다.
+
+## 공식 문서로 확인한 것
+
+- OpenAI 프롬프트 캐싱(https://developers.openai.com/api/docs/guides/prompt-caching): GPT-5.6 이후 최소 1,024 입력 토큰, 앞부분(prefix)이 같아야 맞는다. 도구 정의와 구조화된 출력 스키마도 앞부분에 들어가므로 순서와 스키마를 바꾸지 않아야 한다. GPT-5.6 이후는 `prompt_cache_key`가 캐시 최적화에 필요하지 않다(계정 분리용). 캐시는 조직 밖과 나누지 않는다. gpt-6-luna가 이 규칙에 들어간다는 문장은 문서에 따로 없다(가격표에는 캐시 쓰기 요금이 있다).
+- 캐시 쓰기는 더하는 요금이 아니라 입력 토큰에 붙는 다른 단가다(30분 쓰기 = 입력 단가 × 1.25). 암묵적 캐시에서도 쓰기 요금이 붙는지는 문서만으로 확정하지 못했다. 실측의 `cache_creation_tokens`로 확인한다.
+- Deep Agents 0.7.53(설치본 = 최신 릴리스): 기본으로 파일시스템 도구, 하위 에이전트(`task`), 요약 미들웨어가 붙는다. 자동 프롬프트 캐싱은 Anthropic·Bedrock 모델만이고 OpenAI는 문서에 없다. 요약은 모델 입력 한도의 85%에서 시작한다. 파일시스템 미들웨어를 빼는 것은 문서상 막혀 있고, 도구는 하네스 프로필의 `excluded_tools`로 숨길 수 있다.
+- 패키지는 올리지 않았다.
+
+## 발견한 문제
+
+1. **측정이 없었다.** LangSmith 추적은 있었지만 에이전트별 토큰·캐시·비용을 모아 볼 방법이 없었다.
+2. **B 경로의 프롬프트는 이미 캐시 친화적이다.** 고정 지시가 system 맨 앞, 공고·근거·이전 결과가 human 뒤, 재시도는 맨 뒤에 붙는다. 다만 공고 추출과 대비 팩 프롬프트는 전체가 634~1,073토큰(추정, o200k_base, 스키마 제외)이라 1,024 최소 길이 근처이고, 고정 부분은 그보다 짧아 사용자 사이에서 캐시가 맞을 여지가 거의 없다. 늘려서 맞추면 비용만 는다.
+3. **뒤 단계가 실패하면 끝낸 공고 추출을 다시 한다.** 총괄은 AgentFailure 때 상태를 되돌리므로, 같은 원문을 다시 보내면 추출을 처음부터 다시 했다. → 이번 PR에서 고쳤다.
+4. **(A 담당, 제안만) fit_search 반복 호출마다 안 쓰는 Deep Agents 도구 정의가 붙는다.** 도구 정의 3,051토큰 중 fit_search 자체 도구는 219토큰이고 나머지(ls, read_file, write_file, edit_file, delete, glob, grep, task)는 쓰지 않는다(추정, o200k_base로 셈). 앞부분이 고정이라 두 번째 호출부터는 캐시 읽기(10%)로 청구될 것으로 보지만 실측 전이다. `excluded_tools`로 숨기면 매 호출 약 2,800토큰이 준다.
+5. **(A·총괄, 제안만) HOLD 뒤 재검색은 같은 입력으로 fit_search를 최대 2번 더 돌린다.** 기획서의 "최대 2회 재검색"(S04)이라 지우지 않았다. 입력(공고 버전, 근거 해시)이 같으면 재검색을 건너뛰는 선택지를 A와 논의할 만하다.
+
+## 적용한 것
+
+| 무엇 | 어디 | 끄는 법 |
+|---|---|---|
+| 호출별 측정과 로그 | `backend/app/llm/usage.py`, `SavedPostings._handle` | `LLM_USAGE_LOG` 미설정(기본 꺼짐) |
+| 끝낸 공고 추출 재사용 | `backend/app/services/postings.py` `ExtractionMemo` | `PROOFIT_REUSE_EXTRACTION=0` |
+| 프롬프트 앞부분 회귀 테스트 | `backend/tests/test_llm_usage.py` | - |
+| 대비 팩: 보완점 후보가 있으면 `<need>`에 gap 포함(불필요한 재시도 제거) | `backend/app/agents/strategy.py` | 이 줄을 되돌린다 |
+
+재사용 규칙: 열쇠는 (세션, 사용자, 공고 ID), 값은 마지막 성공 추출 하나. 원문·직전 요건·모델·지시문의 해시가 같을 때만 쓴다. 다른 사용자와 나누지 않고, 원문이나 직전 요건이 바뀌면 버린다. 실패한 추출은 기억하지 않는다. 메모리에만 있고 256개를 넘으면 오래된 것부터 버린다. 추출된 요건 문구·ID·구분은 그대로이고 원문 확인(`_checked`)을 거친 값만 남는다.
+
+## 전후 워크플로
+
+```
+전: 공고 원문 → 추출(LLM) → 경험 → 적합도(LLM 반복) ✗ 실패 → 되돌림
+    같은 원문 다시 → 추출(LLM) → ...
+후: 공고 원문 → 추출(LLM, 결과 기억) → 경험 → 적합도 ✗ 실패 → 되돌림
+    같은 원문 다시 → 추출(기억한 결과) → ...
+```
+
+## 결과
+
+### Baseline 실측 (2026-12-18, `evals/results/llm-cost-2026-12-18-baseline.json`)
+
+조건: `python -m evals.experiments.llm_cost --repeat 2 --with-fit`, `.env`의 `LLM_PROVIDER=hybrid`
+(근거 탐색 claude-sonnet-5-5, 나머지 gpt-6-luna). 공고 추출 5건, 대비 팩 D9 1건, 적합도 검증(A × edu-ai-service V1) 1건을
+cold(첫 번째)·warm(두 번째)으로 보냈다. 요청 = 작업 하나의 한 번 실행. 비용은 실측 토큰 × 위 가격표(추정).
+
+| | cold | warm |
+|---|---|---|
+| 요청 / LLM 호출 | 7 / 11 | 7 / 11 |
+| 요청당 호출 | 1.57 | 1.57 |
+| 호출당 평균 입력 / 출력 토큰 | 3,388 / 602 | 3,336 / 632 |
+| 호출당 평균 캐시 읽기 / 캐시 쓰기 토큰 | 1,583 / 360 | 2,706 / 121 |
+| 캐시 적중률(캐시 읽기 / 입력) | 46.7% | 81.1% |
+| 비용 합계 / 요청당 | $0.0590 / $0.00843 | $0.0403 / $0.00576 |
+| 호출 응답 시간 평균 / P95 | 4.46초 / 12.73초 | 4.23초 / 13.32초 |
+| 요청 응답 시간 중앙값 / 최대 | 3.95초 / 24.75초 | 3.17초 / 24.09초 |
+
+에이전트별 (cold → warm)
+
+| 에이전트 | 요청당 호출 | 요청당 비용 | 캐시 적중률 | 메모 |
+|---|---|---|---|---|
+| fit_search (Sonnet) | 3 | $0.0564 → $0.0378 | 56.6% → 89.3% | 전체 비용의 95%(cold)·94%(warm) |
+| fit_search_review (luna) | 1 | $0.00034 → $0.00045 | 0% → 0% | warm에서 1,047토큰을 캐시에 썼지만 읽지 않았다 |
+| posting_extract (luna) | 1 | $0.00029 → $0.00028 | 0% → 47.0% | cold에서 평균 462토큰 쓰기, warm에서 같은 양 읽기 |
+| strategy (luna) | **2** | $0.00088 → $0.00066 | 45.0% → 90.2% | 두 번 모두 첫 답이 검사에 걸려 재시도했다(아래에서 고침) |
+
+실측에서 새로 알게 된 것
+- gpt-6-luna도 암묵적 캐시에 **쓰기 토큰을 보고한다**(cache_write_tokens). 1,024토큰보다 짧은 고정 앞부분(약 462토큰)도 쓰고 읽었다. 문서만으로는 알 수 없던 부분이다.
+- 비용의 대부분은 hybrid 모드의 Sonnet 근거 탐색이다. B 경로(추출·대비 팩)는 요청당 $0.0003~0.0009다.
+- 대비 팩은 cold·warm 모두 첫 답이 코드 검사에 걸려 요청당 2회 호출했다. LangSmith trace의 재시도 이유는 두 번 모두
+  "보완점 요건은 ['edu-service', 'vector-db'] 중 하나여야 함: None"이었다. 프롬프트의 `<need>`에 after·questions만 있고
+  지시문은 "<need>에 없는 항목은 비워 둔다"라서 모델이 보완점을 비웠다. 코드는 보완점 후보가 있으면 보완점을 요구한다.
+  → 후보가 있으면 `<need>`에 gap을 넣도록 고쳤다(`strategy._messages`).
+- Deep Agents 안의 호출은 측정 콜백에서 바깥 실행과 계보가 끊겼다(agent_name=unknown, 가짜 모델로는 재현되지 않음). 평가는 작업 단위로 묶어 집계했고, 운영 로그에서는 node_name=model과 모델 이름으로 구분해야 한다.
+
+### 품질 (실측, 정답지 비교)
+
+| 항목 | cold | warm |
+|---|---|---|
+| 공고 추출: 정답지 문구 일치 | 43/44 (97.7%) | 43/44 |
+| 공고 추출: 구분 일치(문구 일치 중) | 43/43 | 43/43 |
+| 공고 추출: 정밀도 | 43/45 | 43/45 |
+| 공고 추출: 요건 없는 공고(v2-missing) 빈 목록 | 맞음 | 맞음 |
+| 대비 팩 D9: 코드 검사(근거 ID, 수치, 질문 3개) 통과 | 통과(재시도 1회) | 통과(재시도 1회) |
+| 적합도 결과 (A × edu-ai-service V1) | edu-service unverified | edu-service confirmed |
+
+틀린 곳은 edu-ai-service-v1 한 건(정답 11개 중 10개 일치, 2개 더 뽑음). 적합도의 edu-service 판단은 같은 입력에서 cold·warm이 달랐다(모델 비결정성).
+Faithfulness·Citation Validity·Eligibility Accuracy·Task Success는 이 변경이 판단 경로를 바꾸지 않아 따로 재지 않았다(미측정).
+
+### 전후 비교
+
+| 항목 | 전 | 후 | 구분 |
+|---|---|---|---|
+| 같은 원문 3번(뒤 단계 실패) 때 추출 호출 | 3 | 1 | 실측(가짜 모델로 호출 수만 셈) |
+| 대비 팩 D9 요청당 호출 (cold / warm) | 2 / 2 | 1 / 1 | 실측(`llm-cost-2026-12-18-strategy-fix.json`) |
+| 대비 팩 D9 요청당 비용 (cold / warm) | $0.00088 / $0.00066 | $0.00070 / $0.00036 | 실측 토큰 × 가격표 |
+| 대비 팩 D9 요청 시간 (cold / warm) | 9.39초 / 7.84초 | 6.90초 / 4.48초 | 실측, 한 번씩이라 편차가 크다 |
+| 대비 팩 D9 코드 검사 통과 | 통과(재시도 뒤) | 통과(첫 답) | 실측 |
+| 위 경우 다시 보낼 때마다 줄어드는 비용·시간 | - | 약 $0.00029, 약 3.4초 | 추정(Baseline의 추출 요청 평균) |
+| 공고 추출·적합도 검증 경로의 토큰·비용·시간 | Baseline | Baseline과 같음 | 프롬프트와 호출 경로를 바꾸지 않아 다시 돌리지 않았다 |
+| 참고: 요청당 7회, 반복 4,000 + 신규 1,000토큰, 읽기 90% 할인 | 입력 $0.00350 | $0.00134 (61.7%↓), 쓰기 1.25배 반영 시 $0.00144 (58.9%↓) | 시뮬레이션 |
+| RAG Recall/Precision@K, MRR, NDCG@K | 변경 없음 | 변경 없음 | 검색 코드를 고치지 않음. 기존 값은 `evals/results/retrieval-*` |
+
+제안(A 담당)의 예상 효과: fit_search에서 안 쓰는 도구 정의 약 2,800토큰을 빼면 cold 요청(호출 3회)에서 Sonnet 입력
+약 8,400토큰, 약 $0.017(cold 비용의 약 28%)이 준다. warm에서는 그 부분이 캐시 읽기라 약 $0.0008이다(추정).
+
+실행 전 예상은 44회·$0.046이었고, 실제는 호출 22회·$0.099였다. Deep Agents 호출이 가정(16회)보다 적었고, Sonnet 단가가 luna보다 높았다.
+
+## 롤백
+
+- 재사용만 끄기: `PROOFIT_REUSE_EXTRACTION=0`
+- 로그 끄기: `LLM_USAGE_LOG`를 지우거나 0
+- 전체: 이 PR을 되돌린다(새 파일과 `postings.py` 변경뿐이라 다른 코드에 영향이 없다)

@@ -146,7 +146,10 @@ def _messages(state: AgentState, plan: _Plan, before: str,
     def requirements(ids: list[str], evidence_ids: list[str]) -> str:
         return "\n".join(f"- {_escaped(texts[i])}" for i in ids) + f"\n쓸 수 있는 근거 ID: {', '.join(evidence_ids)}"
 
-    need = [n for n, ids in (("after", plan.sentence_ids), ("questions", plan.question_ids)) if ids]
+    # 보완점도 요청 항목이다. <need>에 없으면 모델이 "요청하지 않은 항목은 비워 둔다"를 따라 비우고,
+    # 후보가 있는데 비었다는 검사에 걸려 매번 재시도했다(#106 실측)
+    need = [n for n, ids in (("after", plan.sentence_ids), ("questions", plan.question_ids),
+                             ("gap", plan.gap_candidates)) if ids]
     evidence = [{"evidence_id": e.evidence_id, "title": e.title, "excerpt": e.excerpt} for e in plan.evidence]
     gap_lines = [f"- {i}: {_escaped(t)}" + (f" (적합도 검증 메모: {_escaped(notes[i])})" if notes.get(i) else "")
                  for i, t in plan.gap_candidates.items()]
