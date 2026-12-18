@@ -25,10 +25,16 @@ HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)")
 SKIP_FILES = re.compile(r"(^|/)(\.env[^/]*|package-lock\.json|[^/]+\.(lock|min\.js|min\.css|map|svg))$")
 MAX_FILES, MAX_LINES, MAX_LINE_LENGTH = 8, 20, 300  # 커밋 하나에서 인용할 코드의 양
 MAX_COMMITS = 1000  # 작성자 목록을 만들 때 읽는 최근 커밋 수. 100개마다 요청을 1번 쓴다
+MAX_EVENTS = 300  # GitHub가 공개 활동 목록에서 주는 최대 개수(100개씩 3쪽). 90일보다 오래된 활동도 주지 않는다
+ZERO = "0" * 40  # 새 브랜치를 처음 push하면 before가 이 값이다
 
 
 class GitHubError(Exception):
     """사용자에게 그대로 보여줄 수 있는 오류."""
+
+
+class NotFound(GitHubError):
+    """저장소·커밋이 없거나 공개되지 않았다. 요청 한도나 연결 오류와 달리 다시 시도해도 같다."""
 
 
 @dataclass(frozen=True)
@@ -71,6 +77,24 @@ class Profile:
     author_id: str  # 저장소 링크의 작성자 목록과 같은 형식(github:번호)
     repos: list[Contributed]
 
+
+@dataclass(frozen=True)
+class Push:
+    event_id: str  # 활동 종류마다 번호 체계가 달라 크기로 순서를 정할 수 없다. 같은 활동인지만 본다
+    at: datetime
+    repo: str  # owner/name
+    before: str  # push 전 브랜치 끝. 새 브랜치면 ZERO
+    head: str
+
+
+class Pushes(list[Push]):
+    """since 이후의 공개 push. 오래된 것부터.
+
+    complete가 False면 since까지 이어서 읽지 못했다(300건 한도). 부르는 쪽이 기여 목록으로 다시 훑는다.
+    latest는 읽은 활동 중 가장 최근 시각이다. push가 아닌 활동도 포함한다. 활동이 없으면 None이다.
+    """
+    complete = True
+    latest: datetime | None = None
 
 def parse_profile(text: str) -> str | None:
     """프로필 주소나 계정 이름이면 계정 이름. 저장소·커밋·PR 주소면 None이다."""
@@ -214,7 +238,7 @@ class GitHub:
                                                 or "retry-after" in response.headers)):
             raise GitHubError("GitHub 요청 한도를 넘었습니다. 잠시 후 다시 시도해 주세요.")
         if response.status_code in (404, 409, 422):  # 409는 커밋이 없는 저장소
-            raise GitHubError("공개된 저장소나 커밋을 찾을 수 없습니다.")
+            raise NotFound("공개된 저장소나 커밋을 찾을 수 없습니다.")
         if response.is_error:
             raise GitHubError(f"GitHub에서 오류가 났습니다. ({response.status_code})")
         return response
@@ -232,7 +256,7 @@ class GitHub:
         """공개 저장소인지 확인하고 정식 이름(owner/name)을 돌려준다."""
         data = self._get(f"/repos/{link.owner}/{link.name}").json()
         if data["private"]:
-            raise GitHubError("공개된 저장소나 커밋을 찾을 수 없습니다.")
+            raise NotFound("공개된 저장소나 커밋을 찾을 수 없습니다.")
         return data["full_name"]
 
     def describe(self, repo: str) -> str | None:
@@ -291,6 +315,55 @@ class GitHub:
         if since:
             query["since"] = since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         data, more = self._pages(f"/repos/{repo}/commits", limit, **query)
+        found = Commits(_commit(c) for c in data if not _is_merge(c))
+        found.more = more
+        return found
+
+    def pushes(self, login: str, since: datetime | None = None) -> Pushes:
+        """그 계정의 공개 활동 중 since 이후의 push(#118). 공개 저장소의 활동만 나온다.
+
+        2025년 10월부터 push 기록에 커밋 목록이 없다. 커밋은 push_commits로 받는다.
+        since가 없으면 읽을 수 있는 활동을 모두 본다. 등록 때는 latest만 쓴다.
+        """
+        found, seen, reached = Pushes(), 0, False
+        url, params = f"/users/{login}/events/public", {"per_page": 100}
+        while url and not reached and seen < MAX_EVENTS:
+            response = self._get(url, **params)
+            for event in response.json():
+                seen += 1
+                at = datetime.fromisoformat(event["created_at"].replace("Z", "+00:00"))
+                found.latest = max(found.latest or at, at)
+                if since and at < since:
+                    reached = True
+                    break
+                payload = event.get("payload") or {}
+                if event.get("type") == "PushEvent" and event.get("public") and payload.get("head"):
+                    found.append(Push(str(event["id"]), at, event["repo"]["name"],
+                                      payload.get("before") or ZERO, payload["head"]))
+            url, params = response.links.get("next", {}).get("url"), {}
+        # 한도까지 읽고도 since에 닿지 못했으면 그 사이 활동이 잘렸을 수 있다
+        found.complete = reached or since is None or seen < MAX_EVENTS
+        found.reverse()
+        return found
+    def push_commits(self, push: Push, login: str) -> Commits:
+        """push 하나로 올라간 커밋. 병합 커밋은 뺀다. 부르는 쪽이 작성자 번호로 다시 거른다.
+
+        보통은 before...head 비교로 받는다. 새 브랜치이거나 강제 push로 before가 사라졌으면
+        head에서 그 계정의 최근 커밋 100개를 받는다. 이미 저장한 커밋은 부르는 쪽이 건너뛴다.
+        저장소가 지워졌거나 비공개로 바뀌었으면 빈 목록이다.
+        """
+        if push.before != ZERO:
+            try:
+                data = self._get(f"/repos/{push.repo}/compare/{push.before}...{push.head}").json()
+                found = Commits(_commit(c) for c in data["commits"] if not _is_merge(c))
+                found.more = data.get("total_commits", 0) > len(data["commits"])  # 비교는 250개까지만 준다
+                return found
+            except NotFound:
+                pass
+        try:
+            data, more = self._pages(f"/repos/{push.repo}/commits", 100, sha=push.head, author=login)
+        except NotFound:
+            return Commits()
         found = Commits(_commit(c) for c in data if not _is_merge(c))
         found.more = more
         return found

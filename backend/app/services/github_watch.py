@@ -1,0 +1,208 @@
+"""등록한 GitHub 프로필의 새 작업 감지(#118). 정기 확인과 채팅 요청이 같은 check()를 부른다.
+
+- 프로필을 등록하면 register()가 지금 활동 위치부터 보게 한다. 그 전 커밋은 등록이 이미 읽었다
+- 공개 활동 목록에서 마지막으로 본 활동 시각 이후의 push를 찾는다. 활동은 늦게(최대 6시간) 나타날 수 있어
+  LAG만큼 겹쳐 읽고, 이미 처리한 push는 ID로 건너뛴다. 활동 ID는 종류마다 번호 체계가 달라 순서로 쓰지 않는다. push 기록에는 커밋이 없어서(2025-10 GitHub 변경)
+  push마다 before...head를 비교해 커밋을 받는다. 기능 브랜치, 조직 저장소, 등록 뒤 새로 만든 저장소도 잡힌다.
+  등록 때 고르지 않은 저장소만 뺀다
+- 활동 목록 한도(300건·90일)를 넘겨 이어지지 않으면 기여 목록으로 마지막 확인 이후 커밋을 다시 훑는다
+- 상세의 작성자가 등록한 계정일 때만 넣는다. 이미 저장한 커밋은 건너뛰어, 같은 커밋으로 새 근거·사건·알림이 생기지 않는다
+- 한 번에 MAX_PICKED개까지 넣고 나머지는 pending에 남겨 다음 확인이 먼저 넣는다
+- 근거를 저장한 뒤 확인 위치를 옮긴다. 도중에 멈추면 같은 push를 다시 보지만 저장한 커밋은 건너뛴다
+- 같은 사용자의 확인은 한 번에 하나만 돈다. 돌고 있으면 running으로 바로 돌려준다
+"""
+import threading
+from collections.abc import Callable, Collection, Iterator
+from contextlib import AbstractContextManager, contextmanager, nullcontext
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Protocol
+
+from pydantic import BaseModel
+
+from backend.app.services.profiles import Profiles
+from backend.app.services.works import MAX_PENDING, MAX_PICKED, PENDING, Added, Fetched, Works
+from backend.app.tools.github import GitHub, GitHubError, Link, NotFound, Profile
+from contracts import EvidenceKind
+
+Key = tuple[str, str]  # (session_id, user_id)
+EVENT_DAYS = 80  # 공개 활동은 90일까지만 남는다. 이보다 오래 확인하지 않았으면 활동 목록을 믿지 않고 다시 훑는다
+LAG = timedelta(hours=6)  # GitHub 공개 활동이 목록에 늦게 나타날 수 있는 시간
+OVERLAP = timedelta(days=1)  # 다시 훑을 때 마지막 확인보다 조금 앞부터 본다. 커밋 시각과 push 시각이 어긋날 수 있다
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class NotWatching(GitHubError):
+    """프로필을 등록하지 않았다."""
+
+
+class Watch(BaseModel):
+    login: str
+    author_id: str  # github:번호. 계정 이름이 바뀌어도 같다
+    excluded: list[str] = []  # 등록 때 고르지 않은 저장소(소문자 owner/name)
+    last_event_at: datetime | None = None  # 마지막으로 읽은 공개 활동의 시각. 없으면 등록 시각부터 본다
+    seen: list[str] = []  # LAG 안에서 이미 처리한 push 활동 ID
+    checked_at: datetime
+    pending: list[str] = []  # 상한 때문에 아직 넣지 못한 커밋(저장소@SHA)
+
+
+@dataclass(frozen=True)
+class Checked:
+    added: list[str]  # 이번에 새로 넣은 근거
+    left: int = 0  # 다음 확인으로 넘긴 커밋 수
+    running: bool = False  # 이미 다른 확인이 돌고 있어 이번에는 하지 않았다
+    result: Added | None = None  # 재평가 예약에 쓴다. 저장하지 않았으면 None
+
+
+class Watches(Protocol):
+    def get(self, key: Key) -> Watch | None: ...
+
+    def put(self, key: Key, watch: Watch) -> None: ...
+
+    def delete(self, key: Key) -> None: ...
+
+    def keys(self) -> list[Key]:
+        """정기 확인 대상."""
+
+    def claim(self, key: Key) -> AbstractContextManager[bool]:
+        """그 사용자의 확인을 시작해도 되면 True. 다른 확인이 돌고 있으면 False."""
+
+
+class MemoryWatches:
+    """서버를 끄면 사라진다. 로컬 개발과 테스트용이다. 배포는 DB 테이블을 쓴다."""
+
+    def __init__(self) -> None:
+        self._items: dict[Key, Watch] = {}
+        self._busy: set[Key] = set()
+        self._lock = threading.Lock()
+
+    def get(self, key: Key) -> Watch | None:
+        with self._lock:
+            watch = self._items.get(key)
+            return watch.model_copy(deep=True) if watch else None
+
+    def put(self, key: Key, watch: Watch) -> None:
+        with self._lock:
+            self._items[key] = watch.model_copy(deep=True)
+
+    def delete(self, key: Key) -> None:
+        with self._lock:
+            self._items.pop(key, None)
+
+    def keys(self) -> list[Key]:
+        with self._lock:
+            return sorted(self._items)
+
+    @contextmanager
+    def claim(self, key: Key) -> Iterator[bool]:
+        with self._lock:
+            if key in self._busy:
+                claimed = False
+            else:
+                self._busy.add(key)
+                claimed = True
+        try:
+            yield claimed
+        finally:
+            if claimed:
+                with self._lock:
+                    self._busy.discard(key)
+
+
+class GitHubWatch:
+    """guard는 근거를 저장하는 동안 쥐는 세션 잠금이다(app.state.session_guard). 세션이 끝났으면 예외를 낸다."""
+
+    def __init__(self, watches: Watches, profiles: Profiles, works: Works, github: GitHub,
+                 guard: Callable[[str, str], object] | None = None, now: Callable[[], datetime] = _now) -> None:
+        self._watches, self._profiles, self._works, self._github = watches, profiles, works, github
+        self._guard = guard or (lambda session_id, user_id: nullcontext())
+        self._now = now
+
+    def register(self, session_id: str, user_id: str, profile: Profile, chosen: Collection[str]) -> None:
+        """프로필 등록 때 부른다. 같은 계정을 다시 등록하면 확인 위치는 두고 고른 저장소만 바꾼다."""
+        key = (session_id, user_id)
+        picked = {r.lower() for r in chosen}
+        excluded = sorted(r.repo.lower() for r in profile.repos if r.repo.lower() not in picked)
+        old = self._watches.get(key)
+        if old and old.author_id == profile.author_id:
+            self._watches.put(key, old.model_copy(update={"login": profile.login, "excluded": excluded}))
+            return
+        now = self._now()
+        latest = self._github.pushes(profile.login, now - LAG)
+        # 등록 직전 push는 등록이 읽었거나(기본 브랜치) 다음 확인이 다시 본다. 이미 저장한 커밋은 건너뛴다
+        self._watches.put(key, Watch(login=profile.login, author_id=profile.author_id, excluded=excluded,
+                                     last_event_at=latest.latest or now, checked_at=now))
+
+    def watching(self, session_id: str, user_id: str) -> Watch | None:
+        return self._watches.get((session_id, user_id))
+
+    def check(self, session_id: str, user_id: str) -> Checked:
+        key = (session_id, user_id)
+        with self._watches.claim(key) as claimed:
+            if not claimed:
+                return Checked([], running=True)
+            watch = self._watches.get(key)
+            if watch is None:
+                raise NotWatching("먼저 GitHub 프로필을 등록해 주세요.")
+            return self._check(key, watch)
+
+    def _check(self, key: Key, watch: Watch) -> Checked:
+        session_id, user_id = key
+        now = self._now()
+        saved = {e.version for e in self._profiles.get(session_id, user_id).evidence
+                 if e.kind == EvidenceKind.COMMIT}
+        mine: dict[str, str] = {}  # 커밋 SHA → 저장소. 포크처럼 여러 저장소에 있으면 먼저 나온 곳 하나로 넣는다
+
+        def keep(sha: str, repo: str) -> None:
+            if sha not in saved and repo.lower() not in watch.excluded:
+                mine.setdefault(sha, repo)
+
+        for item in watch.pending:  # 지난 확인이 남긴 커밋을 먼저 넣는다
+            if found := PENDING.fullmatch(item):
+                keep(found[2], found[1])
+        since = (watch.last_event_at or watch.checked_at) - LAG
+        pushes = self._github.pushes(watch.login, since)
+        if pushes.complete and now - watch.checked_at < timedelta(days=EVENT_DAYS):
+            for push in pushes:
+                if push.event_id in watch.seen or push.repo.lower() in watch.excluded:
+                    continue
+                for commit in self._github.push_commits(push, watch.login):
+                    if commit.author_id == watch.author_id:
+                        keep(commit.sha, push.repo)
+        else:  # 활동 목록이 끊겼다. 기여 목록의 저장소에서 마지막 확인 이후 커밋을 다시 훑는다
+            since = watch.checked_at - OVERLAP
+            for repo in self._github.profile(watch.login).repos:
+                if repo.repo.lower() in watch.excluded:
+                    continue
+                for commit in self._github.commits_by(repo.repo, watch.login, since):
+                    if commit.author_id == watch.author_id:
+                        keep(commit.sha, repo.repo)
+
+        picked = list(mine.items())
+        items, gone = [], set()
+        for repo in dict.fromkeys(r for _, r in picked[:MAX_PICKED]):
+            owner, _, name = repo.partition("/")
+            try:
+                # push 뒤에 비공개로 바뀌었을 수 있다. 서버 토큰이 볼 수 있어도 공개 저장소만 넣는다
+                public = self._github.repo(Link(owner, name))
+            except NotFound:
+                gone.add(repo)
+                continue
+            shas = [sha for sha, r in picked[:MAX_PICKED] if r == repo]
+            items += self._github.evidence(Link(owner, name), shas, public=public)
+        # 목록과 상세가 어긋나도 다른 사람의 커밋이 들어가지 않게 상세의 작성자로 다시 거른다
+        items = [e for e in items if e.author_id == watch.author_id]
+        rest = [f"{repo}@{sha}" for sha, repo in picked[MAX_PICKED:] if repo not in gone]
+        result = None
+        if items:
+            with self._guard(session_id, user_id):
+                result = self._works.save(session_id, user_id, Fetched(items, [watch.author_id], left=len(rest)))
+        latest = max(filter(None, (watch.last_event_at, pushes.latest)), default=now)
+        self._watches.put(key, watch.model_copy(update={
+            "last_event_at": latest, "seen": [p.event_id for p in pushes if p.at >= latest - LAG],
+            "checked_at": now,
+            "pending": rest[:MAX_PENDING]}))
+        return Checked(result.evidence_ids if result else [], left=len(rest), result=result)
