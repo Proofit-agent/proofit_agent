@@ -816,3 +816,22 @@ input:not([type="checkbox"]) {
 .experience dl div { display: flex; gap: 8px; }
 .experience dt { min-width: 56px; opacity: 0.7; }
 .experience dd { margin: 0; word-break: break-all; }
+
+.alertChanges {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.alertChanges ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.alertChanges li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--line);
+}
+.alertChanges small {
+  color: var(--muted);
+}

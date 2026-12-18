@@ -74,6 +74,14 @@ async def _evaluate(watch: GreenhouseWatch, session_id: str, user_id: str, posti
         log.warning("공고 %s 승인 전 재평가 실패 (%s)", posting_id, type(error).__name__)
 
 
+def _alert_reassessed(watch: GreenhouseWatch, *args) -> None:
+    # 알림을 못 남겨도 재평가 결과는 이미 저장됐다. 작업물 재평가를 실패로 돌리지 않는다
+    try:
+        watch.reassessed(*args)
+    except Exception as error:
+        log.warning("작업물 재평가 알림 기록 실패 (%s)", type(error).__name__)
+
+
 def create_app(*, serverless=False) -> FastAPI:
     url = os.environ["DATABASE_URL"]
     interval = int(os.getenv("GREENHOUSE_INTERVAL_SECONDS", "1800"))
@@ -89,6 +97,7 @@ def create_app(*, serverless=False) -> FastAPI:
             with db.pool(url, max_size=3) as connections, db.pool(url, max_size=2) as locks:
                 watch = GreenhouseWatch(connections, locks, live_agents(server.state.profiles))
                 server.state.watch = watch
+                server.state.on_reassessed = lambda *args: _alert_reassessed(watch, *args)
                 if serverless:
                     yield
                     return
