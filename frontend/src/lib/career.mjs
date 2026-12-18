@@ -13,12 +13,16 @@ const roles = [
 
 export const facets = { role: "직무", company: "기업", location: "근무 지역", seniority: "경력", employment: "고용 형태" };
 
-const aliases = { seoul: "서울", busan: "부산", "full time": "풀타임", "part time": "파트타임", internship: "인턴" };
+const aliases = { seoul: "서울", busan: "부산", "full time": "풀타임", "part time": "파트타임" };
+// 고용 형태에서만 인턴 표기를 하나로 묶는다. 경력의 Intern은 그대로 둔다.
+const employment = { intern: "인턴", internship: "인턴" };
 
 export function category(job, key) {
   if (key === "role") return roles.find(([, rule]) => rule.test(job.position))?.[0] || "기타";
   const value = job[key]?.trim() || "미표기";
-  return key === "company" ? value : aliases[value.toLowerCase().replaceAll("-", " ")] || value;
+  if (key === "company") return value;
+  const name = value.toLowerCase().replaceAll("-", " ");
+  return (key === "employment" && employment[name]) || aliases[name] || value;
 }
 
 export function matching(jobs, query, selected) {

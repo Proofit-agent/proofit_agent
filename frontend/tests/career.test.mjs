@@ -21,6 +21,19 @@ test("미표기와 초기화", () => {
   assert.deepEqual(matching(jobs, "", { company: [] }), jobs);
 });
 
+test("고용 형태의 Intern·Internship·인턴은 한 값으로 묶고 경력과 기업은 그대로 둔다", () => {
+  const interns = [
+    { company: "Intern", position: "Machine Learning Engineer Intern", employment: "Intern", seniority: "Intern" },
+    { company: "D", position: "Backend Internship", employment: "Internship" },
+    { company: "E", position: "백엔드 인턴", employment: "인턴" },
+  ];
+  assert.deepEqual([...new Set(interns.map(j => category(j, "employment")))], ["인턴"]);
+  assert.deepEqual(matching(interns, "", { employment: ["인턴"] }), interns);
+  assert.equal(category(interns[0], "seniority"), "Intern");
+  assert.equal(category(interns[0], "company"), "Intern");
+  assert.deepEqual(matching(interns, "", { seniority: ["인턴"] }), []);
+});
+
 test("면접은 근거 없는 수치를 승인하지 않고 본인 기여와 출처를 묻는다", () => {
   const notes = practiceNotes("성능 80% 개선", []).join(" ");
   assert.match(notes, /확인/);
