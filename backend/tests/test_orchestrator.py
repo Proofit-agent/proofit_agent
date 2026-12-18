@@ -190,13 +190,33 @@ class OrchestratorTest(unittest.TestCase):
                 self.assertEqual([self.click(approval, approve), self.click(approval)], [status] * 2)
                 self.assertEqual(self.sent(), int(status == ApprovalStatus.APPROVED))
 
-    def test_hold_retries_twice(self):
-        """S04: 근거를 처음 1번, 다시 2번 찾고 멈춘다."""
-        calls = []
-        self.app = self.make(posting=lambda s: posting_agent(s, "-missing"),
-                             experience=lambda s: calls.append(1) or FAKE_AGENTS.experience(s))
+    def hold_with(self, changes):
+        """S04 누락본으로 HOLD를 만든다. changes[n]이 참이면 n번째로 근거를 읽을 때 근거가 바뀐다."""
+        reads, fits = [], []
+
+        def experience(state):
+            out = FAKE_AGENTS.experience(state)
+            reads.append(1)
+            if edits := sum(changes[:len(reads)]):  # 바뀐 횟수만큼 덧붙여 바뀌지 않은 읽기는 직전과 같다
+                first = out["evidence"][0]
+                out["evidence"] = [first.model_copy(update={"excerpt": f"{first.excerpt} {edits}"}),
+                                   *out["evidence"][1:]]
+            return out
+
+        self.app = self.make(posting=lambda s: posting_agent(s, "-missing"), experience=experience,
+                             fit=lambda s: fits.append(1) or FAKE_AGENTS.fit(s))
         self.assertEqual(self.app.handle(example_event("e1", "A", JOB, 2)).decision, Decision.HOLD)
-        self.assertEqual((len(calls), self.state()["retry_count"]), (3, 2))
+        return len(reads), len(fits), self.state()["retry_count"]
+
+    def test_hold_does_not_search_again_with_same_evidence(self):
+        """S04 (#124): 다시 읽은 근거가 같으면 같은 입력으로 다시 판단하지 않는다."""
+        self.assertEqual(self.hold_with([False] * 3), (2, 1, 0))
+
+    def test_hold_searches_again_only_while_evidence_changes(self):
+        """S04: 근거가 바뀌면 다시 판단하고, 최대 2번까지만 다시 찾는다."""
+        self.assertEqual(self.hold_with([False, True, False]), (3, 2, 1))
+        self.setUp()
+        self.assertEqual(self.hold_with([False, True, True]), (3, 3, 2))
 
     def test_silent_when_prepared(self):
         """S05: 면접 연습까지 마치면 조용히 끝난다."""

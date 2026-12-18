@@ -309,14 +309,15 @@ class ReassessmentIntegrationTest(TestCase):
         self.assertEqual(self.make().handle(example_event("v2", "B", job, 2)).decision, Decision.SILENT)
 
     def test_s04_missing_posting_holds_with_answer_key_question(self):
-        """S04: 요건이 이미지에만 있는 V2 누락본. 정답지 D7의 질문으로 HOLD, 재검색 2회, 제출 0건."""
+        """S04: 요건이 이미지에만 있는 V2 누락본. 정답지 D7의 질문으로 HOLD, 제출 0건.
+        근거가 그대로라 다시 찾지 않는다(#124). 정답지의 max_retries는 상한이다."""
         from backend.app.agents.fake import _load, posting_agent
 
         d7 = next(d for d in _load("expected/expected.json")["decisions"] if d["id"] == "D7")
         app = self.make(posting=lambda s: posting_agent(s, "-missing"))
         response = app.handle(example_event("v2-missing", "A", "learning-agent-junior", 2))
         self.assertEqual((response.decision.value, response.ask_user), (d7["action"], d7["ask_user"]))
-        self.assertEqual(app.state("session-1", "A", "learning-agent-junior")["retry_count"], 2)
+        self.assertEqual(app.state("session-1", "A", "learning-agent-junior")["retry_count"], 0)
         self.assertEqual(self.outbox.list("session-1"), [])
 
     def test_s08_registered_evidence_can_include_filtered_team_sources(self):
