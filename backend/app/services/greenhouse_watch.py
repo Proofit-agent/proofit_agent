@@ -153,6 +153,9 @@ class GreenhouseWatch:
             return conn.execute("""
                 select g.posting_id, g.posting_json->>'company' as company,
                        g.posting_json->>'position' as position, g.source_url,
+                       substring(g.posting_json->>'raw_text' from '(?i)(서울|Seoul|부산|Busan|성남|판교|인천|대전|제주|원격근무|remote work)') as location,
+                       substring(g.posting_json->>'position' from '(?i)(신입|경력|Junior|Senior|Staff|Principal|Lead|Intern)') as seniority,
+                       substring(g.posting_json->>'raw_text' from '(?i)(정규직|계약직|인턴|Full[ -]time|Part[ -]time|Internship)') as employment,
                        w.posting_id is not null as saved
                 from proofit_private.greenhouse_postings g
                 left join proofit_private.greenhouse_watches w
