@@ -82,6 +82,12 @@ class ResumeReviewTest(unittest.TestCase):
             "고객 인터뷰를 12개월 동안 진행했습니다.",
             "팀 성과를 세 배 높였습니다.",
             "Led research for twenty customers.",
+            # #102 리뷰(P1): 한 글자 큰 수와 어림수도 수치다.
+            "월 만 명이 쓰는 서비스의 고객 인터뷰 12건을 진행했습니다.",
+            "천 건의 주문을 분석하고 고객 인터뷰 12건을 진행했습니다.",
+            "백 개 매장의 고객 인터뷰 12건을 진행했습니다.",
+            "억 원 매출 고객의 인터뷰 12건을 진행했습니다.",
+            "수천 명 사용자의 고객 인터뷰 12건을 진행했습니다.",
         ):
             with self.subTest(after=after):
                 draft = sample()
@@ -102,6 +108,7 @@ class ResumeReviewTest(unittest.TestCase):
             "만일의 장애에 대비해 고객 인터뷰 12건을 진행했습니다.",
             "As one of the owners, I ran 12건 customer interviews.",
             "The first API used 고객 인터뷰 12건 results.",
+            "천일 동안 고객 인터뷰 12건을 진행했습니다.",
         ):
             with self.subTest(after=after):
                 draft = sample()
