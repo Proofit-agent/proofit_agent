@@ -47,6 +47,23 @@ test("남은 커밋이 없을 때까지 이어서 넣고 진행 상황을 알린
   assert.equal(addedNote(total), "작업물 5건을 추가했어요.");
 });
 
+test("남은 커밋 목록을 받으면 다음 요청에 싣고, 없으면 빼고 보낸다", async () => {
+  const answers = [
+    { ...page(["a"], 3), pending: ["o/r@1", "o/r@2", "o/r@3"] },
+    { ...page(["b"], 2), pending: null },
+    page(["c"], 1),
+    page(["d"], 0),
+  ];
+  const sent = [];
+  await addAll(async (path, body) => (sent.push(body), answers.shift()), { path: "/github/profile", body: { url: "me", repos: ["o/r"] } });
+  assert.deepEqual(sent, [
+    { url: "me", repos: ["o/r"] },
+    { url: "me", repos: ["o/r"], pending: ["o/r@1", "o/r@2", "o/r@3"] },
+    { url: "me", repos: ["o/r"] },
+    { url: "me", repos: ["o/r"] },
+  ]);
+});
+
 test("새로 들어간 것이 없으면 멈추고 남은 수를 알린다", async () => {
   const answers = [page(["a"], 2), page([], 2, false)];
   const total = await addAll(async () => answers.shift(), { path: "/github", body: {} });

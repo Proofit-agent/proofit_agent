@@ -23,15 +23,18 @@ export function githubRequest(found, url, fields) {
 
 // 서버는 한 번에 30개씩 넣고 남은 수(left)를 알려 준다. 남은 것이 없을 때까지 같은 요청을 이어서 보낸다.
 // 이미 넣은 커밋은 서버가 건너뛰어서 다시 보내도 안전하다. 재평가는 서버가 묶어서 한 번 더 돌린다.
+// 프로필 등록은 남은 커밋 목록(pending)을 돌려준다. 다음 요청에 그대로 실으면 서버가 커밋 목록을 다시 읽지 않는다.
+// pending이 없으면(저장소 링크, 또는 너무 많을 때) 빼고 보내서 서버가 목록을 새로 읽게 한다.
 // 새로 들어간 것이 없거나 너무 많이 돌면 멈춘다. 중간에 실패하면 그때까지 넣은 결과와 오류를 함께 돌려준다.
 export const MAX_ROUNDS = 40;
 
 export async function addAll(send, request, onStep = () => {}) {
   const total = { evidence_ids: [], left: 0, reassessing: false, error: null };
+  let body = request.body;
   for (let round = 0; round < MAX_ROUNDS; round++) {
     let result;
     try {
-      result = await send(request.path, request.body);
+      result = await send(request.path, body);
     } catch (error) {
       if (!total.evidence_ids.length) throw error;
       total.error = error;
@@ -41,6 +44,8 @@ export async function addAll(send, request, onStep = () => {}) {
     total.left = result.left || 0;
     total.reassessing ||= !!result.reassessing;
     if (!total.left || !result.evidence_ids.length) break;
+    body = { ...request.body };
+    if (result.pending) body.pending = result.pending;
     onStep(total.evidence_ids.length, total.left);
   }
   return total;

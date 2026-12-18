@@ -159,6 +159,39 @@ class ProfileTest(unittest.TestCase):
         self.assertNotIn("/repos/me/side", self.requests)
         self.assertEqual(self.requests.count("/graphql"), 1)
 
+    def test_pending_continues_without_reading_lists_again(self):
+        """#123 리뷰: 넣지 못한 커밋을 돌려받으면 커밋 목록을 다시 읽지 않고 이어서 넣는다."""
+        more = {"org/team-app": [commit(c, f"feat: {c}", account=ME) for c in "ef1"],
+                "me/side": [commit("2", "feat: 2", account=ME)]}
+        requests = []
+        app = Works(self.profiles, profile_github(more, requests), lambda: NOW)
+        repos = ["org/team-app", "me/side"]
+        with mock.patch.object(works, "MAX_PICKED", 2):
+            first = app.fetch_profile(*USER, "me", repos)
+            app.save(*USER, first)
+            requests.clear()
+            second = app.fetch_profile(*USER, "me", repos, first.pending)
+        self.assertEqual(first.pending, [f"org/team-app@{'1' * 40}", f"me/side@{'2' * 40}"])
+        self.assertEqual(first.left, 2)
+        self.assertEqual([e.evidence_id for e in second.items], first.pending)
+        self.assertEqual((second.left, second.pending), (0, []))
+        self.assertFalse([p for p in requests if p.endswith("/commits")])  # 목록은 다시 읽지 않는다
+
+    def test_pending_from_screen_is_not_trusted(self):
+        """화면이 보낸 pending에 남의 저장소·팀원 커밋·이상한 값이 있어도 본인 커밋만 들어간다."""
+        pending = [f"org/team-app@{self.team['sha']}", f"other/repo@{'9' * 40}", "org/team-app@xyz",
+                   f"ORG/TEAM-APP@{self.mine['sha']}", f"me/side@{self.mine['sha']}"]
+        fetched = self.works.fetch_profile(*USER, "me", ["org/team-app"], pending)
+        self.assertEqual([e.evidence_id for e in fetched.items], [f"org/team-app@{self.mine['sha']}"])
+        self.assertFalse([p for p in self.requests if "/other/" in p or "/me/side" in p])
+
+    def test_too_many_pending_falls_back_to_reading_lists(self):
+        mine = {"me/side": [commit(c, f"feat: {c}", account=ME) for c in "efgh"]}
+        app = Works(self.profiles, profile_github(mine), lambda: NOW)
+        with mock.patch.object(works, "MAX_PICKED", 1), mock.patch.object(works, "MAX_PENDING", 2):
+            fetched = app.fetch_profile(*USER, "me", ["me/side"])
+        self.assertEqual((fetched.left, fetched.pending), (3, None))
+
     def test_same_commit_in_fork_is_added_once(self):
         app = Works(self.profiles, profile_github({"org/team-app": [self.mine], "me/team-app-fork": [self.mine]}),
                     lambda: NOW)
@@ -182,6 +215,10 @@ class ProfileApiTest(unittest.TestCase):
         added = self.client.post("/api/users/guest/works/github/profile",
                                  json={"url": "github.com/me", "repos": ["org/team-app"]}).json()
         self.assertEqual((added["evidence_ids"], added["left"]), ([f"org/team-app@{'b' * 40}"], 0))
+        self.assertEqual(added["pending"], [])
+        again = self.client.post("/api/users/guest/works/github/profile",
+                                 json={"url": "github.com/me", "repos": ["org/team-app"], "pending": []}).json()
+        self.assertEqual((again["evidence_ids"], again["left"], again["pending"]), ([], 0, []))
         listed = self.client.get("/api/users/guest/works").json()
         self.assertEqual([w["author_id"] for w in listed], ["github:1"])
 

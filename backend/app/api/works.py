@@ -29,7 +29,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.services.works import MAX_PORTFOLIO, MAX_TIL, Added, Works
+from backend.app.services.works import MAX_PENDING, MAX_PORTFOLIO, MAX_TIL, Added, Works
 from backend.app.tools.github import GitHub, GitHubError
 from contracts import AgentResponse, Evidence, EvidenceKind, hash_evidence
 
@@ -51,6 +51,8 @@ class GitHubInput(LinkInput):
 
 class ProfileInput(LinkInput):
     repos: list[str] = Field(min_length=1, max_length=100)
+    # 앞 응답의 pending을 그대로 보낸다. 있으면 커밋 목록을 다시 읽지 않는다. 처음 요청에는 보내지 않는다
+    pending: list[Annotated[str, Field(max_length=250)]] | None = Field(default=None, max_length=MAX_PENDING)
 
 
 class TilInput(_Input):
@@ -94,6 +96,12 @@ class AddedOut(BaseModel):
     evidence_ids: list[str]  # 이번에 새로 들어가거나 바뀐 근거
     left: int = 0  # 상한 때문에 넣지 못한 본인 커밋 수. 같은 링크를 다시 넣으면 이어서 들어간다
     reassessing: bool = False  # 새 근거로 보류 공고를 뒤에서 다시 보는 중이다. GET works/reassess로 끝났는지 본다
+
+
+class ProfileAddedOut(AddedOut):
+    # 아직 넣지 않은 커밋(저장소@SHA). 다음 요청에 그대로 보내면 커밋 목록을 다시 읽지 않는다.
+    # 너무 많으면 null이고, 그때는 pending 없이 다시 보낸다
+    pending: list[str] | None = None
 
 
 class LinkOut(BaseModel):
@@ -233,14 +241,14 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
         return ProfileOut(login=found.login, repos=[RepoOut(repo=r.repo, commits=r.commits) for r in found.repos])
 
     @app.post("/api/users/{user_id}/works/github/profile")
-    def add_profile(session_id: Session, user_id: str, body: ProfileInput, tasks: BackgroundTasks) -> AddedOut:
+    def add_profile(session_id: Session, user_id: str, body: ProfileInput, tasks: BackgroundTasks) -> ProfileAddedOut:
         try:
-            fetched = works.fetch_profile(session_id, user_id, body.url, body.repos)
+            fetched = works.fetch_profile(session_id, user_id, body.url, body.repos, body.pending)
         except GitHubError as error:
             return _rejected(error)
         with app.state.session_guard(session_id, user_id):
             added = works.save(session_id, user_id, fetched)
-        return added_out(tasks, session_id, user_id, added)
+        return ProfileAddedOut(**added_out(tasks, session_id, user_id, added).model_dump(), pending=fetched.pending)
 
     @app.post("/api/users/{user_id}/works/til")
     def add_til(session_id: Session, user_id: str, body: TilInput, tasks: BackgroundTasks) -> AddedOut:
