@@ -124,6 +124,18 @@ class MeterTest(unittest.TestCase):
         llm.invoke("c")
         self.assertEqual((len(inner.calls), len(outer.calls)), (1, 2))
 
+    def test_meter_opened_inside_a_run_does_not_double_count(self):
+        llm = fake(reply())
+
+        def inside(_):
+            with metered() as inner:
+                llm.invoke("a")
+            return inner
+
+        with metered() as outer:
+            inner = RunnableLambda(inside).invoke(None)
+        self.assertEqual((len(inner.calls), len(outer.calls)), (1, 1))
+
     def test_summary_percentile_and_per_agent(self):
         self.assertEqual(percentile([1, 2, 3, 4, 100], 95), 100)
         self.assertEqual(percentile(range(1, 101), 95), 95)

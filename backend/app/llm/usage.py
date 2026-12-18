@@ -116,6 +116,7 @@ class UsageMeter(BaseCallbackHandler):
         self._parent = parent
         self._lock = threading.Lock()
         self._runs: dict[UUID, tuple[UUID | None, str | None]] = {}  # run_id → (부모, 이름)
+        self._recorded: set[str] = set()  # 같은 호출을 직접 받고 안쪽 측정에서도 넘겨받을 수 있다
         self._started: dict[UUID, tuple[float, str | None, str | None, str | None]] = {}
 
     # --- 실행 계보 ---
@@ -188,6 +189,9 @@ class UsageMeter(BaseCallbackHandler):
 
     def _add(self, call: LLMCall) -> None:
         with self._lock:
+            if call.run_id in self._recorded:
+                return
+            self._recorded.add(call.run_id)
             self.calls.append(call)
         if self._parent is not None:
             self._parent._add(call)

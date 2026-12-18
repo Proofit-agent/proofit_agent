@@ -30,10 +30,12 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from langchain_core.runnables import RunnableLambda
+
 from backend.app.agents import posting_extract
 from backend.app.agents.posting_extract import CASES, DEFAULT_MODEL, JOBS, ExtractionError, _body, _load_env, \
     _normalized, extract_requirements
-from backend.app.llm.usage import PRICES, metered, price_of, simulate_caching, summarize
+from backend.app.llm.usage import metered, price_of, simulate_caching, summarize
 from contracts import Requirement
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
@@ -111,8 +113,10 @@ def run(repeat: int, with_fit: bool) -> dict:
     for attempt in range(repeat):
         phase = "cold" if attempt == 0 else "warm"
         for case, agent, fn, answer_key in tasks:
+            # 한 작업(재시도, 인용 검토 포함)을 한 trace로 묶어 요청당 호출 수와 비용을 센다
+            task = RunnableLambda(lambda _, f=fn: f()).with_config(run_name=f"eval:{case}")
             with metered() as meter:
-                result, error, wall = _timed(fn)
+                result, error, wall = _timed(lambda t=task: t.invoke(None))
             for call in meter.calls:
                 rows.append({"case": case, "phase": phase, "attempt": attempt, **asdict(call)})
             item = {"case": case, "agent": agent, "phase": phase, "attempt": attempt, "error": error,
@@ -158,14 +162,18 @@ def estimate(repeat: int, with_fit: bool) -> dict:
         # Deep Agents 반복 호출은 미리 셀 수 없다. 가정: 15회 × 평균 12,000 입력, 400 출력 (추정)
         items.append({"case": "fit_search (가정)", "calls": 16, "input_tokens": 15 * 12000 + 2000,
                       "output_tokens": 15 * 400 + 300})
-    price = PRICES[DEFAULT_MODEL]
+    model = os.environ.get("OPENAI_MODEL", DEFAULT_MODEL)
+    price = price_of(model)
     per_run_in = sum(i["input_tokens"] for i in items)
     per_run_out = sum(i["output_tokens"] for i in items)
     calls = sum(i["calls"] for i in items) * repeat
     # 상한: 캐시 할인 없이, 모든 입력에 캐시 쓰기 요금(1.25배)이 붙고, 모든 호출이 한 번씩 재시도한다고 본다
-    upper = 2 * repeat * (per_run_in * price.cache_write + per_run_out * price.output) / 1_000_000
-    plain = repeat * (per_run_in * price.input + per_run_out * price.output) / 1_000_000
-    return {"kind": "estimate", "model": os.environ.get("OPENAI_MODEL", DEFAULT_MODEL), "repeat": repeat,
+    upper = plain = None  # 가격표에 없는 모델은 비용 미측정
+    if price:
+        write = price.cache_write if price.cache_write is not None else price.input
+        upper = 2 * repeat * (per_run_in * write + per_run_out * price.output) / 1_000_000
+        plain = repeat * (per_run_in * price.input + per_run_out * price.output) / 1_000_000
+    return {"kind": "estimate", "model": model, "repeat": repeat,
             "items": items, "llm_calls": calls, "input_tokens": per_run_in * repeat,
             "output_tokens": per_run_out * repeat, "cost_usd": plain, "cost_usd_upper_bound": upper}
 
@@ -219,7 +227,7 @@ def main() -> None:
     _load_env()
     report = {"created_at": datetime.now(timezone.utc).isoformat(), "label": args.label,
               "model": os.environ.get("OPENAI_MODEL", DEFAULT_MODEL),
-              "price": asdict(price_of(os.environ.get("OPENAI_MODEL", DEFAULT_MODEL)) or PRICES[DEFAULT_MODEL]),
+              "price": (lambda p: asdict(p) if p else None)(price_of(os.environ.get("OPENAI_MODEL", DEFAULT_MODEL))),
               "flags": {"PROOFIT_REUSE_EXTRACTION": os.environ.get("PROOFIT_REUSE_EXTRACTION", "1")},
               "workflow": workflow_compare(),
               "simulation": {"plain": simulate_caching(), "with_write_1.25x": simulate_caching(write_multiplier=1.25)}}
