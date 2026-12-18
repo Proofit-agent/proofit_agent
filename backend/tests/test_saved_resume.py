@@ -1,0 +1,44 @@
+import os
+import unittest
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
+from backend.app.api.live import create_live_app
+
+PATH = "/api/me/resume"
+
+
+class ResumeStorageTest(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"))
+        self.app = create_live_app()
+        self.client = self.enterContext(TestClient(self.app))
+
+    def test_private_revision_and_delete(self):
+        c = self.client
+        self.assertEqual(c.get(PATH).status_code, 401)
+        c.post("/api/session")
+        data = {"body": "총 경력 3년", "previous": None}
+        saved = c.put(PATH, json=data).json()
+        self.assertTrue(saved["changed"])
+        other = self.enterContext(TestClient(self.app))
+        other.post("/api/session")
+        self.assertEqual(other.get(PATH).json()["body"], "")
+        self.assertEqual(c.put(PATH, json=data).status_code, 409)
+        data["previous"] = saved["revision"]
+        self.assertFalse(c.put(PATH, json=data).json()["changed"])
+        data["body"] = "경력 4년"
+        result = c.put(PATH, json=data).json()
+        self.assertEqual(c.get(PATH).json()["body"], data["body"])
+        self.assertEqual(c.get(PATH).headers["cache-control"], "no-store")
+        self.assertEqual(c.delete(PATH, params={"previous": saved["revision"]}).status_code, 409)
+        self.assertEqual(c.delete(PATH, params={"previous": result["revision"]}).status_code, 200)
+        self.assertIsNone(c.get(PATH).json()["revision"])
+
+    def test_invalid_documents_do_not_echo(self):
+        self.client.post("/api/session")
+        for text in (" ", "private" * 5000, "private\0"):
+            r = self.client.put(PATH, json={"body": text, "previous": None})
+            self.assertEqual(r.status_code, 422)
+            self.assertNotIn("private", r.text)

@@ -1,0 +1,49 @@
+"""진단만 하는 경우에는 이 경로를 호출하지 않는다."""
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, HTTPException, Request, Response
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, ConfigDict
+
+from backend.app.api.resume import MAX_REQUEST_BYTES, NO_STORE, Text, _body
+
+
+class Save(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    body: Text
+    previous: UUID | None
+
+
+def install(app, store):
+    Session = Annotated[str, Depends(app.state.current_session)]
+    path = "/api/me/resume"
+
+    @app.get(path)
+    def read(session: Session, response: Response):
+        response.headers.update(NO_STORE)
+        with app.state.session_guard(session, "guest"):
+            item = store.get(session)
+        return {"body": item.body if item else "", "revision": item.revision if item else None}
+
+    def update(session, text, previous):
+        with app.state.session_guard(session, "guest"):
+            try:
+                return store.save(session, text, str(previous) if previous else None)
+            except ValueError as exc:
+                raise HTTPException(409, str(exc), headers=NO_STORE) from None
+
+    @app.put(path)
+    async def save(session: Session, request: Request, response: Response):
+        response.headers.update(NO_STORE)
+        data = await _body(request, Save, "이력서를 1~20,000자로 입력해 주세요.", MAX_REQUEST_BYTES)
+        if "\0" in data.body:
+            raise HTTPException(422, "이력서 내용을 확인해 주세요.", headers=NO_STORE)
+        item, changed = await run_in_threadpool(update, session, data.body, data.previous)
+        return {"revision": item.revision, "changed": changed}
+
+    @app.delete(path)
+    def delete(session: Session, previous: UUID, response: Response):
+        response.headers.update(NO_STORE)
+        update(session, None, previous)
+        return {"revision": None}
