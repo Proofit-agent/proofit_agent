@@ -11,6 +11,7 @@ from psycopg.types.json import Jsonb
 
 from backend.app import db
 from backend.app.api.works import ReassessOut
+from backend.app.services.greenhouse_watch import record_work_alerts
 
 log = logging.getLogger(__name__)
 # 잠금을 쥔 연결이 끊기지 않고 멈춰도(인스턴스 정지) DB가 이 시간 뒤 끊어 잠금을 푼다. Pro 함수 최대 800초보다 길다
@@ -104,10 +105,12 @@ class PostgresJobs:
                     # 시작 기록은 잠금 트랜잭션 밖에서 바로 남긴다. 도중에 꺼져도 횟수는 남는다
                     if row["attempts"] >= MAX_ATTEMPTS:
                         log.warning("작업물 재평가를 %d번 끝내지 못해 실패로 둡니다", row["attempts"])
+                        restored = self._restore(key, row["events"])
+                        record_work_alerts(conn, key, restored)
                         conn.execute("""
                             update work_reassessments set running=false, failed=true, results=results || %s
                             where session_id=%s and user_id=%s and generation=%s
-                        """, (Jsonb(self._restore(key, row["events"])), *key, row["generation"]))
+                        """, (Jsonb(restored), *key, row["generation"]))
                         return
                     conn.execute("""
                         update work_reassessments set attempts=attempts+1
@@ -122,6 +125,7 @@ class PostgresJobs:
                     log.warning("작업물 재평가 실패 (%s)", type(error).__name__)
                     failed = True
                 with self.connections.connection() as conn:
+                    record_work_alerts(conn, key, results)
                     conn.execute("""
                         update work_reassessments set results=results || %s, attempts=0,
                             running=generation<>%s, failed=(generation=%s and %s)

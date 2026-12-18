@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
   ArrowUpRight,
@@ -28,11 +28,16 @@ import {
 } from "lucide-react";
 import { Flight } from "../components/Flight";
 import { Result } from "../components/Result";
+import ExperienceCard from "../components/ExperienceCard";
+import { uniqueWorks } from "../lib/experience.mjs";
+import { ChatAction } from "../components/ChatAction";
+import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
 import { Discovery } from "../components/Discovery";
 
 const modes = {
+  chat: ["대화", MessageSquareText, "무엇이든 물어보세요. 공고를 붙여넣거나 한 일을 적어도 돼요."],
   job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
   til: ["작업 기록", NotebookPen, "오늘 맡은 일과 결과를 적어 주세요."],
   portfolio: ["포트폴리오", FileText, "현재 작성한 포트폴리오 내용을 붙여넣어 주세요."],
@@ -53,7 +58,9 @@ const shortcuts = [
   ["til", NotebookPen, "작업 기록 추가", "보류한 공고 다시 검토하기"],
   ["portfolio", FileText, "포트폴리오 등록", "지원할 문장 준비하기"],
 ];
-const limits = { til: 20000, portfolio: 30000, github: 500 };
+const limits = { chat: MAX_CHARS, til: 20000, portfolio: 30000, github: 500 };
+// 대화가 고른 행동을 실행할 입력 모드
+const actionModes = { analyze_posting: "job", add_til: "til", add_portfolio: "portfolio", add_github: "github" };
 const failure = "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
 
 function Dialog({ title, close, children }) {
@@ -92,13 +99,14 @@ const previewOnly = process.env.PROOFIT_PREVIEW_ONLY === "1";
 
 export default function Home() {
   const [side, setSide] = useState(false);
-  const [mode, setMode] = useState("job");
+  const [mode, setMode] = useState("chat");
   const [drafts, setDrafts] = useState({});
   const text = drafts[mode] || "";
   function setText(value) {
     setDrafts((old) => ({ ...old, [mode]: value }));
   }
   const [panel, setPanel] = useState("");
+  const [prefill, setPrefill] = useState({});
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState("");
   const [online, setOnline] = useState(null);
@@ -135,11 +143,12 @@ export default function Home() {
     setChecking(false);
     setRetry(false);
     setDrafts({});
-    setMode("job");
+    setMode("chat");
     setPanel("");
     setSide(false);
     setProblem("");
     setAuthors(null);
+    setPrefill({});
   }
   async function syncAlerts() {
     const n = ++reading.current;
@@ -200,6 +209,7 @@ export default function Home() {
         if (n !== runId.current) return;
         setChecking(false);
         setRetry(state.failed);
+        if (ids.length) void syncAlerts();
         if (results.length)
           append(
             { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
@@ -243,6 +253,7 @@ export default function Home() {
   }
   function choose(key) {
     fromDiscovery.current = panel === "discover" && key === "portfolio";
+    setPrefill({});
     setMode(key);
     setPanel("");
     setSide(false);
@@ -257,7 +268,8 @@ export default function Home() {
     setDrafts({});
     setSide(false);
     setPanel("");
-    setMode("job");
+    setMode("chat");
+    setPrefill({});
     setProblem("");
     input.current?.focus();
   }
@@ -274,7 +286,9 @@ export default function Home() {
     if (key === "library")
       task("작업물 확인 중", async () => {
         const [list, doc] = await Promise.all([api(works), api(works + "/portfolio")]);
-        setItems(doc ? [doc, ...list] : list);
+        // S08: 같은 근거는 카드 한 장만 보인다
+        const cards = uniqueWorks(list);
+        setItems(doc ? [doc, ...cards] : cards);
       });
   }
   async function view(id, alertId) {
@@ -303,12 +317,58 @@ export default function Home() {
       return;
     }
     setProblem("");
+    if (mode === "chat") {
+      const value = text.trim();
+      const messages = outgoing(chat, value);
+      task("답을 준비하고 있어요.", async () => {
+        // 답을 받은 뒤에만 대화에 남기고 입력창을 비운다. 실패하면 입력이 그대로 남아 다시 보낼 수 있다
+        const result = await api("/chat", "POST", { messages });
+        setText("");
+        append({ mine: value, say: messages.at(-1) });
+        append({
+          note: result.reply,
+          say: { role: "assistant", content: result.reply },
+          action: withSource(result.action, messages),
+        });
+      });
+      return;
+    }
     if (mode === "github") {
       task("저장소의 작성자를 확인하고 있어요.", async () => {
         setAuthors(await api(works + "/github/preview", "POST", { url: text.trim() }));
         setPanel("submit");
       });
     } else setPanel("submit");
+  }
+  // 대화가 고른 행동은 기존 양식을 채워 열기만 한다. 저장과 분석은 사용자가 양식에서 확인해야 실행된다.
+  function run(action) {
+    setProblem("");
+    if (action.type === "find_postings") {
+      open("jobs");
+      setFilter(action.query || "");
+      return;
+    }
+    const key = actionModes[action.type];
+    const value = key === "github" ? action.url : action.source;
+    if (!value) return;
+    if (value.length > (limits[key] ?? Infinity)) {
+      setProblem("내용이 너무 길어요. 입력 모드를 바꿔 나눠서 등록해 주세요.");
+      return;
+    }
+    const show = () => {
+      setMode(key);
+      // 그 모드에 쓰던 초안은 양식을 닫을 때 되돌린다
+      setPrefill({ company: action.company, position: action.position, title: action.title,
+        fromChat: true, draft: drafts[key] });
+      setDrafts((old) => ({ ...old, [key]: value }));
+      setPanel("submit");
+    };
+    if (key === "github")
+      task("저장소의 작성자를 확인하고 있어요.", async () => {
+        setAuthors(await api(works + "/github/preview", "POST", { url: value }));
+        show();
+      });
+    else show();
   }
   function submit(event) {
     event.preventDefault();
@@ -359,8 +419,9 @@ export default function Home() {
       setPanel(mode === "portfolio" && fromDiscovery.current ? "discover" : "");
       fromDiscovery.current = false;
       setText("");
-      setMode("job");
+      setMode("chat");
       setAuthors(null);
+      setPrefill({});
     });
   }
   function answer(data, approve) {
@@ -385,6 +446,12 @@ export default function Home() {
   }
   function close() {
     if (!busy) {
+      if (panel === "submit" && prefill.fromChat) {
+        setDrafts((old) => ({ ...old, [mode]: prefill.draft || "" }));
+        setMode("chat");
+        setAuthors(null);
+      }
+      setPrefill({});
       setPanel("");
       setProblem("");
     }
@@ -500,9 +567,10 @@ export default function Home() {
                 m.data ? (
                   <Result key={i} data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
                 ) : (
-                  <div key={i} className={m.mine ? "mine" : "note"}>
-                    {m.mine || m.note}
-                  </div>
+                  <Fragment key={i}>
+                    <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>{m.mine || m.note}</div>
+                    {m.action && <ChatAction action={m.action} busy={!!busy} onRun={() => run(m.action)} />}
+                  </Fragment>
                 ),
               )}
               {checking && <p className="pending">추가한 작업물로 보류 공고를 다시 검토하고 있어요.</p>}
@@ -553,8 +621,12 @@ export default function Home() {
                 disabled={!!busy}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && online)
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing || !online) return;
+                  // 대화는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 다른 모드는 지금처럼 Ctrl+Enter로 보낸다
+                  if (e.ctrlKey || e.metaKey || (mode === "chat" && !e.shiftKey)) {
+                    e.preventDefault();
                     send();
+                  }
                 }}
               />
               <div className="tools">
@@ -608,6 +680,7 @@ export default function Home() {
         >
           {["modes", "add"].includes(panel) &&
             Object.entries(modes)
+              .filter(([k]) => k !== "chat" || panel === "modes")
               .filter(([k]) => panel === "modes" || k !== "job")
               .map(([k, [title, Icon, desc]]) => (
                 <button className="item" key={k} onClick={() => choose(k)}>
@@ -625,11 +698,11 @@ export default function Home() {
                 <>
                   <label>
                     기업명
-                    <input name="company" required pattern=".*\S.*" placeholder="예) 프루핏" />
+                    <input name="company" required pattern=".*\S.*" placeholder="예) 프루핏" defaultValue={prefill.company} />
                   </label>
                   <label>
                     직무명
-                    <input name="position" required pattern=".*\S.*" placeholder="예) 콘텐츠 마케터" />
+                    <input name="position" required pattern=".*\S.*" placeholder="예) 콘텐츠 마케터" defaultValue={prefill.position} />
                   </label>
                 </>
               ) : mode === "github" ? (
@@ -655,6 +728,7 @@ export default function Home() {
                       pattern=".*\S.*"
                       placeholder={mode === "til" ? "예) 고객 인터뷰 분석" : "예) 콘텐츠 마케팅 포트폴리오"}
                       maxLength={200}
+                      defaultValue={prefill.title}
                     />
                   </label>
                   <p>
@@ -676,7 +750,8 @@ export default function Home() {
           {panel === "guide" && (
             <>
               <ol>
-                <li>공고 내용을 붙여넣고 화살표를 눌러 기업명과 직무를 입력하세요.</li>
+                <li>대화창에 질문하거나 공고·작업 기록을 붙여넣으세요. 필요한 기능을 버튼으로 제안하고, 누른 뒤 확인해야 실행돼요.</li>
+                <li>입력 모드를 공고 분석으로 바꾸면 공고 내용을 붙여넣고 기업명과 직무를 직접 입력할 수 있어요.</li>
                 <li>
                   입력창의 + 버튼에서 작업 기록이나 공개 GitHub 링크를 선택하면 보류 공고를 다시 검토해요.
                 </li>
@@ -740,7 +815,9 @@ export default function Home() {
                 </p>
               )}
               {visible.map((i) =>
-                panel === "library" ? (
+                panel === "library" && i.proof ? (
+                  <ExperienceCard key={i.evidence_id} work={i} />
+                ) : panel === "library" ? (
                   <details key={i.evidence_id}>
                     <summary>
                       {i.title}

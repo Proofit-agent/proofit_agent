@@ -5,12 +5,12 @@ import unicodedata
 from collections.abc import Callable, Collection, Mapping, Sequence
 
 from backend.app.agents.base import Agent
-from backend.app.agents.fit_search import Support, find_support
+from backend.app.agents.fit_search import Support, document_only_ids, find_support
 from backend.app.services.profiles import Profiles
 
 from contracts.event import EventType
 from contracts.response import Citation, Decision, MatchStatus, RequirementMatch, SourceType
-from contracts.state import AgentState, Evidence, EvidenceKind, Preparation, RequirementLevel
+from contracts.state import AgentState, Evidence, EvidenceKind, Preparation, Requirement, RequirementLevel
 
 
 def normalized(text: str) -> str:
@@ -60,6 +60,7 @@ def reassess(
     previous_evidence: Sequence[Evidence] = (),
     document_only_requirement_ids: Collection[str] = (),
     find: Callable[[list[Evidence]], Mapping[str, Support]] | None = None,
+    classify: Callable[[list[Requirement]], Collection[str]] | None = None,
 ) -> AgentState:
     """Evaluate one posting using evidence already scoped to the event's user.
 
@@ -74,6 +75,9 @@ def reassess(
 
     find를 주면 검색어 표 대신 모델이 찾은 근거를 쓴다. 본인 근거를 받아 요건 ID별 Support를 돌려준다.
     일찍 SILENT로 끝나는 사건에서는 부르지 않는다. 판단 규칙(ACTION/HOLD/SILENT)은 검색어 표와 같다.
+
+    classify를 주면 문서는 끝났고 연습은 안 한 필수 요건 중 문서만 갖추면 되는 요건의 ID를 돌려받는다.
+    find와 같이 일찍 SILENT로 끝나는 사건(요건 그대로·관심 직무 아님·마감)에서는 부르지 않는다.
     """
     event = state["event"]
     posting = state["posting"]
@@ -86,7 +90,9 @@ def reassess(
         raise ValueError("사건과 평가할 공고의 ID 또는 버전이 다릅니다.")
     result: AgentState = {"matches": [], "citations": [], "ask_user": None}
     if is_posting_event and (older_posting or changed_ids == []):
-        return {**result, "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
+        # 요건이 그대로라 다시 판단하지 않는다. 마지막으로 평가한 요건별 근거 연결은 그대로 둔다(경험 카드 #87)
+        return {**result, "matches": list(state.get("matches", [])),
+                "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
     targets = set(changed_ids or ())
     preferences = {normalized(position) for position in preferred_positions}
     if preferences and normalized(posting.position) not in preferences:
@@ -97,7 +103,14 @@ def reassess(
     previous_keys = {(item.evidence_id, item.version) for item in previous_evidence}
     added_ids = set(event.evidence_ids)
     preparation = state.get("preparation", Preparation())
-    prepared = set(preparation.document_done) & (set(preparation.practice_done) | set(document_only_requirement_ids))
+    document_only = set(document_only_requirement_ids)
+    if classify is not None:
+        undecided = [r for r in posting.requirements
+                     if r.level == RequirementLevel.REQUIRED and r.requirement_id in preparation.document_done
+                     and r.requirement_id not in preparation.practice_done and r.requirement_id not in document_only]
+        if undecided:
+            document_only |= set(classify(undecided))
+    prepared = set(preparation.document_done) & (set(preparation.practice_done) | document_only)
     personal_sources = [
         (item, _source_quotes(item)) for item in evidence
         if item.author_id and item.author_id in verified_author_ids
@@ -205,12 +218,19 @@ def fit_agent(
     llm=None,
     preferred_positions: Collection[str] = (),
     document_only_requirement_ids: Collection[str] = (),
+    classify: Callable[[list[Requirement]], set[str]] | None = None,
 ) -> Agent:
     """총괄의 적합도 자리에 넣는 실제 구현. 요건별 근거는 모델이 찾는다(fit_search).
 
     사용자가 붙여넣은 제출용 포트폴리오 문서(kind=portfolio)는 프로필에서 읽어 documented_ids를 찾는 데만 넘긴다.
     본인 기록(kind=til)은 근거로 넘기고, fit_search가 정리된 곳을 찾을 때도 함께 본다.
+
+    제출 자료처럼 문서만 갖추면 되는 요건은 classify(기본은 모델)가 가린다. 문서는 끝났고 연습은 안 한
+    필수 요건만 묻는다. 그 밖의 요건은 답이 판단을 바꾸지 않으므로 모델을 부르지 않는다(S05).
     """
+    if classify is None:
+        classify = lambda requirements: document_only_ids(requirements, llm)  # noqa: E731
+
     def run(state: AgentState) -> AgentState:
         event = state["event"]
         profile = profiles.get(event.session_id, event.user_id)
@@ -227,6 +247,7 @@ def fit_agent(
             requirement_terms={},
             document_only_requirement_ids=document_only_requirement_ids,
             find=find,
+            classify=classify,
         )
 
     return run

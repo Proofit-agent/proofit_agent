@@ -1,3 +1,4 @@
+import os
 import unittest
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -9,8 +10,11 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from backend.app.api import COOKIE, greenhouse
 from backend.app.api.discovery import install
-from backend.app.graph.reassessment import fit_agent
+from backend.app.agents.experience import experience_agent
+from backend.app.agents.fake import FAKE_AGENTS
+from backend.app.graph.reassessment import fit_agent, reassessment_agent
 from backend.app.services.greenhouse_watch import collect, recommend_fresh
 from backend.app.services.preferences import Preferences
 
@@ -20,6 +24,8 @@ from backend.app.services.recommendations import BatchStats, Filters, _Pick, _Pi
 from backend.app.tools.greenhouse import list_postings
 from backend.tests import test_db
 from backend.tests.test_fit_search import FakeModel, answer, evidence, item, review
+from backend.tests.test_github import commit
+from backend.tests.test_works import ME, REPO, github
 from contracts import Decision, MatchStatus, Posting, Requirement
 
 LINE = "브랜드 마케팅에서 설문 분석 업무를 하고 싶습니다."
@@ -220,6 +226,71 @@ class BatchTest(unittest.TestCase):
                              "values ('s','guest',%s)", (self.source.posting_id,))
             self.assertFalse(client.post("recommendations").json()["items"])
             self.assertEqual(self.invoke.call_count, 2)
+
+    def test_marketing_recommendation_save_work_reassessment_and_alert(self):
+        def agents(profiles):
+            return replace(FAKE_AGENTS, experience=experience_agent(profiles),
+                           fit=reassessment_agent(profiles, {"survey": ["응답 집계"]}))
+
+        self.enterContext(patch.dict(os.environ, DATABASE_URL=test_db.URL, COOKIE_SECURE="0",
+                                     LLM_PROVIDER="openai"))
+        self.enterContext(patch("backend.app.api.live.live_agents", agents))
+        self.enterContext(patch("backend.app.api.greenhouse.live_agents", agents))
+        self.enterContext(patch("backend.app.agents.fake._user", return_value={"resume_sentence": LINE}))
+        self.enterContext(patch("backend.app.api.live.GitHub",
+                                return_value=github([commit("b", "feat: 응답 집계", account=ME)], [])))
+        self.enterContext(patch("backend.app.api.discovery.fresh_sources",
+                                return_value=([self.source], False)))
+        self.enterContext(patch("backend.app.services.recommendations.default_llm", return_value=self.model))
+        app = greenhouse.create_app(serverless=True)
+        user = "/api/users/guest/"
+        alerts = user + "alerts"
+        state = user + "works/reassess"
+        with TestClient(app) as client:
+            other = TestClient(app)
+            self.addCleanup(other.close)
+            for browser in (client, other):
+                self.assertTrue(browser.post("/api/session").is_success)
+            self.assertTrue(client.put(user + "preferences", json={"positions": ["마케팅"]}).is_success)
+            profile = {"title": "브랜드 마케팅 포트폴리오", "text": LINE}
+            self.assertTrue(client.post(user + "works/portfolio", json=profile).is_success)
+            result, = client.post(user + "recommendations").json()["items"]
+            posting_id = result["posting_id"]
+            self.assertEqual((result["portfolio_line"], result["decision"]), (LINE, "HOLD"))
+            self.assertEqual(client.put(user + "greenhouse/" + posting_id).json()["decision"], "HOLD")
+            self.assertFalse(client.post(user + "recommendations").json()["items"])
+            self.assertEqual(client.get(alerts).json(), [])
+            authors = client.post(user + "works/github/preview", json={"url": REPO}).json()["authors"]
+            work = {"url": REPO, "author_ids": [authors[0]["author_id"]]}
+            # First lose the initial background task, then stop after the graph commits.
+            jobs = app.state.work_jobs
+            with patch.object(jobs, "run"):
+                self.assertTrue(client.post(user + "works/github", json=work).json()["reassessing"])
+            reassess = app.state.reassess
+
+            def stop_after_checkpoint(*args):
+                self.assertEqual(reassess(*args)[posting_id].decision, Decision.ACTION)
+                raise SystemExit
+
+            key = (client.cookies[COOKIE], "guest")
+            with patch.object(app.state, "reassess", stop_after_checkpoint), self.assertRaises(SystemExit):
+                app.state.run_work_job(key)
+            self.assertEqual(client.get(alerts).json(), [])
+            completed = client.get(state).json()
+            self.assertFalse(completed["running"])
+            self.assertFalse(completed["failed"])
+            self.assertEqual(completed["results"][posting_id]["decision"], "ACTION")
+            alert, = client.get(alerts).json()
+            self.assertEqual((alert["posting_id"], alert["version"], alert["read_at"]), (posting_id, 1, None))
+            self.assertEqual(other.get(alerts).json(), [])
+            self.assertEqual(other.put(f"{alerts}/{alert['id']}/read").status_code, 404)
+            self.assertEqual(client.put(f"{alerts}/{alert['id']}/read").status_code, 204)
+            self.assertFalse(client.post(user + "works/github", json=work).json()["reassessing"])
+            self.assertTrue(client.post(state).is_success)
+            same_alert, = client.get(alerts).json()
+            self.assertEqual(same_alert["id"], alert["id"])
+            self.assertIsNotNone(same_alert["read_at"])
+            self.assertEqual(client.get("/api/outbox").json(), [])
 
     def test_collection_only_runs_for_opted_in_users(self):
         with self.client() as client, patch("backend.app.services.greenhouse_watch.list_postings",

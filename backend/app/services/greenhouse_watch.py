@@ -33,6 +33,32 @@ class EvaluationPending(Exception):
 RECOMMEND_SECONDS = 120
 
 
+def record_work_alerts(conn, key: tuple[str, str], results: dict[str, dict]) -> None:
+    """Persist ACTIONs from work jobs for saved, current Greenhouse postings."""
+    for posting_id, response in results.items():
+        if response["decision"] != Decision.ACTION or not posting_id.startswith("greenhouse-"):
+            continue
+        version = next((cite["source_version"] for cite in response["citations"]
+                        if cite["source_type"] == "posting" and cite["source_id"] == posting_id), None)
+        if version is None:
+            continue
+        conn.execute("""
+            insert into proofit_private.greenhouse_alerts
+                (session_id,user_id,posting_id,version,company,position,reason)
+            select w.session_id,w.user_id,w.posting_id,w.evaluated_version,
+                   g.posting_json->>'company',g.posting_json->>'position',%s
+            from proofit_private.greenhouse_watches w
+            join proofit_private.greenhouse_postings g using (posting_id)
+            join proofit_private.sessions s using (session_id)
+            where w.session_id=%s and w.user_id=%s and w.posting_id=%s
+              and w.evaluated_version::text=%s
+              and g.posting_json->>'version'=%s
+              and s.expires_at>now()
+              and coalesce((g.posting_json->>'deadline')::timestamptz,'infinity')>now()
+            on conflict do nothing
+        """, (response["reason"], *key, posting_id, version, version))
+
+
 def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | None = None) -> int:
     """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다.
 

@@ -22,6 +22,7 @@ from backend.app.agents.experience import experience_agent
 from backend.app.agents.fit_search import check_model_config
 from backend.app.agents.strategy import strategy_agent
 from backend.app.api import COOKIE, _Serial, create_app
+from backend.app.api import chat as chat_routes
 from backend.app.api import works as work_routes
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import fit_agent
@@ -122,7 +123,15 @@ def create_live_app(*, serverless=False) -> FastAPI:
         if not sessions.valid(session_id):
             raise db.SessionGone()
         try:
-            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None)
+            results = postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None)
+            watch = getattr(app.state, "watch", None)
+            if results and watch is not None and jobs is None:
+                from backend.app.services.greenhouse_watch import record_work_alerts
+
+                with watch.connections.connection() as conn:
+                    record_work_alerts(conn, (session_id, user_id),
+                                       {key: value.model_dump(mode="json") for key, value in results.items()})
+            return results
         except PermissionError:
             raise db.SessionGone() from None
 
@@ -143,6 +152,26 @@ def create_live_app(*, serverless=False) -> FastAPI:
     app.state.profiles = profiles
     app.state.reassess = reassess
     app.state.session_guard = session_guard
+
+    def evidence_links(session_id: str, user_id: str) -> dict[str, list[dict]]:
+        """경험 카드(#87)의 연결 공고·요건. 저장한 공고에서 마지막으로 평가한 요건 중 이 근거를 찾은 요건(확인·부분·본인 진술)을 모은다.
+
+        요건이 그대로라 판단을 건너뛴 정정은 이전 연결을 유지하고, 요건이 바뀌면 새 평가로 바뀐다(reassess).
+
+        ACTION에 인용된 요건만이 아니라 HOLD 판단이나 우대 요건에서 찾은 근거도 포함한다. 공고마다 대화 상태를 한 번씩 읽는다."""
+        links: dict[str, list[dict]] = {}
+        for posting in postings.list(session_id, user_id):
+            state = conversations.state(session_id, user_id, posting.posting_id) or {}
+            texts = {r.requirement_id: r.text for r in (state.get("posting") or posting).requirements}
+            for match in state.get("matches") or []:
+                for evidence_id in match.evidence_ids:
+                    links.setdefault(evidence_id, []).append({
+                        "posting_id": posting.posting_id, "company": posting.company, "position": posting.position,
+                        "requirement_id": match.requirement_id,
+                        "requirement": texts.get(match.requirement_id, ""), "status": match.status})
+        return links
+
+    app.state.evidence_links = evidence_links
     # 토큰은 GitHub 요청 한도를 늘리는 데만 쓴다. 없으면 서버 전체가 시간당 60회를 나눠 쓴다
     jobs = None
     if serverless:
@@ -152,6 +181,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
         jobs = PostgresJobs(connections, url, postings.recover_results)
         profiles.on_work = lambda key, conn: jobs.start(key, conn)
     work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None), jobs)
+    chat_routes.install(app, current)
     Session = Annotated[str, Depends(current)]
 
     @app.get("/api/users/{user_id}/postings")
