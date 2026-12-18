@@ -53,6 +53,9 @@ class Price:
 PRICES: dict[str, Price] = {
     "gpt-6-luna": Price(input=0.10, cached_input=0.01, output=0.50, cache_write=0.125,
                         source="developers.openai.com/api/docs/pricing 2026-12-18"),
+    # hybrid 모드의 근거 탐색 모델. Anthropic 모델 표(2026-11-03 기준). cache_write는 5분 쓰기(입력 × 1.25)
+    "claude-sonnet-5-5": Price(input=2.00, cached_input=0.10, output=10.00, cache_write=2.50,
+                               source="Anthropic Claude API 모델 표 2026-11-03"),
 }
 
 

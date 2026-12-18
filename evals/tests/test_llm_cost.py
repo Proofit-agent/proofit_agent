@@ -27,3 +27,16 @@ class LlmCostTest(unittest.TestCase):
         self.assertEqual(result["kind"], "estimate")
         self.assertEqual(result["llm_calls"], 12)  # 공고 5건 + 대비 팩 1건, 두 번씩
         self.assertGreater(result["cost_usd_upper_bound"], result["cost_usd"])
+
+    def test_summaries_group_by_task_and_name_lost_agents(self):
+        base = {"node_name": "model", "run_id": "r", "model_name": "gpt-6-luna", "provider": "openai",
+                "input_tokens": 100, "output_tokens": 10, "cached_input_tokens": 0, "cache_creation_tokens": 0,
+                "cache_hit_ratio": 0.0, "estimated_cost": 0.001, "latency_ms": 5.0, "execution_status": "success",
+                "llm_call_count": 1, "cost_basis": "x"}
+        rows = [{**base, "case": "fit_search:A", "phase": "cold", "attempt": 0, "agent_name": "unknown",
+                 "trace_id": f"t{n}", "run_id": f"r{n}"} for n in range(3)]
+        rows.append({**base, "case": "fit_search:A", "phase": "cold", "attempt": 0,
+                     "agent_name": "fit_search_review", "trace_id": "t9", "run_id": "r9"})
+        result = llm_cost.summaries(rows)["summary"]
+        self.assertEqual((result["request_count"], result["llm_call_count"]), (1, 4))
+        self.assertEqual(set(result["by_agent"]), {"fit_search", "fit_search_review"})

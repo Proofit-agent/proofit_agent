@@ -129,10 +129,40 @@ def run(repeat: int, with_fit: bool) -> dict:
                 item["statuses"] = {s.match.requirement_id: s.match.status.value for s in result}
             quality.append(item)
             print(f"[{phase}] {case}: 호출 {len(meter.calls)}회, {wall:.0f}ms" + (f" 실패: {error}" if error else ""))
-    calls = [SimpleNamespace(**{k: v for k, v in r.items() if k not in ("case", "phase", "attempt")}) for r in rows]
+    return {"calls": rows, "requests": quality, **summaries(rows)}
+
+
+TASK_AGENT = {"posting_extract": "posting_extract", "strategy": "strategy", "fit_search": "fit_search"}
+
+
+def summaries(rows: list[dict]) -> dict:
+    """요청 = 작업 하나의 한 번 실행(case, attempt). Deep Agents 안의 호출은 바깥 실행과 계보가 끊길 때가 있어
+    (hybrid 실측에서 agent_name=unknown) trace_id 대신 작업으로 묶고, 이름을 모르는 호출은 작업의 에이전트로 본다."""
+    calls = []
+    for r in rows:
+        values = {k: v for k, v in r.items() if k not in ("case", "phase", "attempt")}
+        values["trace_id"] = f"{r['case']}#{r['attempt']}"
+        if values["agent_name"] not in TASK_AGENT.values() and values["agent_name"] != "fit_search_review":
+            values["agent_name"] = TASK_AGENT.get(r["case"].split(":")[0], values["agent_name"])
+        calls.append(SimpleNamespace(**values))
     by_phase = {p: asdict(summarize([c for c, r in zip(calls, rows) if r["phase"] == p]))
                 for p in ("cold", "warm") if any(r["phase"] == p for r in rows)}
-    return {"calls": rows, "requests": quality, "summary": asdict(summarize(calls)), "by_phase": by_phase}
+    return {"summary": asdict(summarize(calls)), "by_phase": by_phase}
+
+
+def resummarize(path: Path) -> dict:
+    """저장한 결과를 API 없이 다시 집계한다. 비용은 지금 가격표로 다시 계산한다."""
+    from backend.app.llm.usage import _cost
+
+    report = json.loads(path.read_text(encoding="utf-8"))
+    rows = report["measured"]["calls"]
+    for r in rows:
+        price = price_of(r["model_name"])
+        r["estimated_cost"] = _cost(price, r["input_tokens"], r["output_tokens"], r["cached_input_tokens"],
+                                    r["cache_creation_tokens"])
+        r["cost_basis"] = price.source if price else None
+    report["measured"] |= summaries(rows)
+    return report
 
 
 # --- 실행 전 추정 (API를 부르지 않는다) ---
@@ -223,7 +253,13 @@ def main() -> None:
     parser.add_argument("--workflow-only", action="store_true")
     parser.add_argument("--label", default="baseline", help="결과에 남길 이름(baseline, optimized 등)")
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--resummarize", type=Path, help="저장한 결과 파일을 API 없이 다시 집계해 덮어쓴다")
     args = parser.parse_args()
+    if args.resummarize:
+        text = json.dumps(resummarize(args.resummarize), ensure_ascii=False, indent=1, default=str)
+        args.resummarize.write_text(text + "\n", encoding="utf-8")
+        print(f"다시 집계: {args.resummarize}")
+        return
     _load_env()
     report = {"created_at": datetime.now(timezone.utc).isoformat(), "label": args.label,
               "model": os.environ.get("OPENAI_MODEL", DEFAULT_MODEL),
