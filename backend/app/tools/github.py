@@ -9,6 +9,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import datetime, timezone
 
 import httpx
 
@@ -17,6 +18,8 @@ from contracts import Evidence, EvidenceKind
 API = "https://api.github.com"
 LINK = re.compile(r"https://github\.com/([\w-]+)/([\w.-]+?)(?:\.git)?"
                   r"(?:/commit/([0-9a-fA-F]{7,40})|/pull/(\d+)(?:/(?:commits|files|changes))?)?/?(?:[?#].*)?", re.ASCII)
+# 프로필 주소(github.com/계정) 또는 계정 이름. 계정은 영문·숫자·하이픈 39자까지이고 하이픈으로 시작하지 않는다
+PROFILE = re.compile(r"(?:(?:https?://)?(?:www\.)?github\.com/)?@?([A-Za-z0-9][A-Za-z0-9-]{0,38})/?(?:[?#].*)?", re.ASCII)
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 HUNK = re.compile(r"@@ -\d+(?:,\d+)? \+(\d+)")
 SKIP_FILES = re.compile(r"(^|/)(\.env[^/]*|package-lock\.json|[^/]+\.(lock|min\.js|min\.css|map|svg))$")
@@ -54,6 +57,25 @@ class Author:
     author_id: str
     label: str
     commits: int
+
+
+@dataclass(frozen=True)
+class Contributed:
+    repo: str  # owner/name
+    commits: int  # 최근 1년간 기본 브랜치에 남긴 본인 커밋 수
+
+
+@dataclass(frozen=True)
+class Profile:
+    login: str
+    author_id: str  # 저장소 링크의 작성자 목록과 같은 형식(github:번호)
+    repos: list[Contributed]
+
+
+def parse_profile(text: str) -> str | None:
+    """프로필 주소나 계정 이름이면 계정 이름. 저장소·커밋·PR 주소면 None이다."""
+    match = PROFILE.fullmatch(text.strip())
+    return match[1] if match else None
 
 
 def parse_link(url: str) -> Link:
@@ -176,11 +198,15 @@ class GitHub:
         headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
+        self._token = bool(token)
         self._http = httpx.Client(base_url=API, headers=headers, timeout=15, follow_redirects=True, transport=transport)
 
     def _get(self, url: str, **params) -> httpx.Response:
+        return self._send("GET", url, params=params or None)
+
+    def _send(self, method: str, url: str, **kwargs) -> httpx.Response:
         try:
-            response = self._http.get(url, params=params or None)
+            response = self._http.request(method, url, **kwargs)
         except httpx.HTTPError as error:
             raise GitHubError("GitHub에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.") from error
         if response.status_code == 429 or (response.status_code == 403
@@ -193,9 +219,9 @@ class GitHub:
             raise GitHubError(f"GitHub에서 오류가 났습니다. ({response.status_code})")
         return response
 
-    def _pages(self, url: str, limit: int) -> tuple[list[dict], bool]:
-        """읽은 항목과, 한도 때문에 못 읽은 항목이 남았는지."""
-        items, params = [], {"per_page": min(limit, 100)}
+    def _pages(self, url: str, limit: int, **query) -> tuple[list[dict], bool]:
+        """읽은 항목과, 한도 때문에 못 읽은 항목이 남았는지. 다음 쪽 주소에는 query가 이미 들어 있다."""
+        items, params = [], {"per_page": min(limit, 100), **query}
         while url and len(items) < limit:
             response = self._get(url, **params)
             items += response.json()
@@ -235,9 +261,46 @@ class GitHub:
         found.more = more
         return found
 
-    def evidence(self, link: Link, shas: Iterable[str] = ()) -> list[Evidence]:
-        """커밋 링크의 커밋, 또는 commits()에서 고른 커밋을 근거로 바꾼다. 커밋마다 요청을 1번 쓴다."""
-        repo = self.repo(link)
+    def profile(self, login: str) -> Profile:
+        """최근 1년간 본인 커밋이 있는 공개 저장소. 조직 저장소도 나온다(#116).
+
+        GitHub의 기여 기록을 쓰므로 기본 브랜치의 커밋 중 계정에 연결된 이메일로 남긴 것만 센다.
+        GraphQL이라 토큰이 있어야 한다. 비공개 저장소는 토큰이 볼 수 있어도 빼고, 많은 순으로 100개까지다.
+        """
+        if not self._token:
+            raise GitHubError("프로필 등록은 지금 쓸 수 없어요. 저장소 주소를 넣어 주세요.")
+        query = """query($login: String!) { user(login: $login) { databaseId login
+          contributionsCollection { commitContributionsByRepository(maxRepositories: 100) {
+            repository { nameWithOwner isPrivate } contributions { totalCount } } } } }"""
+        data = self._send("POST", "/graphql", json={"query": query, "variables": {"login": login}}).json()
+        user = (data.get("data") or {}).get("user")
+        if not user:  # 없는 계정이나 조직 이름이면 errors와 함께 null이 온다
+            raise GitHubError("GitHub 계정을 찾을 수 없어요. 프로필 주소를 확인해 주세요.")
+        found = user["contributionsCollection"]["commitContributionsByRepository"]
+        repos = [Contributed(r["repository"]["nameWithOwner"], r["contributions"]["totalCount"])
+                 for r in found if not r["repository"]["isPrivate"]]
+        return Profile(user["login"], f"github:{user['databaseId']}", repos)
+
+    def commits_by(self, repo: str, login: str, since: datetime | None = None, limit: int = MAX_COMMITS) -> Commits:
+        """저장소에서 그 계정이 since 이후 작성한 커밋. 저장소 전체를 읽지 않아 요청이 적다. 병합 커밋은 뺀다.
+
+        repo는 profile()이 공개 저장소로 확인한 정식 이름이다. 그래서 공개 여부를 다시 묻지 않는다.
+        GitHub가 계정으로 거른 결과지만, 부르는 쪽이 작성자 번호로 한 번 더 거른다.
+        """
+        query = {"author": login}
+        if since:
+            query["since"] = since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        data, more = self._pages(f"/repos/{repo}/commits", limit, **query)
+        found = Commits(_commit(c) for c in data if not _is_merge(c))
+        found.more = more
+        return found
+
+    def evidence(self, link: Link, shas: Iterable[str] = (), public: str | None = None) -> list[Evidence]:
+        """커밋 링크의 커밋, 또는 commits()에서 고른 커밋을 근거로 바꾼다. 커밋마다 요청을 1번 쓴다.
+
+        public에 profile()이 공개 저장소로 확인한 정식 이름을 넘기면 공개 여부를 다시 묻지 않는다.
+        """
+        repo = public or self.repo(link)
         data = [self._get(f"/repos/{repo}/commits/{sha}").json() for sha in ([link.sha] if link.sha else shas)]
         if link.sha and _is_merge(data[0]):
             raise GitHubError("병합 커밋은 근거로 쓸 수 없습니다. 직접 작성한 커밋을 넣어 주세요.")

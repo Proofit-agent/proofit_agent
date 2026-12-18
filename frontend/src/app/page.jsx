@@ -33,6 +33,7 @@ import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
+import { addAll, addedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
 import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
@@ -44,7 +45,7 @@ const modes = {
   job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
   til: ["작업 기록", NotebookPen, "오늘 맡은 일과 결과를 적어 주세요."],
   portfolio: ["포트폴리오", FileText, "현재 작성한 포트폴리오 내용을 붙여넣어 주세요."],
-  github: ["GitHub", GitBranch, "공개 GitHub 저장소 또는 커밋 주소를 입력하세요."],
+  github: ["GitHub", GitBranch, "공개 GitHub 저장소·커밋 주소나 프로필 주소(github.com/계정)를 입력하세요."],
 };
 const sections = {
   discover: ["맞춤 공고", Compass],
@@ -361,8 +362,8 @@ export default function Home() {
       return;
     }
     if (mode === "github") {
-      task("저장소의 작성자를 확인하고 있어요.", async () => {
-        setAuthors(await api(works + "/github/preview", "POST", { url: text.trim() }));
+      task("GitHub 작업물을 확인하고 있어요.", async () => {
+        setAuthors(await previewGithub(api, works, text));
         setPanel("submit");
       });
     } else setPanel("submit");
@@ -391,8 +392,8 @@ export default function Home() {
       setPanel("submit");
     };
     if (key === "github")
-      task("저장소의 작성자를 확인하고 있어요.", async () => {
-        setAuthors(await api(works + "/github/preview", "POST", { url: value }));
+      task("GitHub 작업물을 확인하고 있어요.", async () => {
+        setAuthors(await previewGithub(api, works, value));
         show();
       });
     else show();
@@ -413,16 +414,18 @@ export default function Home() {
         ]);
         setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== data.posting.posting_id)]);
       } else {
-        const payload =
-          mode === "github"
-            ? { url: value, author_ids: fields.getAll("authors") }
-            : { title: fields.get("title").trim(), text: value };
-        if (mode === "github" && !payload.author_ids.length) {
-          setProblem("본인 작성자를 선택해 주세요.");
+        const github = mode === "github" && githubRequest(authors, value, fields);
+        if (mode === "github" && !github) {
+          setProblem(authors.profile ? "가져올 저장소를 선택해 주세요." : "본인 작성자를 선택해 주세요.");
           return;
         }
-        const result = await api(works + "/" + mode, "POST", payload);
-        append({ mine: modeLabel + " · " + (payload.title || authors.repo) });
+        const payload = github ? github.body : { title: fields.get("title").trim(), text: value };
+        // GitHub는 30개씩 들어가서, 남은 커밋이 없을 때까지 화면이 이어서 보낸다
+        const result = github
+          ? await addAll((path, body) => api(works + path, "POST", body), github, (n, left) =>
+              setBusy("작업물을 가져오고 있어요. " + n + "건 추가, 남은 커밋 " + left + "건"))
+          : await api(works + "/" + mode, "POST", payload);
+        append({ mine: modeLabel + " · " + (github ? github.label : payload.title) });
         if (mode === "portfolio")
           append({
             note: result.changed
@@ -430,13 +433,8 @@ export default function Home() {
               : "이미 같은 문서가 등록돼 있어요.",
           });
         else {
-          append({
-            note:
-              (result.evidence_ids.length
-                ? "작업물 " + result.evidence_ids.length + "건을 추가했어요."
-                : "새로 추가된 작업물이 없어요.") +
-              (result.left ? " 남은 커밋은 같은 링크로 이어서 등록할 수 있어요." : ""),
-          });
+          append({ note: addedNote(result) });
+          if (result.error) setProblem(result.error.status ? result.error.message : failure);
           if (result.reassessing) {
             setRetry(false);
             setChecking(true);
@@ -796,6 +794,22 @@ export default function Home() {
                     <input name="position" required pattern=".*\S.*" placeholder="예) 콘텐츠 마케터" defaultValue={prefill.position} />
                   </label>
                 </>
+              ) : mode === "github" && authors.profile ? (
+                <>
+                  <p>@{authors.profile.login} 계정이 최근 1년간 커밋한 공개 저장소예요. 가져올 저장소를 선택하세요.</p>
+                  {authors.profile.repos.map((r) => (
+                    <label className="author" key={r.repo}>
+                      <input type="checkbox" name="repos" value={r.repo} defaultChecked />
+                      {r.repo} · {r.commits}건
+                    </label>
+                  ))}
+                  {!authors.profile.repos.length && <p>최근 1년간 커밋한 공개 저장소가 없어요.</p>}
+                  <p>
+                    이 계정으로 작성한 커밋만 가져와요. 커밋 수는 GitHub 기여 기록 기준이라 병합 커밋도 세지만, 병합 커밋은
+                    직접 한 작업이 아니라서 가져오지 않아요. 계정에 연결되지 않은 이메일로 남긴 커밋도 빠지니, 그런 커밋은
+                    저장소 주소로 넣고 작성자를 골라 주세요.
+                  </p>
+                </>
               ) : mode === "github" ? (
                 <>
                   <p>본인이 작성한 커밋의 작성자만 선택하세요.</p>
@@ -831,7 +845,7 @@ export default function Home() {
               )}
               <p className="preview">{text}</p>
               <button disabled={!!busy} className="primary">
-                {mode === "job" ? "공고 분석하기" : mode === "github" ? "선택한 커밋 추가" : "저장하기"}
+                {mode === "job" ? "공고 분석하기" : mode === "github" ? (authors?.profile ? "선택한 저장소에서 커밋 추가" : "선택한 커밋 추가") : "저장하기"}
               </button>
             </form>
           )}

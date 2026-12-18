@@ -9,6 +9,8 @@ live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current
 
 - POST /api/users/{user_id}/works/github/preview  링크의 작성자 목록. 이메일은 내보내지 않는다
 - POST /api/users/{user_id}/works/github          고른 본인 작성자의 커밋만 근거로 넣는다
+- POST /api/users/{user_id}/works/github/profile/preview  프로필의 본인 커밋이 있는 공개 저장소와 커밋 수(#116)
+- POST /api/users/{user_id}/works/github/profile  고른 저장소에서 그 계정의 커밋만 근거로 넣는다
 - POST /api/users/{user_id}/works/til             붙여넣은 글을 본인 기록(til)으로 넣는다
 - GET  /api/users/{user_id}/works/reassess        재평가가 도는 중인지, 끝났으면 공고별 결과
 - POST /api/users/{user_id}/works/reassess        재평가가 실패했을 때 다시 돌린다
@@ -27,7 +29,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from backend.app.services.works import MAX_PORTFOLIO, MAX_TIL, Added, Works
+from backend.app.services.works import MAX_PENDING, MAX_PORTFOLIO, MAX_TIL, Added, Works
 from backend.app.tools.github import GitHub, GitHubError
 from contracts import AgentResponse, Evidence, EvidenceKind, hash_evidence
 
@@ -45,6 +47,12 @@ class LinkInput(_Input):
 
 class GitHubInput(LinkInput):
     author_ids: list[str] = Field(min_length=1, max_length=20)
+
+
+class ProfileInput(LinkInput):
+    repos: list[str] = Field(min_length=1, max_length=100)
+    # 앞 응답의 pending을 그대로 보낸다. 있으면 커밋 목록을 다시 읽지 않는다. 처음 요청에는 보내지 않는다
+    pending: list[Annotated[str, Field(max_length=250)]] | None = Field(default=None, max_length=MAX_PENDING)
 
 
 class TilInput(_Input):
@@ -74,10 +82,26 @@ class PreviewOut(BaseModel):
     more: bool  # 오래된 커밋은 목록에 없다. 커밋 링크로 넣으라고 안내한다
 
 
+class RepoOut(BaseModel):
+    repo: str
+    commits: int  # 최근 1년간 기본 브랜치에 남긴 본인 커밋 수(GitHub 기여 기록). 병합 커밋도 세지만 등록하지 않는다
+
+
+class ProfileOut(BaseModel):
+    login: str
+    repos: list[RepoOut]  # 커밋이 많은 순. 계정에 연결되지 않은 이메일로 남긴 커밋은 세지 않는다
+
+
 class AddedOut(BaseModel):
     evidence_ids: list[str]  # 이번에 새로 들어가거나 바뀐 근거
     left: int = 0  # 상한 때문에 넣지 못한 본인 커밋 수. 같은 링크를 다시 넣으면 이어서 들어간다
     reassessing: bool = False  # 새 근거로 보류 공고를 뒤에서 다시 보는 중이다. GET works/reassess로 끝났는지 본다
+
+
+class ProfileAddedOut(AddedOut):
+    # 아직 넣지 않은 커밋(저장소@SHA). 다음 요청에 그대로 보내면 커밋 목록을 다시 읽지 않는다.
+    # 너무 많으면 null이고, 그때는 pending 없이 다시 보낸다
+    pending: list[str] | None = None
 
 
 class LinkOut(BaseModel):
@@ -207,6 +231,24 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
         with app.state.session_guard(session_id, user_id):
             added = works.save(session_id, user_id, fetched)
         return added_out(tasks, session_id, user_id, added)
+
+    @app.post("/api/users/{user_id}/works/github/profile/preview")
+    def preview_profile(session_id: Session, user_id: str, body: LinkInput) -> ProfileOut:
+        try:
+            found = works.preview_profile(body.url)
+        except GitHubError as error:
+            return _rejected(error)
+        return ProfileOut(login=found.login, repos=[RepoOut(repo=r.repo, commits=r.commits) for r in found.repos])
+
+    @app.post("/api/users/{user_id}/works/github/profile")
+    def add_profile(session_id: Session, user_id: str, body: ProfileInput, tasks: BackgroundTasks) -> ProfileAddedOut:
+        try:
+            fetched = works.fetch_profile(session_id, user_id, body.url, body.repos, body.pending)
+        except GitHubError as error:
+            return _rejected(error)
+        with app.state.session_guard(session_id, user_id):
+            added = works.save(session_id, user_id, fetched)
+        return ProfileAddedOut(**added_out(tasks, session_id, user_id, added).model_dump(), pending=fetched.pending)
 
     @app.post("/api/users/{user_id}/works/til")
     def add_til(session_id: Session, user_id: str, body: TilInput, tasks: BackgroundTasks) -> AddedOut:
