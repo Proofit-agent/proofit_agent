@@ -2,7 +2,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, HTTPException, Request, Response
+from fastapi import BackgroundTasks, Depends, HTTPException, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, ConfigDict
 
@@ -15,7 +15,11 @@ class Save(BaseModel):
     previous: UUID | None
 
 
-def install(app, store):
+def install(app, store, postings):
+    from backend.app.services.document_check import DocumentCheck
+
+    checks = DocumentCheck(app, store, postings)
+    app.state.document_check = checks
     Session = Annotated[str, Depends(app.state.current_session)]
     path = "/api/me/resume"
 
@@ -34,13 +38,26 @@ def install(app, store):
                 raise HTTPException(409, str(exc), headers=NO_STORE) from None
 
     @app.put(path)
-    async def save(session: Session, request: Request, response: Response):
+    async def save(session: Session, request: Request, response: Response, tasks: BackgroundTasks):
         response.headers.update(NO_STORE)
         data = await _body(request, Save, "이력서를 1~20,000자로 입력해 주세요.", MAX_REQUEST_BYTES)
         if "\0" in data.body:
             raise HTTPException(422, "이력서 내용을 확인해 주세요.", headers=NO_STORE)
         item, changed = await run_in_threadpool(update, session, data.body, data.previous)
+        if changed:
+            tasks.add_task(checks.refresh, session)
         return {"revision": item.revision, "changed": changed}
+
+    @app.get(path + "/checks")
+    def results(session: Session, response: Response):
+        response.headers.update(NO_STORE)
+        return checks.read(session)
+
+    @app.post(path + "/checks")
+    def retry(session: Session, response: Response):
+        response.headers.update(NO_STORE)
+        checks.refresh(session)
+        return checks.read(session)
 
     @app.delete(path)
     def delete(session: Session, previous: UUID, response: Response):

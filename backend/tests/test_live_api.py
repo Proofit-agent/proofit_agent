@@ -64,6 +64,53 @@ class LiveApiTest(unittest.TestCase):
         with self.assertRaises(db.SessionGone):
             self.app.state.reassess(self.sid, "guest", None, None)
 
+    def test_failed_check_can_retry_and_does_not_duplicate_during_refresh(self):
+        client = self.client
+        client.put(JOB, json=BODY)
+        path = "/api/me/resume"
+        with patch("backend.app.agents.qualifications.extract", side_effect=ValueError("private")):
+            client.put(path, json={"body": "신입", "previous": None})
+        self.assertIsNone(client.get(path + "/checks").json()[0]["assessment"])
+
+        def overlap(*args):
+            self.app.state.document_check.refresh(self.sid)
+            return []
+
+        with patch("backend.app.agents.qualifications.extract", side_effect=overlap) as model:
+            result = client.post(path + "/checks").json()
+            self.assertEqual(result[0]["assessment"]["gate"], "check")
+            self.assertEqual(model.call_count, 1)
+
+    def test_document_changes_recheck_without_mutating_original_decision(self):
+        from backend.app.agents.qualifications import Claim
+
+        client = self.client
+        client.put(JOB, json=BODY)
+        path = "/api/me/resume"
+        data = {"body": "신입", "previous": None}
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            rev = client.put(path, json=data).json()["revision"]
+            first = client.get(path + "/checks").json()[0]
+            self.assertEqual(first["assessment"]["gate"], "check")
+            client.put(path, json=data | {"previous": rev})
+            client.post(path + "/checks")
+            self.assertEqual(model.call_count, 1)
+            model.return_value = [Claim(requirement_id="survey", kind="skill", source="portfolio",
+                                        quote="설문 분석을 담당했습니다", extent="full")]
+            client.post("/api/users/guest/works/portfolio", json={"title": "자료", "text": "설문 분석을 담당했습니다"})
+            report = client.get(path + "/checks").json()[0]
+            self.assertEqual(report["assessment"]["gate"], "met")
+            self.assertEqual(report["previous"]["gate"], "check")
+            self.assertEqual(report["assessment"]["findings"][0]["source"], "portfolio")
+            self.assertEqual(model.call_count, 2)
+            self.assertEqual(client.get(CONVERSATION).json()["response"]["decision"], "HOLD")
+            model.return_value = []
+            second = client.put(path, json={"body": "이력 수정", "previous": rev}).json()
+            self.assertEqual(client.get(path + "/checks").json()[0]["assessment"]["gate"], "check")
+            self.assertEqual(model.call_count, 3)
+            client.delete(path, params={"previous": second["revision"]})
+            self.assertEqual(client.get(path + "/checks").json(), [])
+
     def test_work_to_pack_and_approval(self):
         self._work_to_pack()
 
@@ -122,6 +169,15 @@ class PostgresLiveApiTest(LiveApiTest):
     def setUpClass(cls):
         test_db.setUpModule()
         cls.addClassCleanup(test_db.tearDownModule)
+
+    def test_resume_restart_and_guest_reset(self):
+        path = "/api/me/resume"
+        self.client.put(path, json={"body": "재시작 검증", "previous": None})
+        with TestClient(create_live_app()) as second:
+            second.cookies.set(COOKIE, self.sid)
+            self.assertEqual(second.get(path).json()["body"], "재시작 검증")
+            self.assertEqual(second.delete("/api/session").status_code, 204)
+            self.assertEqual(test_db.count("saved_resumes", "session_id=%s", (self.sid,)), 0)
 
     def test_new_server_recovers_posting(self):
         self.client.put(JOB, json=BODY)

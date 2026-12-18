@@ -197,6 +197,6 @@ def create_live_app(*, serverless=False) -> FastAPI:
     from backend.app.api import saved_resume
     from backend.app.services.resumes import Resumes
 
-    saved_resume.install(app, Resumes(connections if url else None, None if url else profiles.resumes))
+    saved_resume.install(app, Resumes(connections if url else None, None if url else profiles.resumes), postings)
     install_resume_review(app)
     return app

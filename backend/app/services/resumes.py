@@ -34,6 +34,9 @@ class Resumes:
         if current and current.body == body:
             return current, False
         item = SavedResume(str(uuid4()), body) if body else None
+        if item and current:
+            item.reports = {key: {"previous": report.get("summary") or report.get("previous")}
+                            for key, report in current.reports.items()}
         if not self.pool:
             if item:
                 self.memory[session] = item
@@ -43,10 +46,18 @@ class Resumes:
             with self.pool.connection() as conn:
                 if item:
                     conn.execute("""
-                        insert into saved_resumes(session_id, revision, body) values (%s,%s,%s)
+                        insert into saved_resumes(session_id, revision, body, reports) values (%s,%s,%s,%s)
                         on conflict(session_id) do update set revision=excluded.revision, body=excluded.body,
-                            reports='{}', refreshed_at=null
-                    """, (session, item.revision, body))
+                            reports=excluded.reports, refreshed_at=null
+                    """, (session, item.revision, body, Jsonb(item.reports)))
                 else:
                     conn.execute("delete from saved_resumes where session_id=%s", (session,))
         return item, True
+
+    def publish(self, session, revision, reports):
+        if self.pool:
+            with self.pool.connection() as conn:
+                conn.execute("update saved_resumes set reports=%s, refreshed_at=now() "
+                             "where session_id=%s and revision=%s", (Jsonb(reports), session, revision))
+        elif (item := self.get(session)) and item.revision == revision:
+            item.reports = reports
