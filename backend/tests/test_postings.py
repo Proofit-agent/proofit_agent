@@ -8,13 +8,14 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from backend.app import db
+from backend.app.agents.base import AgentFailure
 from backend.app.agents.experience import experience_agent
 from backend.app.agents.fake import FAKE_AGENTS
 from backend.app.agents.posting_extract import ExtractionError
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import reassessment_agent
 from backend.app.services.outbox import MemoryOutbox, PostgresOutbox
-from backend.app.services.postings import SavedPostings
+from backend.app.services.postings import ExtractionMemo, SavedPostings
 from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profile
 from backend.tests import test_db
 from contracts import (ApprovalRequest, ApprovalStatus, Decision, Event, EventType, Evidence, EvidenceKind,
@@ -117,6 +118,59 @@ class SavedTest(unittest.TestCase):
         self.assertEqual(submit("실패한 정정", 2).decision, Decision.HOLD)
         [latest] = self.service.list("s", "A")
         self.assertEqual((latest.version, latest.raw_text), (2, "설문 분석 보완"))
+
+    @patch("backend.app.services.postings.extract_requirements", return_value=JOB.requirements)
+    def test_resend_after_later_failure_reuses_extraction(self, extract):
+        """추출 뒤 단계가 실패해 되돌린 공고를 같은 원문으로 다시 보내면 추출을 다시 하지 않는다(#106)."""
+        failing = {"on": True}
+
+        def fit(state):
+            if failing["on"]:
+                raise AgentFailure("일시 실패")
+            return self.agents.fit(state)
+
+        self.service = SavedPostings(replace(self.agents, fit=fit), self.profiles, self.outbox, self.saver,
+                                     self.sessions, locks=self.locks, now=lambda: NOW)
+
+        def submit(text, user="A"):
+            return self.service.receive_text("s", user, posting_id="job", company=JOB.company, position=JOB.position,
+                                             raw_text=text, deadline=None, expected_version=0)
+
+        self.assertEqual(submit(JOB.raw_text).decision, Decision.HOLD)  # fit 실패 → HOLD, 상태 되돌림
+        self.assertEqual(self.service.list("s", "A"), [])
+        failing["on"] = False
+        submit(JOB.raw_text)
+        extract.assert_called_once()
+        [saved] = self.service.list("s", "A")
+        self.assertEqual(saved.requirements, JOB.requirements)
+        submit(JOB.raw_text, user="B")  # 다른 사용자는 같은 원문이어도 따로 추출한다
+        self.assertEqual(extract.call_count, 2)
+
+    @patch.dict("os.environ", {"PROOFIT_REUSE_EXTRACTION": "0"})
+    @patch("backend.app.services.postings.extract_requirements", return_value=JOB.requirements)
+    def test_reuse_can_be_turned_off(self, extract):
+        def fit(state):
+            raise AgentFailure("일시 실패")
+
+        self.service = SavedPostings(replace(self.agents, fit=fit), self.profiles, self.outbox, self.saver,
+                                     self.sessions, locks=self.locks, now=lambda: NOW)
+        for _ in range(2):
+            self.service.receive_text("s", "A", posting_id="job", company=JOB.company, position=JOB.position,
+                                      raw_text=JOB.raw_text, deadline=None, expected_version=0)
+        self.assertEqual(extract.call_count, 2)
+
+    def test_memo_forgets_changed_input(self):
+        memo, calls = ExtractionMemo(maxsize=1), []
+
+        def run(key, text):
+            return memo.run(key, ExtractionMemo.fingerprint(text, None, None), lambda: calls.append(text) or [text])
+
+        run(("s", "A", "job"), "v1")
+        run(("s", "A", "job"), "v1")
+        run(("s", "A", "job"), "v2")  # 원문이 바뀌면 다시 추출
+        run(("s", "A", "other"), "v1")  # 크기 1을 넘어 job은 잊는다
+        run(("s", "A", "job"), "v2")
+        self.assertEqual(calls, ["v1", "v2", "v1", "v2"])
 
     @patch("backend.app.services.postings.extract_requirements", side_effect=ExtractionError("추출 실패"))
     def test_unread_correction_blocks_approval(self, extract):
