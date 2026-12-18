@@ -37,19 +37,19 @@ RECOMMEND_SECONDS = 120
 
 
 def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | None = None) -> int:
-    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다.
+    """DB에 있는 공고는 보드·직무 필터와 마감에 상관없이 갱신한다. 명시한 보드에서는 새 공고도 가져온다.
 
+    새 공고는 국내 개발자 공고(eligible)이고 마감 전인 것만 넣는다. 이미 있는 공고는 정정과 마감 변경을
+    그대로 저장해야 승인 흐름이 실제 마감일로 판단한다(#110 리뷰).
     갱신한 원문은 fresh에 담는다. 맞춤 공고 추천은 여기서 하지 않고 recommend_fresh가 뒤에서 한다(#86 리뷰).
     """
     failures = 0
     fresh = fresh if fresh is not None else []
     configured = {name.strip().lower() for name in boards if name.strip()}
     with psycopg.connect(url, autocommit=True, prepare_threshold=None, connect_timeout=10) as conn:
-        known = set()
-        if not configured:
-            known = {row[0] for row in conn.execute("select posting_id from proofit_private.greenhouse_postings")}
+        known = {row[0] for row in conn.execute("select posting_id from proofit_private.greenhouse_postings")}
         existing = {key.removeprefix("greenhouse-").rsplit("-", 1)[0] for key in known}
-        for board in sorted(configured.intersection(BOARDS) if configured else existing):
+        for board in sorted(configured.intersection(BOARDS) | existing):
             try:
                 sources = list_postings(client, board)
             except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
@@ -57,11 +57,10 @@ def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | Non
                 failures += 1
                 continue
             for source in sources:
-                if configured and not eligible(source):
-                    continue
-                if not configured and source.posting_id not in known:
-                    continue
-                if source.deadline and source.deadline <= datetime.now(timezone.utc):
+                if source.posting_id not in known and not (
+                    source.board in configured and eligible(source)
+                    and not (source.deadline and source.deadline <= datetime.now(timezone.utc))
+                ):
                     continue
                 try:
                     sync_posting(conn, source)
