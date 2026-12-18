@@ -16,6 +16,7 @@ from backend.app import db
 from backend.app.agents.base import Agents
 from backend.app.agents.posting_changes import changed_requirement_ids
 from backend.app.graph.orchestrator import Orchestrator
+from backend.app.services.developer_jobs import BOARDS, eligible
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.judgment_changes import judgment_changes
 from backend.app.services.outbox import PostgresOutbox
@@ -36,17 +37,24 @@ RECOMMEND_SECONDS = 120
 
 
 def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | None = None) -> int:
-    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다.
+    """boards 중 developer_jobs.BOARDS에 있는 보드와, DB에 공고가 남아 있는 보드를 조회한다.
 
-    갱신한 원문은 fresh에 담는다. 맞춤 공고 추천은 여기서 하지 않고 recommend_fresh가 뒤에서 한다(#86 리뷰).
+    - DB에 있는 공고는 보드·직무 필터와 마감에 상관없이 갱신한다. 정정과 마감 변경을 그대로 저장해야
+      승인 흐름이 실제 마감일로 판단한다(#110 리뷰).
+    - 새 공고는 boards에서 고른 보드의 국내 개발자 공고(eligible)이고 마감 전인 것만 넣는다.
+    - BOARDS 밖의 보드는 새 공고를 가져오지 않고 경고만 남긴다.
+    - fresh에는 갱신한 공고 중 eligible을 통과한 것만 담는다. 필터 밖 저장 공고는 갱신만 하고 추천 후보가 되지 않는다.
+      맞춤 공고 추천은 여기서 하지 않고 recommend_fresh가 뒤에서 한다(#86 리뷰).
     """
     failures = 0
     fresh = fresh if fresh is not None else []
     configured = {name.strip().lower() for name in boards if name.strip()}
+    if unknown := sorted(configured - set(BOARDS)):
+        log.warning("정기 수집 대상이 아닌 보드는 새 공고를 가져오지 않음: %s", ", ".join(unknown))
     with psycopg.connect(url, autocommit=True, prepare_threshold=None, connect_timeout=10) as conn:
         known = {row[0] for row in conn.execute("select posting_id from proofit_private.greenhouse_postings")}
         existing = {key.removeprefix("greenhouse-").rsplit("-", 1)[0] for key in known}
-        for board in sorted(existing | configured):
+        for board in sorted(configured.intersection(BOARDS) | existing):
             try:
                 sources = list_postings(client, board)
             except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
@@ -54,11 +62,15 @@ def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | Non
                 failures += 1
                 continue
             for source in sources:
-                if board not in configured and source.posting_id not in known:
+                if source.posting_id not in known and not (
+                    source.board in configured and eligible(source)
+                    and not (source.deadline and source.deadline <= datetime.now(timezone.utc))
+                ):
                     continue
                 try:
                     sync_posting(conn, source)
-                    fresh.append(source)
+                    if eligible(source):
+                        fresh.append(source)
                 except Exception as error:
                     log.warning("공고 %s 수집 실패 (%s)", source.posting_id, type(error).__name__)
                     failures += 1

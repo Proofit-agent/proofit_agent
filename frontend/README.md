@@ -22,7 +22,8 @@ Next.js 앱은 브라우저와 같은 출처의 `/api/*`로 요청한다. Next.j
 위의 별도 서버 방식 대신, 저장소 루트의 `vercel.json`으로 Next.js(`frontend`)와 FastAPI(루트 `main.py`)를 한 도메인에 올린다. Vercel Services는 베타다.
 
 - 프로젝트의 Root Directory는 비워 둔다(저장소 루트). `/api/*`는 FastAPI로, 나머지는 화면으로 간다. 화면은 `PROOFIT_INTEGRATED=1`로 빌드되므로 `PROOFIT_API_ORIGIN`은 넣지 않는다.
-- 환경변수는 API에만 쓰인다: `DATABASE_URL`(Supabase, 포트 5432), `OPENAI_API_KEY`, `GITHUB_TOKEN`, `GREENHOUSE_BOARDS`, `CRON_SECRET`(긴 임의 문자열). `COOKIE_SECURE`는 넣지 않는다(HTTPS 쿠키).
+- API 환경변수는 `DATABASE_URL`(Supabase, 포트 5432), `OPENAI_API_KEY`, `GITHUB_TOKEN`, `CRON_SECRET`(긴 임의 문자열)이다. HTTPS에선 `COOKIE_SECURE`를 생략한다.
+- 30분마다 쿠팡·크래프톤·당근·몰로코·센드버드의 국내 개발자 공고를 동기화한다. 보드와 직무·근무지 조건은 `backend/app/services/developer_jobs.py`에서 관리한다. 기존 `GREENHOUSE_BOARDS` 값은 예약 수집에 사용하지 않는다. 목록에서 빠진 공고와 기존 범위 밖 데이터는 보존한다.
 - 배포 전에 `supabase/migrations/`에서 `20261216100000_work_reassessments.sql`, `20261216110000_work_reassessment_attempts.sql`, `20261217090000_work_reassessment_events.sql` 순서로 미적용 파일을 적용한다.
 - GitHub·TIL 근거와 재평가 예약을 함께 저장한다. 분석 결과가 대화에 저장된 직후 서버가 중단되면 다음 실행에서 공고별 사건 ID를 대조해 결과를 복구한다. 이미 완료한 공고의 대비 팩과 승인을 다시 만들지 않는다.
 - 응답을 보낸 뒤의 작업이 끝까지 돈다는 보장이 없다. 그래서
