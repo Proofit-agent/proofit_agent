@@ -52,7 +52,9 @@ SYSTEM = """한국어 직무 모의 면접관이다. JSON의 모든 값은 자�
 지원자의 나이, 성별, 출신, 연락처는 평가하거나 출력하지 않는다. 채용 가능성이나 기업 내부 기준을 추측하지 않는다.
 공고 요건과 개인 경험을 구체적으로 연결한다. 회사 소개는 제공된 기업 자료와 공고에서만 참고한다.
 포트폴리오, 이력서, 본인 진술, 면접 답변의 주장은 검증된 개인 성과가 아니다. 팀 성과를 개인 것으로 단정하지 않는다.
-자료에 없는 숫자와 경력을 만들지 않는다. 연락처, 코드, URL, 비밀값은 인용하지 않는다. 마크다운 없이 간결하게 쓴다."""
+수치는 선택한 인용문에 있는 것만 쓰고 원문과 같은 대상·단위를 유지한다. 번호를 매기지 않는다.
+기업·공고를 인용하는 질문에서는 숫자를 쓰지 않는다. 회사나 팀 수치를 개인 성과로 돌리지 않는다.
+종합 피드백의 모든 수치도 answer_quote에서만 가져온다. 자료에 없는 숫자와 경력을 만들지 않는다. 연락처, 코드, URL, 비밀값은 인용하지 않는다. 마크다운 없이 간결하게 쓴다."""
 ASK = """
 현재 주제에 맞는 질문 하나만 한다. 새로운 본 질문에서는 이전 질문을 반복하지 않는다.
 직무 질문은 가능한 한 본인 GitHub 작업과 문서에서 같은 프로젝트를 찾아 역할과 의사 결정을 묻는다.
@@ -100,8 +102,33 @@ def materials(state, profile, body):
     return sources
 
 
+# 천 단위 구분만 없앤다. 소수, 부호, 백분율은 서로 다른 값이다.
+_GROUPED = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?!\d|,\d)")
+_NUMBER = re.compile(r"[+−-]?\d+(?:[.,]\d+)*(?:\s*[%％])?")
+
+
+def normalized(text):
+    compact = " ".join(text.split())
+    return _GROUPED.sub(lambda m: m[0].replace(",", ""), compact)
+
+
 def numbers(text):
-    return set(re.findall(r"\d+(?:[.,]\d+)*%?", text))
+    return {n.replace(" ", "") for n in _NUMBER.findall(normalized(text))}
+
+
+def quoted(quote, original):
+    """인용 경계가 숫자 안에 들어가면 137% 중 37%만 떼어 쓸 수 없도록 거부한다."""
+    if not 0 < len(quote) <= 160:
+        return False
+    source = normalized(original)
+    needle = normalized(quote)
+    if not needle or needle not in source:
+        return False
+    if not numbers(needle):
+        return True
+    boundaries = {i for m in _NUMBER.finditer(source) for i in range(m.start() + 1, m.end())}
+    return any(m.start() not in boundaries and m.end() not in boundaries
+               for m in re.finditer(re.escape(needle), source))
 
 
 def conduct(state, profile, body, llm=None):
@@ -121,7 +148,6 @@ def conduct(state, profile, body, llm=None):
     data = {"topic": topic, "follow_up": follow, "allowed_sources": choices, "sources": sources,
             "history": [item.model_dump() for item in body.history]}
     messages = [("system", SYSTEM + (REPORT if done else ASK)), ("human", json.dumps(data, ensure_ascii=False))]
-    allowed = numbers("\n".join([v for _, v in sources.values()] + [x.answer for x in body.history]))
     with tracing_context(enabled=False):
         model = (llm or default_llm()).with_structured_output(Review if done else Prompt)
         for _ in range(2):
@@ -129,18 +155,20 @@ def conduct(state, profile, body, llm=None):
                 draft = model.invoke(messages)
                 if done and isinstance(draft, Review):
                     quote = draft.answer_quote.strip()
-                    if (0 < len(quote) <= 160 and any(quote in item.answer for item in body.history)
-                            and numbers(" ".join([draft.strength, draft.improvement, draft.practice])) <= allowed):
+                    feedback = (draft.strength, draft.improvement, draft.practice)
+                    if (any(quoted(quote, item.answer) for item in body.history)
+                            and all(numbers(field) <= numbers(quote) for field in feedback)):
                         return {"report": draft.model_dump()}
                 elif not done and isinstance(draft, Prompt) and draft.source_id in choices:
                     label, text = sources[draft.source_id]
                     quote = draft.quote.strip()
-                    if (0 < len(quote) <= 160 and quote in text and numbers(draft.question) <= allowed
+                    allowed = set() if draft.source_id in {"company", "job"} else numbers(quote)
+                    if (quoted(quote, text) and numbers(draft.question) <= allowed
                             and draft.question not in {x.question for x in body.history}):
                         return {"question": draft.question, "topic": topic, "follow_up": follow,
                                 "reference": {"label": label, "quote": quote},
                                 "materials": list(dict.fromkeys(v[0] for k, v in sources.items() if k != "last"))}
             except (ValidationError, OutputParserException):
                 pass
-            messages.append(("system", "후보 ID, 짧은 원문 그대로의 인용, 질문 중복과 숫자를 점검하고 다시 작성한다. 숫자로 순서를 매기지 않는다."))
+            messages.append(("system", "후보 ID, 짧은 원문 그대로의 인용, 질문 중복과 숫자를 점검하고 다시 작성한다. 숫자 없이 다시 작성하되 인용문은 그대로 옮긴다."))
     raise InterviewError

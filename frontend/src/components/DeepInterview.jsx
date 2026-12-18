@@ -7,15 +7,16 @@ import "./interview.css";
 
 export function DeepInterview({ posting, disabled }) {
   const [open, setOpen] = useState(false);
+  const searches = useRef(new Map());
   return <>
     <button className="plain interviewEntry" disabled={disabled} onClick={() => setOpen(true)}>
       <MessagesSquare size={17} /> AI 심층 면접 <ArrowRight size={15} />
     </button>
-    {open && <Session posting={posting} close={() => setOpen(false)} />}
+    {open && <Session posting={posting} searches={searches.current} disabled={disabled} close={() => setOpen(false)} />}
   </>;
 }
 
-function Session({ posting, close }) {
+function Session({ posting, searches, disabled, close }) {
   const dialog = useRef(null);
   const [resume, setResume] = useState("");
   const [website, setWebsite] = useState("");
@@ -62,8 +63,12 @@ function Session({ posting, close }) {
   }
 
   function lookup() {
+    if (busy || disabled || company?.summary) return;
     request("기업의 공식 사이트를 확인하고 있어요.", async () => {
-      setCompany(await api(endpoint + "/company", "POST", { version, website }));
+      const key = board || website.trim().toLowerCase().replace(/^https:\/\//, "").split(/[/?#]/)[0];
+      const result = searches.get(key) || await api(endpoint + "/company", "POST", { version, website });
+      if (result.summary) searches.set(key, result);
+      setCompany(result);
     });
   }
 
@@ -130,7 +135,7 @@ function Session({ posting, close }) {
             {!board && <input type="url" aria-label="기업 공식 홈페이지" placeholder="https://company.com"
               value={website} disabled={!!busy} maxLength={500}
               onChange={e => { setWebsite(e.target.value); setCompany(null); }} />}
-            <button className="plain" disabled={!!busy || (!board && !website.trim())} onClick={lookup}>기업 자료 검색</button>
+            <button className="plain" disabled={disabled || !!busy || !!company?.summary || (!board && !website.trim())} onClick={lookup}>{company?.summary ? "검색 완료" : "기업 자료 검색"}</button>
             {company && <button className="plain" disabled={!!busy} onClick={() => setCompany(null)}>제외</button>}
           </section>
         </>}
@@ -150,7 +155,7 @@ function Session({ posting, close }) {
             </label>
             <small>공고와 등록된 개인 작업, 포트폴리오, 입력 자료 및 답변을 AI에 보내요. 면접 답변은 Proofit에 저장하지 않아요.</small>
           </section>
-          <button className="primary" disabled={!!busy} onClick={advance}>면접 시작 <ArrowRight size={16} /></button>
+          <button className="primary" disabled={disabled || !!busy} onClick={advance}>면접 시작 <ArrowRight size={16} /></button>
         </> : report ? <>
           <h3>면접을 마쳤어요</h3>
           <blockquote>“{report.answer_quote}”</blockquote>
@@ -165,7 +170,7 @@ function Session({ posting, close }) {
           <textarea aria-label="면접 답변" value={answer} onChange={e => setAnswer(e.target.value)} disabled={!!busy}
             maxLength={2500} placeholder="답변을 적어 주세요." />
           <div className="ivActions"><small>{answer.length} / 2,500자</small>
-            <button className="primary" disabled={!!busy || !answer.trim()} onClick={advance}>
+            <button className="primary" disabled={disabled || !!busy || !answer.trim()} onClick={advance}>
               {history.length === 5 ? "종합 피드백 받기" : "답변하고 계속"}<ArrowRight size={16} />
             </button></div>
         </>}

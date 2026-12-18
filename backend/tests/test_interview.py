@@ -74,6 +74,54 @@ class InterviewTest(unittest.TestCase):
             with self.assertRaises(InterviewError):
                 conduct({"posting": posting()}, profile(), body, model)
 
+    def test_company_metric_is_not_personal(self):
+        model = Mock()
+        call = model.with_structured_output.return_value.invoke
+        turn = {"question": "무엇을 했나요?", "answer": "검색 API를 구현했습니다."}
+        for step, draft in [
+            (0, Prompt(question="검색 성능을 37% 개선하셨나요?", source_id="company", quote="매출이 37% 성장")),
+            (2, Prompt(question="검색 성능을 37% 개선하셨나요?", source_id="work0", quote="검색 API 구현")),
+            (6, Review(strength="지원자가 검색 성능을 37% 개선했습니다.", improvement="사례", practice="설명",
+                       answer_quote="검색 API를 구현했습니다.")),
+        ]:
+            with self.subTest(step=step):
+                call.reset_mock()
+                call.return_value = draft
+                body = InterviewInput(version=2, company_notes="회사의 매출이 37% 성장", history=[turn] * step)
+                with self.assertRaises(InterviewError):
+                    conduct({"posting": posting()}, profile(), body, model)
+                self.assertEqual(call.call_count, 2)
+
+    def test_number_must_come_from_the_quote_and_not_another_sentence(self):
+        model = Mock()
+        call = model.with_structured_output.return_value.invoke
+        body = InterviewInput(version=2, history=[{"question": "목표는?", "answer": "검색 API 구현. 팀 매출은 37% 성장"}])
+        call.side_effect = [Prompt(question="37%를 어떻게 측정했나요?", source_id="last", quote="검색 API 구현"),
+                            Prompt(question="API는 어떻게 구현했나요?", source_id="last", quote="검색 API 구현")]
+        result = conduct({"posting": posting()}, profile(), body, model)
+        self.assertEqual(result["question"], "API는 어떻게 구현했나요?")
+        self.assertEqual(call.call_count, 2)
+
+    def test_answer_metrics_whitespace_and_thousands(self):
+        model = Mock()
+        call = model.with_structured_output.return_value.invoke
+        turn = {"question": "성과는?", "answer": "검색\n  요청 1,000건을 분석해 37% 개선했습니다."}
+        quote = "검색 요청 1000건을 분석해 37% 개선했습니다."
+        call.return_value = Prompt(question="1,000건에서 37%를 어떻게 측정했나요?", source_id="last", quote=quote)
+        body = InterviewInput(version=2, history=[turn])
+        self.assertTrue(conduct({"posting": posting()}, profile(), body, model)["follow_up"])
+        body = InterviewInput(version=2, history=[turn] * 6)
+        call.return_value = Review(strength="1000건을 분석한 과정", improvement="37%의 기준", practice="설명",
+                                   answer_quote=quote)
+        self.assertEqual(conduct({"posting": posting()}, profile(), body, model)["report"]["answer_quote"], quote)
+
+    def test_partial_numbers_are_not_quotes(self):
+        from backend.app.agents.interview import quoted
+        for source in ("137%", "3.37%", "-37%", "1,037%"):
+            self.assertFalse(quoted("37%", source))
+        self.assertFalse(quoted("37", "37%"))
+        self.assertTrue(quoted("1000건", "1,000건"))
+
     def test_official_sources_only(self):
         self.assertEqual(official_domain("greenhouse-krafton-22", "malicious.example"), "krafton.com")
         self.assertEqual(official_domain("demo", "https://example.com/path?query"), "example.com")
