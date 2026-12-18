@@ -17,7 +17,7 @@ from backend.app.services import github_watch
 from backend.app.services.github_watch import GitHubWatch, MemoryWatches, NotWatching
 from backend.app.services.profiles import MemoryProfiles
 from backend.app.services.works import Works
-from backend.app.tools.github import ZERO, GitHub
+from backend.app.tools.github import ZERO, GitHub, GitHubError
 from backend.tests.test_github import commit
 from contracts import EvidenceKind
 
@@ -36,6 +36,7 @@ class World:
         self.requests: list[str] = []
         self.clock = START - timedelta(days=1)
         self.count = 0
+        self.compare_cap = 250  # GitHub 비교는 커밋 250개까지만 준다
 
     def event(self, kind="WatchEvent", repo="me/side", late=None, **payload):
         """late를 주면 그만큼 앞선 시각의 활동이 지금 나타난다(GitHub 목록 지연)."""
@@ -48,11 +49,16 @@ class World:
                             "payload": payload, "created_at": at.strftime("%Y-%m-%dT%H:%M:%SZ")})
         self.events.sort(key=lambda e: e["created_at"], reverse=True)
 
-    def push(self, repo, *commits, before=None, late=None):
-        """커밋을 쌓고 push 활동을 남긴다. before를 주지 않으면 앞 커밋이 before다."""
+    def push(self, repo, *commits, before=None, late=None, branch=False):
+        """커밋을 쌓고 push 활동을 남긴다. before를 주지 않으면 앞 커밋이 before다.
+
+        branch면 기능 브랜치 커밋이다. 기본 브랜치 목록과 기여 수에는 나오지 않고, 비교·상세·head 목록에만 나온다.
+        """
         listed = self.repos.setdefault(repo, [])
         if before is None:
             before = listed[-1]["sha"] if listed else ZERO
+        for c in commits:
+            c["_branch"] = branch
         listed += commits
         self.event("PushEvent", repo, late=late, ref="refs/heads/main", before=before, head=commits[-1]["sha"])
 
@@ -65,9 +71,12 @@ class World:
             more = page * size < min(len(self.events), 300)
             headers = {"link": f'<https://api.github.com{path}?per_page={size}&page={page + 1}>; rel="next"'} if more else {}
             return httpx.Response(200, json=items, headers=headers)
+        if path == "/user/1":
+            return httpx.Response(200, json={"login": "me", "id": 1})
         if path == "/graphql":
             found = [{"repository": {"nameWithOwner": name, "isPrivate": name in self.private},
-                      "contributions": {"totalCount": sum(c["author"] == ME for c in commits)}}
+                      "contributions": {"totalCount": sum(c["author"] == ME and not c.get("_branch")
+                                                          for c in commits)}}
                      for name, commits in self.repos.items()]
             return httpx.Response(200, json={"data": {"user": {"databaseId": 1, "login": "me", "contributionsCollection": {
                 "commitContributionsByRepository": found}}}})
@@ -80,9 +89,10 @@ class World:
                 if before not in shas or head not in shas:
                     return httpx.Response(404)
                 between = commits[shas.index(before) + 1:shas.index(head) + 1]
-                return httpx.Response(200, json={"total_commits": len(between), "commits": between})
+                return httpx.Response(200, json={"total_commits": len(between), "commits": between[:self.compare_cap]})
             if path == f"/repos/{name}/commits":
-                upto = commits[:shas.index(params["sha"]) + 1] if params.get("sha") in shas else commits
+                upto = (commits[:shas.index(params["sha"]) + 1] if params.get("sha") in shas
+                        else [c for c in commits if not c.get("_branch")])
                 author, since = params.get("author"), params.get("since", "")
                 listed = [c for c in reversed(upto) if (c["author"] or {}).get("login") == author
                           and c["commit"]["author"].get("date", "9999") >= since]
@@ -211,6 +221,56 @@ class WatchTest(unittest.TestCase):
         self.assertEqual((second.added, second.left), ([f"org/team-app@{'6' * 40}"], 0))
         self.assertFalse([p for p in self.world.requests if "/compare/" in p])  # 남은 커밋은 다시 비교하지 않는다
 
+    def test_new_branch_does_not_bring_back_commits_from_before_registration(self):
+        """#131 리뷰: 등록이 1년 기준으로 뺀 옛 커밋이 새 브랜치 push 한 번에 새 작업으로 들어오지 않는다."""
+        old = mine("0", "feat: 2024년 작업")
+        old["commit"]["author"]["date"] = "2024-01-01T00:00:00Z"
+        self.world.repos["me/side"].insert(0, old)
+        self.register()
+        self.assertNotIn(f"me/side@{'0' * 40}", self.ids())
+        self.world.push("me/side", mine("a"), before=ZERO)
+        self.assertEqual(self.check().added, [f"me/side@{'a' * 40}"])
+        # 비교로 받은 커밋도 작성 시각으로 거른다
+        self.world.push("me/side", old | {"sha": "9" * 40}, mine("b"))
+        self.assertEqual(self.check().added, [f"me/side@{'b' * 40}"])
+
+    def test_truncated_comparison_reads_the_rest_from_head(self):
+        """#131 리뷰: 비교가 250개에서 잘리면 나머지를 head에서 이어 읽는다."""
+        self.register()
+        self.world.compare_cap = 1
+        self.world.push("org/team-app", mine("4"), mine("5"), mine("6"))
+        self.assertEqual(sorted(self.check().added), [f"org/team-app@{c * 40}" for c in "456"])
+
+    def test_cut_off_activity_still_handles_the_pushes_it_read(self):
+        """#131 리뷰: 활동 목록이 끊겨도 받은 push는 처리한다. 기여 목록은 기능 브랜치 커밋을 세지 않는다."""
+        self.register()
+        for _ in range(300):
+            self.world.event()
+        self.world.push("me/side", mine("c", "feat: 기능 브랜치"), before=ZERO, branch=True)
+        self.assertEqual(self.check().added, [f"me/side@{'c' * 40}"])
+        self.assertIn("/graphql", self.world.requests)  # 끊긴 구간은 기여 목록으로 다시 훑는다
+
+    def test_renamed_account_is_found_by_its_number(self):
+        """#131 리뷰: 계정 이름을 바꾸면 옛 이름의 활동 목록이 없다. 작성자 번호로 지금 이름을 찾아 이어 본다."""
+        self.register()
+        self.watches.put(USER, self.watches.get(USER).model_copy(update={"login": "old-name"}))
+        self.world.push("me/side", mine("d"))
+        self.assertEqual(self.check().added, [f"me/side@{'d' * 40}"])
+        self.assertEqual(self.watches.get(USER).login, "me")
+
+    def test_failed_check_moves_to_the_back_of_the_queue(self):
+        """#131 리뷰: 실패해도 시도 시각을 남겨 다음 정기 확인이 다른 사용자부터 본다. 확인 위치는 그대로다."""
+        self.register()
+        other = ("s", "other")
+        self.watches.put(other, self.watches.get(USER).model_copy(update={"checked_at": START + timedelta(minutes=10)}))
+        broken = self.watches.get(USER).model_copy(update={"login": "nobody", "author_id": "github:999"})
+        self.watches.put(USER, broken)
+        self.assertEqual(self.watches.keys(1), [USER])
+        with self.assertRaises(GitHubError):
+            self.check()
+        self.assertEqual(self.watches.keys(1), [other])
+        self.assertEqual(self.watches.get(USER), broken)
+
     def test_one_check_at_a_time_per_user(self):
         self.register()
         with self.watches.claim(USER):
@@ -250,7 +310,7 @@ class CronTest(WatchTest):
 
     def test_check_all_continues_past_failures(self):
         self.register()
-        self.watches.put(("s", "broken"), self.watches.get(USER).model_copy(update={"login": "nobody"}))
+        self.watches.put(("s", "broken"), self.watches.get(USER).model_copy(update={"login": "nobody", "author_id": "github:999"}))
         self.world.push("org/team-app", mine("4"))
         self.now += timedelta(minutes=30)
         self.world.clock = self.now

@@ -68,6 +68,14 @@ class PostgresWatchesTest(unittest.TestCase):
         self.assertEqual(self.watches.get(("s", "a")).checked_at, START + timedelta(hours=1))
         self.assertIsNone(self.watches.get(("gone", "a")))
 
+    def test_failed_attempt_moves_to_the_back_without_changing_the_watch(self):
+        self.watched(("s", "a"), START)
+        self.watched(("s", "b"), START + timedelta(hours=1))
+        before = self.watches.get(("s", "a"))
+        self.watches.attempted(("s", "a"), START + timedelta(hours=2))
+        self.assertEqual(self.watches.keys(), [("s", "b"), ("s", "a")])
+        self.assertEqual(self.watches.get(("s", "a")), before)
+
     def test_session_delete_removes_the_watch(self):
         self.watched(USER)
         db.delete_session(POOL, LOCKS, "s")

@@ -51,6 +51,7 @@ class Commit:
     author_id: str | None  # 누구인지 구분할 수 없으면 None
     author_label: str  # 화면에서 본인을 고를 때만 쓴다
     title: str
+    at: datetime | None = None  # 작성 시각. 새 작업 감지(#118)가 등록 전 커밋을 거를 때 쓴다
 
 
 class Commits(list[Commit]):
@@ -132,9 +133,20 @@ def _author(data: dict) -> tuple[str | None, str]:
     return author_id, EMAIL.sub("", raw.get("name") or "").strip() or "이름 없음"
 
 
+def _iso(at: datetime) -> str:
+    return at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _date(text: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")) if text else None
+    except ValueError:
+        return None
+
+
 def _commit(data: dict) -> Commit:
     author_id, label = _author(data)
-    return Commit(data["sha"], author_id, label, _message(data)[0])
+    return Commit(data["sha"], author_id, label, _message(data)[0], _date(data["commit"]["author"].get("date")))
 
 
 def _is_merge(data: dict) -> bool:
@@ -313,7 +325,7 @@ class GitHub:
         """
         query = {"author": login}
         if since:
-            query["since"] = since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            query["since"] = _iso(since)
         data, more = self._pages(f"/repos/{repo}/commits", limit, **query)
         found = Commits(_commit(c) for c in data if not _is_merge(c))
         found.more = more
@@ -345,29 +357,40 @@ class GitHub:
         found.complete = reached or since is None or seen < MAX_EVENTS
         found.reverse()
         return found
-    def push_commits(self, push: Push, login: str) -> Commits:
-        """push 하나로 올라간 커밋. 병합 커밋은 뺀다. 부르는 쪽이 작성자 번호로 다시 거른다.
 
-        보통은 before...head 비교로 받는다. 새 브랜치이거나 강제 push로 before가 사라졌으면
-        head에서 그 계정의 최근 커밋 100개를 받는다. 이미 저장한 커밋은 부르는 쪽이 건너뛴다.
+    def login(self, author_id: str) -> str | None:
+        """작성자 번호(github:번호)의 지금 계정 이름. 계정 이름을 바꾸면 활동 목록 주소가 바뀐다. 없으면 None."""
+        number = author_id.removeprefix("github:")
+        if not number.isdigit():
+            return None
+        try:
+            return self._get(f"/user/{number}").json().get("login")
+        except NotFound:
+            return None
+
+    def push_commits(self, push: Push, login: str, since: datetime) -> Commits:
+        """push 하나로 올라간 커밋. 병합 커밋은 뺀다. 부르는 쪽이 작성자 번호와 작성 시각으로 다시 거른다.
+
+        보통은 before...head 비교로 받는다. 비교는 250개까지만 줘서, 잘렸거나 새 브랜치·강제 push로 before가
+        없으면 head에서 그 계정이 since 이후 작성한 커밋을 MAX_COMMITS개까지 이어 읽는다.
+        since가 없으면 등록 때 1년 기준으로 뺀 옛 커밋까지 새 브랜치 push 한 번에 들어온다(#131 리뷰).
         저장소가 지워졌거나 비공개로 바뀌었으면 빈 목록이다.
         """
         if push.before != ZERO:
             try:
                 data = self._get(f"/repos/{push.repo}/compare/{push.before}...{push.head}").json()
-                found = Commits(_commit(c) for c in data["commits"] if not _is_merge(c))
-                found.more = data.get("total_commits", 0) > len(data["commits"])  # 비교는 250개까지만 준다
-                return found
+                if data.get("total_commits", 0) <= len(data["commits"]):
+                    return Commits(_commit(c) for c in data["commits"] if not _is_merge(c))
             except NotFound:
                 pass
         try:
-            data, more = self._pages(f"/repos/{push.repo}/commits", 100, sha=push.head, author=login)
+            data, more = self._pages(f"/repos/{push.repo}/commits", MAX_COMMITS, sha=push.head, author=login,
+                                     since=_iso(since))
         except NotFound:
             return Commits()
         found = Commits(_commit(c) for c in data if not _is_merge(c))
         found.more = more
         return found
-
     def evidence(self, link: Link, shas: Iterable[str] = (), public: str | None = None) -> list[Evidence]:
         """커밋 링크의 커밋, 또는 commits()에서 고른 커밋을 근거로 바꾼다. 커밋마다 요청을 1번 쓴다.
 

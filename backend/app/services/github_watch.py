@@ -5,7 +5,9 @@
   LAG만큼 겹쳐 읽고, 이미 처리한 push는 ID로 건너뛴다. 활동 ID는 종류마다 번호 체계가 달라 순서로 쓰지 않는다. push 기록에는 커밋이 없어서(2025-10 GitHub 변경)
   push마다 before...head를 비교해 커밋을 받는다. 기능 브랜치, 조직 저장소, 등록 뒤 새로 만든 저장소도 잡힌다.
   등록 때 고르지 않은 저장소만 뺀다
-- 활동 목록 한도(300건·90일)를 넘겨 이어지지 않으면 기여 목록으로 마지막 확인 이후 커밋을 다시 훑는다
+- 활동 목록 한도(300건·90일)를 넘겨 이어지지 않으면 받은 push에 더해 기여 목록으로 마지막 확인 이후 커밋을 다시 훑는다
+- 등록 전에 작성한 커밋은 새 작업으로 보지 않는다. 등록이 최근 1년 기준으로 이미 판단했다
+- 확인에 실패해도 시도 시각을 남겨, 실패하는 사용자가 정기 확인의 앞자리를 계속 차지하지 않는다
 - 상세의 작성자가 등록한 계정일 때만 넣는다. 이미 저장한 커밋은 건너뛰어, 같은 커밋으로 새 근거·사건·알림이 생기지 않는다
 - 한 번에 MAX_PICKED개까지 넣고 나머지는 pending에 남겨 다음 확인이 먼저 넣는다
 - 근거를 저장한 뒤 확인 위치를 옮긴다. 도중에 멈추면 같은 push를 다시 보지만 저장한 커밋은 건너뛴다
@@ -24,7 +26,7 @@ from pydantic import BaseModel
 
 from backend.app.services.profiles import Profiles
 from backend.app.services.works import MAX_PENDING, MAX_PICKED, PENDING, Added, Fetched, Works
-from backend.app.tools.github import GitHub, GitHubError, Link, NotFound, Profile
+from backend.app.tools.github import GitHub, GitHubError, Link, NotFound, Profile, Pushes
 from contracts import EvidenceKind
 
 Key = tuple[str, str]  # (session_id, user_id)
@@ -47,8 +49,14 @@ class Watch(BaseModel):
     excluded: list[str] = []  # 등록 때 고르지 않은 저장소(소문자 owner/name)
     last_event_at: datetime | None = None  # 마지막으로 읽은 공개 활동의 시각. 없으면 등록 시각부터 본다
     seen: list[str] = []  # LAG 안에서 이미 처리한 push 활동 ID
-    checked_at: datetime
+    checked_at: datetime  # 마지막으로 확인을 끝낸 시각
+    registered_at: datetime | None = None  # 감지를 등록한 시각. 이보다 앞서 작성한 커밋은 등록이 이미 판단했다
     pending: list[str] = []  # 상한 때문에 아직 넣지 못한 커밋(저장소@SHA)
+
+    @property
+    def floor(self) -> datetime:
+        """새 작업으로 볼 커밋의 작성 시각 하한. 커밋 시각과 push 시각이 어긋날 수 있어 OVERLAP만큼 앞부터 본다."""
+        return (self.registered_at or self.checked_at) - OVERLAP
 
 
 @dataclass(frozen=True)
@@ -67,7 +75,10 @@ class Watches(Protocol):
     def delete(self, key: Key) -> None: ...
 
     def keys(self, limit: int | None = None) -> list[Key]:
-        """정기 확인 대상. 오래 확인하지 않은 사용자부터."""
+        """정기 확인 대상. 마지막 시도가 오래된 사용자부터."""
+
+    def attempted(self, key: Key, at: datetime) -> None:
+        """확인에 실패해도 시도 시각을 남긴다. 실패하는 사용자가 정기 확인의 앞자리를 계속 차지하지 않는다(#131 리뷰)."""
 
     def claim(self, key: Key) -> AbstractContextManager[bool]:
         """그 사용자의 확인을 시작해도 되면 True. 다른 확인이 돌고 있으면 False."""
@@ -78,6 +89,7 @@ class MemoryWatches:
 
     def __init__(self) -> None:
         self._items: dict[Key, Watch] = {}
+        self._attempted: dict[Key, datetime] = {}
         self._busy: set[Key] = set()
         self._lock = threading.Lock()
 
@@ -89,14 +101,21 @@ class MemoryWatches:
     def put(self, key: Key, watch: Watch) -> None:
         with self._lock:
             self._items[key] = watch.model_copy(deep=True)
+            self._attempted[key] = watch.checked_at
 
     def delete(self, key: Key) -> None:
         with self._lock:
             self._items.pop(key, None)
+            self._attempted.pop(key, None)
+
+    def attempted(self, key: Key, at: datetime) -> None:
+        with self._lock:
+            if key in self._items:
+                self._attempted[key] = at
 
     def keys(self, limit: int | None = None) -> list[Key]:
         with self._lock:
-            return sorted(self._items, key=lambda k: (self._items[k].checked_at, k))[:limit]
+            return sorted(self._items, key=lambda k: (self._attempted[k], k))[:limit]
 
     @contextmanager
     def claim(self, key: Key) -> Iterator[bool]:
@@ -133,20 +152,24 @@ class PostgresWatches:
         # 세션이 이미 지워졌으면 행을 만들지 않는다
         with self._connections.connection() as conn:
             conn.execute("""
-                insert into github_watches (session_id, user_id, watch, checked_at)
+                insert into github_watches (session_id, user_id, watch, attempted_at)
                 select session_id, %s, %s, %s from sessions where session_id=%s
-                on conflict (session_id, user_id) do update set watch=excluded.watch, checked_at=excluded.checked_at
+                on conflict (session_id, user_id) do update set watch=excluded.watch, attempted_at=excluded.attempted_at
             """, (key[1], Jsonb(watch.model_dump(mode="json")), watch.checked_at, key[0]))
 
     def delete(self, key: Key) -> None:
         with self._connections.connection() as conn:
             conn.execute("delete from github_watches where session_id=%s and user_id=%s", key)
 
+    def attempted(self, key: Key, at: datetime) -> None:
+        with self._connections.connection() as conn:
+            conn.execute("update github_watches set attempted_at=%s where session_id=%s and user_id=%s", (at, *key))
+
     def keys(self, limit: int | None = None) -> list[Key]:
         with self._connections.connection() as conn:
             rows = conn.execute("""
                 select session_id, user_id from github_watches join sessions using (session_id)
-                where expires_at > now() order by checked_at, session_id, user_id limit %s
+                where expires_at > now() order by attempted_at, session_id, user_id limit %s
             """, (limit,)).fetchall()
         return [(r["session_id"], r["user_id"]) for r in rows]
 
@@ -182,7 +205,7 @@ class GitHubWatch:
         latest = self._github.pushes(profile.login, now - LAG)
         # 등록 직전 push는 등록이 읽었거나(기본 브랜치) 다음 확인이 다시 본다. 이미 저장한 커밋은 건너뛴다
         self._watches.put(key, Watch(login=profile.login, author_id=profile.author_id, excluded=excluded,
-                                     last_event_at=latest.latest or now, checked_at=now))
+                                     last_event_at=latest.latest or now, checked_at=now, registered_at=now))
 
     def watching(self, session_id: str, user_id: str) -> Watch | None:
         return self._watches.get((session_id, user_id))
@@ -195,11 +218,27 @@ class GitHubWatch:
             watch = self._watches.get(key)
             if watch is None:
                 raise NotWatching("먼저 GitHub 프로필을 등록해 주세요.")
-            return self._check(key, watch)
+            now = self._now()
+            try:
+                return self._check(key, watch, now)
+            except Exception:
+                # 확인 위치는 두고 시도 시각만 남긴다. 다음 확인이 같은 push를 다시 본다
+                self._watches.attempted(key, now)
+                raise
 
-    def _check(self, key: Key, watch: Watch) -> Checked:
+    def _pushes(self, key: Key, watch: Watch, since: datetime) -> tuple[Watch, Pushes]:
+        """계정 이름을 바꾸면 옛 이름의 활동 목록이 없다. 작성자 번호로 지금 이름을 찾아 한 번 더 읽는다."""
+        try:
+            return watch, self._github.pushes(watch.login, since)
+        except NotFound:
+            login = self._github.login(watch.author_id)
+            if not login or login == watch.login:
+                raise
+            watch = watch.model_copy(update={"login": login})
+            return watch, self._github.pushes(login, since)
+
+    def _check(self, key: Key, watch: Watch, now: datetime) -> Checked:
         session_id, user_id = key
-        now = self._now()
         saved = {e.version for e in self._profiles.get(session_id, user_id).evidence
                  if e.kind == EvidenceKind.COMMIT}
         mine: dict[str, str] = {}  # 커밋 SHA → 저장소. 포크처럼 여러 저장소에 있으면 먼저 나온 곳 하나로 넣는다
@@ -211,22 +250,26 @@ class GitHubWatch:
         for item in watch.pending:  # 지난 확인이 남긴 커밋을 먼저 넣는다
             if found := PENDING.fullmatch(item):
                 keep(found[2], found[1])
-        since = (watch.last_event_at or watch.checked_at) - LAG
-        pushes = self._github.pushes(watch.login, since)
-        if pushes.complete and now - watch.checked_at < timedelta(days=EVENT_DAYS):
-            for push in pushes:
-                if push.event_id in watch.seen or push.repo.lower() in watch.excluded:
-                    continue
-                for commit in self._github.push_commits(push, watch.login):
-                    if commit.author_id == watch.author_id:
-                        keep(commit.sha, push.repo)
-        else:  # 활동 목록이 끊겼다. 기여 목록의 저장소에서 마지막 확인 이후 커밋을 다시 훑는다
-            since = watch.checked_at - OVERLAP
+        def new_work(commit) -> bool:
+            # 등록 전에 작성한 커밋은 등록이 1년 기준으로 이미 판단했다. 새 브랜치 push로 다시 들어오지 않게 한다
+            return commit.author_id == watch.author_id and (commit.at is None or commit.at >= watch.floor)
+
+        watch, pushes = self._pushes(key, watch, (watch.last_event_at or watch.checked_at) - LAG)
+        # 받은 push는 목록이 끊겼어도 처리한다. 기여 목록은 기본 브랜치만 세서 기능 브랜치 커밋을 놓친다(#131 리뷰)
+        for push in pushes:
+            if push.event_id in watch.seen or push.repo.lower() in watch.excluded:
+                continue
+            for commit in self._github.push_commits(push, watch.login, watch.floor):
+                if new_work(commit):
+                    keep(commit.sha, push.repo)
+        if not pushes.complete or now - watch.checked_at >= timedelta(days=EVENT_DAYS):
+            # 활동 목록이 끊겼다. 기여 목록의 저장소에서 마지막 확인 이후 커밋을 다시 훑는다
+            since = max(watch.checked_at - OVERLAP, watch.floor)
             for repo in self._github.profile(watch.login).repos:
                 if repo.repo.lower() in watch.excluded:
                     continue
                 for commit in self._github.commits_by(repo.repo, watch.login, since):
-                    if commit.author_id == watch.author_id:
+                    if new_work(commit):
                         keep(commit.sha, repo.repo)
 
         picked = list(mine.items())
