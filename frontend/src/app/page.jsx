@@ -33,7 +33,7 @@ import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
-import { githubRequest, previewGithub } from "../lib/github.mjs";
+import { addAll, addedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
 import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
@@ -420,7 +420,11 @@ export default function Home() {
           return;
         }
         const payload = github ? github.body : { title: fields.get("title").trim(), text: value };
-        const result = await api(works + (github ? github.path : "/" + mode), "POST", payload);
+        // GitHub는 30개씩 들어가서, 남은 커밋이 없을 때까지 화면이 이어서 보낸다
+        const result = github
+          ? await addAll((path, body) => api(works + path, "POST", body), github, (n, left) =>
+              setBusy("작업물을 가져오고 있어요. " + n + "건 추가, 남은 커밋 " + left + "건"))
+          : await api(works + "/" + mode, "POST", payload);
         append({ mine: modeLabel + " · " + (github ? github.label : payload.title) });
         if (mode === "portfolio")
           append({
@@ -429,13 +433,8 @@ export default function Home() {
               : "이미 같은 문서가 등록돼 있어요.",
           });
         else {
-          append({
-            note:
-              (result.evidence_ids.length
-                ? "작업물 " + result.evidence_ids.length + "건을 추가했어요."
-                : "새로 추가된 작업물이 없어요.") +
-              (result.left ? " 남은 커밋 " + result.left + "건은 같은 주소로 이어서 등록할 수 있어요." : ""),
-          });
+          append({ note: addedNote(result) });
+          if (result.error) setProblem(result.error.status ? result.error.message : failure);
           if (result.reassessing) {
             setRetry(false);
             setChecking(true);

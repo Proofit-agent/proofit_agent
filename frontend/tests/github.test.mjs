@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { githubRequest, isProfile, previewGithub } from "../src/lib/github.mjs";
+import { MAX_ROUNDS, addAll, addedNote, githubRequest, isProfile, previewGithub } from "../src/lib/github.mjs";
 
 const form = (values) => ({ getAll: (name) => values[name] || [] });
 
@@ -31,4 +31,39 @@ test("등록 요청은 고른 저장소나 작성자를 담고, 고른 것이 �
   assert.deepEqual(githubRequest(repo, "u", form({ authors: ["github:1"] })),
     { path: "/github", body: { url: "u", author_ids: ["github:1"] }, label: "team/app" });
   assert.equal(githubRequest(repo, "u", form({})), null);
+});
+
+const page = (ids, left, reassessing = true) => ({ evidence_ids: ids, left, reassessing });
+
+test("남은 커밋이 없을 때까지 이어서 넣고 진행 상황을 알린다", async () => {
+  const answers = [page(["a", "b"], 3), page(["c", "d"], 1), page(["e"], 0)];
+  const sent = [], steps = [];
+  const total = await addAll(async (path, body) => (sent.push([path, body]), answers.shift()),
+    { path: "/github/profile", body: { url: "me", repos: ["o/r"] } }, (n, left) => steps.push([n, left]));
+  assert.equal(sent.length, 3);
+  assert.deepEqual(sent[2], ["/github/profile", { url: "me", repos: ["o/r"] }]);
+  assert.deepEqual(steps, [[2, 3], [4, 1]]);
+  assert.deepEqual(total, { evidence_ids: ["a", "b", "c", "d", "e"], left: 0, reassessing: true, error: null });
+  assert.equal(addedNote(total), "작업물 5건을 추가했어요.");
+});
+
+test("새로 들어간 것이 없으면 멈추고 남은 수를 알린다", async () => {
+  const answers = [page(["a"], 2), page([], 2, false)];
+  const total = await addAll(async () => answers.shift(), { path: "/github", body: {} });
+  assert.deepEqual([total.evidence_ids, total.left], [["a"], 2]);
+  assert.equal(addedNote(total), "작업물 1건을 추가했어요. 남은 커밋 2건은 같은 주소로 다시 넣으면 이어서 등록돼요.");
+});
+
+test("중간에 실패하면 넣은 것은 남기고 오류를 함께 돌려준다. 처음부터 실패하면 그대로 던진다", async () => {
+  const boom = Object.assign(new Error("한도"), { status: 422 });
+  let calls = 0;
+  const total = await addAll(async () => { if (calls++) throw boom; return page(["a"], 5); }, { path: "/github", body: {} });
+  assert.deepEqual([total.evidence_ids, total.left, total.error], [["a"], 5, boom]);
+  await assert.rejects(addAll(async () => { throw boom; }, { path: "/github", body: {} }), boom);
+});
+
+test("너무 많이 돌지 않는다", async () => {
+  let calls = 0;
+  await addAll(async () => (calls++, page(["x" + calls], 1)), { path: "/github", body: {} });
+  assert.equal(calls, MAX_ROUNDS);
 });

@@ -20,3 +20,37 @@ export function githubRequest(found, url, fields) {
   const author_ids = fields.getAll("authors");
   return author_ids.length ? { path: "/github", body: { url, author_ids }, label: found.repo } : null;
 }
+
+// 서버는 한 번에 30개씩 넣고 남은 수(left)를 알려 준다. 남은 것이 없을 때까지 같은 요청을 이어서 보낸다.
+// 이미 넣은 커밋은 서버가 건너뛰어서 다시 보내도 안전하다. 재평가는 서버가 묶어서 한 번 더 돌린다.
+// 새로 들어간 것이 없거나 너무 많이 돌면 멈춘다. 중간에 실패하면 그때까지 넣은 결과와 오류를 함께 돌려준다.
+export const MAX_ROUNDS = 40;
+
+export async function addAll(send, request, onStep = () => {}) {
+  const total = { evidence_ids: [], left: 0, reassessing: false, error: null };
+  for (let round = 0; round < MAX_ROUNDS; round++) {
+    let result;
+    try {
+      result = await send(request.path, request.body);
+    } catch (error) {
+      if (!total.evidence_ids.length) throw error;
+      total.error = error;
+      return total;
+    }
+    total.evidence_ids.push(...result.evidence_ids);
+    total.left = result.left || 0;
+    total.reassessing ||= !!result.reassessing;
+    if (!total.left || !result.evidence_ids.length) break;
+    onStep(total.evidence_ids.length, total.left);
+  }
+  return total;
+}
+
+// 등록을 마친 뒤 대화에 남길 문장
+export function addedNote(total) {
+  const n = total.evidence_ids.length;
+  return (
+    (n ? "작업물 " + n + "건을 추가했어요." : "새로 추가된 작업물이 없어요.") +
+    (total.left ? " 남은 커밋 " + total.left + "건은 같은 주소로 다시 넣으면 이어서 등록돼요." : "")
+  );
+}
