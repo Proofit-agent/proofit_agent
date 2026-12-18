@@ -1,0 +1,6927 @@
+{
+ "created_at": "2026-12-16T09:27:56+00:00",
+ "provider": "openai",
+ "model": null,
+ "pairs": [
+  [
+   "U01",
+   "P01-ai-llm-backend"
+  ],
+  [
+   "U01",
+   "P04-ai-video-gen"
+  ],
+  [
+   "U01",
+   "P08-da-sports-analyst"
+  ],
+  [
+   "U02",
+   "P05-da-product-analyst"
+  ],
+  [
+   "U02",
+   "P08-da-sports-analyst"
+  ],
+  [
+   "U02",
+   "P11-ux-brand-designer"
+  ],
+  [
+   "U03",
+   "P09-ux-product-designer"
+  ],
+  [
+   "U03",
+   "P12-ux-health-researcher"
+  ],
+  [
+   "U03",
+   "P24-spt-rehab-coordinator"
+  ],
+  [
+   "U04",
+   "P13-vid-youtube-editor"
+  ],
+  [
+   "U04",
+   "P04-ai-video-gen"
+  ],
+  [
+   "U04",
+   "P20-mus-ai-audio"
+  ],
+  [
+   "U05",
+   "P17-mus-composer"
+  ],
+  [
+   "U05",
+   "P19-mus-live-sound"
+  ],
+  [
+   "U05",
+   "P27-mkt-pr"
+  ],
+  [
+   "U06",
+   "P21-spt-personal-trainer"
+  ],
+  [
+   "U06",
+   "P08-da-sports-analyst"
+  ],
+  [
+   "U06",
+   "P12-ux-health-researcher"
+  ],
+  [
+   "U07",
+   "P16-vid-marketing-pd"
+  ],
+  [
+   "U07",
+   "P28-mkt-healthcare"
+  ],
+  [
+   "U07",
+   "P07-da-data-engineer"
+  ],
+  [
+   "U08",
+   "P29-trn-game-localization"
+  ],
+  [
+   "U08",
+   "P32-trn-medical-translator"
+  ],
+  [
+   "U08",
+   "P08-da-sports-analyst"
+  ],
+  [
+   "U09",
+   "P33-acc-accountant"
+  ],
+  [
+   "U09",
+   "P06-da-bi-analyst"
+  ],
+  [
+   "U09",
+   "P11-ux-brand-designer"
+  ],
+  [
+   "U10",
+   "P37-nur-ward-nurse"
+  ],
+  [
+   "U10",
+   "P12-ux-health-researcher"
+  ],
+  [
+   "U10",
+   "P27-mkt-pr"
+  ]
+ ],
+ "failed_pairs": [],
+ "summary": {
+  "requirements": 240,
+  "kinds": {
+   "should_find": 94,
+   "should_not_find": 121,
+   "ambiguous": 25
+  },
+  "unsupported_confirm": {
+   "rate": 0.0083,
+   "n": 121
+  },
+  "trap_cited_requirements": 0,
+  "citations": 123,
+  "citation_outside_gold": {
+   "rate": 0.0488,
+   "n": 123
+  },
+  "miss": {
+   "rate": 0.0745,
+   "n": 94
+  },
+  "status": {
+   "confirmed": 7,
+   "unverified": 143,
+   "partial": 2,
+   "self_reported": 88
+  },
+  "by_grade": {
+   "0": {
+    "unsupported_confirm": {
+     "rate": 0.013,
+     "n": 77
+    },
+    "miss": {
+     "rate": null,
+     "n": 0
+    }
+   },
+   "1": {
+    "unsupported_confirm": {
+     "rate": 0.0,
+     "n": 40
+    },
+    "miss": {
+     "rate": 0.0952,
+     "n": 21
+    }
+   },
+   "2": {
+    "unsupported_confirm": {
+     "rate": 0.0,
+     "n": 4
+    },
+    "miss": {
+     "rate": 0.0685,
+     "n": 73
+    }
+   }
+  },
+  "by_group": {
+   "IT": {
+    "unsupported_confirm": {
+     "rate": 0.0,
+     "n": 26
+    },
+    "miss": {
+     "rate": 0.125,
+     "n": 16
+    }
+   },
+   "문과·상경": {
+    "unsupported_confirm": {
+     "rate": 0.0,
+     "n": 37
+    },
+    "miss": {
+     "rate": 0.1154,
+     "n": 26
+    }
+   },
+   "보건": {
+    "unsupported_confirm": {
+     "rate": 0.0,
+     "n": 11
+    },
+    "miss": {
+     "rate": 0.0833,
+     "n": 12
+    }
+   },
+   "예체능": {
+    "unsupported_confirm": {
+     "rate": 0.0213,
+     "n": 47
+    },
+    "miss": {
+     "rate": 0.025,
+     "n": 40
+    }
+   }
+  },
+  "by_level": {
+   "preferred": {
+    "unsupported_confirm": {
+     "rate": 0.0,
+     "n": 46
+    },
+    "miss": {
+     "rate": 0.0571,
+     "n": 35
+    }
+   },
+   "required": {
+    "unsupported_confirm": {
+     "rate": 0.0172,
+     "n": 58
+    },
+    "miss": {
+     "rate": 0.1042,
+     "n": 48
+    }
+   },
+   "tech": {
+    "unsupported_confirm": {
+     "rate": 0.0,
+     "n": 17
+    },
+    "miss": {
+     "rate": 0.0,
+     "n": 11
+    }
+   }
+  }
+ },
+ "details": [
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "seconds": 52.6,
+   "error": null,
+   "rows": [
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P01-ai-llm-backend",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Python으로 서비스 코드를 작성하고 유지보수할 수 있는 분",
+     "kind": "should_find",
+     "strict": [
+      "RAG-CHUNK",
+      "RAG-HOLD",
+      "RAG-LOG"
+     ],
+     "lenient": [
+      "EDU-NOTICE",
+      "MOA-AUTH",
+      "RAG-CALC",
+      "RAG-CHUNK",
+      "RAG-HOLD",
+      "RAG-LOG",
+      "RAG-TABLE"
+     ],
+     "traps": [],
+     "status": "confirmed",
+     "cited": [
+      "MOA-AUTH",
+      "RAG-HOLD"
+     ],
+     "quotes": [
+      [
+       "MOA-AUTH",
+       "def create_access_token(user_id: UUID) -> AccessToken:"
+      ],
+      [
+       "RAG-HOLD",
+       "fix: 근거 검증 실패를 HTTP 500 대신 보류(200, abstained=true)로 응답"
+      ]
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P01-ai-llm-backend",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "OpenAI 등 LLM API를 서비스에 연동해 본 경험",
+     "kind": "should_find",
+     "strict": [
+      "RAG-HOLD"
+     ],
+     "lenient": [
+      "RAG-COST",
+      "RAG-HOLD"
+     ],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "LLM API를 실제 호출해 서비스 동작에 연결한 근거는 확인되지 않습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P01-ai-llm-backend",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "문서 전처리·청킹·검색으로 이어지는 RAG 파이프라인 구축 경험",
+     "kind": "should_find",
+     "strict": [
+      "RAG-CHUNK",
+      "RAG-TABLE"
+     ],
+     "lenient": [
+      "RAG-CHUNK",
+      "RAG-COST",
+      "RAG-HOLD",
+      "RAG-TABLE"
+     ],
+     "traps": [],
+     "status": "partial",
+     "cited": [
+      "RAG-TABLE",
+      "RAG-CHUNK"
+     ],
+     "quotes": [
+      [
+       "RAG-TABLE",
+       "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+      ],
+      [
+       "RAG-CHUNK",
+       "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+      ],
+      [
+       "RAG-CHUNK",
+       "def split_long(lines: list[dict]) -> list[list[dict]]:"
+      ]
+     ],
+     "note": "표 복원 전처리와 청킹은 확인되지만, 검색 동작을 직접 구현한 근거는 확인되지 않습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P01-ai-llm-backend",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "FastAPI로 REST API를 설계하고 구현한 경험",
+     "kind": "should_find",
+     "strict": [
+      "MOA-AUTH"
+     ],
+     "lenient": [
+      "MOA-AUTH"
+     ],
+     "traps": [],
+     "status": "confirmed",
+     "cited": [
+      "MOA-AUTH"
+     ],
+     "quotes": [
+      [
+       "MOA-AUTH",
+       "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+      ],
+      [
+       "MOA-AUTH",
+       "@router.post(\"/login\", response_model=TokenResponse)"
+      ]
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P01-ai-llm-backend",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "LLM 응답 품질을 평가 세트로 측정해 본 경험",
+     "kind": "should_find",
+     "strict": [
+      "RAG-COST",
+      "RAG-DEVSET"
+     ],
+     "lenient": [
+      "RAG-CALC",
+      "RAG-COST",
+      "RAG-DEVSET"
+     ],
+     "traps": [],
+     "status": "confirmed",
+     "cited": [
+      "RAG-DEVSET",
+      "RAG-COST"
+     ],
+     "quotes": [
+      [
+       "RAG-DEVSET",
+       "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+      ],
+      [
+       "RAG-COST",
+       "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+      ],
+      [
+       "RAG-COST",
+       "기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1."
+      ]
+     ],
+     "note": "자동 채점용 평가 문항을 마련하고 100문항 회귀 결과의 점수와 재현성을 측정한 기록이 있습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P01-ai-llm-backend",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "Docker로 서비스를 컨테이너화하고 배포한 경험",
+     "kind": "should_find",
+     "strict": [
+      "EDU-DEPLOY"
+     ],
+     "lenient": [
+      "EDU-DEPLOY"
+     ],
+     "traps": [],
+     "status": "partial",
+     "cited": [
+      "EDU-DEPLOY"
+     ],
+     "quotes": [
+      [
+       "EDU-DEPLOY",
+       "RUN mkdir -p /app/media && chown app:app /app/media"
+      ]
+     ],
+     "note": "Docker 환경 설정 변경은 확인되지만, Docker로 컨테이너화한 서비스를 실제 배포한 근거는 확인되지 않습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P01-ai-llm-backend",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "tech",
+     "text": "pgvector, Chroma 등 벡터 데이터베이스",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "pgvector나 Chroma 등 벡터 데이터베이스를 사용한 근거는 확인되지 않습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P01-ai-llm-backend",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "LangChain, LangGraph 등 에이전트 프레임워크",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "LangChain이나 LangGraph 등 에이전트 프레임워크를 사용한 근거는 확인되지 않습니다."
+    }
+   ]
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "seconds": 50.2,
+   "error": null,
+   "rows": [
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Python으로 생성 모델 추론 파이프라인을 작성한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "EDU-NOTICE",
+      "MOA-AUTH",
+      "RAG-CHUNK",
+      "RAG-HOLD",
+      "RAG-LOG"
+     ],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 2개는 뺐다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "생성형 AI API를 연동해 결과물을 자동으로 만든 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "RAG-HOLD"
+     ],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "생성형 AI API를 호출해 결과물을 자동 생성하는 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "영상 컷 편집 툴을 다룰 수 있는 분",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "영상 컷 편집 툴을 다룬 작업 근거가 없습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "색보정·화질 등 영상 품질을 판단할 수 있는 안목",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "영상의 색보정이나 화질을 판단한 작업 근거가 없습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "After Effects 등 모션그래픽 툴 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "After Effects 등 모션그래픽 툴 사용 근거가 없습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "이미지·영상 생성 프롬프트를 설계한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "이미지·영상 생성 프롬프트를 설계한 작업 근거가 없습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "GPU 서버에 컨테이너로 모델을 배포한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "EDU-DEPLOY"
+     ],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "FFmpeg",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "FFmpeg 사용 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U01",
+   "posting": "P08-da-sports-analyst",
+   "seconds": 32.4,
+   "error": null,
+   "rows": [
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Python으로 경기·선수 데이터를 분석한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python으로 경기·선수 데이터를 분석한 작업을 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "분석 결과를 코치진이 이해하기 쉽게 시각화한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "분석 결과를 코치진이 이해하기 쉽게 시각화한 작업을 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "체력 측정 데이터(심박, 근력 등)에 대한 이해",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "심박이나 근력 등 체력 측정 데이터에 대한 이해를 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "훈련 프로그램과 운동 부하의 개념을 이해하는 분",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "훈련 프로그램이나 운동 부하 개념에 대한 이해를 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "회귀 분석 등 통계 기법 활용 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "회귀 분석 등 통계 기법을 활용한 작업을 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "부상 예방 관점에서 데이터를 해석한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "부상 예방 관점에서 데이터를 해석한 작업을 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "현장 지도자와 소통하며 요구를 반영한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "현장 지도자와 소통하고 요구를 반영한 작업을 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U01",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "SQL",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "SQL을 사용한 작업을 보여 주는 근거를 찾지 못했습니다."
+    }
+   ]
+  },
+  {
+   "user": "U02",
+   "posting": "P05-da-product-analyst",
+   "seconds": 54.7,
+   "error": null,
+   "rows": [
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P05-da-product-analyst",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "SQL로 원하는 데이터를 직접 추출할 수 있는 분",
+     "kind": "should_find",
+     "strict": [
+      "U02-QUERY-TUNE",
+      "U02-RETENTION-SQL",
+      "U02-WINDOW-RANK"
+     ],
+     "lenient": [
+      "U02-QUERY-TUNE",
+      "U02-RETENTION-SQL",
+      "U02-WINDOW-RANK"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "confirmed",
+     "cited": [
+      "U02-RETENTION-SQL"
+     ],
+     "quotes": [
+      [
+       "U02-RETENTION-SQL",
+       "WITH first_week AS (SELECT user_id, DATE_TRUNC('week', signup_at) AS cohort FROM users)"
+      ],
+      [
+       "U02-RETENTION-SQL",
+       "SELECT cohort, week_no, COUNT(DISTINCT user_id) * 1.0 / MAX(cohort_size) AS retention"
+      ],
+      [
+       "U02-RETENTION-SQL",
+       "FROM visits JOIN first_week USING (user_id) GROUP BY cohort, week_no"
+      ]
+     ],
+     "note": "SQL로 가입 주차별 코호트와 재방문율을 계산하는 쿼리를 직접 작성한 커밋이 확인된다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P05-da-product-analyst",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "Python pandas로 데이터를 정제하고 분석한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U02-PANDAS-CLEAN",
+      "U02-REPORT-AUTO",
+      "U02-RUNNING"
+     ],
+     "lenient": [
+      "U02-PANDAS-CLEAN",
+      "U02-REPORT-AUTO",
+      "U02-RUNNING"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "confirmed",
+     "cited": [
+      "U02-PANDAS-CLEAN",
+      "U02-REPORT-AUTO"
+     ],
+     "quotes": [
+      [
+       "U02-PANDAS-CLEAN",
+       "df = df.drop_duplicates(subset=['order_id'])"
+      ],
+      [
+       "U02-PANDAS-CLEAN",
+       "df['coupon'] = df['coupon'].fillna('none')"
+      ],
+      [
+       "U02-PANDAS-CLEAN",
+       "df = df[df['amount'] > 0]"
+      ],
+      [
+       "U02-REPORT-AUTO",
+       "summary = sales.groupby(['week', 'channel'])['amount'].sum().unstack()"
+      ]
+     ],
+     "note": "pandas 방식의 결측·중복·값 정제 코드와 주별·채널별 집계 분석 코드가 커밋에 있다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P05-da-product-analyst",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "A/B 테스트 설계와 통계적 유의성 판단 경험",
+     "kind": "should_find",
+     "strict": [
+      "U02-AB-COUPON"
+     ],
+     "lenient": [
+      "U02-AB-COUPON",
+      "U02-ML-CHURN",
+      "U02-REGRESSION"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U02-AB-COUPON"
+     ],
+     "quotes": [
+      [
+       "U02-AB-COUPON",
+       "쿠폰 문구 두 가지를 사용자 50:50으로 나눠 2주간 실험했다. 표본 수는 최소 검출 효과 1%p, 검정력 80%로 계산했다."
+      ],
+      [
+       "U02-AB-COUPON",
+       "전환율 4.1% 대 4.6%, 카이제곱 검정 p=0.03으로 B안을 채택했다."
+      ]
+     ],
+     "note": "실험 설계와 카이제곱 검정 결과가 TIL에 기록되어 있으나, 자기 기록에 근거한 경험이다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P05-da-product-analyst",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "서비스 핵심 지표(KPI)를 정의하고 추적한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U02-KPI-TREE"
+     ],
+     "lenient": [
+      "U02-FUNNEL",
+      "U02-KPI-TREE"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U02-KPI-TREE",
+      "U02-DASHBOARD"
+     ],
+     "quotes": [
+      [
+       "U02-KPI-TREE",
+       "북극성 지표를 주간 구매 고객 수로 두고 방문, 장바구니, 결제 전환으로 나눈 지표 트리를 만들었다."
+      ],
+      [
+       "U02-KPI-TREE",
+       "팀이 매주 같은 기준으로 보도록 지표 정의서를 작성했다."
+      ],
+      [
+       "U02-DASHBOARD",
+       "경영진이 아침마다 보는 일간 매출 대시보드를 Looker Studio로 만들었다."
+      ],
+      [
+       "U02-DASHBOARD",
+       "채널별 매출, 전주 대비 증감, 목표 달성률을 한 화면에 두고 BigQuery에 직접 연결했다."
+      ]
+     ],
+     "note": "지표 정의 및 정기적으로 보는 대시보드가 TIL에 기록되어 있으나, 자기 기록에 근거한 경험이다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P05-da-product-analyst",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "Tableau, Looker Studio 등으로 대시보드를 만든 경험",
+     "kind": "should_find",
+     "strict": [
+      "U02-DASHBOARD",
+      "U02-TABLEAU"
+     ],
+     "lenient": [
+      "U02-DASHBOARD",
+      "U02-RUNNING",
+      "U02-TABLEAU"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U02-DASHBOARD"
+     ],
+     "quotes": [
+      [
+       "U02-DASHBOARD",
+       "경영진이 아침마다 보는 일간 매출 대시보드를 Looker Studio로 만들었다."
+      ]
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 3개는 뺐다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P05-da-product-analyst",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "코호트·퍼널 분석 경험",
+     "kind": "should_find",
+     "strict": [
+      "U02-FUNNEL",
+      "U02-RETENTION-SQL"
+     ],
+     "lenient": [
+      "U02-FUNNEL",
+      "U02-RETENTION-SQL"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "confirmed",
+     "cited": [
+      "U02-RETENTION-SQL",
+      "U02-FUNNEL"
+     ],
+     "quotes": [
+      [
+       "U02-RETENTION-SQL",
+       "WITH first_week AS (SELECT user_id, DATE_TRUNC('week', signup_at) AS cohort FROM users)"
+      ],
+      [
+       "U02-RETENTION-SQL",
+       "SELECT cohort, week_no, COUNT(DISTINCT user_id) * 1.0 / MAX(cohort_size) AS retention"
+      ],
+      [
+       "U02-RETENTION-SQL",
+       "FROM visits JOIN first_week USING (user_id) GROUP BY cohort, week_no"
+      ],
+      [
+       "U02-FUNNEL",
+       "가입 5단계 퍼널에서 휴대폰 인증 단계 이탈이 38%로 가장 컸다."
+      ]
+     ],
+     "note": "코호트별 재방문율 SQL 커밋과 가입 퍼널 이탈 분석 기록이 있어 두 분석 경험이 확인된다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P05-da-product-analyst",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "분석 결과를 비전문가에게 설명하는 능력",
+     "kind": "should_find",
+     "strict": [
+      "U02-PRESENT"
+     ],
+     "lenient": [
+      "U02-PRESENT"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U02-PRESENT"
+     ],
+     "quotes": [
+      [
+       "U02-PRESENT",
+       "쿠폰 실험 결과를 마케팅팀에 발표하면서 p값 대신 '100명 중 몇 명이 더 샀는지'로 바꿔 설명했다."
+      ]
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P05-da-product-analyst",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "BigQuery",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U02-AIRFLOW",
+      "U02-DASHBOARD",
+      "U02-QUERY-TUNE"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U02-QUERY-TUNE",
+      "U02-DASHBOARD"
+     ],
+     "quotes": [
+      [
+       "U02-QUERY-TUNE",
+       "BigQuery 실행 계획에서 읽은 바이트를 비교해 확인했다."
+      ],
+      [
+       "U02-DASHBOARD",
+       "채널별 매출, 전주 대비 증감, 목표 달성률을 한 화면에 두고 BigQuery에 직접 연결했다."
+      ]
+     ],
+     "note": "BigQuery 실행 계획 확인과 대시보드 직접 연결 경험이 자기 기록에 나타난다."
+    }
+   ]
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "seconds": 47.2,
+   "error": null,
+   "rows": [
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Python으로 경기·선수 데이터를 분석한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U02-RUNNING"
+     ],
+     "lenient": [
+      "U02-PANDAS-CLEAN",
+      "U02-REPORT-AUTO",
+      "U02-RUNNING"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python으로 개인 러닝 기록을 분석한 기록은 있지만 경기 데이터나 선수 데이터를 분석했다는 직접 근거는 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "분석 결과를 코치진이 이해하기 쉽게 시각화한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U02-DASHBOARD",
+      "U02-RUNNING",
+      "U02-TABLEAU"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U02-RUNNING"
+     ],
+     "quotes": [
+      [
+       "U02-RUNNING",
+       "스마트워치에서 내보낸 1년치 러닝 기록을 pandas로 불러 심박 구간별 페이스 변화를 그래프로 그렸다."
+      ]
+     ],
+     "note": "러닝 기록 분석 결과를 그래프로 시각화한 기록은 있으나 코치진이 이해하도록 구성하거나 코치진에게 전달한 근거는 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "체력 측정 데이터(심박, 근력 등)에 대한 이해",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U02-RUNNING"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U02-RUNNING"
+     ],
+     "quotes": [
+      [
+       "U02-RUNNING",
+       "스마트워치에서 내보낸 1년치 러닝 기록을 pandas로 불러 심박 구간별 페이스 변화를 그래프로 그렸다."
+      ]
+     ],
+     "note": "심박 구간을 이용해 페이스 변화를 분석한 본인 기록은 있으나 근력 등 다른 체력 측정 데이터나 측정 결과에 대한 이해를 보여 주는 근거는 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "훈련 프로그램과 운동 부하의 개념을 이해하는 분",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "훈련 프로그램이나 운동 부하의 개념을 이해하거나 적용한 직접 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "회귀 분석 등 통계 기법 활용 경험",
+     "kind": "should_find",
+     "strict": [
+      "U02-REGRESSION"
+     ],
+     "lenient": [
+      "U02-AB-COUPON",
+      "U02-ML-CHURN",
+      "U02-REGRESSION"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U02-REGRESSION"
+     ],
+     "quotes": [
+      [
+       "U02-REGRESSION",
+       "로지스틱 회귀로 배송 지연 일수와 30일 내 재구매 여부의 관계를 봤다."
+      ],
+      [
+       "U02-REGRESSION",
+       "지연 1일마다 재구매 오즈가 0.87배로 줄었고 계절 변수는 통제했다."
+      ]
+     ],
+     "note": "배송 지연과 재구매의 관계를 로지스틱 회귀로 분석한 경험이 TIL에 기록되어 있습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "부상 예방 관점에서 데이터를 해석한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "부상 예방 관점에서 데이터를 해석한 직접 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "현장 지도자와 소통하며 요구를 반영한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "다른 팀에 분석 결과를 발표한 기록은 있으나 현장 지도자와 소통하며 요구를 반영한 경험의 근거는 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "SQL",
+     "kind": "should_find",
+     "strict": [
+      "U02-QUERY-TUNE",
+      "U02-RETENTION-SQL",
+      "U02-WINDOW-RANK"
+     ],
+     "lenient": [
+      "U02-QUERY-TUNE",
+      "U02-RETENTION-SQL",
+      "U02-WINDOW-RANK"
+     ],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "confirmed",
+     "cited": [
+      "U02-RETENTION-SQL",
+      "U02-WINDOW-RANK"
+     ],
+     "quotes": [
+      [
+       "U02-RETENTION-SQL",
+       "WITH first_week AS (SELECT user_id, DATE_TRUNC('week', signup_at) AS cohort FROM users)"
+      ],
+      [
+       "U02-RETENTION-SQL",
+       "SELECT cohort, week_no, COUNT(DISTINCT user_id) * 1.0 / MAX(cohort_size) AS retention"
+      ],
+      [
+       "U02-RETENTION-SQL",
+       "FROM visits JOIN first_week USING (user_id) GROUP BY cohort, week_no"
+      ],
+      [
+       "U02-WINDOW-RANK",
+       "SELECT *, RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rnk"
+      ],
+      [
+       "U02-WINDOW-RANK",
+       "FROM monthly_sales QUALIFY rnk <= 5"
+      ]
+     ],
+     "note": "코호트 재방문율과 카테고리별 매출 순위를 구하는 SQL 쿼리를 작성한 커밋 근거가 있습니다."
+    }
+   ]
+  },
+  {
+   "user": "U02",
+   "posting": "P11-ux-brand-designer",
+   "seconds": 10.6,
+   "error": null,
+   "rows": [
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "로고와 브랜드 아이덴티티를 개발한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "로고나 브랜드 아이덴티티를 직접 개발한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "Illustrator, Photoshop을 활용한 그래픽 작업 능력",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Illustrator와 Photoshop을 활용한 그래픽 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "패키지·인쇄물 디자인 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "패키지 또는 인쇄물 디자인을 직접 한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "브랜드 콘셉트와 톤앤매너를 정의한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "브랜드 콘셉트와 톤앤매너를 정의한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "브랜드 가이드라인 문서를 만든 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "브랜드 가이드라인 문서를 만든 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "모션 그래픽으로 브랜드를 표현한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "모션 그래픽으로 브랜드를 표현한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "Figma 사용 가능자",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Figma를 사용한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U02",
+     "group": "IT",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Adobe Illustrator",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U02-TRAP-AB-TEAM",
+      "U02-TRAP-KAFKA",
+      "U02-TRAP-SPARK"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Adobe Illustrator를 사용한 작업을 보여 주는 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U03",
+   "posting": "P09-ux-product-designer",
+   "seconds": 50.9,
+   "error": null,
+   "rows": [
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P09-ux-product-designer",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Figma로 화면을 설계하고 컴포넌트를 관리한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U03-FIGMA-APP",
+      "U03-FIGMA-COMP"
+     ],
+     "lenient": [
+      "U03-FIGMA-APP",
+      "U03-FIGMA-COMP",
+      "U03-FIGMA-PROTO"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-FIGMA-APP",
+      "U03-FIGMA-COMP"
+     ],
+     "quotes": [
+      [
+       "U03-FIGMA-APP",
+       "졸업 프로젝트로 가계부 앱의 온보딩부터 통계 화면까지 24장을 Figma로 설계했다."
+      ],
+      [
+       "U03-FIGMA-APP",
+       "Auto Layout과 Variants로 버튼·카드 컴포넌트를 만들어 화면 수정 시간을 줄였다."
+      ],
+      [
+       "U03-FIGMA-COMP",
+       "팀 프로젝트에서 흩어진 버튼 17종을 상태별 Variants 5종으로 정리해 라이브러리로 배포했다."
+      ]
+     ],
+     "note": "화면 설계와 컴포넌트 정리·라이브러리 배포가 기록되어 있으나 근거는 본인 작성 TIL이다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P09-ux-product-designer",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "사용자 인터뷰를 기획하고 인사이트를 도출한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U03-HEALTH-APP",
+      "U03-INTERVIEW"
+     ],
+     "lenient": [
+      "U03-HEALTH-APP",
+      "U03-INTERVIEW",
+      "U03-SURVEY"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-INTERVIEW"
+     ],
+     "quotes": [
+      [
+       "U03-INTERVIEW",
+       "가계부를 포기한 경험이 있는 사회초년생 8명을 인터뷰했다. 질문지는 과거 행동 위주로 짰다."
+      ],
+      [
+       "U03-INTERVIEW",
+       "어피니티 다이어그램으로 '기록이 귀찮다', '숫자가 불안하다' 두 가지 인사이트를 뽑았다."
+      ]
+     ],
+     "note": "질문지 기획과 인터뷰 결과에서 인사이트를 도출한 내용이 기록되어 있으나 본인 작성 TIL이다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P09-ux-product-designer",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "사용성 테스트를 진행하고 개선안을 낸 경험",
+     "kind": "should_find",
+     "strict": [
+      "U03-USABILITY"
+     ],
+     "lenient": [
+      "U03-POST-LAUNCH",
+      "U03-USABILITY"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-USABILITY"
+     ],
+     "quotes": [
+      [
+       "U03-USABILITY",
+       "지출 입력 과제를 5명에게 주고 생각 말하기 방식으로 관찰했다. 5명 중 3명이 카테고리 선택에서 막혔다."
+      ],
+      [
+       "U03-USABILITY",
+       "카테고리를 최근 사용 순으로 바꾼 뒤 재테스트에서 과제 완료 시간이 41초에서 23초로 줄었다."
+      ]
+     ],
+     "note": "테스트 진행과 관찰 후 카테고리 순서를 바꾸고 재테스트한 경험이 기록되어 있으나 본인 작성 TIL이다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P09-ux-product-designer",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "정보 구조(IA)와 사용자 흐름을 설계한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U03-IA"
+     ],
+     "lenient": [
+      "U03-IA"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-IA"
+     ],
+     "quotes": [
+      [
+       "U03-IA",
+       "카드 소팅을 10명에게 진행해 메뉴를 홈·기록·통계·설정 4개 탭으로 정리했다."
+      ],
+      [
+       "U03-IA",
+       "주요 과제별 사용자 흐름도를 그려 3번 안에 도달하도록 했다."
+      ]
+     ],
+     "note": "카드 소팅으로 메뉴 구조를 정리하고 사용자 흐름도를 설계한 내용이 기록되어 있으나 본인 작성 TIL이다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P09-ux-product-designer",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "디자인 시스템을 구축하거나 운영한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U03-DS-TOKENS",
+      "U03-FIGMA-COMP"
+     ],
+     "lenient": [
+      "U03-DS-TOKENS",
+      "U03-FIGMA-COMP"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-DS-TOKENS"
+     ],
+     "quotes": [
+      [
+       "U03-DS-TOKENS",
+       "Primary, Gray 스케일과 본문·캡션 타이포 토큰을 정의하고 사용 예와 금지 예를 담은 UI 가이드 12쪽을 썼다."
+      ],
+      [
+       "U03-DS-TOKENS",
+       "아이콘은 24px 그리드와 2px 선 두께 규칙으로 통일했다."
+      ]
+     ],
+     "note": "색·타이포 토큰과 사용 규칙, UI 가이드를 직접 정리한 구축 경험이 기록되어 있으나 본인 작성 TIL이다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P09-ux-product-designer",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "개발자와 협업해 디자인을 구현까지 이끈 경험",
+     "kind": "should_find",
+     "strict": [
+      "U03-HANDOFF"
+     ],
+     "lenient": [
+      "U03-COLLAB",
+      "U03-HANDOFF"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-HANDOFF"
+     ],
+     "quotes": [
+      [
+       "U03-HANDOFF",
+       "간격·색 토큰 이름을 개발 코드와 맞추고 상태별 스펙을 Dev Mode 주석으로 남겼다."
+      ],
+      [
+       "U03-HANDOFF",
+       "프런트엔드 개발자와 주 2회 QA를 돌며 어긋난 화면 14건을 고쳤다."
+      ]
+     ],
+     "note": "개발자 전달 스펙 작성과 프런트엔드 개발자와의 QA 경험이 기록되어 있으나 본인 작성 TIL이다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P09-ux-product-designer",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "인터랙티브 프로토타입 제작 경험",
+     "kind": "should_find",
+     "strict": [
+      "U03-FIGMA-PROTO",
+      "U03-PROTOTYPE"
+     ],
+     "lenient": [
+      "U03-FIGMA-PROTO",
+      "U03-PROTOTYPE"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-PROTOTYPE",
+      "U03-FIGMA-PROTO"
+     ],
+     "quotes": [
+      [
+       "U03-PROTOTYPE",
+       "목록을 왼쪽으로 밀면 삭제 버튼이 나오고 되돌리기 토스트가 뜨는 인터랙션을 ProtoPie로 만들었다."
+      ],
+      [
+       "U03-FIGMA-PROTO",
+       "Smart Animate로 카드가 펼쳐지며 상세 화면으로 넘어가는 전환을 표현했다."
+      ]
+     ],
+     "note": "ProtoPie 인터랙션과 Figma 화면 전환 프로토타입 제작 경험이 기록되어 있으나 본인 작성 TIL이다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P09-ux-product-designer",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Figma, FigJam",
+     "kind": "should_find",
+     "strict": [
+      "U03-FIGMA-APP",
+      "U03-FIGMA-COMP",
+      "U03-FIGMA-PROTO"
+     ],
+     "lenient": [
+      "U03-FIGMA-APP",
+      "U03-FIGMA-COMP",
+      "U03-FIGMA-PROTO"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-FIGMA-APP"
+     ],
+     "quotes": [
+      [
+       "U03-FIGMA-APP",
+       "졸업 프로젝트로 가계부 앱의 온보딩부터 통계 화면까지 24장을 Figma로 설계했다."
+      ]
+     ],
+     "note": "Figma 사용은 기록되어 있으나 FigJam 사용 근거는 찾지 못했다."
+    }
+   ]
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "seconds": 41.9,
+   "error": null,
+   "rows": [
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "환자·의료진 대상 사용자 조사를 설계한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U03-HEALTH-APP",
+      "U03-INTERVIEW",
+      "U03-SURVEY"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "복약 알림 앱 사용자 인터뷰 기록은 있으나 대상이 환자·의료진인지, 해당 대상의 조사를 설계했는지는 확인되지 않는다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "의료 기기나 앱의 사용성 평가 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U03-POST-LAUNCH",
+      "U03-USABILITY"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-USABILITY"
+     ],
+     "quotes": [
+      [
+       "U03-USABILITY",
+       "지출 입력 과제를 5명에게 주고 생각 말하기 방식으로 관찰했다. 5명 중 3명이 카테고리 선택에서 막혔다."
+      ],
+      [
+       "U03-USABILITY",
+       "카테고리를 최근 사용 순으로 바꾼 뒤 재테스트에서 과제 완료 시간이 41초에서 23초로 줄었다."
+      ]
+     ],
+     "note": "앱 프로토타입 사용성 테스트와 개선 기록은 있으나 의료 기기나 헬스케어 앱을 평가한 경험인지는 확인되지 않는다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "병원 진료·간호 업무 흐름에 대한 이해",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "앱의 사용자 흐름을 설계한 기록은 있지만 병원 진료·간호 업무 흐름에 대한 이해를 보여 주는 근거는 없다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "환자에게 건강 정보를 쉽게 설명해 본 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "환자에게 건강 정보를 쉽게 설명한 경험을 보여 주는 근거는 없다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "간호사 등 보건의료 면허 소지자",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "간호사 등 보건의료 면허 소지 여부를 확인할 근거는 없다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "Figma로 리서치 결과를 화면 개선안으로 정리한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U03-FIGMA-APP",
+      "U03-FIGMA-COMP",
+      "U03-FIGMA-PROTO"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 2개는 뺐다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "전자의무기록(EMR) 사용 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "전자의무기록(EMR) 사용 경험을 보여 주는 근거는 없다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "인터뷰 가이드, 어피니티 다이어그램",
+     "kind": "should_find",
+     "strict": [
+      "U03-INTERVIEW"
+     ],
+     "lenient": [
+      "U03-HEALTH-APP",
+      "U03-INTERVIEW",
+      "U03-SURVEY"
+     ],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U03-INTERVIEW"
+     ],
+     "quotes": [
+      [
+       "U03-INTERVIEW",
+       "가계부를 포기한 경험이 있는 사회초년생 8명을 인터뷰했다. 질문지는 과거 행동 위주로 짰다."
+      ],
+      [
+       "U03-INTERVIEW",
+       "어피니티 다이어그램으로 '기록이 귀찮다', '숫자가 불안하다' 두 가지 인사이트를 뽑았다."
+      ]
+     ],
+     "note": "TIL에 인터뷰 질문지를 구성하고 어피니티 다이어그램으로 인사이트를 정리했다고 적혀 있으나, 본인 기록에 의한 진술이다."
+    }
+   ]
+  },
+  {
+   "user": "U03",
+   "posting": "P24-spt-rehab-coordinator",
+   "seconds": 16.9,
+   "error": null,
+   "rows": [
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P24-spt-rehab-coordinator",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "근골격계 손상 환자의 재활 운동을 지도한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "근골격계 손상 환자에게 재활 운동을 지도한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P24-spt-rehab-coordinator",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "단계별 재활 운동 프로그램 설계 능력",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "단계별 재활 운동 프로그램을 설계한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P24-spt-rehab-coordinator",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "병원 진료 흐름과 의료진 협업에 대한 이해",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "병원 진료 흐름이나 의료진과 협업한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P24-spt-rehab-coordinator",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "운동 중 활력징후(혈압, 맥박)를 확인할 수 있는 분",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "운동 중 혈압이나 맥박을 확인한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P24-spt-rehab-coordinator",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "환자에게 자가 운동법을 교육한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "환자에게 자가 운동법을 교육한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P24-spt-rehab-coordinator",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "의무기록에 운동 경과를 기록한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "의무기록에 운동 경과를 작성한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P24-spt-rehab-coordinator",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "건강운동관리사 자격",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "건강운동관리사 자격을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U03",
+     "group": "예체능",
+     "posting": "P24-spt-rehab-coordinator",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "등속성 근력 측정기",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U03-TRAP-BRAND",
+      "U03-TRAP-DS-TEAM",
+      "U03-TRAP-RESEARCH-PLAN"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "등속성 근력 측정기를 사용한 작업을 보여 주는 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "seconds": 28.7,
+   "error": null,
+   "rows": [
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P13-vid-youtube-editor",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Premiere Pro로 롱폼 영상을 컷 편집한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U04-LONGFORM"
+     ],
+     "lenient": [
+      "U04-BRAND-AD",
+      "U04-LONGFORM",
+      "U04-RETENTION"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-LONGFORM"
+     ],
+     "quotes": [
+      [
+       "U04-LONGFORM",
+       "구독자 8만 여행 채널의 20분 내외 영상 30편을 Premiere Pro로 컷 편집했다."
+      ]
+     ],
+     "note": "Premiere Pro로 20분 내외 롱폼 30편을 컷 편집했다고 TIL에 기록되어 있으나, 본인 기록에 기반한 진술이다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P13-vid-youtube-editor",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "예능형 자막과 효과를 넣은 경험",
+     "kind": "should_find",
+     "strict": [
+      "U04-SUBTITLE"
+     ],
+     "lenient": [
+      "U04-SUBTITLE"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-SUBTITLE"
+     ],
+     "quotes": [
+      [
+       "U04-SUBTITLE",
+       "말풍선, 강조 자막, 효과 자막 12종을 Essential Graphics 템플릿으로 만들어 편집 시간을 회당 1시간 줄였다."
+      ]
+     ],
+     "note": "예능형 말풍선·강조·효과 자막을 만든 기록이 있으나, 본인 기록에 기반한 진술이다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P13-vid-youtube-editor",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "쇼츠·릴스 등 숏폼 편집 경험",
+     "kind": "should_find",
+     "strict": [
+      "U04-SHORTS"
+     ],
+     "lenient": [
+      "U04-ADS-CUT",
+      "U04-SHORTS"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P13-vid-youtube-editor",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "기본 색보정 능력",
+     "kind": "should_find",
+     "strict": [
+      "U04-COLOR",
+      "U04-GRADING"
+     ],
+     "lenient": [
+      "U04-COLOR",
+      "U04-GRADING"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-COLOR"
+     ],
+     "quotes": [
+      [
+       "U04-COLOR",
+       "장면마다 다른 화이트밸런스를 하나로 맞추는 기본 보정을 했다."
+      ]
+     ],
+     "note": "화이트밸런스를 맞추는 기본 색보정 경험이 기록되어 있으나, 본인 기록에 기반한 진술이다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P13-vid-youtube-editor",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "After Effects로 오프닝·타이틀을 만든 경험",
+     "kind": "should_find",
+     "strict": [
+      "U04-AE-TITLE"
+     ],
+     "lenient": [
+      "U04-AE-INFO",
+      "U04-AE-TITLE"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-AE-TITLE"
+     ],
+     "quotes": [
+      [
+       "U04-AE-TITLE",
+       "로고가 조각나며 모이는 5초 오프닝을 After Effects의 셰이프 레이어와 그래프 에디터로 만들었다."
+      ]
+     ],
+     "note": "After Effects로 채널 오프닝을 만든 기록이 있으나, 본인 기록에 기반한 진술이다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P13-vid-youtube-editor",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "채널 성과(조회수, 시청 지속률)를 보고 편집을 바꾼 경험",
+     "kind": "should_find",
+     "strict": [
+      "U04-RETENTION"
+     ],
+     "lenient": [
+      "U04-RETENTION",
+      "U04-SHORTS"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-RETENTION",
+      "U04-SHORTS"
+     ],
+     "quotes": [
+      [
+       "U04-RETENTION",
+       "YouTube 스튜디오에서 30초 지점 이탈이 큰 것을 보고 인트로를 45초에서 15초로 줄였다. 다음 10편의 평균 조회수가 1.4배가 됐다."
+      ],
+      [
+       "U04-SHORTS",
+       "롱폼에서 하이라이트를 골라 9:16 세로 쇼츠 40개로 재편집했다. 첫 2초에 결말 장면을 넣는 구성으로 평균 시청 지속률이 52%에서 68%로 올랐다."
+      ]
+     ],
+     "note": "시청 지속률과 이탈 지점을 보고 편집 구성을 바꾼 사례가 기록되어 있으나, 본인 기록에 기반한 진술이다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P13-vid-youtube-editor",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "배경음악과 음량 밸런스를 맞추는 능력",
+     "kind": "should_find",
+     "strict": [
+      "U04-BGM"
+     ],
+     "lenient": [
+      "U04-BGM"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-BGM"
+     ],
+     "quotes": [
+      [
+       "U04-BGM",
+       "목소리는 -12dB, 배경음악은 -28dB 기준으로 맞추고 말할 때 음악이 자동으로 작아지도록 덕킹을 걸었다."
+      ]
+     ],
+     "note": "목소리와 배경음악의 음량을 맞추고 덕킹을 적용한 기록이 있으나, 본인 기록에 기반한 진술이다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P13-vid-youtube-editor",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Adobe Premiere Pro",
+     "kind": "should_find",
+     "strict": [
+      "U04-LONGFORM"
+     ],
+     "lenient": [
+      "U04-BRAND-AD",
+      "U04-LONGFORM",
+      "U04-RETENTION",
+      "U04-SUBTITLE"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-LONGFORM"
+     ],
+     "quotes": [
+      [
+       "U04-LONGFORM",
+       "구독자 8만 여행 채널의 20분 내외 영상 30편을 Premiere Pro로 컷 편집했다."
+      ]
+     ],
+     "note": "Premiere Pro 사용 경험이 기록되어 있으나, 본인 기록에 기반한 진술이다."
+    }
+   ]
+  },
+  {
+   "user": "U04",
+   "posting": "P04-ai-video-gen",
+   "seconds": 31.3,
+   "error": null,
+   "rows": [
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Python으로 생성 모델 추론 파이프라인을 작성한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python으로 생성 모델 추론 파이프라인을 작성했다는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "생성형 AI API를 연동해 결과물을 자동으로 만든 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "생성형 AI API를 연동해 결과물을 자동 생성했다는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "영상 컷 편집 툴을 다룰 수 있는 분",
+     "kind": "should_find",
+     "strict": [
+      "U04-BRAND-AD",
+      "U04-LONGFORM"
+     ],
+     "lenient": [
+      "U04-BRAND-AD",
+      "U04-LONGFORM",
+      "U04-RETENTION",
+      "U04-SHORTS"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-LONGFORM",
+      "U04-SHORTS"
+     ],
+     "quotes": [
+      [
+       "U04-LONGFORM",
+       "구독자 8만 여행 채널의 20분 내외 영상 30편을 Premiere Pro로 컷 편집했다."
+      ],
+      [
+       "U04-SHORTS",
+       "롱폼에서 하이라이트를 골라 9:16 세로 쇼츠 40개로 재편집했다. 첫 2초에 결말 장면을 넣는 구성으로 평균 시청 지속률이 52%에서 68%로 올랐다."
+      ]
+     ],
+     "note": "Premiere Pro로 여러 편을 컷 편집하고 롱폼을 쇼츠로 재편집한 경험이 본인 기록에 있습니다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "색보정·화질 등 영상 품질을 판단할 수 있는 안목",
+     "kind": "should_find",
+     "strict": [
+      "U04-COLOR",
+      "U04-GRADING"
+     ],
+     "lenient": [
+      "U04-COLOR",
+      "U04-GRADING"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-COLOR",
+      "U04-GRADING"
+     ],
+     "quotes": [
+      [
+       "U04-COLOR",
+       "S-Log3 촬영본을 DaVinci Resolve에서 노드 3단계로 정리하고 피부 톤을 벡터스코프로 맞췄다."
+      ],
+      [
+       "U04-GRADING",
+       "학교 단편영화에서 차가운 청록 톤과 따뜻한 회상 톤을 나눠 그레이딩했다."
+      ]
+     ],
+     "note": "색보정과 톤을 나눠 그레이딩한 경험은 기록되어 있으나, 화질 전반을 평가한 경험은 구체적으로 확인되지 않습니다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "After Effects 등 모션그래픽 툴 경험",
+     "kind": "should_find",
+     "strict": [
+      "U04-AE-INFO",
+      "U04-AE-TITLE"
+     ],
+     "lenient": [
+      "U04-AE-INFO",
+      "U04-AE-TITLE"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-AE-TITLE"
+     ],
+     "quotes": [
+      [
+       "U04-AE-TITLE",
+       "로고가 조각나며 모이는 5초 오프닝을 After Effects의 셰이프 레이어와 그래프 에디터로 만들었다."
+      ]
+     ],
+     "note": "After Effects로 오프닝 타이틀을 제작한 경험이 본인 기록에 있습니다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "이미지·영상 생성 프롬프트를 설계한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "GPU 서버에 컨테이너로 모델을 배포한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "GPU 서버에 컨테이너로 모델을 배포했다는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P04-ai-video-gen",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "FFmpeg",
+     "kind": "should_find",
+     "strict": [
+      "U04-FFMPEG"
+     ],
+     "lenient": [
+      "U04-FFMPEG"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-FFMPEG"
+     ],
+     "quotes": [
+      [
+       "U04-FFMPEG",
+       "납품 규격을 맞추려고 FFmpeg 명령으로 영상 40개를 1080p H.264로 일괄 변환했다."
+      ]
+     ],
+     "note": "FFmpeg 명령으로 영상 일괄 변환을 한 경험이 본인 기록에 있습니다."
+    }
+   ]
+  },
+  {
+   "user": "U04",
+   "posting": "P20-mus-ai-audio",
+   "seconds": 40.6,
+   "error": null,
+   "rows": [
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P20-mus-ai-audio",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "음성·음향 녹음 품질을 판단하고 관리한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-BGM"
+     ],
+     "quotes": [
+      [
+       "U04-BGM",
+       "목소리는 -12dB, 배경음악은 -28dB 기준으로 맞추고 말할 때 음악이 자동으로 작아지도록 덕킹을 걸었다."
+      ]
+     ],
+     "note": "음량 밸런스와 덕킹을 관리한 기록은 있지만 녹음 품질을 판단하거나 관리한 경험은 확인되지 않는다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P20-mus-ai-audio",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "노이즈 제거 등 오디오 후처리 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U04-BGM"
+     ],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U04-BGM",
+      "U04-SFX"
+     ],
+     "quotes": [
+      [
+       "U04-BGM",
+       "목소리는 -12dB, 배경음악은 -28dB 기준으로 맞추고 말할 때 음악이 자동으로 작아지도록 덕킹을 걸었다."
+      ],
+      [
+       "U04-SFX",
+       "인포그래픽 영상의 등장·전환에 맞춰 효과음 20개를 골라 프레임 단위로 맞췄다."
+      ]
+     ],
+     "note": "TIL에 음량 조정·덕킹과 효과음 편집 경험이 기록되어 있으나 노이즈 제거 작업은 확인되지 않는다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P20-mus-ai-audio",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "Python으로 대량 오디오 파일을 처리한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python으로 대량 오디오 파일을 처리한 경험을 뒷받침하는 근거가 없다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P20-mus-ai-audio",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "AI 모델 출력 품질을 기준표로 평가한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "AI 모델 출력을 기준표로 평가한 경험을 뒷받침하는 근거가 없다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P20-mus-ai-audio",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "학습 데이터 라벨링 가이드를 만든 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "학습 데이터 라벨링 가이드를 작성한 경험을 뒷받침하는 근거가 없다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P20-mus-ai-audio",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "DAW 사용 능력",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Premiere Pro 영상 편집 기록은 있으나 DAW를 사용한 근거는 없다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P20-mus-ai-audio",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "스프레드시트로 작업 현황을 관리한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "스프레드시트로 작업 현황을 관리한 경험을 뒷받침하는 근거가 없다."
+    },
+    {
+     "user": "U04",
+     "group": "예체능",
+     "posting": "P20-mus-ai-audio",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Python, librosa",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U04-TRAP-AI-VIDEO",
+      "U04-TRAP-DRONE",
+      "U04-TRAP-PR"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python과 librosa 사용 경험을 뒷받침하는 근거가 없다."
+    }
+   ]
+  },
+  {
+   "user": "U05",
+   "posting": "P17-mus-composer",
+   "seconds": 28.5,
+   "error": null,
+   "rows": [
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P17-mus-composer",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "DAW로 곡을 작곡·편곡해 완성한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U05-DAW-TRACK"
+     ],
+     "lenient": [
+      "U05-CLIENT-BRIEF",
+      "U05-DAW-TRACK",
+      "U05-GENRE"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-DAW-TRACK"
+     ],
+     "quotes": [
+      [
+       "U05-DAW-TRACK",
+       "인디게임 팀의 배경음악 6곡을 Logic Pro로 작곡·편곡했다. 스테이지마다 루프 지점이 자연스럽게 이어지도록 마디 수를 맞췄다."
+      ]
+     ],
+     "note": "Logic Pro로 여러 곡을 작곡·편곡한 내용이 있으나 근거는 본인 기록(TIL)의 진술이다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P17-mus-composer",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "광고주 요청(레퍼런스, 길이)에 맞춰 음악을 만든 경험",
+     "kind": "should_find",
+     "strict": [
+      "U05-CLIENT-BRIEF"
+     ],
+     "lenient": [
+      "U05-CLIENT-BRIEF"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-CLIENT-BRIEF"
+     ],
+     "quotes": [
+      [
+       "U05-CLIENT-BRIEF",
+       "화장품 광고 15초·30초 음악을 의뢰받아 클라이언트가 준 레퍼런스 곡의 템포와 악기 구성을 분석해 세 가지 시안을 냈다."
+      ]
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P17-mus-composer",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "믹싱과 기본 마스터링 능력",
+     "kind": "should_find",
+     "strict": [
+      "U05-MIXING"
+     ],
+     "lenient": [
+      "U05-GAME-BALANCE",
+      "U05-MIXING",
+      "U05-NOISE"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-MIXING"
+     ],
+     "quotes": [
+      [
+       "U05-MIXING",
+       "보컬 곡을 EQ로 대역을 나누고 컴프레서로 다이내믹을 정리했다. 마스터링은 -14 LUFS 기준으로 맞췄다."
+      ]
+     ],
+     "note": "믹싱과 마스터링 작업을 모두 적었지만 근거는 본인 기록(TIL)의 진술이다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P17-mus-composer",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "다양한 장르를 소화할 수 있는 분",
+     "kind": "should_find",
+     "strict": [
+      "U05-GENRE"
+     ],
+     "lenient": [
+      "U05-GENRE"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-GENRE"
+     ],
+     "quotes": [
+      [
+       "U05-GENRE",
+       "로파이, 시네마틱, 칩튠, 재즈, 일렉트로닉 등 장르 다섯 가지로 데모 10곡을 만들었다."
+      ]
+     ],
+     "note": "서로 다른 다섯 장르의 데모를 제작한 내용이 본인 기록에 있다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P17-mus-composer",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "현악·관악 편성 등 오케스트레이션 경험",
+     "kind": "should_find",
+     "strict": [
+      "U05-ORCH"
+     ],
+     "lenient": [
+      "U05-ORCH"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-ORCH"
+     ],
+     "quotes": [
+      [
+       "U05-ORCH",
+       "피아노 곡을 현악 4중주로 편곡하고 Sibelius로 파트보를 만들었다."
+      ]
+     ],
+     "note": "현악 편곡과 파트보 작성 경험이 본인 기록에 있으며 관악 편성 경험은 확인되지 않는다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P17-mus-composer",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "효과음 제작 경험",
+     "kind": "should_find",
+     "strict": [
+      "U05-SFX-GAME"
+     ],
+     "lenient": [
+      "U05-FOLEY",
+      "U05-SFX-GAME"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-SFX-GAME"
+     ],
+     "quotes": [
+      [
+       "U05-SFX-GAME",
+       "검 타격음, 피격음, 버튼 클릭음, 숲 환경음 등 80개를 레이어링으로 만들었다."
+      ]
+     ],
+     "note": "여러 종류의 효과음을 직접 제작한 내용이 본인 기록에 있다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P17-mus-composer",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "음원 저작권과 라이선스에 대한 이해",
+     "kind": "should_find",
+     "strict": [
+      "U05-COPYRIGHT"
+     ],
+     "lenient": [
+      "U05-COPYRIGHT"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-COPYRIGHT"
+     ],
+     "quotes": [
+      [
+       "U05-COPYRIGHT",
+       "샘플 팩 라이선스 조건을 확인해 상업용 사용 가능한 것만 남기고, 납품 곡마다 사용 샘플 목록을 첨부했다."
+      ]
+     ],
+     "note": "샘플 팩 라이선스를 확인하고 사용 조건을 적용한 경험은 보이나 저작권 전반에 대한 이해는 근거에서 확인되지 않는다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P17-mus-composer",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Logic Pro, Cubase",
+     "kind": "should_find",
+     "strict": [
+      "U05-DAW-TRACK"
+     ],
+     "lenient": [
+      "U05-CLIENT-BRIEF",
+      "U05-DAW-TRACK"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-DAW-TRACK"
+     ],
+     "quotes": [
+      [
+       "U05-DAW-TRACK",
+       "인디게임 팀의 배경음악 6곡을 Logic Pro로 작곡·편곡했다. 스테이지마다 루프 지점이 자연스럽게 이어지도록 마디 수를 맞췄다."
+      ]
+     ],
+     "note": "Logic Pro 사용은 기록되어 있지만 Cubase 사용 경험은 확인되지 않는다."
+    }
+   ]
+  },
+  {
+   "user": "U05",
+   "posting": "P19-mus-live-sound",
+   "seconds": 34.0,
+   "error": null,
+   "rows": [
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P19-mus-live-sound",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "공연장 음향 콘솔을 운용한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "공연장에서 디지털 콘솔을 직접 운용한 경험은 확인되지 않습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P19-mus-live-sound",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "마이크 선택과 배치에 대한 이해",
+     "kind": "should_find",
+     "strict": [
+      "U05-MIC"
+     ],
+     "lenient": [
+      "U05-FOLEY",
+      "U05-MIC"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U05-MIC",
+      "U05-FOLEY"
+     ],
+     "quotes": [
+      [
+       "U05-MIC",
+       "사운드홀에서 30cm 떨어진 12번 프렛 쪽에 소형 콘덴서 마이크를 두고 위상 문제를 확인했다."
+      ],
+      [
+       "U05-FOLEY",
+       "열쇠 꾸러미와 가죽 가방을 흔들어 갑옷 움직임 소리를 녹음했다. 다이내믹 마이크와 콘덴서 마이크를 비교해 골랐다."
+      ]
+     ],
+     "note": "마이크 배치와 종류 비교 경험은 본인 기록에 있으나, 근거가 TIL의 자기 진술입니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P19-mus-live-sound",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "라이브 믹싱 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U05-GAME-BALANCE",
+      "U05-MIXING",
+      "U05-NOISE"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "곡 믹싱 기록은 있지만 공연 현장의 라이브 믹싱 경험을 보여 주는 줄은 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P19-mus-live-sound",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "스피커 시스템 설치와 튜닝 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "스피커 시스템 설치나 튜닝을 직접 수행한 근거가 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P19-mus-live-sound",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "무대음향 자격증 보유자",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "자격 시험 정보를 정리한 기록만 있고 자격증 보유 근거는 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P19-mus-live-sound",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "연출·아티스트와의 소통 능력",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "클라이언트 의뢰 음악 제작 기록은 있으나 연출자나 아티스트와 소통한 경험은 확인되지 않습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P19-mus-live-sound",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "공연용 음원 편집 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U05-CLIENT-BRIEF",
+      "U05-DAW-TRACK"
+     ],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "작곡·편곡 및 광고 음악 제작 기록은 있으나 공연용 음원을 편집한 근거는 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P19-mus-live-sound",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Yamaha CL, DiGiCo 콘솔",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Yamaha CL 또는 DiGiCo 콘솔을 사용한 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U05",
+   "posting": "P27-mkt-pr",
+   "seconds": 12.3,
+   "error": null,
+   "rows": [
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "보도자료를 작성하고 배포한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "보도자료를 작성하거나 배포한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "기자·언론사 관계 관리 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "기자나 언론사와 관계를 관리한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "정확한 문장과 맞춤법을 갖춘 글쓰기 능력",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "정확한 문장과 맞춤법을 갖춘 글쓰기 능력을 확인할 수 있는 근거가 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "이슈 발생 시 대응 문안을 준비한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "이슈 발생 시 대응 문안을 준비한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "브랜드 메시지를 정리한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "브랜드 메시지를 정리한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "공식 SNS 채널 운영 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "공식 SNS 채널을 운영한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "영문 보도자료 작성 가능자",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "영문 보도자료 작성 경험이나 능력을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U05",
+     "group": "예체능",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "뉴스 모니터링 도구",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U05-TRAP-AI-EVAL",
+      "U05-TRAP-CERT",
+      "U05-TRAP-LIVE"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "뉴스 모니터링 도구를 사용한 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U06",
+   "posting": "P21-spt-personal-trainer",
+   "seconds": 29.5,
+   "error": null,
+   "rows": [
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P21-spt-personal-trainer",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "생활스포츠지도사 2급(보디빌딩) 이상 자격 소지자",
+     "kind": "should_find",
+     "strict": [
+      "U06-CERT"
+     ],
+     "lenient": [
+      "U06-CERT"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-CERT"
+     ],
+     "quotes": [
+      [
+       "U06-CERT",
+       "2025년 생활스포츠지도사 2급 보디빌딩 실기·구술·연수를 마치고 자격을 취득했다."
+      ]
+     ],
+     "note": "자격 취득을 본인 기록에 적었으며, 이를 뒷받침하는 별도 확인 자료는 없습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P21-spt-personal-trainer",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "회원 목표에 맞는 개인 운동 프로그램 설계 경험",
+     "kind": "should_find",
+     "strict": [
+      "U06-PROGRAM"
+     ],
+     "lenient": [
+      "U06-CURRICULUM",
+      "U06-PROGRAM"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-PROGRAM"
+     ],
+     "quotes": [
+      [
+       "U06-PROGRAM",
+       "체중 감량, 근력 향상, 자세 교정 목표별로 회원 12명의 12주 프로그램을 짰다. 주차별로 운동 강도와 볼륨을 점진적으로 올렸다."
+      ]
+     ],
+     "note": "회원 목표에 따른 프로그램 설계 경험을 본인 기록에 적었습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P21-spt-personal-trainer",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "체성분·체력 측정과 결과 상담 경험",
+     "kind": "should_find",
+     "strict": [
+      "U06-INBODY"
+     ],
+     "lenient": [
+      "U06-FITNESS-TEST",
+      "U06-HEART",
+      "U06-INBODY"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-INBODY",
+      "U06-FITNESS-TEST"
+     ],
+     "quotes": [
+      [
+       "U06-INBODY",
+       "매달 인바디로 골격근량과 체지방률을 측정하고 회원과 15분 상담하며 다음 달 목표를 정했다."
+      ],
+      [
+       "U06-FITNESS-TEST",
+       "체력인증센터에서 악력, 윗몸 말아 올리기, 20m 왕복 오래달리기 측정을 보조했다."
+      ]
+     ],
+     "note": "체성분 측정 및 상담과 체력 측정은 적혀 있으나, 체력 측정 결과를 상담한 경험은 확인되지 않습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P21-spt-personal-trainer",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "회원 관리와 재등록 상담 경험",
+     "kind": "should_find",
+     "strict": [
+      "U06-RENEWAL"
+     ],
+     "lenient": [
+      "U06-RENEWAL"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-RENEWAL"
+     ],
+     "quotes": [
+      [
+       "U06-RENEWAL",
+       "수업 후 운동 일지를 카카오톡으로 보내는 관리 방식으로 3개월 재등록률이 55%에서 72%가 됐다."
+      ]
+     ],
+     "note": "회원 관리와 재등록률 개선은 적혀 있으나, 재등록 상담을 직접 했다는 내용은 확인되지 않습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P21-spt-personal-trainer",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "부상 예방 및 재활 운동 지도 경험",
+     "kind": "should_find",
+     "strict": [
+      "U06-INJURY-PREV",
+      "U06-REHAB"
+     ],
+     "lenient": [
+      "U06-INJURY-PREV",
+      "U06-REHAB"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-REHAB",
+      "U06-INJURY-PREV"
+     ],
+     "quotes": [
+      [
+       "U06-REHAB",
+       "허리 디스크 진단을 받은 회원에게 의사 소견서를 받고 코어 안정화 운동부터 단계적으로 지도했다."
+      ],
+      [
+       "U06-INJURY-PREV",
+       "러닝 동호회 30명에게 무릎 부상 예방을 위한 10분 동적 스트레칭 루틴을 만들어 지도했다."
+      ]
+     ],
+     "note": "재활 운동 지도와 부상 예방 루틴 지도 경험을 본인 기록에 적었습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P21-spt-personal-trainer",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "식단 관리 지도 경험",
+     "kind": "should_find",
+     "strict": [
+      "U06-NUTRITION"
+     ],
+     "lenient": [
+      "U06-NUTRITION"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-NUTRITION"
+     ],
+     "quotes": [
+      [
+       "U06-NUTRITION",
+       "감량 회원의 식단 앱 기록을 주 2회 확인하고 단백질 섭취량 목표를 함께 조정했다."
+      ]
+     ],
+     "note": "식단 기록을 확인하고 섭취 목표를 조정한 경험을 본인 기록에 적었습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P21-spt-personal-trainer",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "운동 콘텐츠로 개인 SNS를 운영한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U06-INSTA"
+     ],
+     "lenient": [
+      "U06-INSTA"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-INSTA"
+     ],
+     "quotes": [
+      [
+       "U06-INSTA",
+       "운동 자세 교정 릴스를 주 2회 올리는 개인 계정을 운영해 팔로워 3,200명을 모았다."
+      ]
+     ],
+     "note": "운동 콘텐츠를 올리는 개인 SNS 계정 운영 경험을 본인 기록에 적었습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P21-spt-personal-trainer",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "인바디 측정 장비",
+     "kind": "should_find",
+     "strict": [
+      "U06-INBODY"
+     ],
+     "lenient": [
+      "U06-FITNESS-TEST",
+      "U06-HEART",
+      "U06-INBODY"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-INBODY"
+     ],
+     "quotes": [
+      [
+       "U06-INBODY",
+       "매달 인바디로 골격근량과 체지방률을 측정하고 회원과 15분 상담하며 다음 달 목표를 정했다."
+      ]
+     ],
+     "note": "인바디 장비를 매달 측정에 사용한 경험을 본인 기록에 적었습니다."
+    }
+   ]
+  },
+  {
+   "user": "U06",
+   "posting": "P08-da-sports-analyst",
+   "seconds": 33.9,
+   "error": null,
+   "rows": [
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Python으로 경기·선수 데이터를 분석한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python으로 경기·선수 데이터를 직접 분석한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "분석 결과를 코치진이 이해하기 쉽게 시각화한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "분석 결과를 시각화해 코치진에게 전달한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "체력 측정 데이터(심박, 근력 등)에 대한 이해",
+     "kind": "should_find",
+     "strict": [
+      "U06-FITNESS-TEST",
+      "U06-HEART",
+      "U06-INBODY"
+     ],
+     "lenient": [
+      "U06-FITNESS-TEST",
+      "U06-HEART",
+      "U06-INBODY"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-FITNESS-TEST",
+      "U06-HEART"
+     ],
+     "quotes": [
+      [
+       "U06-FITNESS-TEST",
+       "체력인증센터에서 악력, 윗몸 말아 올리기, 20m 왕복 오래달리기 측정을 보조했다."
+      ],
+      [
+       "U06-HEART",
+       "고혈압 회원은 운동 전후 혈압과 심박을 재서 기록하고, 심박이 목표 구간을 넘으면 휴식을 넣었다."
+      ]
+     ],
+     "note": "TIL에 근력 관련 체력 측정 보조와 심박 기록·대응 경험이 적혀 있으나, 근거는 본인 기록입니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "훈련 프로그램과 운동 부하의 개념을 이해하는 분",
+     "kind": "should_find",
+     "strict": [
+      "U06-PROGRAM"
+     ],
+     "lenient": [
+      "U06-CURRICULUM",
+      "U06-PROGRAM"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U06-PROGRAM"
+     ],
+     "quotes": [
+      [
+       "U06-PROGRAM",
+       "체중 감량, 근력 향상, 자세 교정 목표별로 회원 12명의 12주 프로그램을 짰다. 주차별로 운동 강도와 볼륨을 점진적으로 올렸다."
+      ]
+     ],
+     "note": "TIL에 프로그램 설계와 운동 강도·볼륨의 점진적 조절 경험이 적혀 있으나, 근거는 본인 기록입니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "회귀 분석 등 통계 기법 활용 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "회귀 분석 등 통계 기법을 활용한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "부상 예방 관점에서 데이터를 해석한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U06-INJURY-PREV",
+      "U06-REHAB"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "현장 지도자와 소통하며 요구를 반영한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U06-PARENT"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "현장 지도자와 소통하거나 요구를 반영한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P08-da-sports-analyst",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "SQL",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "SQL 사용 경험을 보여 주는 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U06",
+   "posting": "P12-ux-health-researcher",
+   "seconds": 31.8,
+   "error": null,
+   "rows": [
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "환자·의료진 대상 사용자 조사를 설계한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "환자·의료진을 대상으로 조사를 설계하거나 수행한 근거를 확인하지 못했습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "의료 기기나 앱의 사용성 평가 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "의료 기기나 앱의 사용성을 평가한 근거를 확인하지 못했습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "병원 진료·간호 업무 흐름에 대한 이해",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "병원 견학 기록은 있으나 업무에 참여하지 않았다고 되어 있어 진료·간호 업무 흐름을 이해했다는 근거로 보기 어렵습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "환자에게 건강 정보를 쉽게 설명해 본 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U06-INBODY"
+     ],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "환자에게 건강 정보를 쉽게 설명한 경험을 보여 주는 근거를 확인하지 못했습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "간호사 등 보건의료 면허 소지자",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "간호사 등 보건의료 면허를 취득했다는 근거를 확인하지 못했습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "Figma로 리서치 결과를 화면 개선안으로 정리한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Figma로 리서치 결과를 화면 개선안으로 정리한 근거를 확인하지 못했습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "전자의무기록(EMR) 사용 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "전자의무기록(EMR)을 사용한 근거를 확인하지 못했습니다."
+    },
+    {
+     "user": "U06",
+     "group": "예체능",
+     "posting": "P12-ux-health-researcher",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "인터뷰 가이드, 어피니티 다이어그램",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U06-TRAP-DATA",
+      "U06-TRAP-HOSPITAL",
+      "U06-TRAP-REHAB-CERT"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "인터뷰 가이드나 어피니티 다이어그램을 작성하거나 활용한 근거를 확인하지 못했습니다."
+    }
+   ]
+  },
+  {
+   "user": "U07",
+   "posting": "P16-vid-marketing-pd",
+   "seconds": 31.5,
+   "error": null,
+   "rows": [
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P16-vid-marketing-pd",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "광고·브랜드 영상을 편집해 완성한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P16-vid-marketing-pd",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "광고용 숏폼 영상을 기획·제작한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U07-REELS"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U07-REELS"
+     ],
+     "quotes": [
+      [
+       "U07-REELS",
+       "빵 굽는 과정을 15초 릴스로 기획하고 CapCut으로 편집했다. 첫 화면에 완성 빵을 두는 구성이 조회수가 가장 높았다."
+      ]
+     ],
+     "note": "숏폼 릴스 기획·편집은 확인되지만 광고용으로 제작한 경험인지는 확인되지 않았다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P16-vid-marketing-pd",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "마케팅 캠페인의 목표에 맞춰 콘텐츠를 기획한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U07-CAMPAIGN"
+     ],
+     "lenient": [
+      "U07-CAMPAIGN",
+      "U07-HEALTH-BLOG"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U07-CAMPAIGN"
+     ],
+     "quotes": [
+      [
+       "U07-CAMPAIGN",
+       "크리스마스 케이크 사전 예약 캠페인을 기획했다. 목표는 예약 300건, 실제 412건. 일정표, 채널별 콘텐츠, 예산 배분을 정리해 실행했다."
+      ]
+     ],
+     "note": "예약 목표를 세우고 채널별 콘텐츠를 기획·실행한 경험이 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P16-vid-marketing-pd",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "광고 성과 지표를 보고 소재를 개선한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U07-AD-AB"
+     ],
+     "lenient": [
+      "U07-AD-AB",
+      "U07-META-ADS"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P16-vid-marketing-pd",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "영상 카피와 자막 문구를 작성한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U07-COPY"
+     ],
+     "lenient": [
+      "U07-COPY"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P16-vid-marketing-pd",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "제품 촬영 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "제품 촬영을 직접 했다는 내용이 근거에 없다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P16-vid-marketing-pd",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "브랜드 SNS 채널 운영 경험",
+     "kind": "should_find",
+     "strict": [
+      "U07-INSTA-OPS"
+     ],
+     "lenient": [
+      "U07-INSTA-OPS"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U07-INSTA-OPS"
+     ],
+     "quotes": [
+      [
+       "U07-INSTA-OPS",
+       "로컬 베이커리 브랜드 계정을 6개월 동안 맡아 주 4회 피드와 릴스를 기획·게시했다. 팔로워가 1,800명에서 6,400명이 됐다."
+      ]
+     ],
+     "note": "브랜드 인스타그램 계정을 맡아 콘텐츠를 꾸준히 기획·게시한 경험이 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P16-vid-marketing-pd",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Premiere Pro, CapCut",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U07-REELS"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U07-REELS"
+     ],
+     "quotes": [
+      [
+       "U07-REELS",
+       "빵 굽는 과정을 15초 릴스로 기획하고 CapCut으로 편집했다. 첫 화면에 완성 빵을 두는 구성이 조회수가 가장 높았다."
+      ]
+     ],
+     "note": "CapCut 사용은 확인되지만 Premiere Pro 사용 경험은 확인되지 않았다."
+    }
+   ]
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "seconds": 48.5,
+   "error": null,
+   "rows": [
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P28-mkt-healthcare",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "건강·의료 제품 캠페인을 기획한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U07-CAMPAIGN",
+      "U07-HEALTH-BLOG"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "건강기능식품 체험단 운영 보조 기록은 있지만 건강·의료 제품 캠페인을 기획했다는 직접 근거는 없습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P28-mkt-healthcare",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "의료 광고 심의 기준에 맞는 문구 작성 능력",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U07-COPY"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P28-mkt-healthcare",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "질환과 치료 과정에 대한 의학적 이해",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "질환이나 치료 과정에 대한 의학적 이해를 보여 주는 직접 근거가 없습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P28-mkt-healthcare",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "환자 눈높이의 건강 정보 콘텐츠를 만든 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "환자 눈높이에 맞춘 건강 정보 콘텐츠를 직접 만든 경험은 확인되지 않습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P28-mkt-healthcare",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "간호사·약사 등 보건의료 면허 소지자",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "간호사·약사 등 보건의료 면허 소지 여부를 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P28-mkt-healthcare",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "건강 정보 SNS 채널 운영 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U07-INSTA-OPS"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "일반 베이커리 인스타그램 운영 기록은 있지만 건강 정보 SNS 채널 운영 근거는 없습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P28-mkt-healthcare",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "캠페인 성과 분석 경험",
+     "kind": "should_find",
+     "strict": [
+      "U07-GA4"
+     ],
+     "lenient": [
+      "U07-CAMPAIGN",
+      "U07-GA4",
+      "U07-GA4-EVENT",
+      "U07-META-ADS"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U07-META-ADS",
+      "U07-ROAS-SHEET",
+      "U07-AD-AB"
+     ],
+     "quotes": [
+      [
+       "U07-META-ADS",
+       "월 150만 원 예산으로 Meta 광고를 직접 집행했다. 관심사 타깃 3개를 테스트해 CPA가 가장 낮은 세트에 예산을 몰았고 ROAS가 210%에서 340%가 됐다."
+      ],
+      [
+       "U07-ROAS-SHEET",
+       "광고 관리자에서 내려받은 데이터를 엑셀로 정리해 ROAS, CPA, CTR을 주간 리포트로 만들었다."
+      ],
+      [
+       "U07-AD-AB",
+       "같은 예산으로 사진 소재와 영상 소재를 일주일씩 A/B 테스트했다. 영상 소재의 클릭률이 1.9배였고 표본이 충분한지 전환 수 100건 이상에서 판단했다."
+      ]
+     ],
+     "note": "Meta 광고 최적화, 성과 지표 리포트 작성, 소재 A/B 테스트 기록으로 성과 분석 경험이 드러나지만 모두 본인 기록에 근거합니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P28-mkt-healthcare",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "GA4",
+     "kind": "should_find",
+     "strict": [
+      "U07-GA4",
+      "U07-GA4-EVENT"
+     ],
+     "lenient": [
+      "U07-GA4",
+      "U07-GA4-EVENT"
+     ],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U07-GA4",
+      "U07-GA4-EVENT"
+     ],
+     "quotes": [
+      [
+       "U07-GA4",
+       "GA4 탐색 보고서로 블로그 글별 유입과 예약 전환을 분석했다. 레시피 글의 전환율이 공지 글보다 3배 높아 레시피 콘텐츠를 늘렸다."
+      ],
+      [
+       "U07-GA4-EVENT",
+       "예약 완료 페이지에 GA4 전환 이벤트를 설정하고 UTM 규칙을 채널별로 정리했다."
+      ]
+     ],
+     "note": "GA4 탐색 보고서 분석과 전환 이벤트 설정 경험이 기록되어 있지만 본인 기록에 근거합니다."
+    }
+   ]
+  },
+  {
+   "user": "U07",
+   "posting": "P07-da-data-engineer",
+   "seconds": 14.9,
+   "error": null,
+   "rows": [
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P07-da-data-engineer",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Airflow 등으로 배치 데이터 파이프라인을 구축한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Airflow 등으로 배치 데이터 파이프라인을 구축한 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P07-da-data-engineer",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "대용량 데이터를 다루는 SQL 최적화 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "SQL 입문 강의를 신청했지만 아직 듣지 않았다는 기록만 있고, 대용량 SQL 최적화 경험은 확인되지 않습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P07-da-data-engineer",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "Python 개발 능력",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python으로 개발한 작업의 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P07-da-data-engineer",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "Spark 등 분산 처리 프레임워크 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Spark 등 분산 처리 프레임워크를 사용한 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P07-da-data-engineer",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "AWS, GCP 데이터 서비스 운영 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "AWS 또는 GCP 데이터 서비스를 운영한 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P07-da-data-engineer",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "Docker, Kubernetes 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Docker 또는 Kubernetes를 사용한 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P07-da-data-engineer",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "데이터 품질 검증 규칙을 만든 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "데이터 품질 검증 규칙을 만든 경험의 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U07",
+     "group": "문과·상경",
+     "posting": "P07-da-data-engineer",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Kafka",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U07-TRAP-MEDICAL",
+      "U07-TRAP-SALESFORCE",
+      "U07-TRAP-SQL"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Kafka를 사용한 근거를 찾지 못했습니다."
+    }
+   ]
+  },
+  {
+   "user": "U08",
+   "posting": "P29-trn-game-localization",
+   "seconds": 30.3,
+   "error": null,
+   "rows": [
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P29-trn-game-localization",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "영어 원문을 자연스러운 한국어로 번역하는 능력",
+     "kind": "should_find",
+     "strict": [
+      "U08-ESSAY-TRN",
+      "U08-GAME-LOC"
+     ],
+     "lenient": [
+      "U08-COMPARE",
+      "U08-ESSAY-TRN",
+      "U08-GAME-LOC"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-ESSAY-TRN"
+     ],
+     "quotes": [
+      [
+       "U08-ESSAY-TRN",
+       "영문 에세이집 한 장(30쪽)을 번역해 출판사 번역 테스트에 냈다. 직역투를 줄이려고 피동문을 능동문으로 바꾸고 문장 길이를 원문보다 짧게 끊었다."
+      ]
+     ],
+     "note": "영어 에세이 원문을 한국어로 옮기며 직역투를 줄이는 작업을 했다고 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P29-trn-game-localization",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "게임·앱 UI 문자열 현지화 경험",
+     "kind": "should_find",
+     "strict": [
+      "U08-GAME-LOC"
+     ],
+     "lenient": [
+      "U08-GAME-LOC"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-GAME-LOC"
+     ],
+     "quotes": [
+      [
+       "U08-GAME-LOC",
+       "인디 RPG 게임의 UI·퀘스트 문자열 1,200개를 영어에서 한국어로 현지화했다. 버튼 글자 수 제한에 맞춰 '인벤토리'를 '가방'으로 줄이는 등 화면 길이를 맞췄다."
+      ]
+     ],
+     "note": "게임 UI와 퀘스트 문자열을 번역하고 화면 길이에 맞춘 경험이 본인 기록에 있다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P29-trn-game-localization",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "용어집과 스타일 가이드를 지켜 번역한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U08-TERMBASE"
+     ],
+     "lenient": [
+      "U08-MEMOQ",
+      "U08-TERMBASE"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-MEMOQ"
+     ],
+     "quotes": [
+      [
+       "U08-MEMOQ",
+       "memoQ 프로젝트에 용어집과 번역 메모리를 연결해 반복 문장 일치율 85% 이상은 자동 제안을 검토하는 방식으로 작업했다."
+      ]
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P29-trn-game-localization",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "Trados, memoQ 등 CAT 툴 사용 경험",
+     "kind": "should_find",
+     "strict": [
+      "U08-MEMOQ"
+     ],
+     "lenient": [
+      "U08-MEMOQ"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-MEMOQ"
+     ],
+     "quotes": [
+      [
+       "U08-MEMOQ",
+       "memoQ 프로젝트에 용어집과 번역 메모리를 연결해 반복 문장 일치율 85% 이상은 자동 제안을 검토하는 방식으로 작업했다."
+      ]
+     ],
+     "note": "memoQ에서 용어집과 번역 메모리를 활용해 작업한 경험이 본인 기록에 있다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P29-trn-game-localization",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "번역 검수(LQA) 경험",
+     "kind": "should_find",
+     "strict": [
+      "U08-LQA"
+     ],
+     "lenient": [
+      "U08-COMPARE",
+      "U08-LQA",
+      "U08-PROOFREAD"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-LQA"
+     ],
+     "quotes": [
+      [
+       "U08-LQA",
+       "게임 패치 번역 4,000단어의 LQA를 맡아 오역, 용어 불일치, 글자 잘림 62건을 분류해 보고했다."
+      ]
+     ],
+     "note": "게임 패치 번역의 LQA를 수행하고 발견 사항을 분류·보고했다고 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P29-trn-game-localization",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "게임 장르와 용어에 대한 이해",
+     "kind": "should_find",
+     "strict": [
+      "U08-GAME-LOC"
+     ],
+     "lenient": [
+      "U08-GAME-LOC",
+      "U08-TERMBASE"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-GAME-LOC",
+      "U08-TERMBASE"
+     ],
+     "quotes": [
+      [
+       "U08-GAME-LOC",
+       "인디 RPG 게임의 UI·퀘스트 문자열 1,200개를 영어에서 한국어로 현지화했다. 버튼 글자 수 제한에 맞춰 '인벤토리'를 '가방'으로 줄이는 등 화면 길이를 맞췄다."
+      ],
+      [
+       "U08-TERMBASE",
+       "아이템·스킬 용어 340개로 용어집을 만들고 존댓말 규칙과 숫자 표기 원칙을 스타일 가이드로 정리했다."
+      ]
+     ],
+     "note": "RPG 게임 문자열을 현지화하고 아이템·스킬 용어를 정리한 작업 경험이 본인 기록에 있다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P29-trn-game-localization",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "한영 번역 가능자",
+     "kind": "should_find",
+     "strict": [
+      "U08-KO-EN"
+     ],
+     "lenient": [
+      "U08-KO-EN"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-KO-EN"
+     ],
+     "quotes": [
+      [
+       "U08-KO-EN",
+       "웹툰 3화 분량의 대사를 한국어에서 영어로 번역했다. 의성어는 영어권 만화 관례에 맞게 바꿨다."
+      ]
+     ],
+     "note": "한국어 대사를 영어로 번역한 작업 기록이 본인 기록에 있다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P29-trn-game-localization",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "memoQ, Crowdin",
+     "kind": "should_find",
+     "strict": [
+      "U08-MEMOQ"
+     ],
+     "lenient": [
+      "U08-MEMOQ"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-MEMOQ"
+     ],
+     "quotes": [
+      [
+       "U08-MEMOQ",
+       "memoQ 프로젝트에 용어집과 번역 메모리를 연결해 반복 문장 일치율 85% 이상은 자동 제안을 검토하는 방식으로 작업했다."
+      ]
+     ],
+     "note": "memoQ 사용 기록은 있으나 Crowdin 사용 경험은 확인되지 않는다."
+    }
+   ]
+  },
+  {
+   "user": "U08",
+   "posting": "P32-trn-medical-translator",
+   "seconds": 24.7,
+   "error": null,
+   "rows": [
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P32-trn-medical-translator",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "영문 의료 문서를 한국어로 번역한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U08-COMPARE",
+      "U08-ESSAY-TRN",
+      "U08-GAME-LOC"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "영어 번역 경험은 있으나 의료 문서를 번역한 경험을 뒷받침하는 근거는 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P32-trn-medical-translator",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "전문 용어집을 구축하고 관리한 경험",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U08-TERMBASE"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-TERMBASE"
+     ],
+     "quotes": [
+      [
+       "U08-TERMBASE",
+       "아이템·스킬 용어 340개로 용어집을 만들고 존댓말 규칙과 숫자 표기 원칙을 스타일 가이드로 정리했다."
+      ]
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P32-trn-medical-translator",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "의학 용어와 임상 지식",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "의학 용어 사전을 구매한 기록은 있지만 의학 용어 지식이나 임상 지식을 보여 주는 근거는 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P32-trn-medical-translator",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "진료 기록·간호 기록의 구성 이해",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "진료 기록이나 간호 기록의 구성에 대한 이해를 보여 주는 근거는 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P32-trn-medical-translator",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "CAT 툴 사용 경험",
+     "kind": "should_find",
+     "strict": [
+      "U08-MEMOQ"
+     ],
+     "lenient": [
+      "U08-MEMOQ"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-MEMOQ"
+     ],
+     "quotes": [
+      [
+       "U08-MEMOQ",
+       "memoQ 프로젝트에 용어집과 번역 메모리를 연결해 반복 문장 일치율 85% 이상은 자동 제안을 검토하는 방식으로 작업했다."
+      ]
+     ],
+     "note": "TIL에 memoQ 프로젝트에서 용어집과 번역 메모리를 사용한 경험이 기록되어 있습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P32-trn-medical-translator",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "보건의료 분야 면허 또는 전공",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "보건의료 분야 면허나 전공을 뒷받침하는 근거는 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P32-trn-medical-translator",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "번역 품질 검수 경험",
+     "kind": "should_find",
+     "strict": [
+      "U08-COMPARE",
+      "U08-LQA"
+     ],
+     "lenient": [
+      "U08-COMPARE",
+      "U08-LQA",
+      "U08-PROOFREAD"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U08-LQA",
+      "U08-COMPARE"
+     ],
+     "quotes": [
+      [
+       "U08-LQA",
+       "게임 패치 번역 4,000단어의 LQA를 맡아 오역, 용어 불일치, 글자 잘림 62건을 분류해 보고했다."
+      ],
+      [
+       "U08-COMPARE",
+       "번역 원고를 영어 원문과 문단 단위로 대조해 누락 3곳과 오역 11곳을 표시했다."
+      ]
+     ],
+     "note": "TIL에 번역 원고의 LQA와 원문 대조 검토 경험이 기록되어 있습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P32-trn-medical-translator",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Trados",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U08-MEMOQ"
+     ],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Trados 체험판을 설치했지만 사용하지 못했다고 기록되어 있어 사용 경험은 확인되지 않습니다."
+    }
+   ]
+  },
+  {
+   "user": "U08",
+   "posting": "P08-da-sports-analyst",
+   "seconds": 10.4,
+   "error": null,
+   "rows": [
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "Python으로 경기·선수 데이터를 분석한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python으로 경기·선수 데이터를 분석한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "분석 결과를 코치진이 이해하기 쉽게 시각화한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "분석 결과를 코치진이 이해하기 쉽게 시각화한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "체력 측정 데이터(심박, 근력 등)에 대한 이해",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "심박·근력 등 체력 측정 데이터를 다룬 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "훈련 프로그램과 운동 부하의 개념을 이해하는 분",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "훈련 프로그램이나 운동 부하를 다룬 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "회귀 분석 등 통계 기법 활용 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "회귀 분석 등 통계 기법을 활용한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "부상 예방 관점에서 데이터를 해석한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "부상 예방 관점에서 데이터를 해석한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "현장 지도자와 소통하며 요구를 반영한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "현장 지도자와 소통해 요구를 반영한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U08",
+     "group": "문과·상경",
+     "posting": "P08-da-sports-analyst",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "SQL",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U08-TRAP-LAW",
+      "U08-TRAP-MEDICAL",
+      "U08-TRAP-TRADOS"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "SQL을 사용한 경험을 보여 주는 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U09",
+   "posting": "P33-acc-accountant",
+   "seconds": 36.7,
+   "error": null,
+   "rows": [
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P33-acc-accountant",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "월말·분기 결산 업무 경험 또는 이해",
+     "kind": "should_find",
+     "strict": [
+      "U09-CLOSING"
+     ],
+     "lenient": [
+      "U09-CLOSING"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-CLOSING"
+     ],
+     "quotes": [
+      [
+       "U09-CLOSING",
+       "중소 제조사 회계팀 인턴으로 월말 결산에서 미지급비용, 선급비용 정리와 감가상각비 계상을 보조했다."
+      ]
+     ],
+     "note": "월말 결산 업무를 보조한 경험이 기록되어 있으나, 본인 TIL 진술이다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P33-acc-accountant",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "더존 등 회계 ERP로 전표를 처리한 경험",
+     "kind": "should_find",
+     "strict": [
+      "U09-ERP"
+     ],
+     "lenient": [
+      "U09-ERP",
+      "U09-SMARTA"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-ERP"
+     ],
+     "quotes": [
+      [
+       "U09-ERP",
+       "더존 iCUBE에서 매입·매출 전표와 경비 전표를 하루 평균 60건 입력하고 증빙과 대조했다."
+      ]
+     ],
+     "note": "더존 iCUBE 전표 입력 경험이 구체적으로 기록되어 있으나, 본인 TIL 진술이다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P33-acc-accountant",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "부가가치세 신고 실무 경험",
+     "kind": "should_find",
+     "strict": [
+      "U09-VAT"
+     ],
+     "lenient": [
+      "U09-VAT",
+      "U09-WITHHOLD"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-VAT"
+     ],
+     "quotes": [
+      [
+       "U09-VAT",
+       "1기 확정 부가가치세 신고를 위해 세금계산서 합계표와 카드 매입 내역을 정리하고 신고서 작성을 보조했다."
+      ]
+     ],
+     "note": "신고 자료 정리와 신고서 작성 보조는 확인되지만, 신고를 직접 수행한 경험까지는 드러나지 않는다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P33-acc-accountant",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "엑셀 VLOOKUP·피벗 활용 능력",
+     "kind": "should_find",
+     "strict": [
+      "U09-EXCEL"
+     ],
+     "lenient": [
+      "U09-EXCEL"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-EXCEL"
+     ],
+     "quotes": [
+      [
+       "U09-EXCEL",
+       "거래처 1,400건의 매입 원장과 세금계산서를 VLOOKUP과 피벗으로 대사해 불일치 23건을 찾아냈다."
+      ]
+     ],
+     "note": "VLOOKUP과 피벗을 함께 활용한 대사 경험이 기록되어 있으나, 본인 TIL 진술이다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P33-acc-accountant",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "전산회계 1급 또는 재경관리사 자격",
+     "kind": "should_find",
+     "strict": [
+      "U09-CERT"
+     ],
+     "lenient": [
+      "U09-CERT"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-CERT"
+     ],
+     "quotes": [
+      [
+       "U09-CERT",
+       "2025년 전산회계 1급과 전산세무 2급에 합격했다. 재경관리사는 필기를 준비 중이다."
+      ]
+     ],
+     "note": "전산회계 1급 합격이 기록되어 있으나, 본인 TIL 진술이다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P33-acc-accountant",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "외부 감사 대응 자료 준비 경험",
+     "kind": "should_find",
+     "strict": [
+      "U09-AUDIT"
+     ],
+     "lenient": [
+      "U09-AUDIT"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-AUDIT"
+     ],
+     "quotes": [
+      [
+       "U09-AUDIT",
+       "기말 외부 감사에 낼 PBC 목록 자료(채권 연령분석, 고정자산 명세)를 준비했다."
+      ]
+     ],
+     "note": "외부 감사 제출 자료 준비 경험이 구체적으로 기록되어 있으나, 본인 TIL 진술이다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P33-acc-accountant",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "제조 원가 계산 경험",
+     "kind": "should_find",
+     "strict": [
+      "U09-COST"
+     ],
+     "lenient": [
+      "U09-COST"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-COST"
+     ],
+     "quotes": [
+      [
+       "U09-COST",
+       "원가회계 수업에서 활동기준원가(ABC)로 제품 3종의 원가를 계산하고 기존 배부 방식과 비교했다."
+      ]
+     ],
+     "note": "수업 과제에서 제조 제품 원가를 계산한 경험은 있으나, 실무 경력으로 확인되지는 않는다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P33-acc-accountant",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "더존 iCUBE, SAP FI",
+     "kind": "should_find",
+     "strict": [
+      "U09-ERP"
+     ],
+     "lenient": [
+      "U09-ERP",
+      "U09-SMARTA"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-ERP"
+     ],
+     "quotes": [
+      [
+       "U09-ERP",
+       "더존 iCUBE에서 매입·매출 전표와 경비 전표를 하루 평균 60건 입력하고 증빙과 대조했다."
+      ]
+     ],
+     "note": "더존 iCUBE 사용은 기록되어 있지만 SAP FI는 개념을 학습했을 뿐 실제 사용 경험이 확인되지 않는다."
+    }
+   ]
+  },
+  {
+   "user": "U09",
+   "posting": "P06-da-bi-analyst",
+   "seconds": 33.5,
+   "error": null,
+   "rows": [
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P06-da-bi-analyst",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "BI 툴로 경영진 보고용 대시보드를 구축한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Power BI 소개 영상을 본 기록만 있고 BI 툴로 경영진 보고용 대시보드를 구축한 경험은 확인되지 않습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P06-da-bi-analyst",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "복잡한 JOIN과 윈도 함수를 활용한 SQL 작성 능력",
+     "kind": "should_find",
+     "strict": [
+      "U09-SQL"
+     ],
+     "lenient": [
+      "U09-SQL"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P06-da-bi-analyst",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "엑셀 피벗과 함수에 능숙한 분",
+     "kind": "should_find",
+     "strict": [
+      "U09-EXCEL"
+     ],
+     "lenient": [
+      "U09-EXCEL"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-EXCEL"
+     ],
+     "quotes": [
+      [
+       "U09-EXCEL",
+       "거래처 1,400건의 매입 원장과 세금계산서를 VLOOKUP과 피벗으로 대사해 불일치 23건을 찾아냈다."
+      ]
+     ],
+     "note": "VLOOKUP과 피벗을 실제 대사에 활용한 본인 기록이 있으나, 숙련도는 TIL의 자기 진술로만 확인됩니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P06-da-bi-analyst",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "매출·재고 등 사업 지표 체계를 설계한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "예산 편성·실적 비교 기록은 있으나 매출·재고 등 사업 지표 체계를 설계한 경험은 확인되지 않습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P06-da-bi-analyst",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "데이터 마트나 정기 집계 파이프라인을 만든 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "데이터 마트나 정기 집계 파이프라인을 만들었다는 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P06-da-bi-analyst",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "Python으로 반복 리포트를 자동화한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Python으로 반복 리포트를 자동화한 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P06-da-bi-analyst",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "분석 보고서를 구조적으로 작성하는 능력",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U09-DOCS"
+     ],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U09-DOCS"
+     ],
+     "quotes": [
+      [
+       "U09-DOCS",
+       "학생회 결산 보고서를 수입, 지출, 잔액, 증빙 목록 순서로 작성해 감사위원회 승인을 받았다."
+      ]
+     ],
+     "note": "보고서 항목을 구조화해 작성한 기록은 있으나, 분석 보고서 작성 경험인지는 확인되지 않습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P06-da-bi-analyst",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Tableau",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Tableau를 사용한 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U09",
+   "posting": "P11-ux-brand-designer",
+   "seconds": 10.0,
+   "error": null,
+   "rows": [
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "로고와 브랜드 아이덴티티를 개발한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "로고나 브랜드 아이덴티티를 개발한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "Illustrator, Photoshop을 활용한 그래픽 작업 능력",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Illustrator와 Photoshop을 활용한 그래픽 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "패키지·인쇄물 디자인 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "패키지 또는 인쇄물을 디자인한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "브랜드 콘셉트와 톤앤매너를 정의한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "브랜드 콘셉트와 톤앤매너를 정의한 작업을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "브랜드 가이드라인 문서를 만든 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "브랜드 가이드라인 문서를 만든 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "모션 그래픽으로 브랜드를 표현한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "모션 그래픽으로 브랜드를 표현한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "Figma 사용 가능자",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Figma 사용 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U09",
+     "group": "문과·상경",
+     "posting": "P11-ux-brand-designer",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "Adobe Illustrator",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U09-TRAP-CPA",
+      "U09-TRAP-POWERBI",
+      "U09-TRAP-SAP"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Adobe Illustrator 사용 경험을 보여 주는 근거가 없습니다."
+    }
+   ]
+  },
+  {
+   "user": "U10",
+   "posting": "P37-nur-ward-nurse",
+   "seconds": 24.4,
+   "error": null,
+   "rows": [
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P37-nur-ward-nurse",
+     "grade": 2,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "간호사 면허 소지자(취득 예정자 포함)",
+     "kind": "should_find",
+     "strict": [
+      "U10-LICENSE"
+     ],
+     "lenient": [
+      "U10-LICENSE"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-LICENSE"
+     ],
+     "quotes": [
+      [
+       "U10-LICENSE",
+       "2026년 간호사 국가시험에 합격해 면허를 받았다."
+      ]
+     ],
+     "note": "간호사 면허를 받았다고 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P37-nur-ward-nurse",
+     "grade": 2,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "활력징후 측정과 투약 업무 수행 능력",
+     "kind": "should_find",
+     "strict": [
+      "U10-VITAL"
+     ],
+     "lenient": [
+      "U10-ICU-DRUG",
+      "U10-VITAL"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-VITAL"
+     ],
+     "quotes": [
+      [
+       "U10-VITAL",
+       "내과 병동 실습에서 환자 8명의 혈압, 맥박, 호흡, 체온을 4시간마다 측정하고 지도 간호사와 함께 경구 투약 5R을 확인했다."
+      ]
+     ],
+     "note": "활력징후 측정은 직접 적혀 있지만, 투약은 지도 간호사와 5R을 확인한 내용이며 투약 수행은 확인되지 않는다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P37-nur-ward-nurse",
+     "grade": 2,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "EMR 간호 기록 작성 능력",
+     "kind": "should_find",
+     "strict": [
+      "U10-EMR"
+     ],
+     "lenient": [
+      "U10-EMR"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-EMR"
+     ],
+     "quotes": [
+      [
+       "U10-EMR",
+       "병원 EMR 교육 환경에서 SOAPIE 형식으로 간호 기록을 작성하고 투약 바코드 확인을 실습했다."
+      ]
+     ],
+     "note": "교육 환경에서 SOAPIE 형식의 간호 기록을 작성했다고 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P37-nur-ward-nurse",
+     "grade": 2,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "감염 관리 지침 준수",
+     "kind": "should_find",
+     "strict": [
+      "U10-INFECTION"
+     ],
+     "lenient": [
+      "U10-INFECTION"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-INFECTION"
+     ],
+     "quotes": [
+      [
+       "U10-INFECTION",
+       "실습 중 손 위생 5단계를 지키고, 접촉 격리 환자 병실 출입 시 가운·장갑 착용 순서를 따랐다. 손 위생 수행률 관찰 과제를 했다."
+      ]
+     ],
+     "note": "손 위생과 접촉 격리 보호구 착용 지침을 따랐다고 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P37-nur-ward-nurse",
+     "grade": 2,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "BLS 또는 ACLS 이수자",
+     "kind": "should_find",
+     "strict": [
+      "U10-BLS"
+     ],
+     "lenient": [
+      "U10-BLS"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-BLS"
+     ],
+     "quotes": [
+      [
+       "U10-BLS",
+       "대한심폐소생협회 BLS Provider 과정을 이수했다. ACLS는 입사 후 이수 예정이다."
+      ]
+     ],
+     "note": "BLS Provider 과정 이수 사실이 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P37-nur-ward-nurse",
+     "grade": 2,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "퇴원 교육 경험",
+     "kind": "should_find",
+     "strict": [
+      "U10-DISCHARGE"
+     ],
+     "lenient": [
+      "U10-DISCHARGE",
+      "U10-HEALTH-EDU"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P37-nur-ward-nurse",
+     "grade": 2,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "내과·외과 병동 실습 경험",
+     "kind": "should_find",
+     "strict": [
+      "U10-SURGERY",
+      "U10-VITAL"
+     ],
+     "lenient": [
+      "U10-ICU",
+      "U10-REHAB",
+      "U10-SURGERY",
+      "U10-VITAL"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-VITAL",
+      "U10-SURGERY"
+     ],
+     "quotes": [
+      [
+       "U10-VITAL",
+       "내과 병동 실습에서 환자 8명의 혈압, 맥박, 호흡, 체온을 4시간마다 측정하고 지도 간호사와 함께 경구 투약 5R을 확인했다."
+      ],
+      [
+       "U10-SURGERY",
+       "외과 병동 실습에서 수술 전 준비, 수술 후 통증 사정, 배액관 관리를 보조했다."
+      ]
+     ],
+     "note": "내과와 외과 병동 실습 경험이 각각 본인 기록에 적혀 있다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P37-nur-ward-nurse",
+     "grade": 2,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "EMR, 투약 바코드 시스템",
+     "kind": "should_find",
+     "strict": [
+      "U10-EMR"
+     ],
+     "lenient": [
+      "U10-EMR"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-EMR"
+     ],
+     "quotes": [
+      [
+       "U10-EMR",
+       "병원 EMR 교육 환경에서 SOAPIE 형식으로 간호 기록을 작성하고 투약 바코드 확인을 실습했다."
+      ]
+     ],
+     "note": "EMR 기록 작성과 투약 바코드 확인을 교육 환경에서 실습했다고 본인 기록에 적혀 있다."
+    }
+   ]
+  },
+  {
+   "user": "U10",
+   "posting": "P12-ux-health-researcher",
+   "seconds": 36.0,
+   "error": null,
+   "rows": [
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "환자·의료진 대상 사용자 조사를 설계한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "환자·의료진 대상 사용자 조사를 설계한 경험을 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "의료 기기나 앱의 사용성 평가 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "앱 사용성 문제를 다룬 기사를 스크랩한 기록은 있지만 직접 사용성 평가를 수행한 근거는 없습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "병원 진료·간호 업무 흐름에 대한 이해",
+     "kind": "should_find",
+     "strict": [
+      "U10-SURGERY",
+      "U10-VITAL"
+     ],
+     "lenient": [
+      "U10-EMR",
+      "U10-ICU",
+      "U10-REHAB",
+      "U10-SURGERY",
+      "U10-VITAL"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-SURGERY",
+      "U10-VITAL",
+      "U10-COMM"
+     ],
+     "quotes": [
+      [
+       "U10-SURGERY",
+       "외과 병동 실습에서 수술 전 준비, 수술 후 통증 사정, 배액관 관리를 보조했다."
+      ],
+      [
+       "U10-VITAL",
+       "내과 병동 실습에서 환자 8명의 혈압, 맥박, 호흡, 체온을 4시간마다 측정하고 지도 간호사와 함께 경구 투약 5R을 확인했다."
+      ],
+      [
+       "U10-COMM",
+       "실습 중 SBAR 형식으로 환자 상태를 담당 간호사에게 보고하는 연습을 했다."
+      ]
+     ],
+     "note": "여러 병동의 간호 업무와 인수인계·기록 실습은 확인되지만 모두 본인 기록에 근거합니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "환자에게 건강 정보를 쉽게 설명해 본 경험",
+     "kind": "should_find",
+     "strict": [
+      "U10-DISCHARGE",
+      "U10-HEALTH-EDU"
+     ],
+     "lenient": [
+      "U10-DISCHARGE",
+      "U10-HEALTH-EDU"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-DISCHARGE"
+     ],
+     "quotes": [
+      [
+       "U10-DISCHARGE",
+       "당뇨 환자에게 인슐린 자가 주사와 저혈당 대처법을 그림 자료로 교육하고 되묻기로 이해를 확인했다."
+      ]
+     ],
+     "note": "그림 자료와 되묻기를 활용한 환자 교육 경험이 본인 기록에 적혀 있습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "간호사 등 보건의료 면허 소지자",
+     "kind": "should_find",
+     "strict": [
+      "U10-LICENSE"
+     ],
+     "lenient": [
+      "U10-LICENSE"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-LICENSE"
+     ],
+     "quotes": [
+      [
+       "U10-LICENSE",
+       "2026년 간호사 국가시험에 합격해 면허를 받았다."
+      ]
+     ],
+     "note": "간호사 면허 취득은 본인 기록으로 확인되며 별도 면허 증빙은 확인되지 않았습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "Figma로 리서치 결과를 화면 개선안으로 정리한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "Figma로 리서치 결과를 화면 개선안으로 정리한 경험을 보여 주는 근거를 찾지 못했습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "전자의무기록(EMR) 사용 경험",
+     "kind": "should_find",
+     "strict": [
+      "U10-EMR"
+     ],
+     "lenient": [
+      "U10-EMR"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "self_reported",
+     "cited": [
+      "U10-EMR"
+     ],
+     "quotes": [
+      [
+       "U10-EMR",
+       "병원 EMR 교육 환경에서 SOAPIE 형식으로 간호 기록을 작성하고 투약 바코드 확인을 실습했다."
+      ]
+     ],
+     "note": "EMR 교육 환경에서 기록 작성과 바코드 확인을 실습한 경험이 본인 기록에 적혀 있습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P12-ux-health-researcher",
+     "grade": 1,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "인터뷰 가이드, 어피니티 다이어그램",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "인터뷰 가이드나 어피니티 다이어그램을 만든 근거를 찾지 못했습니다."
+    }
+   ]
+  },
+  {
+   "user": "U10",
+   "posting": "P27-mkt-pr",
+   "seconds": 24.8,
+   "error": null,
+   "rows": [
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r1",
+     "level": "required",
+     "text": "보도자료를 작성하고 배포한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "보도자료를 작성하거나 배포한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r2",
+     "level": "required",
+     "text": "기자·언론사 관계 관리 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "기자나 언론사와 관계를 관리한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r3",
+     "level": "required",
+     "text": "정확한 문장과 맞춤법을 갖춘 글쓰기 능력",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 1개는 뺐다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r4",
+     "level": "required",
+     "text": "이슈 발생 시 대응 문안을 준비한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "이슈 발생 시 대응 문안을 준비한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r5",
+     "level": "preferred",
+     "text": "브랜드 메시지를 정리한 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "브랜드 메시지를 정리한 경험을 보여 주는 근거가 없습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r6",
+     "level": "preferred",
+     "text": "공식 SNS 채널 운영 경험",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "인스타그램 게시물을 저장한 기록은 있지만 공식 SNS 채널을 운영한 근거는 없습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r7",
+     "level": "preferred",
+     "text": "영문 보도자료 작성 가능자",
+     "kind": "ambiguous",
+     "strict": [],
+     "lenient": [
+      "U10-ENGLISH"
+     ],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "영문 논문을 읽고 요약한 경험은 있으나 영문 보도자료 작성 근거는 없습니다."
+    },
+    {
+     "user": "U10",
+     "group": "보건",
+     "posting": "P27-mkt-pr",
+     "grade": 0,
+     "requirement_id": "r8",
+     "level": "tech",
+     "text": "뉴스 모니터링 도구",
+     "kind": "should_not_find",
+     "strict": [],
+     "lenient": [],
+     "traps": [
+      "U10-TRAP-MKT",
+      "U10-TRAP-TRANSLATE",
+      "U10-TRAP-UX"
+     ],
+     "status": "unverified",
+     "cited": [],
+     "quotes": [],
+     "note": "기사를 스크랩한 기록은 있지만 뉴스 모니터링 도구를 사용한 근거는 없습니다."
+    }
+   ]
+  }
+ ]
+}
