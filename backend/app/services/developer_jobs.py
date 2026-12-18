@@ -12,15 +12,19 @@ KOREA = re.compile(
 )
 EXCLUDE = re.compile(
     r"관심\s*등록|인재\s*풀|expression of interest|talent pool|business development|"
-    r"\b(?:director|manager|recruiter|sales|support engineer|head of)\b|사업\s*개발|채용\s*담당"
+    r"\b(?:director|manager|recruiter|sales|support engineer|head of|pd|pm)\b|사업\s*개발|채용\s*담당|"
+    r"매니저|팀장|기획"
 )
 DEVELOPMENT = re.compile(
     r"\b(?:software|s/w|back[ -]?end|front[ -]?end|full[ -]?stack|ios|android|mobile|"
     r"machine learning|ml|ai|data|data analytics|devops|devsecops|site reliability|"
-    r"platform|client|server|research|test automation|security automation|"
+    r"platform|client|server|research|test automation|security automation|security|qa|infra(?:structure)?|product|"
     r"(?:ml|ai) (?:infra(?:structure)?|agent)|foundation model evaluation)"
     r"[ -]+(?:engineer|developer|programmer)\b|\b(?:sre|programmer|devsecops)\b|"
-    r"(?:소프트웨어|백엔드|프론트엔드|서버|클라이언트|웹|앱|모바일|게임|플랫폼|머신러닝|데이터|인공지능|ai)"
+    # "Engineer, Backend"처럼 직군을 뒤에 쓰는 제목
+    r"\b(?:engineer|developer),\s*(?:software|back[ -]?end|front[ -]?end|full[ -]?stack|ios|android|mobile|"
+    r"machine learning|ml|ai|data|devops|platform|client|server|security|qa|infra(?:structure)?|product)\b|"
+    r"(?:소프트웨어|백엔드|프론트엔드|서버|클라이언트|웹|앱|모바일|게임|플랫폼|머신러닝|데이터|인공지능|ai|보안|인프라|qa)"
     r"\s*(?:개발자?|엔지니어|프로그래머)"
 )
 

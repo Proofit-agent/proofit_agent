@@ -13,6 +13,15 @@ JOB = GreenhousePosting("daangn", 1, "당근", "Software Engineer, Backend (인�
 
 
 class FilterTest(unittest.TestCase):
+    def test_management_and_planning_titles_are_excluded(self):
+        for title in ("게임 개발 PD", "앱 개발 매니저", "게임 개발 팀장", "서비스 기획 (게임 개발)"):
+            self.assertFalse(eligible(replace(JOB, title=title)), title)
+
+    def test_engineer_titles_pass(self):
+        for title in ("Engineer, Backend", "Security Engineer", "QA Engineer", "Infrastructure Engineer",
+                      "Product Engineer", "보안 엔지니어", "인프라 엔지니어", "QA 엔지니어"):
+            self.assertTrue(eligible(replace(JOB, title=title)), title)
+
     def test_roles_and_locations(self):
         for title in ("백엔드 개발자", "AI Agent Engineer, Intern", "Staff Software Engineer",
                       "[Studio Support Div.] Sr. Client Engineer", "ML Infrastructure Engineer"):
@@ -47,14 +56,14 @@ class CollectionTest(unittest.TestCase):
             row, = conn.execute("select posting_json from greenhouse_postings").fetchall()
         self.assertEqual(row["posting_json"]["version"], 2)
 
-    def run_collect(self, boards_sources):
+    def run_collect(self, boards_sources, fresh=None, boards=BOARDS):
         from backend.app.services.greenhouse_sync import sync_posting
 
         with patch("backend.app.services.greenhouse_watch.list_postings",
                    side_effect=lambda client, board: boards_sources.get(board, [])) as fetch, \
                 patch("backend.app.services.greenhouse_watch.sync_posting",
                       side_effect=lambda db, source: sync_posting(db, source, lambda *_: [])):
-            self.assertEqual(collect(test_db.URL, None, list(BOARDS)), 0)
+            self.assertEqual(collect(test_db.URL, None, list(boards), fresh), 0)
         return {call.args[1] for call in fetch.call_args_list}
 
     def stored(self):
@@ -78,14 +87,29 @@ class CollectionTest(unittest.TestCase):
             sync_posting(conn, outside, lambda *_: [])  # 예전 범위에서 저장된 공고
         self.assertEqual(set(self.stored()), {saved.posting_id, outside.posting_id})
 
+        fresh = []
         fetched = self.run_collect({
             JOB.board: [replace(saved, deadline=past, title="Product Designer"),  # 마감 당김 + 필터 밖으로 바뀜
                         replace(JOB, job_id=8, deadline=past)],                    # 이미 마감된 새 공고
             "forourclimate": [replace(outside, raw_text="Python, Go")],
-        })
+        }, fresh)
         self.assertIn("forourclimate", fetched)
         rows = self.stored()
         self.assertEqual(set(rows), {saved.posting_id, outside.posting_id})
         self.assertEqual(datetime.fromisoformat(rows[saved.posting_id]["deadline"]), past)
         self.assertEqual(rows[saved.posting_id]["version"], 2)
         self.assertEqual((rows[outside.posting_id]["version"], rows[outside.posting_id]["raw_text"]), (2, "Python, Go"))
+        # 갱신은 하지만 필터 밖 공고는 맞춤 추천 후보(fresh)에 들어가지 않는다
+        self.assertEqual(fresh, [])
+
+    def test_fresh_has_eligible_postings_and_unknown_board_is_warned(self):
+        test_db.setUpModule()
+        self.addCleanup(test_db.tearDownModule)
+        fresh = []
+        with self.assertLogs("backend.app.services.greenhouse_watch", "WARNING") as logs:
+            fetched = self.run_collect({JOB.board: [JOB, replace(JOB, job_id=2, title="게임 개발 PD")],
+                                        "forourclimate": [replace(JOB, board="forourclimate", job_id=3)]},
+                                       fresh, boards=[*BOARDS, "ForOurClimate"])
+        self.assertNotIn("forourclimate", fetched)
+        self.assertIn("forourclimate", logs.output[0])
+        self.assertEqual([source.posting_id for source in fresh], [JOB.posting_id])

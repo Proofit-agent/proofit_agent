@@ -3,7 +3,8 @@
 uvicorn --factory backend.app.api.greenhouse:create_app
 로컬 HTTP는 COOKIE_SECURE=0. /inbox?user=guest에서 저장하고 알림을 확인한다.
 한 프로세스에서 시작할 때와 매 수집 완료 30분 뒤에 실행한다(GREENHOUSE_INTERVAL_SECONDS).
-정기 수집은 developer_jobs의 다섯 보드에서 국내 개발자 공고만 가져온다.
+정기 수집은 developer_jobs의 다섯 보드(BOARDS)에서 마감 전인 국내 개발자 공고만 새로 가져온다.
+이미 저장된 공고는 보드·직무 필터와 마감에 상관없이 계속 갱신하고, 맞춤 추천 후보에는 필터를 통과한 공고만 넣는다.
 """
 import asyncio
 import json
