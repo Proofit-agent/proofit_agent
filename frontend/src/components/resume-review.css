@@ -92,6 +92,14 @@
 .resumeResult summary { display: list-item; cursor: pointer; font-weight: 650; }
 .resumeMetric { color: #744713; }
 
+.resumeTarget { display: grid; gap: 4px; margin: 0; font-size: 14px; }
+.resumeSupport { display: grid; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #d8d4e8; }
+.resumeRequirements, .resumeEvidence { display: grid; gap: 6px; margin: 0; padding-left: 18px; font-size: 13px; }
+.resumeEvidence li { display: grid; gap: 2px; }
+.resumeEvidence a, .resumeEvidence code { font-size: 12px; overflow-wrap: anywhere; }
+.resumeGap { display: grid; gap: 4px; }
+.resumeGap p { margin: 0; }
+
 @media (max-width: 560px) {
   .resumeFormFoot { align-items: flex-start; flex-direction: column; }
   .resumeFormFoot button { align-self: flex-end; }

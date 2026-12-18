@@ -121,7 +121,9 @@ export default function Home() {
   const [retry, setRetry] = useState(false);
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
+  // false: 닫힘, true: 공고도 붙여넣는 진단, 공고 객체: 저장 공고 상세에서 연 진단(#113)
   const [resumeOpen, setResumeOpen] = useState(false);
+  const resumeSaved = typeof resumeOpen === "object" ? resumeOpen : null;
   const resumeAnchor = useRef(null);
   const input = useRef(null),
     bottom = useRef(null);
@@ -496,10 +498,14 @@ export default function Home() {
   );
   function reviewResume(fields) {
     const current = runId.current;
+    const saved = resumeSaved;
     task("이력서와 공고를 대조하고 있어요.", async () => {
-      const review = await api("/tools/resume-review", "POST", fields);
+      const review = saved
+        ? await api(conversation(saved.posting_id) + "/resume-review", "POST", fields)
+        : await api("/tools/resume-review", "POST", fields);
       if (current !== runId.current) return;
-      append({ mine: "지원 공고에 맞춰 이력서 진단 요청" }, { resume: review });
+      const mine = saved ? `${saved.company} ${saved.position} 공고로 이력서 진단 요청` : "지원 공고에 맞춰 이력서 진단 요청";
+      append({ mine }, { resume: review });
       setResumeOpen(false);
     });
   }
@@ -605,7 +611,15 @@ export default function Home() {
                   <ResumeReviewResult key={i} review={m.resume}
                     anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
                 ) : m.data ? (
-                  <Result key={i} data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
+                  <Fragment key={i}>
+                    <Result data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
+                    {m.data.posting && (
+                      <button className="resumeEntry" disabled={!online || !!busy}
+                        onClick={() => setResumeOpen(m.data.posting)}>
+                        <FileText aria-hidden="true" /> 이 공고로 이력서 진단
+                      </button>
+                    )}
+                  </Fragment>
                 ) : (
                   <Fragment key={i}>
                     <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>{m.mine || m.note}</div>
@@ -652,7 +666,8 @@ export default function Home() {
               </button>
             )}
             {resumeOpen ? (
-              <ResumeReviewForm busy={!!busy} onSubmit={reviewResume} onCancel={() => setResumeOpen(false)} />
+              <ResumeReviewForm key={resumeSaved?.posting_id || "paste"} saved={resumeSaved} busy={!!busy}
+                onSubmit={reviewResume} onCancel={() => setResumeOpen(false)} />
             ) : (
               <button className="resumeEntry" disabled={!online || !!busy} onClick={() => setResumeOpen(true)}>
                 <FileText aria-hidden="true" /> 이력서 진단

@@ -7,6 +7,14 @@ import "./resume-review.css";
 const limit = 20000;
 const kinds = { required: "필수", preferred: "우대", duty: "주요 업무", inferred: "해석" };
 const matches = { shown: "이력서에 있음", needs_detail: "구체화 필요", not_shown: "이력서에서 확인되지 않음" };
+const levels = { required: "필수", preferred: "우대", tech: "사용 기술" };
+const statuses = {
+  confirmed: "근거 확인",
+  partial: "일부 확인",
+  self_reported: "본인 진술",
+  unverified: "자료에서 미확인",
+};
+const evidenceKinds = { commit: "커밋", pr: "PR", til: "TIL" };
 const criteria = {
   ats_text: "ATS 텍스트 가독성",
   keywords: "키워드 일치",
@@ -17,13 +25,14 @@ const criteria = {
   length: "분량",
 };
 
-export function ResumeReviewForm({ busy, onCancel, onSubmit }) {
+// saved(저장 공고)가 있으면 저장 공고 상세에서 연 진단이다. 공고 원문은 서버가 저장된 것을 쓴다(#113)
+export function ResumeReviewForm({ busy, onCancel, onSubmit, saved }) {
   const [resume, setResume] = useState("");
   const [posting, setPosting] = useState("");
   return (
     <form className="composer resumeForm" onSubmit={(event) => {
       event.preventDefault();
-      if (!busy && resume.trim() && posting.trim()) onSubmit({ resume, posting });
+      if (!busy && resume.trim() && (saved || posting.trim())) onSubmit(saved ? { resume } : { resume, posting });
     }}>
       <div className="resumeFormHead">
         <strong><FileText aria-hidden="true" /> 이력서 진단</strong>
@@ -37,15 +46,22 @@ export function ResumeReviewForm({ busy, onCancel, onSubmit }) {
           <textarea autoFocus value={resume} onChange={(event) => setResume(event.target.value)}
             maxLength={limit} disabled={busy} required placeholder="경력과 성과가 적힌 원문을 붙여넣으세요." />
         </label>
-        <label>
-          지원할 채용 공고
-          <textarea value={posting} onChange={(event) => setPosting(event.target.value)}
-            maxLength={limit} disabled={busy} required placeholder="담당 업무와 자격 요건을 붙여넣으세요." />
-        </label>
+        {saved ? (
+          <p className="resumeTarget">
+            지원할 채용 공고 · <strong>{saved.company} {saved.position}</strong> v{saved.version}
+            <small>저장된 공고 원문으로 대조해요.</small>
+          </p>
+        ) : (
+          <label>
+            지원할 채용 공고
+            <textarea value={posting} onChange={(event) => setPosting(event.target.value)}
+              maxLength={limit} disabled={busy} required placeholder="담당 업무와 자격 요건을 붙여넣으세요." />
+          </label>
+        )}
       </div>
       <div className="resumeFormFoot">
         <small>연락처는 빼고 붙여넣어도 돼요. Proofit의 대화 기록에는 원문을 저장하지 않아요.</small>
-        <button className="primary" disabled={busy || !resume.trim() || !posting.trim()}>
+        <button className="primary" disabled={busy || !resume.trim() || (!saved && !posting.trim())}>
           <ArrowUp aria-hidden="true" /> 진단 요청
         </button>
       </div>
@@ -71,7 +87,8 @@ export function ResumeReviewResult({ review, anchor }) {
             <p>{edit.reason}</p>
             <small>연결된 공고 요건</small>
             <blockquote>{edit.posting_quote}</blockquote>
-            {edit.metric_to_confirm && <p className="resumeMetric">{edit.metric_to_confirm}</p>}
+            {review.support?.[index] ? <EditSupport support={review.support[index]} />
+              : edit.metric_to_confirm && <p className="resumeMetric">{edit.metric_to_confirm}</p>}
           </div>
         )) : <p>원문에서 근거를 확인할 수 있는 문장 수정안이 없어요. 아래 보완점을 확인해 보세요.</p>}
       </section>
@@ -116,5 +133,46 @@ export function ResumeReviewResult({ review, anchor }) {
         ))}</ul>
       </details>
     </article>
+  );
+}
+
+// 수정안을 뒷받침하는 공고 요건과 본인 근거. 근거가 없으면 지어내지 않고 채울 것을 안내한다(#113)
+function EditSupport({ support }) {
+  return (
+    <div className="resumeSupport">
+      {support.requirements.length > 0 && (
+        <ul className="resumeRequirements" aria-label="판단 요건">
+          {support.requirements.map((item) => (
+            <li key={item.requirement_id}>
+              {levels[item.level]} · {item.text} · {item.status ? statuses[item.status] : "아직 평가 전"}
+            </li>
+          ))}
+        </ul>
+      )}
+      {support.evidence.length ? (
+        <>
+          <small>뒷받침하는 본인 근거</small>
+          <ul className="resumeEvidence">
+            {support.evidence.map((item) => (
+              <li key={item.evidence_id}>
+                <strong>{evidenceKinds[item.kind]} · {item.title}</strong>
+                {item.url ? (
+                  <a href={item.url} rel="noopener noreferrer" target="_blank">{item.location}</a>
+                ) : (
+                  <code>{item.location}</code>
+                )}
+                <blockquote>{item.excerpt}</blockquote>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <div className="resumeGap">
+          <small>아직 연결된 본인 근거가 없어요</small>
+          <p>{support.add_work}</p>
+          {support.metric_to_confirm && <p className="resumeMetric">{support.metric_to_confirm}</p>}
+        </div>
+      )}
+    </div>
   );
 }
