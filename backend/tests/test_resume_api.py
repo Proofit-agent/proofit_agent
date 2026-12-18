@@ -87,3 +87,85 @@ class ResumeReviewApiTest(unittest.TestCase):
         self.assertEqual((first["r"].status_code, first["o"].status_code), (200, 200))
         with patch("backend.app.api.resume.review_resume", return_value=sample()):
             self.assertEqual(self.client.post(PATH, json=self.payload).status_code, 200)
+
+
+SAVED = "/api/conversations/guest/p1/resume-review"
+
+
+def saved_state(statuses=("confirmed",), kinds=("commit",)):
+    from contracts import Evidence, Posting, RequirementMatch
+
+    posting = Posting.model_validate({
+        "posting_id": "p1", "version": 2, "company": "회사", "position": "PM", "raw_text": POSTING,
+        "requirements": [
+            {"requirement_id": "r1", "text": "고객 인터뷰 설계 및 분석 경험", "level": "required"},
+            {"requirement_id": "r2", "text": "SQL 활용", "level": "preferred"},
+        ]})
+    evidence = [Evidence(evidence_id=f"e{i}", version="sha", kind=kind, author_id="me", title=f"작업 {i}",
+                         excerpt="인터뷰 분류 스크립트", location=f"repo/file.py:{i}", url=None)
+                for i, kind in enumerate(kinds)]
+    matches = [RequirementMatch(requirement_id="r1", status=status, evidence_ids=[e.evidence_id for e in evidence]
+                                + ["made-up"]) for status in statuses]
+    return {"posting": posting, "evidence": evidence, "matches": matches}
+
+
+class SavedPostingResumeReviewTest(unittest.TestCase):
+    """#113: 저장 공고 상세에서 이력서만 받아 진단하고, 수정안마다 요건과 본인 근거를 붙인다."""
+
+    def setUp(self):
+        self.enterContext(patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"))
+        self.client = self.enterContext(TestClient(create_live_app()))
+        self.client.post("/api/session")
+
+    def post(self, state, resume=RESUME):
+        self.client.app.state.conversation_state = lambda session, user, posting: state
+        with patch("backend.app.api.resume.review_resume", return_value=sample()) as review:
+            result = self.client.post(SAVED, json={"resume": resume})
+        return result, review
+
+    def test_posting_text_comes_from_saved_conversation_and_evidence_is_attached(self):
+        result, review = self.post(saved_state())
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.headers["cache-control"], "no-store")
+        review.assert_called_once_with(RESUME, POSTING)
+        data = result.json()
+        self.assertEqual((data["posting_id"], data["posting_version"]), ("p1", 2))
+        [support] = data["support"]
+        self.assertEqual([(r["requirement_id"], r["status"]) for r in support["requirements"]], [("r1", "confirmed")])
+        # 상태에 없는 id(made-up)는 근거로 보이지 않는다
+        self.assertEqual([(e["evidence_id"], e["location"]) for e in support["evidence"]], [("e0", "repo/file.py:0")])
+        self.assertIsNone(support["add_work"])
+        self.assertIsNone(support["metric_to_confirm"])
+
+    def test_without_own_evidence_guides_work_and_metric_instead_of_inventing(self):
+        for name, state in (("unverified", saved_state(statuses=("unverified",))),
+                            ("team doc and portfolio only", saved_state(kinds=("team_doc", "portfolio"))),
+                            ("not evaluated", {**saved_state(), "matches": []})):
+            with self.subTest(name):
+                support = self.post(state)[0].json()["support"][0]
+                self.assertEqual(support["evidence"], [])
+                self.assertIn("작업물에 추가", support["add_work"])
+                self.assertEqual(support["metric_to_confirm"], sample().edits[0].metric_to_confirm)
+                self.assertEqual(support["requirements"][0]["requirement_id"], "r1")
+
+    def test_quote_without_requirement_says_so(self):
+        state = saved_state()
+        state["posting"] = state["posting"].model_copy(update={"requirements": state["posting"].requirements[1:]})
+        support = self.post(state)[0].json()["support"][0]
+        self.assertEqual((support["requirements"], support["evidence"]), ([], []))
+        self.assertIn("찾지 못했어요", support["add_work"])
+
+    def test_other_session_posting_is_404_and_model_not_called(self):
+        with patch("backend.app.api.resume.review_resume") as review:
+            result = self.client.post(SAVED, json={"resume": RESUME})
+            self.assertEqual(result.status_code, 404)
+            review.assert_not_called()
+
+    def test_body_takes_only_resume_and_is_not_echoed(self):
+        self.client.app.state.conversation_state = lambda *args: saved_state()
+        with patch("backend.app.api.resume.review_resume") as review:
+            for body in ({"resume": "private material", "posting": "x"}, {"resume": " "}):
+                result = self.client.post(SAVED, json=body)
+                self.assertEqual(result.status_code, 422)
+                self.assertNotIn("private material", result.text)
+            review.assert_not_called()
