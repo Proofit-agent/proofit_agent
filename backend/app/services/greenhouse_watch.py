@@ -15,7 +15,8 @@ from backend.app import db
 from backend.app.agents.base import Agents
 from backend.app.agents.posting_changes import changed_requirement_ids
 from backend.app.graph.orchestrator import Orchestrator
-from backend.app.services.greenhouse_sync import sync_posting
+from backend.app.services.developer_jobs import BOARDS, eligible
+from backend.app.services.greenhouse_sync import _fingerprint, sync_posting
 from backend.app.services.outbox import PostgresOutbox
 from backend.app.services.profiles import PostgresProfiles
 from backend.app.tools.greenhouse import list_postings
@@ -29,13 +30,15 @@ class EvaluationPending(Exception):
 
 
 def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
-    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다."""
+    """예약 수집은 국내 개발자만 처리한다. 빈 목록은 수동으로 기존 공고만 갱신한다."""
     failures = 0
     configured = {name.strip().lower() for name in boards if name.strip()}
     with psycopg.connect(url, autocommit=True, prepare_threshold=None, connect_timeout=10) as conn:
-        known = {row[0] for row in conn.execute("select posting_id from proofit_private.greenhouse_postings")}
+        known = {row[0]: row[1:] for row in conn.execute(
+            "select posting_id, fingerprint, source_url, source_updated_at from proofit_private.greenhouse_postings"
+        )}
         existing = {key.removeprefix("greenhouse-").rsplit("-", 1)[0] for key in known}
-        for board in sorted(existing | configured):
+        for board in sorted(configured.intersection(BOARDS) if configured else existing):
             try:
                 sources = list_postings(client, board)
             except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
@@ -43,10 +46,15 @@ def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
                 failures += 1
                 continue
             for source in sources:
-                if board not in configured and source.posting_id not in known:
+                if configured and not eligible(source):
+                    continue
+                if not configured and source.posting_id not in known:
+                    continue
+                if source.deadline and source.deadline <= datetime.now(timezone.utc):
                     continue
                 try:
-                    sync_posting(conn, source)
+                    if known.get(source.posting_id) != (_fingerprint(source), source.url, source.updated_at):
+                        sync_posting(conn, source)
                 except Exception as error:
                     log.warning("공고 %s 수집 실패 (%s)", source.posting_id, type(error).__name__)
                     failures += 1
