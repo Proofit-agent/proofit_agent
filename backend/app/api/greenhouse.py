@@ -10,24 +10,27 @@ import json
 import logging
 import os
 import re
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
 import httpx
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from psycopg_pool import PoolTimeout
 
 from backend.app import db
-from backend.app.api import COOKIE
 from backend.app.api.live import create_live_app, live_agents
+from backend.app.api.work_jobs import hold
 from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
 from contracts import AgentResponse
 
 APPROVAL = re.compile(r"/api/conversations/(?P<user>[^/]+)/(?P<posting>greenhouse-[^/]+)/approval")
 INBOX = Path(__file__).resolve().parents[3] / "frontend" / "src" / "app" / "inbox.html"
 log = logging.getLogger(__name__)
+CRON_JOBS = 3  # cron 한 번에 이어서 돌릴 남은 작업물 재평가 수. 함수 시간 한도 안에 수집까지 끝내기 위해서다
 
 
 async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval: int, stop: asyncio.Event):
@@ -67,13 +70,13 @@ async def _evaluate(watch: GreenhouseWatch, session_id: str, user_id: str, posti
         log.warning("공고 %s 승인 전 재평가 실패 (%s)", posting_id, type(error).__name__)
 
 
-def create_app() -> FastAPI:
+def create_app(*, serverless=False) -> FastAPI:
     url = os.environ["DATABASE_URL"]
     interval = int(os.getenv("GREENHOUSE_INTERVAL_SECONDS", "1800"))
     if interval < 60:
         raise ValueError("수집 주기는 최소 60초입니다.")
     boards = os.getenv("GREENHOUSE_BOARDS", "").split(",")
-    app = create_live_app()
+    app = create_live_app(serverless=True) if serverless else create_live_app()
     original = app.router.lifespan_context
 
     @asynccontextmanager
@@ -81,8 +84,11 @@ def create_app() -> FastAPI:
         async with original(server):
             with db.pool(url, max_size=3) as connections, db.pool(url, max_size=2) as locks:
                 watch = GreenhouseWatch(connections, locks, live_agents(server.state.profiles))
-                await asyncio.to_thread(watch.recover)
                 server.state.watch = watch
+                if serverless:
+                    yield
+                    return
+                await asyncio.to_thread(watch.recover)
                 stop = asyncio.Event()
                 task = asyncio.create_task(periodic(watch, url, boards, interval, stop))
                 try:
@@ -92,6 +98,43 @@ def create_app() -> FastAPI:
                     await task
 
     app.router.lifespan_context = lifespan
+    if serverless:
+        @app.get("/api/cron/greenhouse", include_in_schema=False)
+        def cron(request: Request):
+            token = os.getenv("CRON_SECRET", "")
+            auth = request.headers.get("authorization", "")
+            if not token or not secrets.compare_digest(auth.encode(), f"Bearer {token}".encode()):
+                raise HTTPException(401)
+            # 수집 중 다른 인스턴스가 시작돼도 모델 호출과 알림은 한 번만 실행한다.
+            with psycopg.connect(url, connect_timeout=10) as lock:
+                if not lock.execute("select pg_try_advisory_xact_lock(80, 1)").fetchone()[0]:
+                    return {"skipped": True}
+                hold(lock)
+                # 공고 수집과 알림을 먼저 한다. 남은 작업물 재평가가 시간 한도를 다 써서 수집이 밀리지 않게 한다
+                watch = app.state.watch
+                try:
+                    with httpx.Client(timeout=15) as client:
+                        failures = collect(url, client, boards)
+                except Exception as error:
+                    log.warning("Greenhouse 수집 실패 (%s)", type(error).__name__)
+                    failures = 1
+                failures += watch.pending()
+                try:
+                    # 알림 기능 전에 저장한 대화 이어받기. 쓰는 중인 대화는 건너뛰고 다음 cron이 한다
+                    watch.recover()
+                except Exception as error:
+                    log.warning("이전 Greenhouse 대화 이어받기 실패 (%s)", type(error).__name__)
+                    failures += 1
+                # 화면을 닫아 남은 재평가. 열려 있으면 상태 조회가 먼저 끝낸다. 한 번에 몇 개만 하고 나머지는 다음 cron
+                for key in app.state.work_jobs.pending()[:CRON_JOBS]:
+                    try:
+                        app.state.run_work_job(key)
+                    except Exception as error:
+                        log.warning("남은 작업물 재평가 실패 (%s)", type(error).__name__)
+                        failures += 1
+                # Vercel cron은 실패를 다시 부르지 않는다. 503은 로그에 남기는 표시이고, 재시도는 다음 cron이다
+                return JSONResponse({"failures": failures}, status_code=503 if failures else 200)
+
     Session = Annotated[str, Depends(app.state.current_session)]
     # 여러 번 눌러도 재평가는 대화마다 하나만 돌린다. task를 쥐고 있어야 도중에 사라지지 않는다
     evaluating: dict[tuple[str, str, str], asyncio.Task] = {}
@@ -103,8 +146,20 @@ def create_app() -> FastAPI:
         if request.method == "PUT" and "/postings/greenhouse-" in path:
             return JSONResponse({"detail": "Greenhouse 공고는 원본에서 갱신합니다."}, status_code=409)
         approval = APPROVAL.fullmatch(path) if request.method == "POST" else None
-        session_id = request.cookies.get(COOKIE)
+        try:
+            session_id = await asyncio.to_thread(app.state.resolve_session, request) if approval else None
+        except HTTPException as error:
+            return JSONResponse({"detail": error.detail}, status_code=error.status_code,
+                                headers={"Cache-Control": "no-store"})
+        except (PoolTimeout, psycopg.OperationalError):
+            # 로그인 확인은 DB를 읽는다. 미들웨어 예외는 앱의 PoolTimeout 처리기를 거치지 않으니 같은 503을 직접 돌려준다
+            return JSONResponse({"detail": "요청이 많아요. 잠시 후 다시 시도해 주세요."}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
         watch = getattr(app.state, "watch", None)
+        if approval and session_id and serverless and watch is None:
+            # 시작 단계(lifespan)가 돌지 않았다. 바뀐 공고 확인 없이 승인하면 이전 버전 문장이 제출될 수 있어 막는다
+            return JSONResponse({"detail": "서버가 아직 준비되지 않았어요. 잠시 후 다시 시도해 주세요."}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
         if approval and session_id and watch and await _approving(request):
             return await approve(request, call_next, watch, session_id, approval["user"], approval["posting"])
         response = await call_next(request)
@@ -124,13 +179,16 @@ def create_app() -> FastAPI:
             # 미들웨어에서 난 예외는 앱의 PoolTimeout 처리기를 거치지 않아 500이 된다. 같은 503으로 돌려준다
             return JSONResponse({"detail": "요청이 많아요. 잠시 후 다시 시도해 주세요."}, status_code=503,
                                 headers={"Cache-Control": "no-store"})
+        waiting, task = False, None
         try:
             if stale:
                 # 수집한 새 버전을 아직 평가하지 않았다. 이전 버전 문장은 승인하지 않고 바로 재평가를 시작한다.
                 key = (session_id, user_id, posting_id)
+                waiting = serverless and key not in evaluating  # 여러 번 눌러도 이 인스턴스에서는 한 요청만 기다린다
                 if key not in evaluating:
                     evaluating[key] = asyncio.create_task(_evaluate(watch, *key))
                     evaluating[key].add_done_callback(lambda _: evaluating.pop(key, None))
+                task = evaluating.get(key)
                 response = JSONResponse({"detail": "공고가 바뀌어 다시 평가하고 있어요. 끝난 뒤 다시 확인해 주세요."},
                                         status_code=409)
             else:
@@ -139,6 +197,10 @@ def create_app() -> FastAPI:
             await asyncio.to_thread(guard.__exit__, type(error), error, error.__traceback__)
             raise
         await asyncio.to_thread(guard.__exit__, None, None, None)
+        if stale and waiting and task:
+            # 응답 뒤 작업이 이어진다는 보장이 없어 응답 전에 끝낸다. 같은 공고를 이미 평가 중인 요청은 기다리지 않고
+            # 바로 409를 돌려준다. 실패하면 다음 cron에서 재시도한다.
+            await asyncio.shield(task)
         response.headers["Cache-Control"] = "no-store"
         return response
 

@@ -13,14 +13,16 @@ import os
 from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from backend.app import db
 from backend.app.agents.base import Agents
 from backend.app.agents.experience import experience_agent
+from backend.app.agents.fit_search import check_model_config
 from backend.app.agents.strategy import strategy_agent
-from backend.app.api import COOKIE, _Serial, create_app
+from backend.app.api import _Serial, create_app
+from backend.app.api import chat as chat_routes
 from backend.app.api import works as work_routes
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import fit_agent
@@ -71,8 +73,12 @@ class _Conversation(Orchestrator):
         raise HTTPException(422, "공고 또는 작업물 등록 API를 사용해 주세요.")
 
 
-def create_live_app() -> FastAPI:
+def create_live_app(*, serverless=False) -> FastAPI:
+    check_model_config()  # LLM_PROVIDER 오타나 hybrid 키 누락은 서버를 띄우기 전에 알린다
     url = os.environ.get("DATABASE_URL")
+    if serverless and not url:
+        # 서버리스 인스턴스는 요청마다 바뀔 수 있어 메모리에 세션과 재평가 상태를 둘 수 없다
+        raise RuntimeError("Vercel에는 DATABASE_URL이 필요합니다.")
     locks = None
     lifespan = None
     if url:
@@ -108,17 +114,14 @@ def create_live_app() -> FastAPI:
                      lifespan=lifespan)
     postings = SavedPostings(agents, profiles, outbox, saver, sessions, locks=locks)
 
-    def current(cookie: Annotated[str | None, Cookie(alias=COOKIE)] = None) -> str:
-        if not cookie or not sessions.valid(cookie):
-            raise db.SessionGone()
-        return cookie
+    current = app.state.current_session
 
     def reassess(session_id: str, user_id: str, works: "Works", added: "Added") -> dict[str, AgentResponse]:
         """A의 작업물 API에서 등록 직후 호출한다. 재시도에는 같은 Added를 전달한다."""
         if not sessions.valid(session_id):
             raise db.SessionGone()
         try:
-            return postings.reassess(session_id, user_id, works, added)
+            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None)
         except PermissionError:
             raise db.SessionGone() from None
 
@@ -135,12 +138,39 @@ def create_live_app() -> FastAPI:
                 yield
 
     # 작업물 라우터도 같은 쿠키 의존성과 근거 저장소를 사용한다.
-    app.state.current_session = current
     app.state.profiles = profiles
     app.state.reassess = reassess
     app.state.session_guard = session_guard
+
+    def evidence_links(session_id: str, user_id: str) -> dict[str, list[dict]]:
+        """경험 카드(#87)의 연결 공고·요건. 저장한 공고에서 마지막으로 평가한 요건 중 이 근거를 찾은 요건(확인·부분·본인 진술)을 모은다.
+
+        요건이 그대로라 판단을 건너뛴 정정은 이전 연결을 유지하고, 요건이 바뀌면 새 평가로 바뀐다(reassess).
+
+        ACTION에 인용된 요건만이 아니라 HOLD 판단이나 우대 요건에서 찾은 근거도 포함한다. 공고마다 대화 상태를 한 번씩 읽는다."""
+        links: dict[str, list[dict]] = {}
+        for posting in postings.list(session_id, user_id):
+            state = conversations.state(session_id, user_id, posting.posting_id) or {}
+            texts = {r.requirement_id: r.text for r in (state.get("posting") or posting).requirements}
+            for match in state.get("matches") or []:
+                for evidence_id in match.evidence_ids:
+                    links.setdefault(evidence_id, []).append({
+                        "posting_id": posting.posting_id, "company": posting.company, "position": posting.position,
+                        "requirement_id": match.requirement_id,
+                        "requirement": texts.get(match.requirement_id, ""), "status": match.status})
+        return links
+
+    app.state.evidence_links = evidence_links
     # 토큰은 GitHub 요청 한도를 늘리는 데만 쓴다. 없으면 서버 전체가 시간당 60회를 나눠 쓴다
-    work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None))
+    jobs = None
+    if serverless:
+        from backend.app.api.work_jobs import PostgresJobs
+
+        # 응답 뒤 인스턴스가 멈출 수 있어 재평가 상태를 DB에 둔다. 실행 잠금은 풀 밖의 연결로 쥔다
+        jobs = PostgresJobs(connections, url, postings.recover_results)
+        profiles.on_work = lambda key, conn: jobs.start(key, conn)
+    work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None), jobs)
+    chat_routes.install(app, current)
     Session = Annotated[str, Depends(current)]
 
     @app.get("/api/users/{user_id}/postings")

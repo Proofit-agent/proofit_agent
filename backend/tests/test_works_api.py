@@ -26,6 +26,7 @@ QUOTE = "feat: 응답 집계"
 
 class WorksApiTest(unittest.TestCase):
     url = ""
+    serverless = False
 
     def setUp(self):
         self.enterContext(patch.dict(os.environ, DATABASE_URL=self.url, COOKIE_SECURE="0"))
@@ -37,7 +38,7 @@ class WorksApiTest(unittest.TestCase):
         self.requests = []
         self.enterContext(patch("backend.app.api.live.GitHub",
                                 return_value=github([self.team, self.mine], self.requests)))
-        self.app = create_live_app()
+        self.app = create_live_app(serverless=self.serverless)
         self.client = self.enterContext(TestClient(self.app))
         self.client.post("/api/session")
 
@@ -104,6 +105,42 @@ class WorksApiTest(unittest.TestCase):
         self.assertEqual([e["excerpt"].splitlines()[0] for e in listed], [QUOTE])
         self.assertEqual(self.add_mine().json(), {"evidence_ids": [], "left": 0, "reassessing": False})
 
+    def test_experience_cards_s09_s08(self):
+        """#87: 팀원 커밋은 카드가 아니고, 같은 자료를 다시 넣어도 카드가 늘지 않는다. 판단에 쓰인 요건이 연결된다."""
+        self.assertEqual(self.client.put(JOB, json=POSTING).json()["decision"], "HOLD")
+        self.model_finds()
+        self.add_mine()
+        self.add_mine()
+        self.client.post(WORKS + "/til", json={"title": "일지", "text": "메모"})
+        self.client.post(WORKS + "/til", json={"title": "일지", "text": "메모"})
+        cards = self.client.get(WORKS).json()
+        self.assertEqual(sorted((c["kind"], c["proof"]) for c in cards), [("commit", "verified"), ("til", "stated")])
+        self.assertNotIn("mate@example.com", str(cards))
+        commit_card = next(c for c in cards if c["kind"] == "commit")
+        self.assertEqual([(l["posting_id"], l["requirement_id"]) for l in commit_card["links"]], [("survey", "survey")])
+
+    def test_experience_card_links_survive_unchanged_requirement_edit(self):
+        """#87: 요건은 그대로 두고 기업명만 고치면 판단을 건너뛰어도 연결이 남고, 요건이 바뀌면 이전 연결이 사라진다."""
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        self.add_mine()
+
+        def links():
+            return [(l["posting_id"], l["requirement_id"])
+                    for c in self.client.get(WORKS).json() if c["kind"] == "commit" for l in c["links"]]
+        self.assertEqual(links(), [("survey", "survey")])
+
+        renamed = self.client.put(JOB, json={**POSTING, "expected_version": 1, "company": "다른 기업"})
+        self.assertEqual((renamed.status_code, renamed.json()["decision"]), (200, "SILENT"))
+        self.assertEqual(links(), [("survey", "survey")])
+
+        model = self.enterContext(patch("backend.app.agents.posting_extract.default_llm"))
+        model.return_value.with_structured_output.return_value.invoke.return_value = _Extraction(requirements=[
+            {"requirement_id": "report", "text": "보고서 작성", "level": "required"}])
+        changed = self.client.put(JOB, json={**POSTING, "expected_version": 2, "raw_text": "보고서 작성"})
+        self.assertEqual(changed.status_code, 200)
+        self.assertEqual(links(), [])
+
     def test_til_is_own_record(self):
         body = {"title": "노션 작업 일지", "text": "설문 응답을 집계했다"}
         first = self.client.post(WORKS + "/til", json=body).json()
@@ -168,6 +205,31 @@ class WorksApiTest(unittest.TestCase):
         jobs.run(key, once)
         self.assertEqual((len(runs), jobs.status(key).running), (2, False))
 
+    def test_portfolio_is_registered_without_reassess(self):
+        """#67: 제출용 포트폴리오는 한 편만 남고, 근거 목록과 재평가에 들어가지 않는다."""
+        self.assertIsNone(self.client.get(WORKS + "/portfolio").json())
+        self.client.put(JOB, json=POSTING)
+        body = {"title": "제출용 포트폴리오", "text": "## 프로젝트\n설문 응답 집계를 맡았다"}
+        with patch.object(self.app.state, "reassess") as reassess:
+            first = self.client.post(WORKS + "/portfolio", json=body).json()
+            again = self.client.post(WORKS + "/portfolio", json=body).json()
+            changed = self.client.post(WORKS + "/portfolio", json=body | {"text": "## 프로젝트\n설문 집계"}).json()
+        reassess.assert_not_called()
+        self.assertEqual((first["changed"], again["changed"], changed["changed"]), (True, False, True))
+        saved = self.client.get(WORKS + "/portfolio").json()
+        self.assertEqual((saved["kind"], saved["excerpt"]), ("portfolio", "## 프로젝트\n설문 집계"))
+        self.assertEqual(self.client.get(WORKS).json(), [])  # 본인 근거 목록에는 나오지 않는다
+        self.assertEqual(self.client.get(WORKS + "/reassess").json()["running"], False)
+
+    def test_portfolio_input_is_checked(self):
+        self.assertEqual(self.client.post(WORKS + "/portfolio", json={"title": " ", "text": "본문"}).status_code, 422)
+        too_long = {"title": "t", "text": "가" * 31_000}
+        response = self.client.post(WORKS + "/portfolio", json=too_long)
+        self.assertEqual((response.status_code, response.json()["detail"]), (422, "포트폴리오는 30,000자까지 넣을 수 있어요."))
+        stranger = TestClient(self.app)
+        self.assertEqual(stranger.get(WORKS + "/portfolio").status_code, 401)
+        self.assertEqual(stranger.post(WORKS + "/portfolio", json={"title": "t", "text": "b"}).status_code, 401)
+
     def test_reset_session_gets_no_evidence(self):
         """초기화를 기다린 등록은 지운 세션에 근거를 다시 남기지 않는다."""
         sid = self.client.cookies["proofit_session"]
@@ -190,3 +252,188 @@ class PostgresWorksApiTest(WorksApiTest):
     def setUp(self):
         test_db.clear()
         super().setUp()
+
+
+@unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
+class ServerlessWorksApiTest(PostgresWorksApiTest):
+    """Vercel(#80). 위 시험 전부를 재평가 상태를 DB에 두는 PostgresJobs로 다시 돌린다."""
+
+    serverless = True
+
+    def test_enqueue_failure_rolls_back_evidence(self):
+        """예약이 실패하면 근거만 남아 같은 작업물을 다시 넣지 못하는 일이 없어야 한다."""
+        jobs = self.app.state.work_jobs
+        with patch.object(jobs, "start", side_effect=RuntimeError("예약 중단")):
+            with self.assertRaisesRegex(RuntimeError, "예약 중단"):
+                self.add_mine()
+            with self.assertRaisesRegex(RuntimeError, "예약 중단"):
+                self.client.post(WORKS + "/til", json={"title": "t", "text": "b"})
+        self.assertEqual(self.client.get(WORKS).json(), [])
+        self.assertEqual(jobs.pending(), [])
+        self.assertTrue(self.add_mine().json()["reassessing"])
+
+    def test_retry_after_commit_before_background_task(self):
+        """등록 응답 전 서버가 중단돼도 같은 TIL을 다시 넣으면 기존 예약을 이어받는다."""
+        from backend.app.services.works import Works
+
+        body = {"title": "t", "text": "b"}
+        original = Works.add_til
+
+        def interrupted(*args):
+            original(*args)
+            raise RuntimeError("응답 중단")
+
+        with patch.object(Works, "add_til", interrupted), self.assertRaisesRegex(RuntimeError, "응답 중단"):
+            self.client.post(WORKS + "/til", json=body)
+        jobs = self.app.state.work_jobs
+        self.assertEqual(jobs.pending(), [(self.client.cookies["proofit_session"], "guest")])
+        retry = self.client.post(WORKS + "/til", json=body).json()
+        self.assertEqual(retry, {"evidence_ids": [], "left": 0, "reassessing": True})
+        self.assertEqual(jobs.pending(), [])
+        self.assertFalse(self.client.post(WORKS + "/til", json=body).json()["reassessing"])
+
+    def test_crash_after_action_recovers_only_this_job(self):
+        """S08·S10: 대화만 커밋된 순간 중단되면 승인 요청을 다시 만들지 않고 복원한다."""
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        jobs = self.app.state.work_jobs
+        key = (self.client.cookies["proofit_session"], "guest")
+        with patch.object(jobs, "run"):
+            self.add_mine()
+        real = self.app.state.reassess
+
+        def stop_after_checkpoint(*args):
+            self.assertEqual(real(*args)["survey"].decision, "ACTION")
+            raise SystemExit
+
+        with patch.object(self.app.state, "reassess", side_effect=stop_after_checkpoint), self.assertRaises(SystemExit):
+            self.app.state.run_work_job(key)
+        path = "/api/conversations/guest/survey"
+        saved = self.client.get(path).json()
+        with TestClient(create_live_app(serverless=True)) as other:
+            other.cookies.update(self.client.cookies)
+            status = other.get(WORKS + "/reassess").json()
+            self.assertEqual(status, {"running": False, "failed": False, "results": {"survey": saved["response"]}})
+            current = other.get(path).json()
+            self.assertEqual(current["approval"], saved["approval"])
+            self.assertEqual(current["pack"], saved["pack"])
+            other.post(WORKS + "/reassess")
+            self.assertEqual(other.get(WORKS + "/reassess").json()["results"], {})
+
+    def test_status_request_finishes_a_lost_background_job(self):
+        """응답 뒤 인스턴스가 멈춰 BackgroundTasks가 돌지 못해도, 화면이 상태를 물을 때 이어서 끝낸다."""
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        with patch.object(self.app.state.work_jobs, "run"):  # 응답 뒤 작업이 사라진 경우
+            self.assertTrue(self.add_mine().json()["reassessing"])
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
+
+    def test_restore_failure_does_not_stop_the_job(self):
+        """중단된 결과를 되살리다 대화가 쓰이는 중이어도 상태 조회가 500으로 끝나지 않고 재평가를 마친다."""
+        from backend.app import db
+
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        jobs = self.app.state.work_jobs
+        with patch.object(jobs, "run"):
+            self.add_mine()
+        with patch.object(jobs, "recover_results", side_effect=db.ConversationBusy()):
+            response = self.client.get(WORKS + "/reassess")
+        self.assertEqual(response.status_code, 200)
+        status = response.json()
+        self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
+
+    def test_job_that_keeps_dying_ends_as_failed(self):
+        """재평가 도중 인스턴스가 계속 꺼져도 같은 재평가를 끝없이 다시 돌리지 않는다(모델 비용 상한)."""
+        from contextlib import suppress
+
+        from backend.app.api import work_jobs
+
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        jobs = self.app.state.work_jobs
+        key = (self.client.cookies["proofit_session"], "guest")
+        with patch.object(jobs, "run"):
+            self.add_mine()
+
+        def dies():
+            raise SystemExit  # 함수 시간 한도로 인스턴스가 꺼진 경우. 결과를 저장하지 못한다
+
+        for _ in range(work_jobs.MAX_ATTEMPTS):
+            with suppress(SystemExit):
+                type(jobs).run(jobs, key, dies)
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["running"], status["failed"], status["results"]), (False, True, {}))
+        # 사용자가 다시 시도하면 새로 센다
+        self.assertEqual(self.client.post(WORKS + "/reassess").status_code, 202)
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
+
+    def test_busy_job_is_not_run_twice(self):
+        """다른 인스턴스가 돌리는 중이면 상태 조회는 기다리지 않고 지금 상태만 돌려준다."""
+        import json
+
+        import psycopg
+
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        with patch.object(self.app.state.work_jobs, "run"):
+            self.add_mine()
+        key = json.dumps([self.client.cookies["proofit_session"], "guest"])
+        with psycopg.connect(test_db.URL) as other:
+            other.execute("select pg_advisory_xact_lock(hashtextextended(%s, 80))", (key,))
+            with patch.object(self.app.state, "reassess") as reassess:
+                status = self.client.get(WORKS + "/reassess").json()
+            reassess.assert_not_called()
+        self.assertTrue(status["running"])
+        self.assertEqual(self.client.get(WORKS + "/reassess").json()["results"]["survey"]["decision"], "ACTION")
+
+    def test_new_evidence_while_running_runs_again(self):
+        """돌던 중에 새 근거가 들어오면(세대 번호가 바뀌면) 끝난 뒤 한 번 더 돈다."""
+        jobs, runs = self.app.state.work_jobs, []
+        key = (self.client.cookies["proofit_session"], "guest")
+
+        def once():
+            runs.append(1)
+            if len(runs) == 1:
+                jobs.start(key)  # 도는 중에 들어온 요청
+            return {}
+
+        jobs.start(key)
+        jobs.run(key, once)
+        self.assertEqual((len(runs), jobs.status(key).running), (2, False))
+
+    def test_stuck_lock_connection_is_cut_by_the_database(self):
+        """잠금을 쥔 인스턴스가 연결을 끊지 않고 멈춰도 DB가 정해진 시간 뒤 끊어 다른 곳이 이어받는다."""
+        import json
+        import time
+        from contextlib import suppress
+
+        import psycopg
+
+        from backend.app.api import work_jobs
+
+        jobs = self.app.state.work_jobs
+        key = (self.client.cookies["proofit_session"], "guest")
+        name = json.dumps(list(key))
+        taken = []
+
+        def once():
+            time.sleep(1.5)  # 잠금 연결은 트랜잭션 안에서 쉬고 있다
+            with psycopg.connect(test_db.URL) as other:
+                taken.append(other.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 80))",
+                                           (name,)).fetchone()[0])
+            return {}
+
+        jobs.start(key)
+        with patch.object(work_jobs, "HOLD_MS", 500), suppress(psycopg.Error):
+            jobs.run(key, once)
+        self.assertEqual(taken, [True])
+
+    def test_reset_removes_job_state(self):
+        self.client.put(JOB, json=POSTING)
+        with patch.object(self.app.state.work_jobs, "run"):
+            self.add_mine()
+        self.client.delete("/api/session")
+        self.assertEqual(test_db.count("work_reassessments"), 0)

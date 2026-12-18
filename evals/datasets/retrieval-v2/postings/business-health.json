@@ -1,0 +1,85 @@
+{
+  "note": "가상 공고. 회계·간호 직군. 요건은 [requirement_id, level, skill, 공고 원문, 동의어로 바꾼 문장] 순서다.",
+  "postings": [
+    {"posting_id": "P33-acc-accountant", "company": "가상기업 대성정밀", "position": "회계팀 사원(신입)", "family": "acc", "role": "core", "requirements": [
+      ["r1", "required", "acc.closing", "월말·분기 결산 업무 경험 또는 이해", "달마다, 분기마다 장부를 마감하는 일을 해 보거나 아는 분"],
+      ["r2", "required", "acc.erp", "더존 등 회계 ERP로 전표를 처리한 경험", "회계 전산 프로그램으로 분개 기록을 입력한 경험"],
+      ["r3", "required", "acc.tax", "부가가치세 신고 실무 경험", "부가세 신고를 직접 처리한 경험"],
+      ["r4", "required", "gen.excel", "엑셀 VLOOKUP·피벗 활용 능력", "표 계산 프로그램 조회 함수와 요약표 활용 능력"],
+      ["r5", "preferred", "acc.cert", "전산회계 1급 또는 재경관리사 자격", "회계 전산 자격이나 재무 관리 자격 보유"],
+      ["r6", "preferred", "acc.audit", "외부 감사 대응 자료 준비 경험", "회계 감사인에게 낼 자료를 준비한 경험"],
+      ["r7", "preferred", "acc.cost", "제조 원가 계산 경험", "만드는 데 든 비용을 계산한 경험"],
+      ["r8", "tech", "acc.erp", "더존 iCUBE, SAP FI", "더존 아이큐브, SAP 재무 모듈"]
+    ]},
+    {"posting_id": "P34-acc-tax-assistant", "company": "가상기업 정직세무회계", "position": "세무 보조(기장 담당)", "family": "acc", "role": "core", "requirements": [
+      ["r1", "required", "acc.bookkeeping", "개인·법인 기장 업무 경험", "개인사업자와 회사의 장부를 써 준 경험"],
+      ["r2", "required", "acc.tax", "종합소득세·원천세 신고 업무 경험", "소득세와 원천징수 신고를 처리한 경험"],
+      ["r3", "required", "acc.erp", "세무 프로그램(더존 Smart A 등) 사용 능력", "세무 전산 프로그램을 다루는 능력"],
+      ["r4", "required", "acc.cert", "전산세무 2급 이상 자격", "세무 전산 국가 자격 2급 이상"],
+      ["r5", "preferred", "gen.communication", "거래처 응대 경험", "고객사 문의를 응대한 경험"],
+      ["r6", "preferred", "acc.closing", "법인 결산 보조 경험", "회사 장부 마감을 도운 경험"],
+      ["r7", "preferred", "gen.excel", "엑셀 능숙자", "표 계산 프로그램을 잘 다루는 분"],
+      ["r8", "tech", "acc.erp", "더존 Smart A, 홈택스", "더존 스마트A, 국세청 전자 신고 시스템"]
+    ]},
+    {"posting_id": "P35-acc-audit-assistant", "company": "가상기업 한빛회계법인", "position": "감사 보조(어시스턴트)", "family": "acc", "role": "adjacent", "requirements": [
+      ["r1", "required", "acc.audit", "재무제표 감사 절차에 대한 이해", "회사 재무 보고서를 검사하는 순서를 아는 분"],
+      ["r2", "required", "acc.ifrs", "K-IFRS 회계기준 지식", "한국 국제회계기준에 대한 지식"],
+      ["r3", "required", "gen.excel", "대량 데이터 대사(reconciliation)를 엑셀로 처리한 경험", "많은 숫자를 서로 맞대어 맞추는 일을 표 계산으로 해 본 경험"],
+      ["r4", "required", "gen.docs", "감사 조서를 꼼꼼히 작성하는 능력", "검사한 내용을 빠짐없이 기록하는 능력"],
+      ["r5", "preferred", "acc.cert", "CPA 1차 합격 또는 회계 자격 보유", "공인회계사 1차 합격이나 회계 자격 보유"],
+      ["r6", "preferred", "da.sql", "SQL로 분개 데이터를 분석한 경험", "질의 언어로 회계 기록을 분석한 경험"],
+      ["r7", "preferred", "gen.english", "영문 재무 자료 독해 가능", "영어 재무 문서를 읽을 수 있는 분"],
+      ["r8", "tech", "acc.ifrs", "K-IFRS", "한국채택국제회계기준"]
+    ]},
+    {"posting_id": "P36-acc-fpa-analyst", "company": "가상기업 넥스트모빌리티", "position": "FP&A 재무 분석가", "family": "acc", "role": "fusion", "fusion_with": "da", "requirements": [
+      ["r1", "required", "acc.budget", "연간 예산 수립과 실적 대비 분석 경험", "한 해 예산을 짜고 실제 결과와 비교한 경험"],
+      ["r2", "required", "acc.closing", "손익 구조와 결산 수치에 대한 이해", "이익과 손실 구성과 마감 숫자를 아는 분"],
+      ["r3", "required", "da.sql", "SQL로 재무·운영 데이터를 추출한 경험", "질의 언어로 돈과 운영 수치를 뽑은 경험"],
+      ["r4", "required", "da.viz", "경영진 보고용 재무 대시보드를 만든 경험", "임원에게 보여 줄 재무 현황판을 만든 경험"],
+      ["r5", "preferred", "da.pandas", "Python으로 재무 모델을 자동화한 경험", "파이썬으로 재무 계산표를 자동으로 돌린 경험"],
+      ["r6", "preferred", "gen.excel", "엑셀 재무 모델링 능력", "표 계산 프로그램으로 재무 모형을 짜는 능력"],
+      ["r7", "preferred", "da.metrics", "사업 KPI와 재무 지표를 연결해 본 경험", "사업 성과 수치와 재무 숫자를 이어서 본 경험"],
+      ["r8", "tech", "da.tableau", "Power BI 또는 Tableau", "파워 BI나 태블로"]
+    ]},
+    {"posting_id": "P37-nur-ward-nurse", "company": "가상기업 서울한마음병원", "position": "병동 간호사(신규)", "family": "nur", "role": "core", "requirements": [
+      ["r1", "required", "nur.license", "간호사 면허 소지자(취득 예정자 포함)", "간호사 국가 면허를 가졌거나 곧 받을 분"],
+      ["r2", "required", "nur.vital", "활력징후 측정과 투약 업무 수행 능력", "혈압·맥박·체온을 재고 약을 주는 일을 할 수 있는 능력"],
+      ["r3", "required", "nur.emr", "EMR 간호 기록 작성 능력", "병원 전산 시스템에 간호 내용을 기록하는 능력"],
+      ["r4", "required", "nur.infection", "감염 관리 지침 준수", "병원 감염을 막는 규칙을 지키는 분"],
+      ["r5", "preferred", "nur.bls", "BLS 또는 ACLS 이수자", "기본·전문 심폐소생술 과정을 마친 분"],
+      ["r6", "preferred", "nur.patient-edu", "퇴원 교육 경험", "퇴원하는 환자에게 주의할 점을 알려 준 경험"],
+      ["r7", "preferred", "nur.clinical", "내과·외과 병동 실습 경험", "내과나 외과 병동에서 실습한 경험"],
+      ["r8", "tech", "nur.emr", "EMR, 투약 바코드 시스템", "전자의무기록, 약 바코드 확인 시스템"]
+    ]},
+    {"posting_id": "P38-nur-icu-nurse", "company": "가상기업 미래대학교병원", "position": "중환자실 간호사", "family": "nur", "role": "core", "requirements": [
+      ["r1", "required", "nur.license", "간호사 면허", "간호사 국가 면허"],
+      ["r2", "required", "nur.icu", "중환자 집중 모니터링과 인공호흡기 환자 간호 이해", "위중한 환자를 계속 지켜보고 호흡 보조 기계를 쓰는 환자를 돌보는 법을 아는 분"],
+      ["r3", "required", "nur.bls", "ACLS 이수 또는 이수 예정", "전문 심폐소생술 과정을 마쳤거나 마칠 분"],
+      ["r4", "required", "nur.vital", "고위험 약물 투여 관리 능력", "위험한 약을 정확히 주고 관리하는 능력"],
+      ["r5", "preferred", "nur.infection", "격리 환자 감염 관리 경험", "격리가 필요한 환자의 감염을 막은 경험"],
+      ["r6", "preferred", "nur.clinical", "중환자실 실습 경험", "집중치료실 실습 경험"],
+      ["r7", "preferred", "nur.emr", "중환자 기록 작성 경험", "위중 환자 기록을 쓴 경험"],
+      ["r8", "tech", "nur.icu", "환자 감시 장치, 인공호흡기", "환자 모니터와 호흡 보조 기계"]
+    ]},
+    {"posting_id": "P39-nur-occupational-health", "company": "가상기업 동방중공업", "position": "산업 보건관리자(간호사)", "family": "nur", "role": "adjacent", "requirements": [
+      ["r1", "required", "nur.license", "간호사 면허 소지자", "간호사 면허를 가진 분"],
+      ["r2", "required", "occ.health-check", "근로자 건강검진 사후관리 경험", "직원 건강 검사 뒤 관리를 맡은 경험"],
+      ["r3", "required", "occ.law", "산업안전보건법에 대한 이해", "일터 안전과 보건 법률을 아는 분"],
+      ["r4", "required", "nur.patient-edu", "보건 교육을 기획하고 진행한 경험", "건강 교육을 구상하고 진행한 경험"],
+      ["r5", "preferred", "gen.excel", "엑셀로 건강 데이터를 관리한 경험", "표 계산 프로그램으로 건강 자료를 관리한 경험"],
+      ["r6", "preferred", "nur.bls", "응급처치 교육 강사 경험", "응급 처치를 가르친 경험"],
+      ["r7", "preferred", "gen.docs", "보건 관리 보고서 작성 경험", "건강 관리 보고 문서를 쓴 경험"],
+      ["r8", "tech", "occ.law", "산업안전보건법", "산업 안전 보건 법률"]
+    ]},
+    {"posting_id": "P40-nur-health-content", "company": "가상기업 웰니스랩", "position": "보건 교육 콘텐츠 기획자", "family": "nur", "role": "fusion", "fusion_with": "vid", "requirements": [
+      ["r1", "required", "nur.patient-edu", "환자·일반인 대상 건강 교육 자료를 만든 경험", "환자와 일반인을 위한 건강 교육물을 만든 경험"],
+      ["r2", "required", "nur.clinical", "정확한 의학 정보를 판별할 수 있는 임상 지식", "의료 정보가 맞는지 가릴 수 있는 진료 지식"],
+      ["r3", "required", "vid.premiere", "교육 영상을 직접 편집할 수 있는 분", "교육용 동영상을 스스로 편집할 수 있는 분"],
+      ["r4", "required", "vid.shortform", "건강 정보를 짧은 영상으로 기획한 경험", "건강 내용을 짧은 영상으로 구상한 경험"],
+      ["r5", "preferred", "nur.license", "간호사 면허 소지자", "간호사 면허를 가진 분"],
+      ["r6", "preferred", "vid.subtitle", "자막과 그래픽으로 이해를 돕는 편집 경험", "글자와 그림을 넣어 이해를 도운 편집 경험"],
+      ["r7", "preferred", "mkt.sns", "교육 콘텐츠 채널 운영 경험", "교육 콘텐츠 계정을 운영한 경험"],
+      ["r8", "tech", "vid.premiere", "Premiere Pro, Vrew", "프리미어, 브루"]
+    ]}
+  ]
+}

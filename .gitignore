@@ -5,6 +5,7 @@ __pycache__/
 .venv/
 node_modules/
 .next/
+.vercel/
 .claude/settings.local.json
 
 # 실제 회사명, 공고 링크, 개인 취업 준비 자료

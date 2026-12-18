@@ -8,6 +8,22 @@ permissions:
   contents: read
 
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
   test:
     runs-on: ubuntu-latest
     services:
@@ -31,3 +47,4 @@ jobs:
       - run: python -m unittest discover -s scripts
       - run: python -m unittest discover -s contracts -t .
       - run: python -m unittest discover -s backend/tests -t .
+      - run: python -m unittest discover -s evals -t .

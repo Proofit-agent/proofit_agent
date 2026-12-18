@@ -126,6 +126,27 @@ class WorksTest(unittest.TestCase):
                 self.works.add_til("s", USER, title, text)
         self.assertEqual(self.profiles.get("s", USER).evidence, [])
 
+    def test_portfolio_is_one_document_and_not_evidence(self):
+        """#67: 제출용 포트폴리오는 사용자마다 한 편이다. 다시 붙여넣으면 새 버전으로 바뀌고, 근거 해시는 그대로다."""
+        self.works.add_til("s", USER, "작업 일지", "설문 응답을 집계했다")
+        before = hash_evidence(self.profiles.get("s", USER).evidence)
+        self.assertTrue(self.works.add_portfolio("s", USER, " 제출용 포트폴리오 ", "## 프로젝트\n설문 집계를 맡았다\n"))
+        saved = self.works.portfolio("s", USER)
+        self.assertEqual((saved.kind, saved.author_id, saved.title, saved.excerpt),
+                         (EvidenceKind.PORTFOLIO, SELF, "제출용 포트폴리오", "## 프로젝트\n설문 집계를 맡았다"))
+        self.assertFalse(self.works.add_portfolio("s", USER, "제출용 포트폴리오", "## 프로젝트\n설문 집계를 맡았다"))
+        self.assertTrue(self.works.add_portfolio("s", USER, "고친 포트폴리오", "## 프로젝트\n설문 집계와 시각화를 맡았다"))
+        evidence = self.profiles.get("s", USER).evidence
+        self.assertEqual([e.title for e in evidence if e.kind == EvidenceKind.PORTFOLIO], ["고친 포트폴리오"])
+        self.assertEqual(hash_evidence(evidence), before)  # 근거가 아니라서 재평가할 일이 없다
+        self.assertIsNone(self.works.portfolio("other", USER))
+
+    def test_portfolio_needs_title_and_text_within_limit(self):
+        for title, text in (("", "본문"), ("제목", "  "), ("제목", "가" * (works.MAX_PORTFOLIO + 1))):
+            with self.subTest(title=title, size=len(text)), self.assertRaises(ValueError):
+                self.works.add_portfolio("s", USER, title, text)
+        self.assertIsNone(self.works.portfolio("s", USER))
+
     def test_sessions_are_separate(self):
         self.works.add_til("s", USER, "제목", "본문")
         self.assertEqual(self.profiles.get("other", USER).evidence, [])

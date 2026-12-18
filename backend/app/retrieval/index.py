@@ -4,6 +4,10 @@
 - 같은 근거 ID와 버전을 다시 넣으면 적재하지 않는다. 버전이 바뀌면 그 근거의 청크를 모두 바꾼다
 - 벡터+BM25는 두 순위를 RRF(1/(60+순위)의 합)로 합친다. 점수의 크기가 달라도 순위만 쓰므로 섞을 수 있다
 - 임베딩이 없으면 BM25만 쓴다. 테스트와 모델 없이 돌리는 곳에서 쓴다
+- 공고 찾기처럼 근거가 질문일 때는 벡터 쪽 질문에만 저장소 설명을 붙일 수 있다(search의 vector_query,
+  with_project). 커밋 메시지가 세부 작업만 적어 무슨 프로젝트인지 빠진 경우를 메운다. BM25는 원래 글로 찾는다.
+  근거 색인(근거 찾기)에는 붙이지 않는다. 같은 저장소 커밋이 같은 설명을 달아 서로 비슷해지면 한 사용자의 근거
+  사이를 가르기 어려워져 예제 정답지 적중이 떨어졌다(#73)
 
 지금은 메모리에 둔다. pgvector는 DB가 들어오면 같은 방법(add, search)으로 바꿔 넣는다.
 """
@@ -18,11 +22,12 @@ from typing import Literal, Protocol
 from unicodedata import normalize
 
 from backend.app.retrieval.chunks import Chunk, split
-from contracts import Evidence
+from contracts import Evidence, EvidenceKind
 
 Mode = Literal["vector", "bm25", "hybrid"]
 DEFAULT_EMBEDDING_MODEL = "text-embedding-3-small"  # OPENAI_EMBEDDING_MODEL로 바꿀 수 있다
 RRF_K = 60
+COMMIT_URL = re.compile(r"https://github\.com/([\w-]+/[\w.-]+?)/commit/", re.ASCII)
 K1, B = 1.5, 0.75  # BM25의 일반적인 값
 
 
@@ -82,6 +87,19 @@ def terms(text: str) -> list[str]:
     return found
 
 
+def project_of(item: Evidence) -> str | None:
+    """커밋 근거가 속한 저장소(owner/name, 소문자). 커밋이 아니거나 커밋 주소가 없으면 None."""
+    if item.kind != EvidenceKind.COMMIT or not item.url or not (match := COMMIT_URL.match(item.url)):
+        return None
+    return match[1].casefold()
+
+
+def with_project(text: str, description: str | None) -> str:
+    """벡터 검색용 질문 글. 설명이 없으면 원래 글 그대로다."""
+    description = " ".join((description or "").split())
+    return f"[프로젝트: {description}]\n{text}" if description else text
+
+
 @dataclass(frozen=True)
 class Hit:
     chunk: Chunk
@@ -124,8 +142,13 @@ class Index:
         self._versions |= {i: item.version for i, item in new.items()}
         return list(new)
 
-    def search(self, query: str, k: int = 5, mode: Mode | None = None) -> list[Hit]:
-        """높은 순서로 k개. BM25는 낱말이 하나도 겹치지 않는 청크를 돌려주지 않는다."""
+    def search(self, query: str, k: int = 5, mode: Mode | None = None, vector_query: str | None = None) -> list[Hit]:
+        """높은 순서로 k개. BM25는 낱말이 하나도 겹치지 않는 청크를 돌려주지 않는다.
+
+        vector_query를 주면 벡터 검색은 그 글로, BM25는 query로 찾는다. 질문이 근거일 때(공고 찾기) 저장소 설명을
+        벡터 쪽 질문에만 붙이는 데 쓴다(with_project).
+        """
+        vector_query = vector_query or query
         mode = mode or self.modes[-1]
         if mode not in self.modes:
             raise ValueError(f"임베딩이 없으면 {mode} 검색을 할 수 없다.")
@@ -134,10 +157,10 @@ class Index:
         if mode == "bm25":
             ranked = self._bm25(query)
         elif mode == "vector":
-            ranked = self._vector(query)
+            ranked = self._vector(vector_query)
         else:
             scores: dict[int, float] = {}
-            for found in (self._bm25(query), self._vector(query)):
+            for found in (self._bm25(query), self._vector(vector_query)):
                 for rank, (n, _) in enumerate(found, 1):
                     scores[n] = scores.get(n, 0) + 1 / (RRF_K + rank)
             ranked = sorted(scores.items(), key=lambda pair: (-pair[1], pair[0]))
