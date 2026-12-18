@@ -2,3 +2,7 @@ AutoRAG==0.3.28
 kiwipiepy==0.26.0
 rank-bm25==0.2.2
 pydantic>=2.10,<3
+# Local multilingual E5 for the hybrid experiment.
+huggingface-hub==2.8.0
+onnxruntime==1.32.0
+tokenizers==0.23.3
