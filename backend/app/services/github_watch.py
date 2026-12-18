@@ -11,6 +11,7 @@
 - 근거를 저장한 뒤 확인 위치를 옮긴다. 도중에 멈추면 같은 push를 다시 보지만 저장한 커밋은 건너뛴다
 - 같은 사용자의 확인은 한 번에 하나만 돈다. 돌고 있으면 running으로 바로 돌려준다
 """
+import json
 import threading
 from collections.abc import Callable, Collection, Iterator
 from contextlib import AbstractContextManager, contextmanager, nullcontext
@@ -18,6 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
 
+from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
 from backend.app.services.profiles import Profiles
@@ -64,8 +66,8 @@ class Watches(Protocol):
 
     def delete(self, key: Key) -> None: ...
 
-    def keys(self) -> list[Key]:
-        """정기 확인 대상."""
+    def keys(self, limit: int | None = None) -> list[Key]:
+        """정기 확인 대상. 오래 확인하지 않은 사용자부터."""
 
     def claim(self, key: Key) -> AbstractContextManager[bool]:
         """그 사용자의 확인을 시작해도 되면 True. 다른 확인이 돌고 있으면 False."""
@@ -92,9 +94,9 @@ class MemoryWatches:
         with self._lock:
             self._items.pop(key, None)
 
-    def keys(self) -> list[Key]:
+    def keys(self, limit: int | None = None) -> list[Key]:
         with self._lock:
-            return sorted(self._items)
+            return sorted(self._items, key=lambda k: (self._items[k].checked_at, k))[:limit]
 
     @contextmanager
     def claim(self, key: Key) -> Iterator[bool]:
@@ -110,6 +112,52 @@ class MemoryWatches:
             if claimed:
                 with self._lock:
                     self._busy.discard(key)
+
+
+class PostgresWatches:
+    """proofit_private.github_watches. 세션 행을 지우면 함께 지워진다.
+
+    claim은 잠금용 풀의 연결에서 사용자별 권고 잠금을 트랜잭션 동안 쥔다. 인스턴스가 달라도 같은 사용자를
+    동시에 확인하지 않고, 인스턴스가 꺼지면 연결이 끊겨 잠금이 풀린다.
+    """
+
+    def __init__(self, connections, locks) -> None:
+        self._connections, self._locks = connections, locks
+
+    def get(self, key: Key) -> Watch | None:
+        with self._connections.connection() as conn:
+            row = conn.execute("select watch from github_watches where session_id=%s and user_id=%s", key).fetchone()
+        return Watch.model_validate(row["watch"]) if row else None
+
+    def put(self, key: Key, watch: Watch) -> None:
+        # 세션이 이미 지워졌으면 행을 만들지 않는다
+        with self._connections.connection() as conn:
+            conn.execute("""
+                insert into github_watches (session_id, user_id, watch, checked_at)
+                select session_id, %s, %s, %s from sessions where session_id=%s
+                on conflict (session_id, user_id) do update set watch=excluded.watch, checked_at=excluded.checked_at
+            """, (key[1], Jsonb(watch.model_dump(mode="json")), watch.checked_at, key[0]))
+
+    def delete(self, key: Key) -> None:
+        with self._connections.connection() as conn:
+            conn.execute("delete from github_watches where session_id=%s and user_id=%s", key)
+
+    def keys(self, limit: int | None = None) -> list[Key]:
+        with self._connections.connection() as conn:
+            rows = conn.execute("""
+                select session_id, user_id from github_watches join sessions using (session_id)
+                where expires_at > now() order by checked_at, session_id, user_id limit %s
+            """, (limit,)).fetchall()
+        return [(r["session_id"], r["user_id"]) for r in rows]
+
+    @contextmanager
+    def claim(self, key: Key) -> Iterator[bool]:
+        with self._locks.connection() as conn, conn.transaction():
+            # 확인이 멈춰도 DB가 연결을 끊어 잠금을 푼다. GitHub 요청은 각각 15초 안에 끝난다
+            conn.execute("select set_config('idle_in_transaction_session_timeout', '600000', true)")
+            row = conn.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 118)) as ok",
+                               (json.dumps(list(key)),)).fetchone()
+            yield bool(row["ok"])
 
 
 class GitHubWatch:

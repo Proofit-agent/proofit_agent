@@ -5,11 +5,13 @@ import threading
 import unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
 from fastapi.testclient import TestClient
 
+from backend.app.api import github_watch as github_watch_routes
 from backend.app.api.live import create_live_app
 from backend.app.services import github_watch
 from backend.app.services.github_watch import GitHubWatch, MemoryWatches, NotWatching
@@ -240,6 +242,30 @@ class WatchTest(unittest.TestCase):
             watch.check(*USER)
         self.assertEqual(self.watches.get(USER).last_event_at, before)
         self.assertEqual(self.check().added, [f"me/side@{'f' * 40}"])
+
+
+class CronTest(WatchTest):
+    def app(self):
+        return SimpleNamespace(state=SimpleNamespace(github_watch=self.watch, github_watches=self.watches))
+
+    def test_check_all_continues_past_failures(self):
+        self.register()
+        self.watches.put(("s", "broken"), self.watches.get(USER).model_copy(update={"login": "nobody"}))
+        self.world.push("org/team-app", mine("4"))
+        self.now += timedelta(minutes=30)
+        self.world.clock = self.now
+        stats = github_watch_routes.check_all(self.app())
+        self.assertEqual(stats, {"checked": 1, "added": 1, "failures": 1})
+
+    def test_cron_needs_the_secret(self):
+        def request(auth):
+            return SimpleNamespace(headers={"authorization": auth} if auth else {})
+        with patch.dict(os.environ, CRON_SECRET="secret"):
+            self.assertTrue(github_watch_routes.authorized(request("Bearer secret")))
+            self.assertFalse(github_watch_routes.authorized(request("Bearer wrong")))
+            self.assertFalse(github_watch_routes.authorized(request(None)))
+        with patch.dict(os.environ, CRON_SECRET=""):
+            self.assertFalse(github_watch_routes.authorized(request("Bearer ")))
 
 
 class WatchApiTest(unittest.TestCase):
