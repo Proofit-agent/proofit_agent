@@ -54,6 +54,9 @@ class GraphState(AgentState, total=False):
     held: bool  # SILENT(중복·무관한 작업물) 뒤에도 보류 공고를 다시 찾는다
     done_posting: Posting
     done_evidence_hash: str
+    # matches를 실제로 만든 근거의 해시(#115). 요건이 그대로라 이전 matches를 둔 사건에서는 바꾸지 않는다
+    fit_evidence_hash: str
+    fit_author_ids: list[str]
 
 
 def memory_checkpointer() -> InMemorySaver:
@@ -118,7 +121,11 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
         return update
 
     def fit(state: GraphState) -> GraphState:
-        return call(agents, "fit", state)
+        update = call(agents, "fit", state)
+        # 실제 탐색한 경우에만 작성자와 해시를 함께 갱신한다. 판단 결과가 같아도 근거는 달라질 수 있다.
+        if "fit_author_ids" in update:
+            update = {**update, "fit_evidence_hash": state["event"].evidence_hash}
+        return update
 
     def retry(state: GraphState) -> GraphState:
         return {"retry_count": state["retry_count"] + 1}
