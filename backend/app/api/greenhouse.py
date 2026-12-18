@@ -3,7 +3,8 @@
 uvicorn --factory backend.app.api.greenhouse:create_app
 로컬 HTTP는 COOKIE_SECURE=0. /inbox?user=guest에서 저장하고 알림을 확인한다.
 한 프로세스에서 시작할 때와 매 수집 완료 30분 뒤에 실행한다(GREENHOUSE_INTERVAL_SECONDS).
-기본은 DB에 등록된 공고를 갱신한다. 신규 공고도 추출할 보드는 GREENHOUSE_BOARDS에 쉼표로 구분한다.
+정기 수집은 developer_jobs의 다섯 보드(BOARDS)에서 마감 전인 국내 개발자 공고만 새로 가져온다.
+이미 저장된 공고는 보드·직무 필터와 마감에 상관없이 계속 갱신하고, 맞춤 추천 후보에는 필터를 통과한 공고만 넣는다.
 """
 import asyncio
 import json
@@ -22,6 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from psycopg_pool import PoolTimeout
 
 from backend.app import db
+from backend.app.services.developer_jobs import BOARDS
 from backend.app.api.live import create_live_app, live_agents
 from backend.app.api.work_jobs import hold
 from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect, recommend_fresh
@@ -87,7 +89,7 @@ def create_app(*, serverless=False) -> FastAPI:
     interval = int(os.getenv("GREENHOUSE_INTERVAL_SECONDS", "1800"))
     if interval < 60:
         raise ValueError("수집 주기는 최소 60초입니다.")
-    boards = os.getenv("GREENHOUSE_BOARDS", "").split(",")
+    boards = list(BOARDS)
     app = create_live_app(serverless=True) if serverless else create_live_app()
     original = app.router.lifespan_context
 

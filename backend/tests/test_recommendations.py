@@ -296,8 +296,11 @@ class BatchTest(unittest.TestCase):
             self.assertEqual(client.get("/api/outbox").json(), [])
 
     def test_collection_only_runs_for_opted_in_users(self):
+        # 예제 보드의 설문 분석 공고는 국내 개발자 필터 밖이다. 추천 후보(fresh)는 필터를 통과한 공고만 받으므로
+        # 이 테스트에서는 필터를 통과한 것으로 보고 옵트인 사용자에게만 추천하는지를 본다
         with self.client() as client, patch("backend.app.services.greenhouse_watch.list_postings",
                                            return_value=[self.source]), \
+                patch("backend.app.services.greenhouse_watch.eligible", return_value=True), \
                 patch("backend.app.services.recommendations.default_llm", return_value=self.model):
             fresh = []
             self.assertEqual(collect(test_db.URL, None, [], fresh), 0)
