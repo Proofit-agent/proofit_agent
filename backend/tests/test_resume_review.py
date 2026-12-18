@@ -93,6 +93,47 @@ class ResumeReviewTest(unittest.TestCase):
                 retry = self.author.invoke.call_args.args[0]
                 self.assertIn("수치나 단위", retry[-1][1])
 
+    def test_ordinary_words_are_not_counted_as_new_numbers(self):
+        """#102 리뷰: '사원', '사건', '이원화', '만일', 'one of', 'first'는 수치가 아니다. 재시도 없이 통과한다."""
+        for after in (
+            "신입 사원 교육용 고객 인터뷰 12건을 진행했습니다.",
+            "장애 사건 대응을 위해 고객 인터뷰 12건을 진행했습니다.",
+            "데이터 이원화를 위해 고객 인터뷰 12건을 진행했습니다.",
+            "만일의 장애에 대비해 고객 인터뷰 12건을 진행했습니다.",
+            "As one of the owners, I ran 12건 customer interviews.",
+            "The first API used 고객 인터뷰 12건 results.",
+        ):
+            with self.subTest(after=after):
+                draft = sample()
+                draft.edits[0].after = after
+                self.author.invoke.reset_mock()
+                self.author.invoke.side_effect = None
+                self.author.invoke.return_value = draft
+                self.assertEqual(review_resume(RESUME, POSTING, llm=self.model).edits[0].after, after)
+                self.author.invoke.assert_called_once()
+
+    def test_bulleted_resume_line_can_be_quoted_without_its_bullet(self):
+        """#102 리뷰: 글머리표나 번호로 시작하는 이력서 줄도 기호를 뺀 인용으로 고칠 수 있다."""
+        first = RESUME.splitlines()[0]
+        for marker in ("- ", "• ", "* ", "1. ", "  2) "):
+            with self.subTest(marker=marker):
+                resume = marker + first + "\n" + RESUME.splitlines()[1]
+                self.author.invoke.reset_mock()
+                self.author.invoke.return_value = sample()
+                self.assertEqual(review_resume(resume, POSTING, llm=self.model), sample())
+                self.author.invoke.assert_called_once()
+
+    def test_metric_note_prefix_without_trailing_space(self):
+        """#102 리뷰: '[지표 확인 필요]' 바로 뒤에 콜론이 와도 받는다. 접두어가 없으면 여전히 거절한다."""
+        draft = sample()
+        draft.edits[0].metric_to_confirm = "[지표 확인 필요]: 분류 결과를 쓴 업무가 있었나요?"
+        self.author.invoke.return_value = draft
+        self.assertEqual(review_resume(RESUME, POSTING, llm=self.model), draft)
+        draft = sample()
+        draft.edits[0].metric_to_confirm = "분류 결과를 쓴 업무가 있었나요?"
+        self.author.invoke.side_effect = [draft, sample()]
+        self.assertEqual(review_resume(RESUME, POSTING, llm=self.model), sample())
+
     def test_semantic_review_rejects_claim_even_with_same_number(self):
         draft = sample()
         draft.edits[0].after = "팀을 이끌어 고객 인터뷰 12건을 설계했습니다."

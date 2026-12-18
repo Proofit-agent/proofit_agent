@@ -140,7 +140,7 @@ export default function Home() {
     fromDiscovery.current = false;
     pendingPosting.current = null;
     runId.current++;
-    setResumeOpen(false);
+    // 세션이 끝나도(401) 진단 폼에 붙여 넣은 이력서와 공고는 남긴다. 다시 시도할 수 있게 한다.
     reading.current++;
     setChat([]);
     setAlerts([]);
@@ -847,6 +847,7 @@ export default function Home() {
                   task("초기화하는 중", async () => {
                     await api("/session", "DELETE");
                     clear();
+                    setResumeOpen(false);
                     session.current = null;
                     await start();
                   })

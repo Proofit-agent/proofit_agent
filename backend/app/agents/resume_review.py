@@ -115,24 +115,32 @@ class _Verification(BaseModel):
     rejected: list[int] = Field(max_length=20)
 
 
+# 영어는 기수만 센다. 서수(first)나 "one of the"처럼 수량이 아닌 쓰임은 세지 않는다.
 _ENGLISH_NUMBERS = (
     "zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|"
     "fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|"
-    "eighty|ninety|hundred|thousand|million|billion|first|second|third|twice|double|triple"
+    "eighty|ninety|hundred|thousand|million|billion"
 )
+_NOT_A_COUNT = "of|the|a|an|and|or|to|in|on|at|by|for|with|from|as|is|was|are|were"
+# 한글 수사는 단어 중간(예: '이원화', '신입 사원'의 '사원')을 세지 않도록 앞에 한글이 없어야 한다.
+# 한 글자 한자어 수사(사·이·일…)는 '사원', '사건', '만일', '오일'처럼 흔한 낱말과 겹쳐 낱말이 되기 어려운 단위만 센다.
 _NUMBER = re.compile(
-    rf"[$€₩]?\s*[+-]?(?:[0-9]{{1,3}}(?:,[0-9]{{3}})+|[0-9]+)(?:\.[0-9]+)?"
+    r"[$€₩]?\s*[+-]?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?"
     r"(?:\s*(?:%|퍼센트|억원|만원|시간|개월|건|명|개|년|월|일|배|원|[kmb]\b))?"
-    rf"|\b(?:{_ENGLISH_NUMBERS})\b"
-    r"|(?:[한두세네]|다섯|여섯|일곱|여덟|아홉|열|[일이삼사오육칠팔구십백천만억]+)\s*"
-    r"(?:퍼센트|억원|만원|시간|개월|건|명|개|년|월|일|배|원)",
+    rf"|\b(?P<english>{_ENGLISH_NUMBERS}|twice|triple)\b(?=\s+(?!(?:{_NOT_A_COUNT})\b)[a-z]|\s*$|\s*[.,;:)])"
+    r"|(?<![가-힣])(?:"
+    r"(?:[일이삼사오육칠팔구십백천만억]{2,})\s*(?:퍼센트|억원|만원|시간|개월|건|명|개|년|월|일|배|원)"
+    r"|[일이삼사오육칠팔구십백천만억]\s*(?:퍼센트|억원|만원|시간|개월|년|배)"
+    r"|(?:[한두세네]|다섯|여섯|일곱|여덟|아홉|열)\s*(?:시간|개월|건|명|개|년|배)"
+    r")",
     re.IGNORECASE,
 )
 
 
 def _quantities(text: str) -> Counter:
     normalized = unicodedata.normalize("NFKC", text)
-    return Counter(re.sub(r"[\s,]", "", match[0]).casefold() for match in _NUMBER.finditer(normalized))
+    return Counter(re.sub(r"[\s,]", "", match["english"] or match[0]).casefold()
+                   for match in _NUMBER.finditer(normalized))
 
 
 def _quote(quote: str, source: str, label: str) -> None:
@@ -156,7 +164,8 @@ def _check(review: ResumeReview, resume: str, posting: str) -> None:
     for edit in review.edits:
         _quote(edit.before, resume, "수정 전 이력서")
         # 주어를 잘라내거나 같은 문구가 두 곳에 있어 편집 대상이 모호한 경우는 받지 않는다.
-        block = re.compile(r"(?m)^[ \t]*" + re.escape(edit.before.strip()) + r"[ \t]*\r?$")
+        # 이력서 줄 앞의 글머리표나 번호는 빼고 인용해도 같은 줄로 본다.
+        block = re.compile(r"(?m)^[ \t]*(?:[-*•·▪◦]|\d+[.)])?[ \t]*" + re.escape(edit.before.strip()) + r"[ \t]*\r?$")
         if len(block.findall(resume)) != 1:
             raise ResumeReviewError("수정 전 문장은 위치를 식별할 수 있는 온전한 이력서 줄로 써 주세요.")
         _quote(edit.posting_quote, posting, "채용 공고")
@@ -165,7 +174,7 @@ def _check(review: ResumeReview, resume: str, posting: str) -> None:
         if _quantities(edit.after) - _quantities(edit.before):
             raise ResumeReviewError("수정 전 원문에 없는 수치나 단위를 수정안에 쓰지 마세요.")
         if "[지표 확인 필요]" in edit.after or (
-            edit.metric_to_confirm is not None and not edit.metric_to_confirm.startswith("[지표 확인 필요] ")
+            edit.metric_to_confirm is not None and not edit.metric_to_confirm.lstrip().startswith("[지표 확인 필요]")
         ):
             raise ResumeReviewError("확인할 지표는 수정 문장 밖에 표시해 주세요.")
 
