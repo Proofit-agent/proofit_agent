@@ -54,9 +54,9 @@ class GraphState(AgentState, total=False):
     # 끝까지 처리한 사건의 기록. 중간에 실패한 사건은 남기지 않아 다시 보낼 수 있다.
     done_event_ids: list[str]
     held: bool  # SILENT(중복·무관한 작업물) 뒤에도 보류 공고를 다시 찾는다
+    retried: bool  # HOLD 뒤 다시 읽은 근거가 달라 다시 판단한다
     done_posting: Posting
     done_evidence_hash: str
-    retried: bool  # HOLD 뒤 다시 읽은 근거가 달라 다시 판단한다
 
 
 def memory_checkpointer() -> InMemorySaver:
