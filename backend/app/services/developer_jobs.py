@@ -13,7 +13,9 @@ KOREA = re.compile(
 EXCLUDE = re.compile(
     r"관심\s*등록|인재\s*풀|expression of interest|talent pool|business development|"
     r"\b(?:director|manager|recruiter|sales|support engineer|head of|pd|pm)\b|사업\s*개발|채용\s*담당|"
-    r"매니저|팀장|기획"
+    r"매니저|팀장|기획|"
+    # 데이터센터·시설 운영처럼 개발 단어(data, security, infra)가 들어가도 설비 직무인 제목
+    r"data\s*cent(?:er|re)|facilit(?:y|ies)|physical security|데이터\s*센터|시설|설비"
 )
 DEVELOPMENT = re.compile(
     r"\b(?:software|s/w|back[ -]?end|front[ -]?end|full[ -]?stack|ios|android|mobile|"

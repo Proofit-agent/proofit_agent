@@ -17,6 +17,14 @@ class FilterTest(unittest.TestCase):
         for title in ("게임 개발 PD", "앱 개발 매니저", "게임 개발 팀장", "서비스 기획 (게임 개발)"):
             self.assertFalse(eligible(replace(JOB, title=title)), title)
 
+    def test_facility_titles_are_excluded(self):
+        for title in ("Engineer, Data Center Operations", "Physical Security Engineer",
+                      "Data Center Infrastructure Engineer", "Facility Engineer", "Data Centre Engineer",
+                      "데이터센터 인프라 엔지니어", "시설 보안 엔지니어"):
+            self.assertFalse(eligible(replace(JOB, title=title)), title)
+        for title in ("Data Analytics Engineer", "Software Engineer, Data", "Security Engineer - 인프라"):
+            self.assertTrue(eligible(replace(JOB, title=title)), title)
+
     def test_engineer_titles_pass(self):
         for title in ("Engineer, Backend", "Security Engineer", "QA Engineer", "Infrastructure Engineer",
                       "Product Engineer", "보안 엔지니어", "인프라 엔지니어", "QA 엔지니어"):
