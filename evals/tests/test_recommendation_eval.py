@@ -142,8 +142,16 @@ class RecommendationEvalTest(unittest.TestCase):
         total = ev.tally([run, dict(run)])
         self.assertEqual((total["relevant_picks"], total["relevant_possible"]), (2, 6))
 
-    def test_strict_outcome_fails_runs_with_an_invalid_pick(self):
-        """운영은 strict=True라 원문에 없는 답이 하나라도 있으면 그 실행이 실패한다."""
+    def test_removed_bullet_uses_original_title(self):
+        posting = self.posting(2)
+        line = next(iter(self.titles))
+        pick = self.pick(posting, line.removeprefix("- "), self.proven(posting).requirement_id)
+        self.assertEqual(ev.replay([pick], self.by_id, self.lines), ["used"])
+        row = ev.pick_row(self.user, pick, self.by_id, self.titles, self.labels, "used")
+        self.assertEqual((row["source_line"], row["line_kind"]), (line, "experience"))
+        self.assertNotEqual(row["line"], line)
+
+    def test_invalid_pick_keeps_other_valid_picks(self):
         def pick(state):
             return {"state": state, "relevance": 2, "relevance_relabel": 2, "requirement_proven": True,
                     "line_kind": "direction", "line_proves_requirement": None}
@@ -151,7 +159,7 @@ class RecommendationEvalTest(unittest.TestCase):
         base = {"candidates": [], "relevant_offered": 3, "calls": 1, "input_tokens": 0, "output_tokens": 0,
                 "cost": 0, "cost_complete": True}
         total = ev.tally([base | {"picks": [pick("used"), pick("invalid")]}, base | {"picks": [pick("used")]}])
-        self.assertEqual((total["strict_failed"], total["strict_relevant_picks"], total["relevant_picks"]), (1, 1, 2))
+        self.assertEqual((total["runs_with_invalid_picks"], total["relevant_picks"]), (1, 2))
 
     def test_evaluate_records_picks_candidates_and_failures(self):
         posting = self.posting(2)
