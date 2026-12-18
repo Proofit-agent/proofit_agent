@@ -6,9 +6,9 @@ from langchain_core.language_models.fake_chat_models import FakeMessagesListChat
 from langchain_core.messages import AIMessage
 
 from backend.app.agents.base import AgentFailure
-from backend.app.agents.fit_search import NEARBY, FitSearchError, Quote, find_support, search
+from backend.app.agents.fit_search import NEARBY, FitSearchError, Quote, document_only_ids, find_support, search
 from backend.tests.test_retrieval import FakeEmbeddings
-from contracts import Evidence, MatchStatus, Requirement
+from contracts import Evidence, MatchStatus, Requirement, RequirementLevel
 
 RAG = Requirement(requirement_id="rag", text="RAG 자료 전처리", level="required")
 EVAL = Requirement(requirement_id="eval", text="LLM 평가 경험", level="required")
@@ -263,3 +263,24 @@ class FitSearchTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DocumentOnlyTest(unittest.TestCase):
+    """S05: 제출 자료처럼 문서만 갖추면 되는 요건을 가린다."""
+
+    def ask(self, *verdicts):
+        model = FakeModel(responses=[call("_DocumentAnswer", requirements=[
+            {"requirement_id": i, "document_only": d} for i, d in verdicts])], seen=[])
+        docs = Requirement(requirement_id="project-docs", text="이력서와 프로젝트 자료 제출", level=RequirementLevel.REQUIRED)
+        found = document_only_ids([docs, RAG], model)
+        return found, model
+
+    def test_keeps_only_asked_requirements_marked_document_only(self):
+        found, model = self.ask(("project-docs", True), ("rag", False), ("other", True))
+        self.assertEqual(found, {"project-docs"})
+        self.assertIn("이력서와 프로젝트 자료 제출", str(model.seen[0][-1].content))
+
+    def test_no_requirements_no_model_call(self):
+        model = FakeModel(responses=[], seen=[])
+        self.assertEqual(document_only_ids([], model), set())
+        self.assertEqual(model.seen, [])

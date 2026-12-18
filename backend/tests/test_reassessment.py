@@ -493,3 +493,138 @@ class FitAgentTest(TestCase):
                          (MatchStatus.PARTIAL, ["RAG-CHUNK"], ["resume-1"]))
         prompt = " ".join(str(m.content) for m in model.seen[0])
         self.assertNotIn("설명서를 제목 기준으로 청킹했다", prompt)  # 포트폴리오 문서는 도구로만 본다
+
+
+class DocumentOnlyFitAgentTest(TestCase):
+    """S05: 실제 적합도 자리에서 문서만 갖추면 되는 요건은 연습 없이 준비 완료다. 모델은 가짜다."""
+
+    def setUp(self):
+        import json
+        from backend.app.agents.fake import EXAMPLES, _user
+
+        items = {e["evidence_id"]: Evidence(**e) for e in json.loads(
+            (EXAMPLES / "portfolios" / "evidence.json").read_text(encoding="utf-8"))["items"]}
+        self.user = _user("A-docs")
+        self.items = [items[i] for i in self.user["registered_evidence_ids"]]
+        self.asked = []
+
+    def classify(self, requirements):
+        self.asked.append(sorted(r.requirement_id for r in requirements))
+        return {"project-docs"}
+
+    def handle(self, practice_done):
+        return self.app(practice_done).handle(example_event("v2", "A-docs", "learning-agent-junior", 2))
+
+    def app(self, practice_done, posting=FAKE_AGENTS.posting):
+        from backend.tests.test_fit_search import APPROVE_ALL, FakeModel, answer, item
+
+        profiles = MemoryProfiles()
+        profiles.put("session-1", "A-docs", Profile(
+            evidence=self.items, confirmed_author_ids=self.user["confirmed_author_ids"],
+            preparation=Preparation(practice_done=practice_done, document_done=self.user["document_done"])))
+        line = next(i for i in self.items if i.evidence_id == "RAG-CALC").excerpt.splitlines()[0]
+        model = FakeModel(responses=[answer(item("llm-eval", ("RAG-CALC", line), status="partial")), APPROVE_ALL],
+                          seen=[])
+        # 테스트가 self.classify를 중간에 바꿀 수 있게 부를 때마다 읽는다
+        return Orchestrator(replace(FAKE_AGENTS, posting=posting, experience=experience_agent(profiles),
+                                    fit=fit_agent(profiles, llm=model, classify=lambda r: self.classify(r))),
+                            MemoryOutbox(), memory_checkpointer())
+
+    def broken(self, requirements):
+        from backend.app.agents.fit_search import FitSearchError
+        self.asked.append(sorted(r.requirement_id for r in requirements))
+        raise FitSearchError("분류 실패")
+
+    def test_unchanged_requirements_stay_silent_without_classifying(self):
+        """#97 리뷰: 요건이 그대로인 공고는 분류기를 부르지 않고 SILENT다. 분류기가 실패하는 상태여도 같다."""
+        app = self.app([])
+        self.assertEqual(app.handle(example_event("v2", "A-docs", "learning-agent-junior", 2)).decision,
+                         Decision.ACTION)
+        self.asked.clear()
+        self.classify = self.broken
+        again = app.handle(example_event("v2-again", "A-docs", "learning-agent-junior", 2))
+        self.assertEqual(again.decision, Decision.SILENT)
+        self.assertEqual(self.asked, [])
+
+    def test_closed_posting_stays_silent_without_classifying(self):
+        """#97 리뷰: 마감된 공고는 분류기를 부르지 않고 SILENT다. 분류기가 실패하는 상태여도 같다."""
+        def closed(state):
+            update = FAKE_AGENTS.posting(state)
+            return {**update, "posting": update["posting"].model_copy(
+                update={"deadline": datetime(2020, 1, 1, tzinfo=timezone.utc)})}
+        self.classify = self.broken
+        response = self.app([], posting=closed).handle(example_event("v2", "A-docs", "learning-agent-junior", 2))
+        self.assertEqual(response.decision, Decision.SILENT)
+        self.assertEqual(self.asked, [])
+
+    def test_practice_done_turns_action_into_silent(self):
+        before = self.handle([])
+        self.assertEqual(before.decision, Decision.ACTION)
+        self.assertIsNone(before.approval_status)  # 문서는 끝났으니 질문만 낸다
+        self.assertEqual(self.asked, [["llm-eval", "project-docs"]])
+
+        self.asked.clear()
+        self.assertEqual(self.handle(["llm-eval"]).decision, Decision.SILENT)
+        self.assertEqual(self.asked, [["project-docs"]])
+
+    def test_without_classifier_answer_document_requirement_stays_pending(self):
+        self.classify = lambda requirements: set()
+        self.assertEqual(self.handle(["llm-eval"]).decision, Decision.HOLD)
+
+
+class ActionCitesJudgedRequirementTest(TestCase):
+    """#100: 적합도가 ACTION을 내면 이번에 다시 판단한 요건을 공고 인용으로 남긴다.
+
+    지원 전략(strategy._plan)은 같은 공고·버전의 공고 인용(location=요건 ID)에 해당하는 요건만 문장·질문 대상으로 잡는다.
+    그래서 ACTION마다 그런 요건이 하나 이상 있고, 그 요건에 인용된 본인 근거가 붙어 있어야 한다.
+    인용된 본인 근거는 모두 그런 요건 중 하나에 붙어 있어야 한다. 아니면 대비 팩이 근거를 쓰지 못한다.
+    """
+
+    CASES = [  # (사용자, 공고, 버전, 이번에 추가한 근거)
+        ("A", "learning-agent-junior", 2, ()),
+        ("A", "learning-agent-junior", 3, ()),
+        ("A-docs", "learning-agent-junior", 2, ()),
+        ("B", "learning-agent-junior", 3, ()),
+        ("A", "edu-ai-service", 1, ()),
+        ("A-start", "edu-ai-service", 1, ("RAG-CHUNK", "RAG-TABLE")),
+        ("A-start", "learning-agent-junior", 3, ("RAG-LOG", "RAG-CALC")),
+    ]
+    USABLE = (MatchStatus.CONFIRMED, MatchStatus.PARTIAL, MatchStatus.SELF_REPORTED)
+
+    @staticmethod
+    def every_line(state):
+        """모델이 근거마다 첫 줄을 모든 요건에 인용했다고 친다. 같은 근거가 여러 요건에 붙는 가장 나쁜 경우다."""
+        def find(personal):
+            quotes = [Quote(e.evidence_id, e.excerpt.splitlines()[0]) for e in personal]
+            return {r.requirement_id: Support(
+                match=RequirementMatch(requirement_id=r.requirement_id, status=MatchStatus.PARTIAL), quotes=quotes)
+                for r in state["posting"].requirements}
+        return find
+
+    def evaluate(self, user, job, version, added, model):
+        state = {"event": example_event("e", user, job, version, added), "previous_posting": None}
+        state |= FAKE_AGENTS.posting(state)
+        state |= FAKE_AGENTS.experience(state)
+        return state, reassess(state, preferred_positions=[], verified_author_ids=["author-01"],
+                               requirement_terms=EXAMPLE_TERMS, find=self.every_line(state) if model else None)
+
+    def test_every_action_names_a_judged_requirement_with_cited_evidence(self):
+        actions = 0
+        for case in self.CASES:
+            for model in (False, True):
+                with self.subTest(case=case, model=model):
+                    state, result = self.evaluate(*case, model)
+                    if result["decision"] != Decision.ACTION:
+                        continue
+                    actions += 1
+                    posting = state["posting"]
+                    judged = {c.location for c in result["citations"] if c.source_type == SourceType.POSTING
+                              and c.source_id == posting.posting_id and c.source_version == str(posting.version)}
+                    self.assertTrue(judged)
+                    self.assertLessEqual(judged, {r.requirement_id for r in posting.requirements})
+                    cited = {c.source_id for c in result["citations"] if c.source_type == SourceType.EVIDENCE}
+                    carried = {i for m in result["matches"] if m.requirement_id in judged and m.status in self.USABLE
+                               for i in m.evidence_ids}
+                    self.assertTrue(cited)
+                    self.assertLessEqual(cited, carried)
+        self.assertGreaterEqual(actions, 8)  # 검사가 비어 있지 않게: 두 방식 모두에서 ACTION이 여러 번 나온다
