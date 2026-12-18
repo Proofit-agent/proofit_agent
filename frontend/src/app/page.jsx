@@ -26,6 +26,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
 import { Result } from "../components/Result";
@@ -120,6 +121,8 @@ export default function Home() {
   const [retry, setRetry] = useState(false);
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const resumeAnchor = useRef(null);
   const input = useRef(null),
     bottom = useRef(null);
   const pendingPosting = useRef(null);
@@ -137,6 +140,7 @@ export default function Home() {
     fromDiscovery.current = false;
     pendingPosting.current = null;
     runId.current++;
+    // 세션이 끝나도(401) 진단 폼에 붙여 넣은 이력서와 공고는 남긴다. 다시 시도할 수 있게 한다.
     reading.current++;
     setChat([]);
     setAlerts([]);
@@ -250,7 +254,8 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [checking]);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    if (chat.at(-1)?.resume) resumeAnchor.current?.scrollIntoView({ block: "start" });
+    else bottom.current?.scrollIntoView({ block: "end" });
   }, [chat, checking]);
 
   async function task(label, fn) {
@@ -283,6 +288,7 @@ export default function Home() {
     fromDiscovery.current = false;
     pendingPosting.current = null;
     setChat([]);
+    setResumeOpen(false);
     setDrafts({});
     setSide(false);
     setPanel("");
@@ -488,6 +494,16 @@ export default function Home() {
   const visible = list.filter((i) =>
     [i.company, i.position].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
   );
+  function reviewResume(fields) {
+    const current = runId.current;
+    task("이력서와 공고를 대조하고 있어요.", async () => {
+      const review = await api("/tools/resume-review", "POST", fields);
+      if (current !== runId.current) return;
+      append({ mine: "지원 공고에 맞춰 이력서 진단 요청" }, { resume: review });
+      setResumeOpen(false);
+    });
+  }
+
   const recent = posts.slice(0, 5);
   const nav = (key) => {
     const [name, Icon] = sections[key];
@@ -568,7 +584,7 @@ export default function Home() {
           </button>
         </header>
         <div className={chat.length ? "stage active" : "stage"}>
-          {!chat.length ? (
+          {!chat.length ? !resumeOpen && (
             <div className="welcome">
               <Flight />
               <h1>
@@ -585,7 +601,10 @@ export default function Home() {
           ) : (
             <div className="thread" aria-live="polite">
               {chat.map((m, i) =>
-                m.data ? (
+                m.resume ? (
+                  <ResumeReviewResult key={i} review={m.resume}
+                    anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
+                ) : m.data ? (
                   <Result key={i} data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
                 ) : (
                   <Fragment key={i}>
@@ -632,7 +651,14 @@ export default function Home() {
                 재평가 다시 시도
               </button>
             )}
-            <div className="composer">
+            {resumeOpen ? (
+              <ResumeReviewForm busy={!!busy} onSubmit={reviewResume} onCancel={() => setResumeOpen(false)} />
+            ) : (
+              <button className="resumeEntry" disabled={!online || !!busy} onClick={() => setResumeOpen(true)}>
+                <FileText aria-hidden="true" /> 이력서 진단
+              </button>
+            )}
+            <div className="composer" hidden={resumeOpen}>
               <textarea
                 ref={input}
                 aria-label={modeLabel}
@@ -669,7 +695,7 @@ export default function Home() {
                 </button>
               </div>
             </div>
-            {!chat.length && (
+            {!chat.length && !resumeOpen && (
               <div className="shortcuts">
                 {shortcuts.map(([key, Icon, title, desc]) => (
                   <button
@@ -821,6 +847,7 @@ export default function Home() {
                   task("초기화하는 중", async () => {
                     await api("/session", "DELETE");
                     clear();
+                    setResumeOpen(false);
                     session.current = null;
                     await start();
                   })
