@@ -21,7 +21,7 @@ def official_domain(posting_id, supplied):
     if not address:
         return ""
     url = urlsplit(address if "://" in address else "https://" + address)
-    if url.scheme != "https" or not DOMAIN.fullmatch(url.netloc):
+    if url.scheme != "https" or not DOMAIN.fullmatch(url.netloc) or url.netloc.endswith((".local", ".internal")):
         raise ValueError
     return url.netloc
 

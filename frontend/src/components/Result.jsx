@@ -1,4 +1,5 @@
 import { ChevronDown, Check, Sparkles } from "lucide-react";
+import { DeepInterview } from "./DeepInterview";
 import { reviewable, statuses } from "../lib/api.mjs";
 
 export function Result({ data, onAnswer, busy }) {
@@ -18,6 +19,7 @@ export function Result({ data, onAnswer, busy }) {
         {posting.company} · {posting.position}
       </h2>
       <p>{response?.reason}</p>
+      <DeepInterview key={JSON.stringify([posting.posting_id, posting.version])} posting={posting} disabled={busy} />
       {response?.ask_user && <p className="ask">{response.ask_user}</p>}
       <details>
         <summary>
