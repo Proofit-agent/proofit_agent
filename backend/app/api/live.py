@@ -120,7 +120,9 @@ def create_live_app(*, serverless=False) -> FastAPI:
         if not sessions.valid(session_id):
             raise db.SessionGone()
         try:
-            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None)
+            # Greenhouse 서버(greenhouse.create_app)가 판단 변화 알림을 연결한다(#111)
+            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None,
+                                     after_event=getattr(app.state, "on_reassessed", None))
         except PermissionError:
             raise db.SessionGone() from None
 

@@ -77,6 +77,9 @@ class WatchTest(unittest.TestCase):
             self.assertEqual(list(pool.map(lambda _: self.watch.pending(), range(2))), [0, 0])
         [alert] = self.watch.alerts("first", "A")
         self.assertEqual(alert["version"], 2)
+        # #111: 공고 정정으로 어떤 요건의 판단이 어떻게 바뀌었는지 알림에 남는다
+        self.assertEqual((alert["cause"], alert["decision"]), ("posting", "ACTION"))
+        self.assertEqual((alert["changes"]["decision_before"], alert["changes"]["decision_after"]), ("HOLD", "ACTION"))
         self.assertIsNone(alert["read_at"])
         self.assertNotIn("session_id", alert)
         self.assertEqual(self.watch.alerts("second", "A"), [])
@@ -160,6 +163,57 @@ class WatchTest(unittest.TestCase):
             self.assertEqual(test_db.count("greenhouse_watches"), 0)
         self.watch.recover()
         self.assertEqual(test_db.count("greenhouse_watches"), 1)
+
+    def test_work_added_alerts_only_saved_greenhouse_posting_once(self):
+        """#111·S08: 저장한 Greenhouse 공고가 작업물로 판단이 바뀌면 요건별 변화를 알린다. 붙여넣은 공고는 알림이 없다."""
+        import threading
+        from types import SimpleNamespace
+
+        from backend.app.services.postings import SavedPostings
+        from contracts import Event, EventType, Posting, hash_evidence
+
+        self.sync(replace(SOURCE, raw_text="필수 설문 분석"))
+        self.profiles.put("second", "A", Profile(confirmed_author_ids=["me"]))
+        self.save("second")
+        service = SavedPostings(self.agents, self.profiles, self.watch.outbox, self.watch.saver,
+                                SimpleNamespace(valid=lambda sid: True, lock=threading.RLock()), locks=test_db.LOCKS)
+        manual = Posting(posting_id="manual-job", version=1, company="c", position="p", raw_text="설문 분석",
+                         requirements=[Requirement(requirement_id="survey", text="설문 분석", level="required")])
+        self.assertEqual(service.receive("second", "A", manual).decision, Decision.HOLD)
+
+        def event(session_id, user_id, posting_id, version, added):
+            return Event(event_id=f"work-{version}-{added.evidence_hash}", type=EventType.EVIDENCE_ADDED,
+                         session_id=session_id, user_id=user_id, posting_id=posting_id, posting_version=version,
+                         evidence_ids=added.evidence_ids, evidence_hash=added.evidence_hash,
+                         received_at=datetime.now(timezone.utc))
+
+        def add(key, text):
+            item = Evidence(evidence_id=key, version="1", kind=EvidenceKind.COMMIT, author_id="me",
+                            title=key, excerpt=text, location="survey.py:1")
+            ids = self.profiles.add_evidence("second", "A", [item])
+            return SimpleNamespace(evidence_ids=ids,
+                                   evidence_hash=hash_evidence(self.profiles.get("second", "A").evidence))
+
+        works = SimpleNamespace(event=event)
+        service.reassess("second", "A", works, add("memo", "회의 기록"), after_event=self.watch.reassessed)
+        self.assertEqual(self.watch.alerts("second", "A"), [])  # 판단이 그대로면 알리지 않는다
+        added = add("own", "응답 집계")
+        result = service.reassess("second", "A", works, added, after_event=self.watch.reassessed)
+        self.assertEqual(result[KEY].decision, Decision.ACTION)
+        self.assertEqual(result["manual-job"].decision, Decision.ACTION)
+        [alert] = self.watch.alerts("second", "A")
+        self.assertEqual((alert["posting_id"], alert["cause"], alert["version"]), (KEY, "work", 2))
+        [row] = alert["changes"]["requirements"]
+        self.assertEqual((row["requirement_id"], row["text"], row["before"]), ("survey", "설문 분석", "unverified"))
+        self.assertIn(row["after"], ("confirmed", "partial"))
+        self.assertFalse(row["posting_changed"])
+        # 같은 사건을 다시 기록해도 하나다. 다른 세션·사용자에게는 보이지 않는다
+        graph = Orchestrator(self.agents, self.watch.outbox, self.watch.saver)
+        state = graph.state("second", "A", KEY)
+        self.watch.reassessed(state["event"], {}, state, state["response"])
+        self.assertEqual(len(self.watch.alerts("second", "A")), 1)
+        self.assertEqual(self.watch.alerts("first", "A"), [])
+        self.assertEqual(test_db.count("greenhouse_alerts"), 1)
 
     def test_expired_and_closed(self):
         self.save()
