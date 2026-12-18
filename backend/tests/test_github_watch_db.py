@@ -96,6 +96,32 @@ class PostgresWatchesTest(unittest.TestCase):
         with self.watches.claim(USER) as again:
             self.assertTrue(again)
 
+    def test_waiting_claim_gets_the_lock_once_it_is_free(self):
+        """#131 리뷰: 등록은 돌고 있는 확인을 기다린다. 너무 오래 걸리면 포기한다."""
+        from unittest import mock
+
+        from backend.app.services import github_watch
+
+        seen = []
+
+        def other(wait_for):
+            with self.watches.claim(USER, wait=True) as ok:
+                seen.append(ok)
+
+        with mock.patch.object(github_watch, "WAIT", timedelta(milliseconds=200)):
+            with self.watches.claim(USER):
+                thread = threading.Thread(target=other, args=(None,))
+                thread.start()
+                thread.join(5)
+            self.assertEqual(seen, [False])
+        with self.watches.claim(USER):
+            thread = threading.Thread(target=other, args=(None,))
+            thread.start()
+            thread.join(0.3)
+            self.assertTrue(thread.is_alive())  # 기다리는 중이다
+        thread.join(5)
+        self.assertEqual(seen, [False, True])
+
     def test_check_saves_evidence_and_moves_position(self):
         found = self.works.fetch_profile(*USER, "me", ["org/team-app"])
         self.works.save(*USER, found)

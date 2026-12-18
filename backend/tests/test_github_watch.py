@@ -271,6 +271,43 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(self.watches.keys(1), [other])
         self.assertEqual(self.watches.get(USER), broken)
 
+    def test_registering_during_a_check_waits_and_keeps_the_new_choice(self):
+        """#131 리뷰: 확인 도중 저장소 선택을 바꿔 다시 등록해도, 확인이 끝난 뒤 바꾼 선택이 남는다."""
+        self.register(("org/team-app", "me/side"))
+        found = self.works.fetch_profile(*USER, "me", ["org/team-app"], pending=[])
+        reading, release = threading.Event(), threading.Event()
+        pushes = self.watch._github.pushes
+
+        def slow(*args):
+            reading.set()
+            release.wait(5)
+            return pushes(*args)
+
+        self.now += timedelta(minutes=30)
+        with patch.object(self.watch._github, "pushes", slow):
+            checking = threading.Thread(target=self.watch.check, args=USER)
+            checking.start()
+            reading.wait(5)  # 확인이 활동 목록을 읽는 중이다
+            registering = threading.Thread(target=self.watch.register, args=(*USER, found.profile, found.chosen))
+            registering.start()
+            registering.join(0.2)
+            self.assertTrue(registering.is_alive())  # 등록은 버려지지 않고 확인이 끝나기를 기다린다
+            release.set()
+            checking.join(5)
+            registering.join(5)
+        self.assertEqual(self.watches.get(USER).excluded, ["me/old", "me/side"])
+        self.world.push("me/side", mine("e"))
+        self.world.push("org/team-app", mine("f"))
+        self.assertEqual(self.check().added, [f"org/team-app@{'f' * 40}"])  # 제외한 저장소의 커밋은 들어오지 않는다
+
+    def test_registration_gives_up_after_waiting(self):
+        self.register()
+        found = self.works.fetch_profile(*USER, "me", ["org/team-app"], pending=[])
+        with mock.patch.object(github_watch, "WAIT", timedelta(milliseconds=50)), self.watches.claim(USER):
+            with self.assertRaises(GitHubError):
+                self.watch.register(*USER, found.profile, found.chosen)
+        self.assertEqual(self.watches.get(USER).excluded, ["me/old"])  # 등록 전 선택 그대로다
+
     def test_one_check_at_a_time_per_user(self):
         self.register()
         with self.watches.claim(USER):
@@ -349,6 +386,19 @@ class WatchApiTest(unittest.TestCase):
         self.assertEqual(self.client.post(check).json()["added"], 0)
         listed = self.client.get("/api/users/guest/works").json()
         self.assertEqual(len(listed), 2)
+
+    def test_failed_registration_is_reported_and_commits_stay(self):
+        """#131 리뷰: 감지 등록이 실패하면 숨기지 않고 알린다. 넣은 커밋은 남고, 다시 넣으면 등록만 다시 한다."""
+        app = self.client.app
+        body = {"url": "me", "repos": ["org/team-app"]}
+        failing = GitHubError("새 작업을 확인하는 중이에요. 잠시 후 프로필을 다시 등록해 주세요.")
+        with patch.object(app.state.github_watch, "_register", side_effect=failing):
+            answer = self.client.post("/api/users/guest/works/github/profile", json=body)
+        self.assertEqual((answer.status_code, answer.json()["detail"]), (422, str(failing)))
+        self.assertEqual(len(self.client.get("/api/users/guest/works").json()), 1)
+        again = self.client.post("/api/users/guest/works/github/profile", json=body)
+        self.assertEqual((again.status_code, again.json()["evidence_ids"]), (200, []))
+        self.assertEqual(self.client.post("/api/users/guest/works/github/check").status_code, 200)
 
     def test_continuing_rounds_do_not_register_again(self):
         self.client.post("/api/users/guest/works/github/profile", json={"url": "me", "repos": ["org/team-app"]})

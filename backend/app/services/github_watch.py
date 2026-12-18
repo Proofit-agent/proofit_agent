@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Protocol
 
+import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
@@ -32,6 +33,7 @@ from contracts import EvidenceKind
 Key = tuple[str, str]  # (session_id, user_id)
 EVENT_DAYS = 80  # 공개 활동은 90일까지만 남는다. 이보다 오래 확인하지 않았으면 활동 목록을 믿지 않고 다시 훑는다
 LAG = timedelta(hours=6)  # GitHub 공개 활동이 목록에 늦게 나타날 수 있는 시간
+WAIT = timedelta(seconds=120)  # 등록이 돌고 있는 확인을 기다리는 시간. 확인은 보통 수 초에서 수십 초다
 OVERLAP = timedelta(days=1)  # 다시 훑을 때 마지막 확인보다 조금 앞부터 본다. 커밋 시각과 push 시각이 어긋날 수 있다
 
 
@@ -80,8 +82,11 @@ class Watches(Protocol):
     def attempted(self, key: Key, at: datetime) -> None:
         """확인에 실패해도 시도 시각을 남긴다. 실패하는 사용자가 정기 확인의 앞자리를 계속 차지하지 않는다(#131 리뷰)."""
 
-    def claim(self, key: Key) -> AbstractContextManager[bool]:
-        """그 사용자의 확인을 시작해도 되면 True. 다른 확인이 돌고 있으면 False."""
+    def claim(self, key: Key, wait: bool = False) -> AbstractContextManager[bool]:
+        """그 사용자의 확인·등록을 시작해도 되면 True. 다른 쪽이 쥐고 있으면 False.
+
+        wait면 풀릴 때까지 WAIT만큼 기다린다. 등록은 버리면 안 돼서 기다린다(#131 리뷰). 그래도 바쁘면 False다.
+        """
 
 
 class MemoryWatches:
@@ -92,6 +97,7 @@ class MemoryWatches:
         self._attempted: dict[Key, datetime] = {}
         self._busy: set[Key] = set()
         self._lock = threading.Lock()
+        self._freed = threading.Condition(self._lock)
 
     def get(self, key: Key) -> Watch | None:
         with self._lock:
@@ -118,19 +124,20 @@ class MemoryWatches:
             return sorted(self._items, key=lambda k: (self._attempted[k], k))[:limit]
 
     @contextmanager
-    def claim(self, key: Key) -> Iterator[bool]:
-        with self._lock:
-            if key in self._busy:
-                claimed = False
-            else:
+    def claim(self, key: Key, wait: bool = False) -> Iterator[bool]:
+        with self._freed:
+            if wait:
+                self._freed.wait_for(lambda: key not in self._busy, timeout=WAIT.total_seconds())
+            claimed = key not in self._busy
+            if claimed:
                 self._busy.add(key)
-                claimed = True
         try:
             yield claimed
         finally:
             if claimed:
-                with self._lock:
+                with self._freed:
                     self._busy.discard(key)
+                    self._freed.notify_all()
 
 
 class PostgresWatches:
@@ -174,12 +181,22 @@ class PostgresWatches:
         return [(r["session_id"], r["user_id"]) for r in rows]
 
     @contextmanager
-    def claim(self, key: Key) -> Iterator[bool]:
+    def claim(self, key: Key, wait: bool = False) -> Iterator[bool]:
+        name = json.dumps(list(key))
         with self._locks.connection() as conn, conn.transaction():
             # 확인이 멈춰도 DB가 연결을 끊어 잠금을 푼다. GitHub 요청은 각각 15초 안에 끝난다
             conn.execute("select set_config('idle_in_transaction_session_timeout', '600000', true)")
-            row = conn.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 118)) as ok",
-                               (json.dumps(list(key)),)).fetchone()
+            if wait:
+                conn.execute("select set_config('lock_timeout', %s, true)", (f"{int(WAIT.total_seconds() * 1000)}ms",))
+                try:
+                    with conn.transaction():  # 시간이 지나 실패해도 바깥 트랜잭션은 그대로 쓴다
+                        conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 118))", (name,))
+                except psycopg.errors.LockNotAvailable:
+                    yield False
+                    return
+                yield True
+                return
+            row = conn.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 118)) as ok", (name,)).fetchone()
             yield bool(row["ok"])
 
 
@@ -193,8 +210,18 @@ class GitHubWatch:
         self._now = now
 
     def register(self, session_id: str, user_id: str, profile: Profile, chosen: Collection[str]) -> None:
-        """프로필 등록 때 부른다. 같은 계정을 다시 등록하면 확인 위치는 두고 고른 저장소만 바꾼다."""
+        """프로필 등록 때 부른다. 같은 계정을 다시 등록하면 확인 위치는 두고 고른 저장소만 바꾼다.
+
+        돌고 있는 확인이 끝날 때까지 기다린다. 확인은 처음 읽은 상태를 끝에 덮어써서, 그 사이에 등록하면
+        바꾼 저장소 선택이 이전 값으로 돌아간다(#131 리뷰).
+        """
         key = (session_id, user_id)
+        with self._watches.claim(key, wait=True) as claimed:
+            if not claimed:
+                raise GitHubError("새 작업을 확인하는 중이에요. 잠시 후 프로필을 다시 등록해 주세요.")
+            self._register(key, profile, chosen)
+
+    def _register(self, key: Key, profile: Profile, chosen: Collection[str]) -> None:
         picked = {r.lower() for r in chosen}
         excluded = sorted(r.repo.lower() for r in profile.repos if r.repo.lower() not in picked)
         old = self._watches.get(key)

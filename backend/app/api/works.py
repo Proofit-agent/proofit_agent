@@ -262,13 +262,16 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
             return _rejected(error)
         with app.state.session_guard(session_id, user_id):
             added = works.save(session_id, user_id, fetched)
+        out = ProfileAddedOut(**added_out(tasks, session_id, user_id, added).model_dump(), pending=fetched.pending)
         if body.pending is None and fetched.profile:
-            # 이어 넣는 요청이 아닌 첫 요청에서만 등록한다. 감지 등록이 실패해도 넣은 근거는 그대로 둔다
+            # 이어 넣는 요청이 아닌 첫 요청에서만 등록한다. 실패를 숨기면 바꾼 저장소 선택이 조용히 버려진다(#131 리뷰).
+            # 넣은 근거와 재평가 예약은 그대로 두고 알린다. 같은 프로필을 다시 넣으면 저장한 커밋은 건너뛰고 등록만 다시 한다
             try:
                 watch.register(session_id, user_id, fetched.profile, fetched.chosen or [])
             except GitHubError as error:
                 log.warning("새 작업 감지 등록 실패 (%s)", type(error).__name__)
-        return ProfileAddedOut(**added_out(tasks, session_id, user_id, added).model_dump(), pending=fetched.pending)
+                return _rejected(error)
+        return out
 
     @app.post("/api/users/{user_id}/works/github/check")
     def check_github(session_id: Session, user_id: str, tasks: BackgroundTasks) -> CheckOut:
