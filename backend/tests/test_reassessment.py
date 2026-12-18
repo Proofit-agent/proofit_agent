@@ -579,6 +579,33 @@ class ChangedOnlyFitAgentTest(TestCase):
         self.assertIn("llm-eval", self.asked[1])  # V3의 첫 시도. 뒤의 HOLD 재시도는 방금 다시 본 판단을 쓴다
         self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.UNVERIFIED)
 
+    def test_evidence_added_before_silent_version_is_not_hidden(self):
+        """#115 리뷰: 근거를 추가한 뒤 요건이 그대로인 버전이 와서 SILENT로 끝나도(이전 matches를 둔다),
+        다음 정정에서 바뀌지 않은 요건을 그 이전 matches로 두지 않고 새 근거로 다시 본다."""
+        from backend.app.agents.fake import _user
+
+        user = _user("A")
+        profile = self.profiles.get("session-1", "A")
+        held_back = [e for e in profile.evidence if e.evidence_id in ("RAG-CALC", "RAG-DEVSET")]
+        self.profiles.put("session-1", "A", profile.model_copy(update={
+            "evidence": [e for e in profile.evidence if e not in held_back]}))
+        self.handle("v2", 2)
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.UNVERIFIED)
+
+        self.profiles.add_evidence("session-1", "A", held_back, user["confirmed_author_ids"])
+        again = example_event("v2-again", "A", self.JOB, 2).model_copy(update={
+            "event_id": "v2-again", "evidence_hash": hash_evidence(self.profiles.get("session-1", "A").evidence)})
+        state = self.app.state("session-1", "A", self.JOB)
+        self.assertNotEqual(state["done_evidence_hash"], again.evidence_hash)
+        self.app.handle(again)  # 같은 V2 원문, 새 사건 ID: 요건이 그대로라 SILENT로 끝나고 matches는 그대로다
+        state = self.app.state("session-1", "A", self.JOB)
+        self.assertEqual(state["done_evidence_hash"], again.evidence_hash)
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.UNVERIFIED)
+
+        self.handle("v3", 3)
+        self.assertIn("llm-eval", self.asked[-1])
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.CONFIRMED)
+
     def test_kept_matches_are_ignored_for_events_that_must_recheck(self):
         """reassess는 작업물 사건·바뀐 요건·목록 없는 사건에 넘어온 kept_matches를 쓰지 않는다."""
         requirement = Requirement(requirement_id="r", text="RAG 자료를 전처리합니다.", level=RequirementLevel.REQUIRED)

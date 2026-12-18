@@ -251,12 +251,13 @@ def kept_matches(state: AgentState, personal_ids: Collection[str]) -> dict[str, 
     비용만 들고, 같은 입력에서도 상태가 흔들려 판단 변화 알림이 잘못 남는다.
     아래를 모두 만족할 때만 그대로 둔다. 하나라도 아니면 빈 값이라 지금처럼 전체를 판단한다.
     - 공고 사건이고 바뀐 요건 목록이 있다(목록이 없으면 무엇이 바뀌었는지 모른다)
-    - 등록한 근거가 마지막 평가 때와 같다(done_evidence_hash)
+    - matches를 만든 근거가 지금 근거와 같다(총괄의 fit_evidence_hash). done_evidence_hash는 요건이 그대로라
+      이전 matches를 둔 사건에서도 새 근거로 바뀌므로 쓰지 않는다
     - 그 요건의 마지막 판단이 있고, 인용한 근거가 지금도 본인 근거다
     """
     event, changed = state["event"], state.get("changed_requirement_ids")
-    if (event.type != EventType.POSTING_RECEIVED or not changed
-            or not state.get("done_evidence_hash") or state.get("done_evidence_hash") != event.evidence_hash):
+    basis = state.get("fit_evidence_hash")
+    if event.type != EventType.POSTING_RECEIVED or not changed or not basis or basis != event.evidence_hash:
         return {}
     current = {r.requirement_id for r in state["posting"].requirements} - set(changed)
     personal = set(personal_ids)

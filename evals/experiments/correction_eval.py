@@ -2,7 +2,7 @@
 
 검색 평가 v2(#69)의 사용자 10명(직군 모두 다름)마다 관련도 2 공고 하나를 V1로 평가한 뒤, 요건 하나의 문구를 바꾼
 V2를 두 방식으로 다시 평가한다. 실제 적합도 자리(reassessment.fit_agent)를 그대로 쓴다.
-- 전(all): 바뀌지 않은 요건까지 전부 근거 탐색에 넘긴다(#115 이전 동작. done_evidence_hash를 주지 않으면 이렇게 된다)
+- 전(all): 바뀌지 않은 요건까지 전부 근거 탐색에 넘긴다(#115 이전 동작. fit_evidence_hash를 주지 않으면 이렇게 된다)
 - 후(changed): 바뀐 요건만 넘기고 나머지는 V1 판단을 그대로 둔다
 
 지표(V2 결과)
@@ -85,7 +85,7 @@ def judge(user, posting, labels, *, mode: str) -> dict:
         state = {"event": event(2), "posting": v2, "evidence": user.evidence, "changed_requirement_ids": [changed],
                  "matches": before["matches"]}
         if mode == "changed":
-            state["done_evidence_hash"] = evidence_hash
+            state["fit_evidence_hash"] = evidence_hash  # V1 matches를 이 근거로 만들었다(총괄이 남기는 값)
         asked.clear()
         with metered() as second:
             after = fit(state)
