@@ -62,6 +62,7 @@ def reassess(
     find: Callable[[list[Evidence]], Mapping[str, Support]] | None = None,
     classify: Callable[[list[Requirement]], Collection[str]] | None = None,
     unconfirmed_commits: bool = False,
+    kept_matches: Mapping[str, RequirementMatch] | None = None,
 ) -> AgentState:
     """Evaluate one posting using evidence already scoped to the event's user.
 
@@ -82,6 +83,9 @@ def reassess(
 
     unconfirmed_commits는 등록한 커밋이 있지만 그중 본인 작성자로 고른 것이 하나도 없다는 뜻이다(S09).
     이때 HOLD는 커밋을 더 달라고 하지 않고 어느 작업이 본인 것인지 묻는다.
+
+    kept_matches는 다시 판단하지 않고 그대로 둘 요건별 마지막 판단이다(#115, kept_matches() 참고).
+    공고 사건의 바뀌지 않은 요건만 들어오므로 인용과 판단에는 원래도 쓰이지 않는다.
     """
     event = state["event"]
     posting = state["posting"]
@@ -99,6 +103,9 @@ def reassess(
         return {**result, "matches": list(state.get("matches", [])),
                 "decision": Decision.SILENT, "reason": "공고에서 새로 검토할 요건이 없습니다."}
     targets = set(changed_ids or ())
+    # 이번 사건이 다시 판단해야 하는 요건(작업물 사건, 바뀐 요건, 목록 없음)은 그대로 두지 않는다
+    kept_matches = {key: match for key, match in (kept_matches or {}).items()
+                    if is_posting_event and changed_ids is not None and key not in targets}
     preferences = {normalized(position) for position in preferred_positions}
     if preferences and normalized(posting.position) not in preferences:
         return {**result, "decision": Decision.SILENT, "reason": "관심 직무에 해당하지 않습니다."}
@@ -133,6 +140,9 @@ def reassess(
     for requirement in posting.requirements:
         if requirement.level == RequirementLevel.REQUIRED:
             required.append(requirement)
+        if requirement.requirement_id in kept_matches:
+            result["matches"].append(kept_matches[requirement.requirement_id])
+            continue
         if supports is None:
             hits = _term_hits(requirement_terms.get(requirement.requirement_id, ()), personal_sources)
         else:
@@ -234,6 +244,26 @@ def _model_hits(support: Support | None, personal_sources: Hits) -> Hits:
     return hits
 
 
+def kept_matches(state: AgentState, personal_ids: Collection[str]) -> dict[str, RequirementMatch]:
+    """공고 정정에서 다시 판단하지 않고 그대로 둘 요건별 마지막 판단(#115).
+
+    정답지 decision_rule대로 이번 사건으로 바뀐 요건만 다시 판단한다. 바뀌지 않은 요건을 모델에 다시 물으면
+    비용만 들고, 같은 입력에서도 상태가 흔들려 판단 변화 알림이 잘못 남는다.
+    아래를 모두 만족할 때만 그대로 둔다. 하나라도 아니면 빈 값이라 지금처럼 전체를 판단한다.
+    - 공고 사건이고 바뀐 요건 목록이 있다(목록이 없으면 무엇이 바뀌었는지 모른다)
+    - 등록한 근거가 마지막 평가 때와 같다(done_evidence_hash)
+    - 그 요건의 마지막 판단이 있고, 인용한 근거가 지금도 본인 근거다
+    """
+    event, changed = state["event"], state.get("changed_requirement_ids")
+    if (event.type != EventType.POSTING_RECEIVED or not changed
+            or not state.get("done_evidence_hash") or state.get("done_evidence_hash") != event.evidence_hash):
+        return {}
+    current = {r.requirement_id for r in state["posting"].requirements} - set(changed)
+    personal = set(personal_ids)
+    return {m.requirement_id: m for m in state.get("matches") or []
+            if m.requirement_id in current and set(m.evidence_ids) <= personal}
+
+
 def fit_agent(
     profiles: Profiles,
     *,
@@ -257,9 +287,14 @@ def fit_agent(
         event = state["event"]
         profile = profiles.get(event.session_id, event.user_id)
         documents = [e for e in profile.evidence if e.kind == EvidenceKind.PORTFOLIO]
+        personal_ids = [e.evidence_id for e in state.get("evidence", [])
+                        if e.author_id and e.author_id in profile.confirmed_author_ids
+                        and e.kind in (EvidenceKind.COMMIT, EvidenceKind.TIL)]
+        kept = kept_matches(state, personal_ids)
 
         def find(personal: list[Evidence]) -> dict[str, Support]:
-            found = find_support(state["posting"].requirements, personal, llm, documents)
+            asked = [r for r in state["posting"].requirements if r.requirement_id not in kept]
+            found = find_support(asked, personal, llm, documents)
             return {s.match.requirement_id: s for s in found}
 
         return reassess(
@@ -271,6 +306,7 @@ def fit_agent(
             document_only_requirement_ids=document_only_requirement_ids,
             find=find,
             classify=classify,
+            kept_matches=kept,
         )
 
     return run
