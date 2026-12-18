@@ -10,7 +10,8 @@ const causeLabels = { posting: "공고가 바뀌어 다시 봤어요", work: "�
 
 export function alertInfo(alert) {
   const changes = alert.changes || {};
-  const before = decisionLabels[changes.decision_before];
+  // 이전 판단이 SILENT면 그 전의 실제 판단을 알 수 없어 "→"를 보이지 않는다
+  const before = changes.decision_before !== "SILENT" && decisionLabels[changes.decision_before];
   const after = decisionLabels[changes.decision_after || alert.decision];
   return {
     cause: causeLabels[alert.cause] || causeLabels.posting,

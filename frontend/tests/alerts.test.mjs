@@ -30,3 +30,8 @@ test("변화 기록이 없는 예전 알림은 원인과 판단만 보인다", (
   assert.equal(info.decision, "지원 준비");
   assert.deepEqual(info.requirements, []);
 });
+
+test("이전 판단이 SILENT면 이후 판단만 보인다", () => {
+  const info = alertInfo({ decision: "HOLD", changes: { decision_before: "SILENT", decision_after: "HOLD" } });
+  assert.equal(info.decision, "보류");
+});
