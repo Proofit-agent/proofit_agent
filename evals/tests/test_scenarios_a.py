@@ -38,9 +38,12 @@ class JudgeTest(TestCase):
         self.assertEqual([x["action"] for x in e["S05"]], ["ACTION", "SILENT"])
         self.assertEqual(e["S09"][0]["action"], "HOLD")
 
-    def test_s04_needs_two_retries_and_no_submission(self):
-        result = {"steps": [step("HOLD", retry_count=1, ask_user="공고 원문을 붙여넣어 주세요.")], "outbox_count": 1}
-        self.assertEqual(len(judge("S04", result, self.expected, TEXT)), 2)
+    def test_s04_allows_at_most_two_retries_and_no_submission(self):
+        """근거가 그대로면 다시 찾지 않으므로(#124) 재검색 횟수는 상한만 본다."""
+        for retries, problems in ((0, 1), (2, 1), (3, 2)):
+            result = {"steps": [step("HOLD", retry_count=retries, ask_user="공고 원문을 붙여넣어 주세요.")],
+                      "outbox_count": 1}
+            self.assertEqual(len(judge("S04", result, self.expected, TEXT)), problems, retries)
 
     def test_s05_must_not_ask_approval_when_documents_done(self):
         result = {"steps": [step("ACTION", [("evidence", "RAG-CALC", "    assert total == 3")], approval="pending",

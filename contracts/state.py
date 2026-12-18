@@ -79,7 +79,7 @@ class AgentState(TypedDict, total=False):
     event: Event
 
     # 총괄 (함께)
-    retry_count: int  # 재검색 횟수. 최대 2
+    retry_count: int  # HOLD 뒤 근거가 바뀌어 실제로 다시 판단한 횟수. 최대 2 (#124)
     approval: Optional[Approval]
 
     # 공고 분석 (B)

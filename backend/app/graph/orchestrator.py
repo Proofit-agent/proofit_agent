@@ -1,10 +1,12 @@
 """총괄 뼈대: 사건 하나를 받아 판단, 대비 팩, 승인까지 잇는다.
 
-    receive → posting → experience → fit ─ ACTION → strategy ┐
-       │                    ↑          │                      ├→ respond → wait_approval
-       │                    └─ retry ←─┴─ SILENT·HOLD ────────┤
-       └─ 중복 ───────────────────────────────────────────────┘
+    receive → posting → experience → fit ─┬─ ACTION → strategy ──────────┬→ respond → wait_approval
+       │                                 ↑ ├─ SILENT, 재검색 2회 뒤 HOLD ──┤
+       │                                 │ └─ HOLD → retry ─ 근거가 같음 ──┤
+       │                                 └──────── 근거가 바뀜 ┘           │
+       └─ 중복 ────────────────────────────────────────────────────────────┘
 
+HOLD면 근거를 다시 읽어 바뀌었을 때만 다시 판단한다(최대 2회). 같은 근거로 다시 찾는 것은 모델을 다시 부를 뿐이다.
 한 세션의 한 사용자와 공고가 대화(thread) 하나다. 새 사건이 와도 기다리던 승인이 유효하면 다시 기다린다.
 에이전트가 예상한 이유로 실패하면(AgentFailure) HOLD로 알리고 상태를 실행 전으로 되돌린다. 같은 사건을 다시 보낼 수 있다.
 """
@@ -52,8 +54,12 @@ class GraphState(AgentState, total=False):
     # 끝까지 처리한 사건의 기록. 중간에 실패한 사건은 남기지 않아 다시 보낼 수 있다.
     done_event_ids: list[str]
     held: bool  # SILENT(중복·무관한 작업물) 뒤에도 보류 공고를 다시 찾는다
+    retried: bool  # HOLD 뒤 다시 읽은 근거가 달라 다시 판단한다
     done_posting: Posting
     done_evidence_hash: str
+    # matches를 실제로 만든 근거의 해시(#115). 요건이 그대로라 이전 matches를 둔 사건에서는 바꾸지 않는다
+    fit_evidence_hash: str
+    fit_author_ids: list[str]
 
 
 def memory_checkpointer() -> InMemorySaver:
@@ -118,10 +124,19 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
         return update
 
     def fit(state: GraphState) -> GraphState:
-        return call(agents, "fit", state)
+        update = call(agents, "fit", state)
+        # 실제 탐색한 경우에만 작성자와 해시를 함께 갱신한다. 판단 결과가 같아도 근거는 달라질 수 있다.
+        if "fit_author_ids" in update:
+            update = {**update, "fit_evidence_hash": state["event"].evidence_hash}
+        return update
 
     def retry(state: GraphState) -> GraphState:
-        return {"retry_count": state["retry_count"] + 1}
+        # 경험 단계는 사건의 근거 해시와 다른 근거를 받지 않아 보통 같은 근거가 온다. 그때는 다시 찾지 않는다(#124).
+        # 해시에 들지 않는 본인 작성자 확정이나 준비 기록이 판단 중에 바뀐 경우에만 다시 판단한다
+        update = experience(state)
+        if (update["evidence"], update["preparation"]) == (state["evidence"], state["preparation"]):
+            return {"retried": False}
+        return {**update, "retry_count": state["retry_count"] + 1, "retried": True}
 
     def strategy(state: GraphState) -> GraphState:
         pack, old = call(agents, "strategy", state)["pack"], state.get("approval")
@@ -184,7 +199,8 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
     graph.add_edge("step_experience", "step_fit")
     graph.add_conditional_edges("step_fit", lambda s: f"step_{after_fit(s)}",
                                 ["step_strategy", "step_retry", "step_respond"])
-    graph.add_edge("step_retry", "step_experience")
+    graph.add_conditional_edges("step_retry", lambda s: "step_fit" if s["retried"] else "step_respond",
+                                ["step_fit", "step_respond"])
     graph.add_edge("step_strategy", "step_respond")
     graph.add_conditional_edges("step_respond", lambda s: "step_wait_approval" if _pending(s) else END,
                                 ["step_wait_approval", END])

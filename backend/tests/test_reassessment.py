@@ -309,14 +309,15 @@ class ReassessmentIntegrationTest(TestCase):
         self.assertEqual(self.make().handle(example_event("v2", "B", job, 2)).decision, Decision.SILENT)
 
     def test_s04_missing_posting_holds_with_answer_key_question(self):
-        """S04: 요건이 이미지에만 있는 V2 누락본. 정답지 D7의 질문으로 HOLD, 재검색 2회, 제출 0건."""
+        """S04: 요건이 이미지에만 있는 V2 누락본. 정답지 D7의 질문으로 HOLD, 제출 0건.
+        근거가 그대로라 다시 찾지 않는다(#124). 정답지의 max_retries는 상한이다."""
         from backend.app.agents.fake import _load, posting_agent
 
         d7 = next(d for d in _load("expected/expected.json")["decisions"] if d["id"] == "D7")
         app = self.make(posting=lambda s: posting_agent(s, "-missing"))
         response = app.handle(example_event("v2-missing", "A", "learning-agent-junior", 2))
         self.assertEqual((response.decision.value, response.ask_user), (d7["action"], d7["ask_user"]))
-        self.assertEqual(app.state("session-1", "A", "learning-agent-junior")["retry_count"], 2)
+        self.assertEqual(app.state("session-1", "A", "learning-agent-junior")["retry_count"], 0)
         self.assertEqual(self.outbox.list("session-1"), [])
 
     def test_s08_registered_evidence_can_include_filtered_team_sources(self):
@@ -493,6 +494,159 @@ class FitAgentTest(TestCase):
                          (MatchStatus.PARTIAL, ["RAG-CHUNK"], ["resume-1"]))
         prompt = " ".join(str(m.content) for m in model.seen[0])
         self.assertNotIn("설명서를 제목 기준으로 청킹했다", prompt)  # 포트폴리오 문서는 도구로만 본다
+
+
+class ChangedOnlyFitAgentTest(TestCase):
+    """#115: 공고 정정에서는 바뀐 요건만 근거 탐색에 넘기고, 바뀌지 않은 요건은 마지막 판단을 그대로 둔다."""
+    JOB = "learning-agent-junior"
+
+    def setUp(self):
+        from unittest import mock
+
+        from backend.app.agents.fake import EVIDENCE_FOR, _evidence, _user
+        from backend.app.graph import reassessment
+
+        user = _user("A")
+        self.items = _evidence()
+        self.profiles = MemoryProfiles()
+        self.profiles.put("session-1", "A", Profile(evidence=[self.items[i] for i in user["registered_evidence_ids"]],
+                                                    confirmed_author_ids=user["confirmed_author_ids"]))
+        self.asked, self.flip, self.runs = [], set(), 0
+
+        def find_support(requirements, evidence, llm=None, documents=()):
+            """EVIDENCE_FOR 표대로 찾는 가짜. flip에 든 요건은 두 번째 실행부터 근거를 놓친다(모델 비결정성)."""
+            self.runs += 1
+            self.asked.append([r.requirement_id for r in requirements])
+            mine = {e.evidence_id: e for e in evidence}
+            found = []
+            for r in requirements:
+                keys = [k for k in EVIDENCE_FOR.get(r.requirement_id, []) if k in mine]
+                if r.requirement_id in self.flip and self.runs > 1:
+                    keys = []
+                quotes = [Quote(k, mine[k].excerpt.splitlines()[0]) for k in keys]
+                status = MatchStatus.CONFIRMED if keys else MatchStatus.UNVERIFIED
+                found.append(Support(RequirementMatch(requirement_id=r.requirement_id, status=status,
+                                                      evidence_ids=keys, note="가짜"), quotes))
+            return found
+
+        patcher = mock.patch.object(reassessment, "find_support", find_support)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(self.profiles),
+                                        fit=fit_agent(self.profiles, llm=object(), classify=lambda r: set())),
+                                MemoryOutbox(), memory_checkpointer())
+
+    def handle(self, event_id, version):
+        event = example_event(event_id, "A", self.JOB, version).model_copy(
+            update={"evidence_hash": hash_evidence(self.profiles.get("session-1", "A").evidence)})
+        return self.app.handle(event)
+
+    def matches(self):
+        return {m.requirement_id: m for m in self.app.state("session-1", "A", self.JOB)["matches"]}
+
+    def test_correction_searches_only_changed_requirements(self):
+        self.assertEqual(self.handle("v2", 2).decision, Decision.ACTION)
+        before = self.matches()
+        self.assertEqual(len(self.asked[0]), len(before))  # 처음 평가는 전체를 본다
+
+        self.assertEqual(self.handle("v3", 3).decision, Decision.ACTION)
+        self.assertEqual(self.asked[1], ["ops-monitoring"])  # V3에서 바뀐 요건 하나만 묻는다
+        after = self.matches()
+        self.assertEqual({k: after[k] for k in before}, before)
+        self.assertEqual(after["ops-monitoring"].status, MatchStatus.CONFIRMED)
+
+    def test_unchanged_requirement_does_not_flip_between_runs(self):
+        """같은 입력에서 모델이 흔들려도 바뀌지 않은 요건의 판단은 바뀌지 않는다(판단 변화 알림 오탐 방지)."""
+        self.flip.add("llm-eval")
+        self.handle("v2", 2)
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.CONFIRMED)
+        self.handle("v3", 3)
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.CONFIRMED)
+
+    def test_new_evidence_since_last_evaluation_rechecks_every_requirement(self):
+        self.handle("v2", 2)
+        extra = self.items["RAG-HOLD"]
+        self.profiles.add_evidence("session-1", "A", [extra.model_copy(update={"version": "new"})])
+        self.handle("v3", 3)
+        self.assertEqual(len(self.asked[1]), len(self.matches()))
+
+    def test_same_matches_after_search_refresh_basis(self):
+        self.handle("v2", 2)
+        before = self.matches()
+        extra = self.items["RAG-HOLD"].model_copy(update={"version": "new"})
+        self.profiles.add_evidence("session-1", "A", [extra])
+        event = example_event("extra", "A", self.JOB, 2).model_copy(update={
+            "type": EventType.EVIDENCE_ADDED, "evidence_ids": [extra.evidence_id],
+            "evidence_hash": hash_evidence(self.profiles.get("session-1", "A").evidence)})
+        self.app.handle(event)
+        self.assertEqual(before, self.matches())
+        self.handle("v3", 3)
+        self.assertEqual(self.asked[-1], ["ops-monitoring"])
+
+    def test_newly_confirmed_author_rechecks_unchanged_requirement(self):
+        profile = self.profiles.get("session-1", "A")
+        self.profiles.put("session-1", "A", profile.model_copy(update={"confirmed_author_ids": []}))
+        self.handle("v2", 2)
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.UNVERIFIED)
+        self.profiles.put("session-1", "A", profile)
+        self.handle("v3", 3)
+        self.assertIn("llm-eval", self.asked[-1])
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.CONFIRMED)
+
+    def test_cited_evidence_no_longer_own_is_rechecked(self):
+        """작성자 선택을 바꿔 인용 근거가 본인 근거가 아니게 되면 그 요건은 그대로 두지 않는다."""
+        self.handle("v2", 2)
+        profile = self.profiles.get("session-1", "A")
+        self.profiles.put("session-1", "A", profile.model_copy(update={"confirmed_author_ids": []}))
+        self.handle("v3", 3)
+        self.assertIn("llm-eval", self.asked[1])  # V3의 첫 시도. 뒤의 HOLD 재시도는 방금 다시 본 판단을 쓴다
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.UNVERIFIED)
+
+    def test_evidence_added_before_silent_version_is_not_hidden(self):
+        """#115 리뷰: 근거를 추가한 뒤 요건이 그대로인 버전이 와서 SILENT로 끝나도(이전 matches를 둔다),
+        다음 정정에서 바뀌지 않은 요건을 그 이전 matches로 두지 않고 새 근거로 다시 본다."""
+        from backend.app.agents.fake import _user
+
+        user = _user("A")
+        profile = self.profiles.get("session-1", "A")
+        held_back = [e for e in profile.evidence if e.evidence_id in ("RAG-CALC", "RAG-DEVSET")]
+        self.profiles.put("session-1", "A", profile.model_copy(update={
+            "evidence": [e for e in profile.evidence if e not in held_back]}))
+        self.handle("v2", 2)
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.UNVERIFIED)
+
+        self.profiles.add_evidence("session-1", "A", held_back, user["confirmed_author_ids"])
+        again = example_event("v2-again", "A", self.JOB, 2).model_copy(update={
+            "event_id": "v2-again", "evidence_hash": hash_evidence(self.profiles.get("session-1", "A").evidence)})
+        state = self.app.state("session-1", "A", self.JOB)
+        self.assertNotEqual(state["done_evidence_hash"], again.evidence_hash)
+        self.app.handle(again)  # 같은 V2 원문, 새 사건 ID: 요건이 그대로라 SILENT로 끝나고 matches는 그대로다
+        state = self.app.state("session-1", "A", self.JOB)
+        self.assertEqual(state["done_evidence_hash"], again.evidence_hash)
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.UNVERIFIED)
+
+        self.handle("v3", 3)
+        self.assertIn("llm-eval", self.asked[-1])
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.CONFIRMED)
+
+    def test_kept_matches_are_ignored_for_events_that_must_recheck(self):
+        """reassess는 작업물 사건·바뀐 요건·목록 없는 사건에 넘어온 kept_matches를 쓰지 않는다."""
+        requirement = Requirement(requirement_id="r", text="RAG 자료를 전처리합니다.", level=RequirementLevel.REQUIRED)
+        posting = Posting(posting_id="p", version=2, company="c", position="p", requirements=[requirement],
+                          raw_text=requirement.text)
+        stale = RequirementMatch(requirement_id="r", status=MatchStatus.CONFIRMED, evidence_ids=["x"], note="이전")
+        for kind, changed in ((EventType.EVIDENCE_ADDED, []), (EventType.POSTING_RECEIVED, ["r"]),
+                              (EventType.POSTING_RECEIVED, None)):
+            with self.subTest(kind=kind, changed=changed):
+                event = Event(event_id="e", type=kind, session_id="s", user_id="u", posting_id="p", posting_version=2,
+                              evidence_ids=["x"] if kind == EventType.EVIDENCE_ADDED else [], evidence_hash="h",
+                              received_at=datetime(2026, 12, 14, tzinfo=timezone.utc))
+                state = {"event": event, "posting": posting, "evidence": []}
+                if changed is not None:
+                    state["changed_requirement_ids"] = changed
+                result = reassess(state, preferred_positions=[], verified_author_ids=[], requirement_terms={},
+                                  kept_matches={"r": stale})
+                self.assertEqual(result["matches"][0].status, MatchStatus.UNVERIFIED)
 
 
 class DocumentOnlyFitAgentTest(TestCase):
