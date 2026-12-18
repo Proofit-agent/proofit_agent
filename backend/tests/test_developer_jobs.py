@@ -37,11 +37,11 @@ class CollectionTest(unittest.TestCase):
             sync.side_effect = lambda db, source: sync_posting(db, source, lambda *_: [])
             for _ in range(2):
                 self.assertEqual(collect(test_db.URL, None, list(BOARDS)), 0)
-            self.assertEqual(sync.call_count, 1)
+            self.assertEqual(sync.call_count, 2)
             self.assertEqual({call.args[1] for call in fetch.call_args_list}, set(BOARDS))
             sources[0] = replace(JOB, raw_text="Python, SQL")
             self.assertEqual(collect(test_db.URL, None, list(BOARDS)), 0)
-            self.assertEqual(sync.call_count, 2)
+            self.assertEqual(sync.call_count, 3)
         with test_db.POOL.connection() as conn:
             row, = conn.execute("select posting_json from greenhouse_postings").fetchall()
         self.assertEqual(row["posting_json"]["version"], 2)

@@ -71,17 +71,19 @@ def sync_posting(db: Database, source: GreenhousePosting,
     local = isinstance(db, sqlite3.Connection)
     with _posting_transaction(db, source.posting_id) as (execute, table, param):
         row = execute(
-            f"SELECT posting_json, fingerprint, source_updated_at FROM {table} WHERE posting_id = {param}",
+            f"SELECT posting_json, fingerprint, source_updated_at, source_url FROM {table} WHERE posting_id = {param}",
             (source.posting_id,),
         ).fetchone()
         if row:
-            previous_json, previous_hash, previous_updated = row
+            previous_json, previous_hash, previous_updated, previous_url = row
             if isinstance(previous_updated, datetime):
                 previous_updated = _utc(previous_updated)
             if previous_updated and updated_at and updated_at < previous_updated:
                 return None
             updated_at = updated_at or previous_updated
             if fingerprint == previous_hash:
+                if previous_url == source.url and previous_updated == updated_at:
+                    return None
                 execute(f"UPDATE {table} SET source_url = {param}, source_updated_at = {param} "
                         f"WHERE posting_id = {param}", (source.url, updated_at, source.posting_id))
                 return None
