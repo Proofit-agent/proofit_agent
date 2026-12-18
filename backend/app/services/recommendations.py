@@ -139,7 +139,8 @@ def recommend(profiles: Profiles, session_id: str, user_id: str,
               catalog: Iterable[tuple[GreenhousePosting, Posting]], *,
               checked_at: datetime, saved_ids: Iterable[str], seen: Iterable[tuple[str, int]] = (),
               filters: Filters = Filters(), llm=None, fit_llm=None,
-              dropped: list[str] | None = None) -> list[Candidate]:
+              dropped: list[str] | None = None,
+              judged: set[str] | None = None) -> list[Candidate]:
     """한 사용자의 이번 수집 원문과 저장 버전 쌍을 받는다. seen은 해당 사용자의 제시 이력이다.
 
     선별 답의 포트폴리오 줄·공고·요건이 원문에 없으면 그 답만 버리고 dropped에 공고 ID를 남긴다(#128).
@@ -204,6 +205,8 @@ def recommend(profiles: Profiles, session_id: str, user_id: str,
                           evidence_hash=hash_evidence(profile.evidence), received_at=current)
             state = {"event": event, "posting": job, **experience({"event": event})}
             assessment = fit(state)
+            if judged is not None:
+                judged.add(key)
             if assessment["decision"] != Decision.SILENT:
                 result.append(Candidate(job, source.url, checked_at, line, pick.requirement_id, assessment))
                 if len(result) == 3:
@@ -227,6 +230,9 @@ def _fingerprint(profile_hash, source, job):
     inputs = [profile_hash, job.version, source.location, source.seniority, source.employment,
               source.url, str(source.updated_at)]
     return hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
+
+
+MAX_INVALID_CYCLES = 3
 
 
 def _pending(pool, session, uid, catalog, row, seen, filters, *, cached=False):
@@ -253,7 +259,9 @@ def _pending(pool, session, uid, catalog, row, seen, filters, *, cached=False):
                 history[key] = previous
             continue
         if previous.get("fingerprint") == fingerprint:
-            continue
+            failures = previous.get("invalid_cycles", 0)
+            if not 0 < failures < MAX_INVALID_CYCLES:
+                continue
         pending.append((source, job))
         history[key] = dict(fingerprint=fingerprint, version=job.version, decision=None)
         if len(pending) == 20:  # 사용자별 한 주기에 후보 선별 한 번. 나머지는 다음 주기에 처리한다.
@@ -359,16 +367,17 @@ def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
                 continue
             snapshot = MemoryProfiles()
             snapshot.put(session, uid, profile)
-            dropped = []
+            dropped, judged = [], set()
             candidates = recommend(snapshot, session, uid, pending, checked_at=checked_at,
-                                   saved_ids=(), filters=filters, llm=llm, fit_llm=fit_llm, dropped=dropped)
+                                   saved_ids=(), filters=filters, llm=llm, fit_llm=fit_llm, dropped=dropped, judged=judged)
             if dropped:
                 stats.dropped_picks += len(dropped)
                 log.warning("추천 선별 답 %d개를 원문에서 찾지 못해 버림", len(dropped))
-                # 버린 답의 공고는 '추천 없음'으로 기록하지 않고 다음 주기에 다시 고른다
-                retry = set(dropped) - {c.posting.posting_id for c in candidates}
-                pending = [(source, job) for source, job in pending if job.posting_id not in retry]
-                history = {key: value for key, value in history.items() if key not in retry}
+                # 같은 공고의 다른 답을 판단했다면 SILENT도 완료다. 같은 주기의 실패는 한 번만 센다.
+                for key in (set(dropped) - judged) & history.keys():
+                    old = row["recommendation_history"].get(key, {})
+                    count = old.get("invalid_cycles", 0) if old.get("fingerprint") == history[key]["fingerprint"] else 0
+                    history[key]["invalid_cycles"] = count + 1
             ready = _finish(pool, session, uid, row, pending, history, candidates)
             stats.evaluated_users += 1
         except Exception as error:

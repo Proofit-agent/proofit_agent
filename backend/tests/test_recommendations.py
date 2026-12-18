@@ -423,6 +423,28 @@ class BatchTest(unittest.TestCase):
         self.invoke.return_value = self.picks
         self.assertEqual(len(self.batch()), 2)
 
+    def test_invalid_then_silent_is_finished(self):
+        pick = self.picks.items[0]
+        self.invoke.return_value = _Picks(items=[pick.model_copy(update={"portfolio_line": "invented"}), pick])
+        with patch("backend.app.services.recommendations.fit_agent",
+                   return_value=lambda state: {"decision": Decision.SILENT}):
+            self.assertEqual(self.batch(), [])
+            self.assertEqual(self.batch(), [])
+        self.assertEqual(self.invoke.call_count, 2)
+
+    def test_invalid_cycles_are_bounded_and_reset_on_change(self):
+        bad = self.picks.items[0].model_copy(update={"portfolio_line": "invented"})
+        self.invoke.return_value = _Picks(items=[bad, bad])
+        for calls in (2, 4, 6, 6):
+            self.assertEqual(self.batch(), [])
+            self.assertEqual(self.invoke.call_count, calls)
+        self.source = replace(self.source, raw_text=self.source.raw_text + " updated")
+        with test_db.psycopg.connect(test_db.URL) as conn:
+            sync_posting(conn, self.source, lambda _, reqs: reqs)
+        self.assertEqual(self.batch(), [])
+        self.invoke.return_value = self.picks
+        self.assertEqual(len(self.batch()), 2)
+
     def test_scan_budget_resumes_unprocessed_jobs_next_cycle(self):
         sources = [replace(self.source, job_id=i) for i in range(100, 121)]
         with test_db.psycopg.connect(test_db.URL) as conn:

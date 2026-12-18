@@ -3,9 +3,7 @@
 검색 평가 v2(#69)의 사용자 10명(직군 모두 다름)마다 실제 recommend를 돌린다. 후보 선별 모델과 적합도
 (reassessment.fit_agent)는 제품 코드 그대로이고, 선별 모델의 원래 답만 옆에서 기록한다.
 
-strict: 운영(recommend_all)은 strict=True라 원문에 없는 답이 하나라도 나오면 그 사용자의 주기 전체가 실패하고
-다음 주기에 다시 돈다. 평가는 답을 모두 보려고 strict=False로 돌리고, 운영 결과는 기록한 답에서 계산한다.
-첫 잘못된 답까지 모델의 답은 두 모드가 같고, 그 뒤는 운영에서 실패로 끝나기 때문이다(그 뒤 적합도 비용은 운영에서는 안 쓴다).
+운영과 평가 모두 원문에 없는 답만 버리며, 비교한 포트폴리오 줄은 원문으로 복원한다.
 
 후보 공고: 운영은 사용자별로 한 주기에 공고 20개까지 한 번에 고른다(recommendations._pending). 그래서 사용자마다
 관련도 1 이상 공고 전부(최대 8개)에 관련도 0 공고를 채워 20개를 만들고, 사용자별 고정 시드로 섞어 한 번에 준다.
@@ -15,7 +13,7 @@ strict: 운영(recommend_all)은 strict=True라 원문에 없는 답이 하나�
 선별 모델은 근거 제목 목록(함정 근거 포함)을 그대로 보므로, 산문 포트폴리오보다 정보가 많다.
 
 지표
-- 운영 결과(strict): 실패한 실행 수, 실패하지 않은 실행의 관련도 2 추천 수
+- 운영 결과: 잘못된 답이 포함된 실행 수와 실제 실행 실패를 구분한다
 - 선별 답: recommend의 규칙을 그대로 따라 각 답을 used(후보 판단으로 감), invalid(한 줄·요건·공고가 원문에 없음),
   duplicate(이미 고른 공고), stopped(후보 3개 뒤)로 나눈다. 아래 관련도·이유 지표는 used만 센다
 - 관련도: 추천한 공고의 관련도(skill 정답, 재라벨 정답). 무관(0) 추천 수, 관련도 2 추천 수 / min(3, 관련도 2 공고 수)
@@ -42,6 +40,8 @@ from pathlib import Path
 
 UNVERIFIED = "unverified"
 STRONG = ("confirmed", "partial")
+from backend.app.services.recommendations import _line_key, _portfolio_lines
+
 BOARD = "eval"
 BATCH, LIMIT = 20, 3  # recommendations._pending의 주기당 공고 수, recommend의 후보 수
 
@@ -114,9 +114,9 @@ def replay(picks, by_id, lines) -> list[str]:
     """recommend가 한 번의 선별에서 각 답을 어떻게 다뤘는지 같은 규칙으로 다시 따른다.
 
     적합도가 SILENT면 recommend는 후보로 남기지 않지만 답은 used로 둔다(선별 모델의 답 평가이기 때문이다).
-    그 공고를 다시 고르면 recommend는 원문에 없는 답(invalid)으로 보지만 여기서는 duplicate로 센다. 이 평가에서
-    공고 요건에는 필수 요건이 있어 적합도가 SILENT를 내지 않으므로 결과는 같다.
+    같은 공고를 다시 고르면 duplicate다. 평가 입력은 한 배치에 최대 세 답이다.
     """
+    keys = {_line_key(line) for line in lines}
     chosen, out = set(), []
     for pick in picks:
         posting = by_id.get(pick.posting_id)
@@ -124,7 +124,7 @@ def replay(picks, by_id, lines) -> list[str]:
             out.append("stopped")
         elif pick.posting_id in chosen:
             out.append("duplicate")
-        elif (not posting or pick.portfolio_line.strip() not in lines
+        elif (not posting or _line_key(pick.portfolio_line) not in keys
               or pick.requirement_id not in {r.requirement_id for r in posting.requirements}):
             out.append("invalid")
         else:
@@ -138,10 +138,11 @@ def pick_row(user, pick, by_id, titles, labels, state: str) -> dict:
     from evals.datasets import retrieval_v2 as data
 
     posting = by_id.get(pick.posting_id)
-    line = pick.portfolio_line.strip()
+    raw = pick.portfolio_line.strip()
+    line = _portfolio_lines("\n".join([user.profile, *titles])).get(_line_key(raw), raw)
     requirement = next((r for r in posting.requirements if r.requirement_id == pick.requirement_id), None) \
         if posting else None
-    row = {"posting": posting.posting_id if posting else pick.posting_id, "line": line,
+    row = {"posting": posting.posting_id if posting else pick.posting_id, "line": raw, "source_line": line if state == "used" else None,
            "requirement_id": pick.requirement_id, "state": state,
            "relevance": data.relevance(user, posting) if posting else None,
            "relevance_relabel": data.relevance(user, posting, labels) if posting else None,
@@ -235,11 +236,10 @@ def tally(results: list[dict]) -> dict:
     strong = [x for x in rows if x["status"] in STRONG]
     linked = [x for x in rows if x["status"] != UNVERIFIED]
     experience = [p for p in used if p["line_kind"] == "experience"]
-    strict = [r for r in done if all(p["state"] != "invalid" for p in r["picks"])]
+    invalid_runs = sum(any(p["state"] == "invalid" for p in r["picks"]) for r in done)
     return {
         "runs": len(done), "failed": len(results) - len(done),
-        "strict_failed": len(done) - len(strict),
-        "strict_relevant_picks": sum(p["state"] == "used" and p["relevance"] == 2 for r in strict for p in r["picks"]),
+        "runs_with_invalid_picks": invalid_runs,
         "picks": len(picks), **{state: sum(p["state"] == state for p in picks)
                                 for state in ("used", "invalid", "duplicate", "stopped")},
         "irrelevant_picks": sum(p["relevance"] == 0 for p in used),
@@ -293,8 +293,7 @@ def markdown(result: dict) -> str:
             f"| ${v['cost']:.4f} |")
     lines += ["", f"- 이유 줄 종류: 희망 직무 {total['reason_line']['direction']}, 근거 제목 "
               f"{total['reason_line']['experience']}, 그 밖 {total['reason_line']['other']}",
-              f"- 운영(strict=True)이었다면: {total['runs']}번 중 {total['strict_failed']}번이 원문에 없는 답 때문에 "
-              f"실패해 추천이 없고, 관련도 2 추천은 {total['strict_relevant_picks']}/{total['relevant_possible']}",
+              f"- 원문에 없는 답이 포함된 실행 {total['runs_with_invalid_picks']}건. 해당 답만 제외한다.",
               f"- 무관 공고에 ACTION: {total['action_irrelevant']}",
               f"- 회귀 확인(0이어야 한다): 인용 없는 확인 {total['guard_confirm_without_citation']}, 근거 원문에 없는 수치 "
               f"{total['guard_unsupported_numbers']}, 원문에 없는 인용 {total['guard_quotes_not_in_source']}",
