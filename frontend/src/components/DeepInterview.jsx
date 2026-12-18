@@ -5,6 +5,9 @@ import { ArrowRight, BriefcaseBusiness, ChevronDown, MessagesSquare, X } from "l
 import { api, conversation } from "../lib/api.mjs";
 import "./interview.css";
 
+// backend/app/agents/interview.py의 TOTAL과 같아야 한다.
+const QUESTIONS = 7;
+
 export function DeepInterview({ posting, disabled }) {
   const [open, setOpen] = useState(false);
   const searches = useRef(new Map());
@@ -162,7 +165,7 @@ function Session({ posting, searches, disabled, close }) {
           {[["강점", report.strength], ["보완할 점", report.improvement], ["다음 연습", report.practice]].map(([title, content]) =>
             <section key={title}><strong>{title}</strong><p>{content}</p></section>)}
         </> : <>
-          <div className="ivProgress"><progress max="6" value={history.length + 1} />{history.length + 1} / 6</div>
+          <div className="ivProgress"><progress max={QUESTIONS} value={history.length + 1} />{history.length + 1} / {QUESTIONS}</div>
           <small>{turn.topic} · {turn.follow_up ? "꼬리 질문" : "기본 질문"}</small>
           <h3 aria-live="polite">{turn.question}</h3>
           <blockquote><small>{turn.reference.label}</small>{turn.reference.quote}</blockquote>
@@ -171,7 +174,7 @@ function Session({ posting, searches, disabled, close }) {
             maxLength={2500} placeholder="답변을 적어 주세요." />
           <div className="ivActions"><small>{answer.length} / 2,500자</small>
             <button className="primary" disabled={disabled || !!busy || !answer.trim()} onClick={advance}>
-              {history.length === 5 ? "종합 피드백 받기" : "답변하고 계속"}<ArrowRight size={16} />
+              {history.length === QUESTIONS - 1 ? "종합 피드백 받기" : "답변하고 계속"}<ArrowRight size={16} />
             </button></div>
         </>}
         {busy && <p role="status">{busy}</p>}

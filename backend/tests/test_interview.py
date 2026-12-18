@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
-from backend.app.agents.interview import InterviewError, InterviewInput, Prompt, Review, conduct, materials
+from backend.app.agents.interview import TOTAL, InterviewError, InterviewInput, Prompt, Review, conduct, materials
 from backend.app.api.live import create_live_app
 from backend.app.services.profiles import Profile
 from backend.app.tools.interview_company import official_domain, research
@@ -41,29 +41,47 @@ class InterviewTest(unittest.TestCase):
         self.assertIn("진술", result["portfolio"][0])
 
     def test_complete_session(self):
+        mine = profile()
+        mine.evidence.append(item("trouble", "commit", "mine", "검색 타임아웃 오류 원인 분석"))
         history = []
+        answers = ["지원 동기", "가치", "코드 리뷰", "검토", "커넥션 풀 조정", "오류 수정", "재현"]
         model = Mock()
         call = model.with_structured_output.return_value.invoke
         for i, (key, quote) in enumerate([
-            ("company", "고객 중심"), ("last", "지원 동기"), ("work0", "검색 API 구현"),
-            ("last", "코드 리뷰"), ("portfolio", "검색 대시보드"), ("last", "오류 수정"),
+            ("company", "고객 중심"), ("last", "지원 동기"), ("work0", "검색 API 구현"), ("last", "코드 리뷰"),
+            ("work1", "타임아웃 오류"), ("portfolio", "검색 대시보드"), ("last", "오류 수정"),
         ]):
             body = InterviewInput(version=2, history=history, resume="검색 프로젝트", company_notes="고객 중심")
             call.return_value = Prompt(question=f"질문 {chr(65+i)}?", source_id=key, quote=quote)
-            result = conduct({"posting": posting()}, profile(), body, model)
-            self.assertEqual(result["follow_up"], bool(i % 2))
+            result = conduct({"posting": posting()}, mine, body, model)
+            self.assertEqual(result["follow_up"], i in {1, 3, 6})
             data = json.loads(call.call_args.args[0][1][1])
             self.assertEqual(data["history"], history)
             self.assertIn("검색 프로젝트", data["sources"]["resume"])
-            history.append({"question": result["question"], "answer": ["지원 동기", "가치", "코드 리뷰",
-                                                                       "검토", "오류 수정", "재현"][i]})
+            self.assertEqual("last" in data["sources"], result["follow_up"])
+            if i == 4:
+                self.assertEqual(result["topic"], "시행착오와 막힌 문제 해결")
+                self.assertEqual(data["allowed_sources"], ["work1"])
+                self.assertIn("타임아웃 오류", data["sources"]["work1"][1])
+            history.append({"question": result["question"], "answer": answers[i]})
+        self.assertEqual(len(history), TOTAL)
         call.return_value = Review(strength="사례", improvement="검증", practice="연습", answer_quote="오류 수정")
         body = InterviewInput(version=2, history=history)
-        self.assertEqual(conduct({"posting": posting()}, profile(), body, model)["report"]["strength"], "사례")
-        self.assertEqual(len(json.loads(call.call_args.args[0][1][1])["history"]), 6)
+        self.assertEqual(conduct({"posting": posting()}, mine, body, model)["report"]["strength"], "사례")
+        self.assertEqual(len(json.loads(call.call_args.args[0][1][1])["history"]), TOTAL)
         call.return_value.answer_quote = "없는 답변"
         with self.assertRaises(InterviewError):
-            conduct({"posting": posting()}, profile(), body, model)
+            conduct({"posting": posting()}, mine, body, model)
+
+    def test_trouble_question_falls_back_to_personal_sources(self):
+        model = Mock()
+        call = model.with_structured_output.return_value.invoke
+        call.return_value = Prompt(question="가장 막혔던 점은?", source_id="work0", quote="검색 API 구현")
+        body = InterviewInput(version=2, history=[{"question": "질문?", "answer": "답변"}] * 4)
+        result = conduct({"posting": posting()}, profile(), body, model)
+        self.assertFalse(result["follow_up"])
+        data = json.loads(call.call_args.args[0][1][1])
+        self.assertEqual(set(data["allowed_sources"]), {"portfolio", "work0"})
 
     def test_ungrounded_and_stale_replies_fail_closed(self):
         for quote, question in [("없는 자료", "구현 방법은?"), ("검색", "성과가 85%인가요?"), ("검색", "이유는?")]:
@@ -81,7 +99,7 @@ class InterviewTest(unittest.TestCase):
         for step, draft in [
             (0, Prompt(question="검색 성능을 37% 개선하셨나요?", source_id="company", quote="매출이 37% 성장")),
             (2, Prompt(question="검색 성능을 37% 개선하셨나요?", source_id="work0", quote="검색 API 구현")),
-            (6, Review(strength="지원자가 검색 성능을 37% 개선했습니다.", improvement="사례", practice="설명",
+            (TOTAL, Review(strength="지원자가 검색 성능을 37% 개선했습니다.", improvement="사례", practice="설명",
                        answer_quote="검색 API를 구현했습니다.")),
         ]:
             with self.subTest(step=step):
@@ -99,7 +117,7 @@ class InterviewTest(unittest.TestCase):
         turn = {"question": "회사에서 무엇이 바뀌었나요?", "answer": said}
         for step, draft in [
             (1, Prompt(question="매출을 37% 성장시킨 본인의 기여는?", source_id="last", quote=said)),
-            (6, Review(strength="지원자가 매출을 37% 성장시켰습니다.", improvement="사례", practice="설명",
+            (TOTAL, Review(strength="지원자가 매출을 37% 성장시켰습니다.", improvement="사례", practice="설명",
                        answer_quote=said)),
         ]:
             with self.subTest(step=step):
@@ -131,7 +149,7 @@ class InterviewTest(unittest.TestCase):
         call.return_value = Prompt(question="1,000건에서 37%를 어떻게 측정했나요?", source_id="last", quote=quote)
         body = InterviewInput(version=2, history=[turn])
         self.assertTrue(conduct({"posting": posting()}, profile(), body, model)["follow_up"])
-        body = InterviewInput(version=2, history=[turn] * 6)
+        body = InterviewInput(version=2, history=[turn] * TOTAL)
         call.return_value = Review(strength="1000건을 분석한 과정", improvement="37%의 기준", practice="설명",
                                    answer_quote=quote)
         self.assertEqual(conduct({"posting": posting()}, profile(), body, model)["report"]["answer_quote"], quote)
