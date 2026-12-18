@@ -2,6 +2,8 @@
 
 1. preview(링크): 커밋 작성자 목록을 보여준다. 이메일은 내보내지 않는다
 2. add_github(링크, 고른 작성자): 고른 작성자의 커밋만 근거로 바꿔 등록한다. 팀원 커밋과 작성자 미확인 커밋은 넣지 않는다
+   preview_profile(프로필) → add_profile(프로필, 고른 저장소): 계정이 최근 1년간 커밋한 공개 저장소에서
+   그 계정의 커밋만 넣는다(#116). 계정에 연결되지 않은 이메일로 남긴 커밋은 들어가지 않는다
 3. add_til(제목, 본문): 붙여넣은 글을 본인 기록 근거로 등록한다
    add_portfolio(제목, 본문): 사용자가 만든 제출용 포트폴리오 한 편을 등록한다. 근거가 아니라서 재평가하지 않는다
 4. event(공고, 등록 결과): 그 공고를 다시 보게 하는 evidence_added 사건. 같은 내용이면 같은 event_id라 다시 보내도 SILENT다
@@ -12,7 +14,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 
 from backend.app.services.profiles import Profiles
-from backend.app.tools.github import Author, GitHub, GitHubError, authors, parse_link
+from backend.app.tools.github import Author, GitHub, GitHubError, Link, Profile, authors, parse_link, parse_profile
 from contracts import Event, EventType, Evidence, EvidenceKind, hash_evidence
 
 MAX_PICKED = 30  # 한 번에 근거로 바꾸는 커밋 수. 커밋마다 GitHub 요청을 1번 쓴다
@@ -42,6 +44,12 @@ class Fetched:
     items: list[Evidence]
     author_ids: list[str]
     left: int = 0
+
+
+def _login(url: str) -> str:
+    if not (login := parse_profile(url)):
+        raise GitHubError("GitHub 프로필 주소(github.com/계정)나 계정 이름을 넣어 주세요.")
+    return login
 
 
 def _now() -> datetime:
@@ -81,6 +89,40 @@ class Works:
         # 목록과 상세가 어긋나도 팀원 커밋이 들어가지 않게 상세의 작성자로 다시 거른다
         items = [e for e in items if e.author_id in author_ids]
         return Fetched(items, author_ids, left=max(len(mine) - MAX_PICKED, 0))
+
+    def preview_profile(self, url: str) -> Profile:
+        """프로필 주소나 계정 이름으로 본인 커밋이 있는 공개 저장소와 커밋 수를 보여준다."""
+        return self._github.profile(_login(url))
+
+    def add_profile(self, session_id: str, user_id: str, url: str, repos: Collection[str]) -> Added:
+        return self.save(session_id, user_id, self.fetch_profile(session_id, user_id, url, repos))
+
+    def fetch_profile(self, session_id: str, user_id: str, url: str, repos: Collection[str]) -> Fetched:
+        """고른 저장소에서 그 계정의 커밋을 받는다. 저장하지 않는다. 이미 저장한 커밋은 받지 않는다.
+
+        기여 목록에 없는 저장소는 넣지 않는다. 화면이 다른 저장소 이름을 보내도 남의 저장소를 통째로 읽지 않게 한다.
+        저장소는 기여 목록 순서(커밋이 많은 순)로 채우고, 모두 합쳐 MAX_PICKED개까지 넣는다.
+        """
+        profile = self._github.profile(_login(url))
+        picked = {r.lower() for r in repos}
+        chosen = [r.repo for r in profile.repos if r.repo.lower() in picked]
+        if not chosen:
+            raise GitHubError("고른 저장소에 이 계정의 커밋이 없어요. 저장소 목록을 다시 불러와 주세요.")
+        saved = {e.version for e in self._profiles.get(session_id, user_id).evidence if e.kind == EvidenceKind.COMMIT}
+        mine = {}  # 커밋 SHA → 저장소. 포크처럼 같은 커밋이 여러 저장소에 있으면 먼저 나온 저장소 하나로 넣는다
+        for repo in chosen:
+            for c in self._github.commits_by(repo, profile.login):
+                if c.author_id == profile.author_id and c.sha not in saved:
+                    mine.setdefault(c.sha, repo)
+        mine = [(repo, sha) for sha, repo in mine.items()]
+        items = []
+        for repo in chosen:
+            if shas := [sha for r, sha in mine[:MAX_PICKED] if r == repo]:
+                owner, _, name = repo.partition("/")
+                items += self._github.evidence(Link(owner, name), shas)
+        # 목록과 상세가 어긋나도 다른 사람의 커밋이 들어가지 않게 상세의 작성자로 다시 거른다
+        items = [e for e in items if e.author_id == profile.author_id]
+        return Fetched(items, [profile.author_id], left=max(len(mine) - MAX_PICKED, 0))
 
     def save(self, session_id: str, user_id: str, fetched: Fetched) -> Added:
         """받아 둔 커밋을 근거로 저장한다. 그사이 다른 요청이 같은 커밋을 넣었어도 새 근거로 다시 세지 않는다."""

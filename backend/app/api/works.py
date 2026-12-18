@@ -9,6 +9,8 @@ live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current
 
 - POST /api/users/{user_id}/works/github/preview  링크의 작성자 목록. 이메일은 내보내지 않는다
 - POST /api/users/{user_id}/works/github          고른 본인 작성자의 커밋만 근거로 넣는다
+- POST /api/users/{user_id}/works/github/profile/preview  프로필의 본인 커밋이 있는 공개 저장소와 커밋 수(#116)
+- POST /api/users/{user_id}/works/github/profile  고른 저장소에서 그 계정의 커밋만 근거로 넣는다
 - POST /api/users/{user_id}/works/til             붙여넣은 글을 본인 기록(til)으로 넣는다
 - GET  /api/users/{user_id}/works/reassess        재평가가 도는 중인지, 끝났으면 공고별 결과
 - POST /api/users/{user_id}/works/reassess        재평가가 실패했을 때 다시 돌린다
@@ -47,6 +49,10 @@ class GitHubInput(LinkInput):
     author_ids: list[str] = Field(min_length=1, max_length=20)
 
 
+class ProfileInput(LinkInput):
+    repos: list[str] = Field(min_length=1, max_length=100)
+
+
 class TilInput(_Input):
     title: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=MAX_TIL + 1000)  # 앞뒤 공백을 뺀 길이는 Works가 확인한다
@@ -72,6 +78,16 @@ class PreviewOut(BaseModel):
     repo: str
     authors: list[AuthorOut]
     more: bool  # 오래된 커밋은 목록에 없다. 커밋 링크로 넣으라고 안내한다
+
+
+class RepoOut(BaseModel):
+    repo: str
+    commits: int  # 최근 1년간 기본 브랜치에 남긴 본인 커밋 수
+
+
+class ProfileOut(BaseModel):
+    login: str
+    repos: list[RepoOut]  # 커밋이 많은 순. 계정에 연결되지 않은 이메일로 남긴 커밋은 세지 않는다
 
 
 class AddedOut(BaseModel):
@@ -202,6 +218,24 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
     def add_github(session_id: Session, user_id: str, body: GitHubInput, tasks: BackgroundTasks) -> AddedOut:
         try:
             fetched = works.fetch_github(session_id, user_id, body.url, body.author_ids)
+        except GitHubError as error:
+            return _rejected(error)
+        with app.state.session_guard(session_id, user_id):
+            added = works.save(session_id, user_id, fetched)
+        return added_out(tasks, session_id, user_id, added)
+
+    @app.post("/api/users/{user_id}/works/github/profile/preview")
+    def preview_profile(session_id: Session, user_id: str, body: LinkInput) -> ProfileOut:
+        try:
+            found = works.preview_profile(body.url)
+        except GitHubError as error:
+            return _rejected(error)
+        return ProfileOut(login=found.login, repos=[RepoOut(repo=r.repo, commits=r.commits) for r in found.repos])
+
+    @app.post("/api/users/{user_id}/works/github/profile")
+    def add_profile(session_id: Session, user_id: str, body: ProfileInput, tasks: BackgroundTasks) -> AddedOut:
+        try:
+            fetched = works.fetch_profile(session_id, user_id, body.url, body.repos)
         except GitHubError as error:
             return _rejected(error)
         with app.state.session_guard(session_id, user_id):
