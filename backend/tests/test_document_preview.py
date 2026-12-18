@@ -57,8 +57,30 @@ class DocumentsTest(unittest.TestCase):
 
     def test_preview_skips_script(self):
         html = "<head><title>skip</title></head><script>bad</script><p>" + "본문 " * 30 + "</p>"
-        with patch.object(docs, "download", return_value=("/", html.encode(), "text/html")):
+        with patch.object(docs, "download", return_value=("/", html.encode(), "text/html", None)):
             self.assertEqual(docs.extract(docs.Source(url="https://example.org"))["text"], ("본문 " * 30).strip())
+
+    @patch.object(docs, "PublicConnection")
+    def test_link_charset_and_deadline(self, connection):
+        conn = connection.return_value
+        response = conn.getresponse.return_value.__enter__.return_value
+        response.status = 200
+        response.headers.get_content_type.return_value = "text/html"
+        response.headers.get_content_charset.return_value = "EUC-KR"
+        body = "한글 자료" * 12
+        response.read.return_value = body.encode("euc-kr")
+        source = docs.Source(url="https://example.org")
+        self.assertEqual(docs.extract(source)["text"], body)
+        self.assertEqual(conn.request.call_args.kwargs["headers"]["User-Agent"], "Proofit")
+        with patch.object(docs, "monotonic", side_effect=[0, 1, 2, 16]):
+            with self.assertRaises(TimeoutError):
+                docs.download(source.url)
+
+    @patch.object(docs, "PublicConnection")
+    def test_notion_is_never_fetched(self, connection):
+        with self.assertRaises(ValueError):
+            docs.download("https://example.notion.site/page")
+        connection.assert_not_called()
 
     def test_api_no_echo(self):
         app = FastAPI()

@@ -1,6 +1,7 @@
 """Greenhouse 공고 수집과 사용자별 재평가. PostgreSQL에 남은 미처리 버전은 다음 주기에 재시도한다."""
 import json
 import logging
+import re
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -98,6 +99,23 @@ def recommend_fresh(url: str, fresh: list, seconds: float = RECOMMEND_SECONDS) -
     return stats.failed_users
 
 
+def catalog_filters(position: str, body: str) -> dict:
+    """본문의 우대 조건이나 회사 소개는 필터 근거로 사용하지 않는다."""
+    def field(labels, choices):
+        labeled = re.search(rf"^[ \t•*-]*(?:{labels})[ \t]*[:：][ \t]*(.+)$", body, re.I | re.M)
+        match = re.search(rf"\b({choices})\b", labeled[1] if labeled else position, re.I)
+        return match[1] if match else None
+
+    return {
+        "location": field(r"근무지|근무 지역|근무 장소|location",
+                          r"서울(?:특별시)?|Seoul|부산(?:광역시)?|Busan|성남|판교|인천|대전|제주|원격근무|remote work"),
+        "seniority": field(r"경력|경력 구분|seniority|experience level",
+                           r"신입|경력|Junior|Senior|Staff|Principal|Lead|Intern"),
+        "employment": field(r"고용 형태|고용형태|근무 형태|근무형태|employment type|job type",
+                            r"정규직|계약직|인턴|Full[ -]time|Part[ -]time|Internship|Intern"),
+    }
+
+
 class GreenhouseWatch:
     def __init__(self, connections: ConnectionPool, locks: ConnectionPool, agents: Agents):
         self.connections = connections
@@ -150,12 +168,10 @@ class GreenhouseWatch:
 
     def catalog(self, session_id: str, user_id: str) -> list[dict]:
         with self.connections.connection() as conn:
-            return conn.execute("""
+            rows = conn.execute("""
                 select g.posting_id, g.posting_json->>'company' as company,
                        g.posting_json->>'position' as position, g.source_url,
-                       substring(g.posting_json->>'raw_text' from '(?i)(서울|Seoul|부산|Busan|성남|판교|인천|대전|제주|원격근무|remote work)') as location,
-                       substring(g.posting_json->>'position' from '(?i)(신입|경력|Junior|Senior|Staff|Principal|Lead|Intern)') as seniority,
-                       substring(g.posting_json->>'raw_text' from '(?i)(정규직|계약직|인턴|Full[ -]time|Part[ -]time|Internship)') as employment,
+                       g.posting_json->>'raw_text' as body,
                        w.posting_id is not null as saved
                 from proofit_private.greenhouse_postings g
                 left join proofit_private.greenhouse_watches w
@@ -163,6 +179,9 @@ class GreenhouseWatch:
                 where coalesce((g.posting_json->>'deadline')::timestamptz, 'infinity') > now()
                 order by company, position, g.posting_id
             """, (session_id, user_id)).fetchall()
+        for row in rows:
+            row.update(catalog_filters(row["position"], row.pop("body") or ""))
+        return rows
 
     def evaluate(self, session_id: str, user_id: str, posting_id: str, *, save=False) -> AgentResponse | None:
         """최초 저장은 즉시 결과를 반환한다. 이후 정정으로 요건 판단이 바뀌었거나 ACTION이면 알림을 남긴다."""

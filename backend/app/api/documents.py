@@ -4,6 +4,9 @@ import ipaddress
 import re
 import socket
 import ssl
+from contextlib import suppress
+from threading import Timer
+from time import monotonic
 from html.parser import HTMLParser
 from http.client import HTTPSConnection
 from io import BytesIO
@@ -68,40 +71,63 @@ class PublicConnection(HTTPSConnection):
             self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=self.host)
 
 
+def stop_read(sock):
+    # HTTPResponse can retain the socket after Connection: close.
+    with suppress(OSError):
+        sock.shutdown(socket.SHUT_RDWR)
+
+
 def download(url):
+    deadline = monotonic() + 15
     for _ in range(4):
         p = urlsplit(url)
         if p.scheme != "https" or not p.hostname or p.port not in (None, 443) or p.username is not None:
             raise ValueError
         host = p.hostname.encode("idna").decode()
+        if re.search(r"(^|\.)notion\.(so|site|com)$", host.lower().rstrip(".")):
+            raise ValueError("Notion link only")
         if not re.fullmatch(r"[a-zA-Z0-9.-]+", host):
             raise ValueError
+        if monotonic() >= deadline:
+            raise TimeoutError
         conn = PublicConnection(host, timeout=5)
+        timer = None
         try:
             path = quote(p.path or "/", safe="/%:@-._~")
-            conn.request("GET", path + ("?" + quote(p.query, safe="=&%+/:?") if p.query else ""))
+            conn.request("GET", path + ("?" + quote(p.query, safe="=&%+/:?") if p.query else ""),
+                         headers={"User-Agent": "Proofit"})
+            timer = Timer(max(0, deadline - monotonic()), stop_read, args=(conn.sock,))
+            timer.start()
             with conn.getresponse() as res:
                 if res.status in (301, 302, 303, 307, 308):
                     url = urljoin(url, res.getheader("Location"))
                     continue
                 if res.status != 200:
                     raise ValueError
-                return p.path, res.read(MAX + 1), res.headers.get_content_type()
+                data = res.read(MAX + 1)
+                if monotonic() >= deadline:
+                    raise TimeoutError
+                return p.path, data, res.headers.get_content_type(), res.headers.get_content_charset()
         finally:
+            if timer:
+                timer.cancel()
             conn.close()
     raise ValueError
 
 
 def extract(source):
     if source.url and not source.data:
-        name, data, mime = download(source.url.strip())
+        name, data, mime, charset = download(source.url.strip())
     elif source.data and not source.url:
+        charset = None
         name, data, mime = source.name, base64.b64decode(source.data, validate=True), ""
     else:
         raise ValueError
     if not 0 < len(data) <= MAX:
         raise ValueError
     warning = ""
+    korean = {"euc-kr", "ks-c-5601-1987", "cp949", "windows-949"}
+    encoding = "cp949" if (charset or "").lower().replace("_", "-") in korean else "utf-8-sig"
     ext = name.lower().split(".")[-1]
     if data.startswith(b"%PDF-"):
         pdf = PdfReader(BytesIO(data))
@@ -127,12 +153,12 @@ def extract(source):
                              for p in root.iterfind(".//{*}p"))
     elif mime == "text/html":
         page = Page()
-        page.feed(data.decode("utf-8-sig"))
+        page.feed(data.decode(encoding))
         text = "\n".join(s.strip() for s in "".join(page.parts).splitlines() if s.strip())
         if len(text) < 40:
             raise ValueError
     elif ext in {"txt", "md"} or mime in {"text/plain", "text/markdown"}:
-        text = data.decode("utf-8-sig")
+        text = data.decode(encoding)
     else:
         raise ValueError
     if not text.strip() or "\0" in text or len(text) > 30000:

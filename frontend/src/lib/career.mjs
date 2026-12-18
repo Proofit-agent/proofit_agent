@@ -39,3 +39,13 @@ export function practiceNotes(answer, sources) {
   if (notes.length === 1) notes.push("같은 문제를 다시 만난다면 무엇을 바꿀지도 설명해 보세요.");
   return notes;
 }
+
+export function notionLink(input) {
+  try {
+    const url = new URL(input.trim());
+    if (url.protocol === "https:" && !url.username && !url.password && !url.port &&
+        /(^|\.)notion\.(so|site|com)$/.test(url.hostname) &&
+        (url.pathname !== "/" || url.hostname.endsWith(".notion.site"))) return url.href;
+  } catch { /* 입력 중인 주소 */ }
+  return "";
+}

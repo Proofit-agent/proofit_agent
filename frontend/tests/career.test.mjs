@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { category, matching, practiceNotes } from "../src/lib/career.mjs";
+import { category, matching, notionLink, practiceNotes } from "../src/lib/career.mjs";
 
 const jobs = [
   { company: "A", position: "Senior Back-end Engineer", location: "Seoul", employment: "Full-time" },
@@ -27,4 +27,11 @@ test("면접은 근거 없는 수치를 승인하지 않고 본인 기여와 출
   assert.match(notes, /직접/);
   assert.match(notes, /찾지 못했어요/);
   assert.match(practiceNotes("제가 검색을 위해 FastAPI 선택", [{ excerpt: "fastapi" }])[0], /FastAPI/);
+});
+
+test("Notion은 HTTPS 페이지 주소만 등록", () => {
+  for (const url of ["https://www.notion.so/page", "https://team.notion.site/", "https://notion.com/page"])
+    assert.equal(notionLink(" " + url), url);
+  for (const url of ["https://notion.so", "http://team.notion.site/a", "https://notion.so.example.org/a",
+    "https://user@notion.so/page", "javascript:alert(1)", ""]) assert.equal(notionLink(url), "");
 });

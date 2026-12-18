@@ -128,7 +128,7 @@ export default function Home() {
   const [retry, setRetry] = useState(false);
   const [selected, change] = useState({});
   const [resume, remember] = useState("");
-  const [source, setSource] = useState("");
+  const [notionLinks, setNotionLinks] = useState([]);
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
   // false: 닫힘, true: 공고도 붙여넣는 진단, 공고 객체: 저장 공고 상세에서 연 진단(#113)
@@ -149,6 +149,7 @@ export default function Home() {
     setChat((old) => [...old, ...messages]);
   }
   function clear() {
+    setNotionLinks([]);
     remember("");
     setResumeOpen(false);
     fromDiscovery.current = false;
@@ -288,8 +289,7 @@ export default function Home() {
     }
   }
   function choose(id) {
-    const key = ["notion", "web", "file"].includes(id) ? "til" : id;
-    setSource(id);
+    const key = ["web", "file"].includes(id) ? "til" : id;
     if (key === "til") setDrafts(old => ({...old, til: ""}));
     fromDiscovery.current = panel === "discover" && key === "portfolio";
     setPrefill({});
@@ -777,7 +777,7 @@ export default function Home() {
           {panel === "interview" && <Interview posts={posts} task={task} busy={!!busy} browse={() => open("jobs")} />}
           {panel === "entry" && <>
             {["portfolio", "til"].includes(mode) &&
-              <Importer limit={limits[mode]} disabled={!!busy} source={source}
+              <Importer limit={limits[mode]} disabled={!!busy}
                 onRead={(body, name) => {
                   setText(body);
                   setPrefill({ title: (name.startsWith("https://") ? new URL(name).hostname : name).slice(0, 200) });
@@ -894,13 +894,13 @@ export default function Home() {
               </button>
             </>
           )}
-          {panel === "library" && <Library choose={choose} items={items} busy={!!busy} />}
+          {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy} />}
           {panel === "jobs" && <JobFilters jobs={items} query={filter} search={setFilter} selected={selected} change={change} />}
           {panel === "saved" && <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색"
             value={filter} onChange={e => setFilter(e.target.value)} />}
           {["saved", "jobs", "library", "alerts", "outbox"].includes(panel) && !busy && !problem && (
             <>
-              {!visible.length && (
+              {!visible.length && !(panel === "library" && notionLinks.length) && (
                 <p className="empty">
                   {filter || Object.values(selected).some(v => v.length)
                     ? "검색 결과가 없어요."
