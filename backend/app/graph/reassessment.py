@@ -60,6 +60,7 @@ def reassess(
     previous_evidence: Sequence[Evidence] = (),
     document_only_requirement_ids: Collection[str] = (),
     find: Callable[[list[Evidence]], Mapping[str, Support]] | None = None,
+    classify: Callable[[list[Requirement]], Collection[str]] | None = None,
 ) -> AgentState:
     """Evaluate one posting using evidence already scoped to the event's user.
 
@@ -74,6 +75,9 @@ def reassess(
 
     find를 주면 검색어 표 대신 모델이 찾은 근거를 쓴다. 본인 근거를 받아 요건 ID별 Support를 돌려준다.
     일찍 SILENT로 끝나는 사건에서는 부르지 않는다. 판단 규칙(ACTION/HOLD/SILENT)은 검색어 표와 같다.
+
+    classify를 주면 문서는 끝났고 연습은 안 한 필수 요건 중 문서만 갖추면 되는 요건의 ID를 돌려받는다.
+    find와 같이 일찍 SILENT로 끝나는 사건(요건 그대로·관심 직무 아님·마감)에서는 부르지 않는다.
     """
     event = state["event"]
     posting = state["posting"]
@@ -99,7 +103,14 @@ def reassess(
     previous_keys = {(item.evidence_id, item.version) for item in previous_evidence}
     added_ids = set(event.evidence_ids)
     preparation = state.get("preparation", Preparation())
-    prepared = set(preparation.document_done) & (set(preparation.practice_done) | set(document_only_requirement_ids))
+    document_only = set(document_only_requirement_ids)
+    if classify is not None:
+        undecided = [r for r in posting.requirements
+                     if r.level == RequirementLevel.REQUIRED and r.requirement_id in preparation.document_done
+                     and r.requirement_id not in preparation.practice_done and r.requirement_id not in document_only]
+        if undecided:
+            document_only |= set(classify(undecided))
+    prepared = set(preparation.document_done) & (set(preparation.practice_done) | document_only)
     personal_sources = [
         (item, _source_quotes(item)) for item in evidence
         if item.author_id and item.author_id in verified_author_ids
@@ -224,12 +235,6 @@ def fit_agent(
         event = state["event"]
         profile = profiles.get(event.session_id, event.user_id)
         documents = [e for e in profile.evidence if e.kind == EvidenceKind.PORTFOLIO]
-        preparation = state.get("preparation", Preparation())
-        undecided = [r for r in state["posting"].requirements
-                     if r.level == RequirementLevel.REQUIRED and r.requirement_id in preparation.document_done
-                     and r.requirement_id not in preparation.practice_done
-                     and r.requirement_id not in document_only_requirement_ids]
-        document_only = {*document_only_requirement_ids, *(classify(undecided) if undecided else ())}
 
         def find(personal: list[Evidence]) -> dict[str, Support]:
             found = find_support(state["posting"].requirements, personal, llm, documents)
@@ -240,8 +245,9 @@ def fit_agent(
             preferred_positions=preferred_positions,
             verified_author_ids=profile.confirmed_author_ids,
             requirement_terms={},
-            document_only_requirement_ids=document_only,
+            document_only_requirement_ids=document_only_requirement_ids,
             find=find,
+            classify=classify,
         )
 
     return run

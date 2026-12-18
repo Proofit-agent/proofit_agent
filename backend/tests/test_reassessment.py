@@ -433,6 +433,9 @@ class DocumentOnlyFitAgentTest(TestCase):
         return {"project-docs"}
 
     def handle(self, practice_done):
+        return self.app(practice_done).handle(example_event("v2", "A-docs", "learning-agent-junior", 2))
+
+    def app(self, practice_done, posting=FAKE_AGENTS.posting):
         from backend.tests.test_fit_search import APPROVE_ALL, FakeModel, answer, item
 
         profiles = MemoryProfiles()
@@ -442,10 +445,37 @@ class DocumentOnlyFitAgentTest(TestCase):
         line = next(i for i in self.items if i.evidence_id == "RAG-CALC").excerpt.splitlines()[0]
         model = FakeModel(responses=[answer(item("llm-eval", ("RAG-CALC", line), status="partial")), APPROVE_ALL],
                           seen=[])
-        app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(profiles),
-                                   fit=fit_agent(profiles, llm=model, classify=self.classify)),
-                           MemoryOutbox(), memory_checkpointer())
-        return app.handle(example_event("v2", "A-docs", "learning-agent-junior", 2))
+        # 테스트가 self.classify를 중간에 바꿀 수 있게 부를 때마다 읽는다
+        return Orchestrator(replace(FAKE_AGENTS, posting=posting, experience=experience_agent(profiles),
+                                    fit=fit_agent(profiles, llm=model, classify=lambda r: self.classify(r))),
+                            MemoryOutbox(), memory_checkpointer())
+
+    def broken(self, requirements):
+        from backend.app.agents.fit_search import FitSearchError
+        self.asked.append(sorted(r.requirement_id for r in requirements))
+        raise FitSearchError("분류 실패")
+
+    def test_unchanged_requirements_stay_silent_without_classifying(self):
+        """#97 리뷰: 요건이 그대로인 공고는 분류기를 부르지 않고 SILENT다. 분류기가 실패하는 상태여도 같다."""
+        app = self.app([])
+        self.assertEqual(app.handle(example_event("v2", "A-docs", "learning-agent-junior", 2)).decision,
+                         Decision.ACTION)
+        self.asked.clear()
+        self.classify = self.broken
+        again = app.handle(example_event("v2-again", "A-docs", "learning-agent-junior", 2))
+        self.assertEqual(again.decision, Decision.SILENT)
+        self.assertEqual(self.asked, [])
+
+    def test_closed_posting_stays_silent_without_classifying(self):
+        """#97 리뷰: 마감된 공고는 분류기를 부르지 않고 SILENT다. 분류기가 실패하는 상태여도 같다."""
+        def closed(state):
+            update = FAKE_AGENTS.posting(state)
+            return {**update, "posting": update["posting"].model_copy(
+                update={"deadline": datetime(2020, 1, 1, tzinfo=timezone.utc)})}
+        self.classify = self.broken
+        response = self.app([], posting=closed).handle(example_event("v2", "A-docs", "learning-agent-junior", 2))
+        self.assertEqual(response.decision, Decision.SILENT)
+        self.assertEqual(self.asked, [])
 
     def test_practice_done_turns_action_into_silent(self):
         before = self.handle([])
