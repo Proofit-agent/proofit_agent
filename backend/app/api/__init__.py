@@ -13,7 +13,7 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager, contextmanager
 from typing import Annotated, Optional
 
-from fastapi import Body, Cookie, Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from psycopg_pool import PoolTimeout
@@ -22,6 +22,7 @@ from pydantic import BaseModel, ValidationError
 from backend.app.agents.base import Agents
 from backend.app.agents.experience import StaleEvidence
 from backend.app.agents.fake import FAKE_AGENTS
+from backend.app.api import auth
 from backend.app.db import ConversationBusy, SessionGone
 from backend.app.graph.orchestrator import ApprovalError, GraphState, Orchestrator, memory_checkpointer
 from backend.app.services.outbox import MemoryOutbox, Submission
@@ -101,20 +102,26 @@ def create_app(orchestrator, outbox, sessions: Sessions, *, secure_cookie: bool 
     def crowded(request: Request, error: PoolTimeout) -> JSONResponse:
         return _detail(503, "요청이 많아요. 잠시 후 다시 시도해 주세요.")
 
-    def current_session(proofit_session: Annotated[Optional[str], Cookie()] = None) -> str:
+    resolve = auth.install(app, sessions, secure_cookie, COOKIE)
+    app.state.resolve_session = resolve
+
+    def current_session(request: Request) -> str:
+        proofit_session = resolve(request)
         if not proofit_session or not sessions.valid(proofit_session):
             raise HTTPException(401, "세션이 없거나 끝났어요. 새로 시작해 주세요.")
         return proofit_session
 
     Session = Annotated[str, Depends(current_session)]
+    app.state.current_session = current_session
 
     @app.get("/api/health")
     def health() -> dict:
         return {"ok": True}
 
     @app.post("/api/session")
-    def start(response: Response, proofit_session: Annotated[Optional[str], Cookie()] = None) -> SessionStarted:
+    def start(request: Request, response: Response) -> SessionStarted:
         """게스트 세션 발급. 유효한 쿠키가 있으면 그 세션을 그대로 쓴다."""
+        proofit_session = resolve(request)
         if proofit_session and sessions.valid(proofit_session):
             return SessionStarted(new=False)
         response.set_cookie(COOKIE, sessions.create(), max_age=int(sessions.ttl.total_seconds()), httponly=True,
@@ -122,8 +129,11 @@ def create_app(orchestrator, outbox, sessions: Sessions, *, secure_cookie: bool 
         return SessionStarted(new=True)
 
     @app.delete("/api/session", status_code=204)
-    def reset(response: Response, proofit_session: Annotated[Optional[str], Cookie()] = None) -> None:
+    def reset(request: Request, response: Response) -> None:
         """게스트 초기화. 처리 중인 요청이 끝나기를 기다린 뒤 이 세션의 기록을 모두 지우고 쿠키를 없앤다."""
+        proofit_session = resolve(request)
+        if request.state.member:
+            raise HTTPException(409, "게스트 기록은 로그아웃 후 초기화해 주세요.")
         if proofit_session:
             sessions.delete(proofit_session)
         response.delete_cookie(COOKIE, httponly=True, secure=secure_cookie, samesite="lax", path="/")
@@ -146,6 +156,8 @@ def create_app(orchestrator, outbox, sessions: Sessions, *, secure_cookie: bool 
         if state is None:
             raise HTTPException(404, "대화를 찾을 수 없어요.")
         return state
+
+    app.state.conversation_state = conversation_state
 
     @app.get("/api/conversations/{user_id}/{posting_id}")
     def conversation(session_id: Session, user_id: str, posting_id: str) -> Conversation:

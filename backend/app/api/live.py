@@ -13,7 +13,7 @@ import os
 from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import Cookie, Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from backend.app import db
@@ -21,7 +21,8 @@ from backend.app.agents.base import Agents
 from backend.app.agents.experience import experience_agent
 from backend.app.agents.fit_search import check_model_config
 from backend.app.agents.strategy import strategy_agent
-from backend.app.api import COOKIE, _Serial, create_app
+from backend.app.api import _Serial, create_app
+from backend.app.api import chat as chat_routes
 from backend.app.api import works as work_routes
 from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import fit_agent
@@ -30,6 +31,7 @@ from backend.app.services.postings import SavedPostings
 from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profiles
 from backend.app.services.sessions import MemorySessions, PostgresSessions
 from backend.app.tools.github import GitHub
+from backend.app.api.resume import install as install_resume_review
 from contracts import AgentResponse, AgentState, Event, EvidenceKind, Posting
 
 if TYPE_CHECKING:
@@ -56,12 +58,13 @@ def live_agents(profiles: Profiles) -> Agents:
             raise LookupError("저장된 공고 버전을 찾을 수 없어요.")
         return {"posting": previous, "changed_requirement_ids": []}
 
-    def sentence(event: Event) -> str:
+    def portfolio_text(event: Event) -> str:
+        # 문장 선택은 적합도 판단과 준비 상태를 함께 볼 수 있는 지원 전략 단계에서 한다.
         items = profiles.get(event.session_id, event.user_id).evidence
         return next((item.excerpt for item in reversed(items) if item.kind == EvidenceKind.PORTFOLIO), "")
 
     return Agents(posting=saved, experience=experience_agent(profiles), fit=fit_agent(profiles),
-                  strategy=strategy_agent(sentence))
+                  strategy=strategy_agent(portfolio_text))
 
 
 class _Conversation(Orchestrator):
@@ -112,17 +115,16 @@ def create_live_app(*, serverless=False) -> FastAPI:
                      lifespan=lifespan)
     postings = SavedPostings(agents, profiles, outbox, saver, sessions, locks=locks)
 
-    def current(cookie: Annotated[str | None, Cookie(alias=COOKIE)] = None) -> str:
-        if not cookie or not sessions.valid(cookie):
-            raise db.SessionGone()
-        return cookie
+    current = app.state.current_session
 
     def reassess(session_id: str, user_id: str, works: "Works", added: "Added") -> dict[str, AgentResponse]:
         """A의 작업물 API에서 등록 직후 호출한다. 재시도에는 같은 Added를 전달한다."""
         if not sessions.valid(session_id):
             raise db.SessionGone()
         try:
-            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None)
+            # Greenhouse 서버(greenhouse.create_app)가 판단 변화 알림을 연결한다(#111)
+            return postings.reassess(session_id, user_id, works, added, before_event=jobs.remember if jobs else None,
+                                     after_event=getattr(app.state, "on_reassessed", None))
         except PermissionError:
             raise db.SessionGone() from None
 
@@ -139,10 +141,29 @@ def create_live_app(*, serverless=False) -> FastAPI:
                 yield
 
     # 작업물 라우터도 같은 쿠키 의존성과 근거 저장소를 사용한다.
-    app.state.current_session = current
     app.state.profiles = profiles
     app.state.reassess = reassess
     app.state.session_guard = session_guard
+
+    def evidence_links(session_id: str, user_id: str) -> dict[str, list[dict]]:
+        """경험 카드(#87)의 연결 공고·요건. 저장한 공고에서 마지막으로 평가한 요건 중 이 근거를 찾은 요건(확인·부분·본인 진술)을 모은다.
+
+        요건이 그대로라 판단을 건너뛴 정정은 이전 연결을 유지하고, 요건이 바뀌면 새 평가로 바뀐다(reassess).
+
+        ACTION에 인용된 요건만이 아니라 HOLD 판단이나 우대 요건에서 찾은 근거도 포함한다. 공고마다 대화 상태를 한 번씩 읽는다."""
+        links: dict[str, list[dict]] = {}
+        for posting in postings.list(session_id, user_id):
+            state = conversations.state(session_id, user_id, posting.posting_id) or {}
+            texts = {r.requirement_id: r.text for r in (state.get("posting") or posting).requirements}
+            for match in state.get("matches") or []:
+                for evidence_id in match.evidence_ids:
+                    links.setdefault(evidence_id, []).append({
+                        "posting_id": posting.posting_id, "company": posting.company, "position": posting.position,
+                        "requirement_id": match.requirement_id,
+                        "requirement": texts.get(match.requirement_id, ""), "status": match.status})
+        return links
+
+    app.state.evidence_links = evidence_links
     # 토큰은 GitHub 요청 한도를 늘리는 데만 쓴다. 없으면 서버 전체가 시간당 60회를 나눠 쓴다
     jobs = None
     if serverless:
@@ -152,6 +173,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
         jobs = PostgresJobs(connections, url, postings.recover_results)
         profiles.on_work = lambda key, conn: jobs.start(key, conn)
     work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None), jobs)
+    chat_routes.install(app, current)
     Session = Annotated[str, Depends(current)]
 
     @app.get("/api/users/{user_id}/postings")
@@ -172,4 +194,5 @@ def create_live_app(*, serverless=False) -> FastAPI:
                 raise HTTPException(409, str(error)) from None
             raise
 
+    install_resume_review(app)
     return app

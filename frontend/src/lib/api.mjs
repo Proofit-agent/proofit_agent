@@ -8,11 +8,24 @@ export const statuses = {
   invalidated: "공고가 변경되어 이전 제안은 만료됐습니다.",
 };
 
+// 탭이 처음 본 계정과 쿠키가 달라지면 서버가 요청을 거절한다. 인증은 HttpOnly 쿠키로만 한다.
+let context;
+export async function openSession() {
+  const account = await api("/auth/me");
+  context = account.context;
+  await api("/session", "POST");
+  return account;
+}
+
 export async function api(path, method = "GET", body) {
   const res = await fetch("/api" + path, {
     method,
     cache: "no-store",
-    ...(body ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+    headers: {
+      ...(context ? { "X-Proofit-Context": context } : {}),
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);

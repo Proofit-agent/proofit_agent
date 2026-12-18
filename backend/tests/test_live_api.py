@@ -19,7 +19,7 @@ from backend.app.services.works import Works
 from backend.tests import test_db
 from backend.tests.test_github import commit
 from backend.tests.test_works import ME, REPO, github
-from contracts import Decision, RequirementMatch
+from contracts import Decision, Evidence, EvidenceKind, RequirementMatch, hash_evidence
 
 LIST = "/api/users/guest/postings"
 JOB = LIST + "/survey"
@@ -65,6 +65,19 @@ class LiveApiTest(unittest.TestCase):
             self.app.state.reassess(self.sid, "guest", None, None)
 
     def test_work_to_pack_and_approval(self):
+        self._work_to_pack()
+
+    def test_long_portfolio_to_pack_and_approval(self):
+        sentence = "고객 설문 분석을 맡았습니다."
+        tail = "\n- " + sentence + " 이후 행사 배너도 만들었습니다."
+        text = "가" * (30000 - len(tail)) + tail
+        document = Evidence(evidence_id="portfolio", version="v1", kind=EvidenceKind.PORTFOLIO,
+                            author_id="self", title="제출용", excerpt=text, location="붙여넣기")
+        self.assertEqual(hash_evidence([document]), hash_evidence([]))
+        self.app.state.profiles.add_evidence(self.sid, "guest", [document], ["self"])
+        self._work_to_pack(sentence)
+
+    def _work_to_pack(self, before=""):
         self.assertEqual(self.client.put(JOB, json=BODY).json()["decision"], "HOLD")
         source = commit("a", QUOTE, account=ME)
         works = Works(self.app.state.profiles, github([source]))
@@ -75,13 +88,21 @@ class LiveApiTest(unittest.TestCase):
                           [Quote(ids[0], QUOTE)])
         with patch("backend.app.graph.reassessment.find_support", return_value=[support]), \
                 patch("backend.app.agents.strategy.default_llm") as model:
-            model.return_value.with_structured_output.return_value.invoke.return_value = _Draft(
+            invoke = model.return_value.with_structured_output.return_value.invoke
+            invoke.return_value = _Draft(
                 after="응답 집계를 맡았습니다.", sentence_evidence_ids=ids,
                 questions=[{"text": text, "evidence_ids": ids} for text in ("집계 기준은?", "도구는?", "검증 방법은?")])
             result = self.app.state.reassess(self.sid, "guest", works, added)
             self.assertEqual(result["survey"].decision, Decision.ACTION)
+            invoke.assert_called_once()
+            prompt = invoke.call_args.args[0][1][1]
+            self.assertIn(f"<before>\n{before}\n</before>", prompt)
+            self.assertNotIn("가" * 100, prompt)
+            self.assertNotIn("행사 배너", prompt)
             self.assertEqual(self.app.state.reassess(self.sid, "guest", works, added), {})
         conversation = self.client.get(CONVERSATION).json()
+        self.assertEqual(conversation["pack"]["sentence"]["before"], before)
+        self.assertNotIn("portfolio", conversation["pack"]["sentence"]["evidence_ids"])
         self.assertEqual(len(conversation["pack"]["questions"]), 3)
         approval = conversation["approval"]
         request = {"approval_id": approval["approval_id"], "document_hash": approval["document_hash"], "approve": True}

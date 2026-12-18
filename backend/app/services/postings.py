@@ -4,7 +4,11 @@
 작업물 등록 뒤 reassess(session_id, user_id, works, added)를 호출한다.
 API와 같은 세션 저장소, 체크포인터, PostgreSQL 잠금 풀을 공유한다.
 """
+import hashlib
 import json
+import os
+import threading
+from collections import OrderedDict
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import replace
@@ -15,10 +19,12 @@ from langgraph.checkpoint.postgres import PostgresSaver
 from psycopg_pool import ConnectionPool
 
 from backend.app import db
+from backend.app.agents import posting_extract
 from backend.app.agents.base import Agents
 from backend.app.agents.posting_changes import changed_requirement_ids
 from backend.app.agents.posting_extract import extract_requirements
 from backend.app.graph.orchestrator import Orchestrator
+from backend.app.llm.usage import logged
 from backend.app.services.outbox import Outbox
 from backend.app.services.profiles import Profiles
 from contracts import AgentResponse, AgentState, Decision, Event, EventType, Posting, hash_evidence
@@ -26,6 +32,51 @@ from contracts import AgentResponse, AgentState, Decision, Event, EventType, Pos
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def reuse_enabled() -> bool:
+    """PROOFIT_REUSE_EXTRACTION=0이면 끝낸 추출도 매번 다시 한다(#106 이전 동작)."""
+    return os.getenv("PROOFIT_REUSE_EXTRACTION", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
+class ExtractionMemo:
+    """세션·사용자·공고마다 마지막으로 성공한 요건 추출 하나만 기억한다(#106).
+
+    공고 추출은 성공했지만 뒤 단계가 실패하면(AgentFailure) 총괄이 상태를 되돌린다. 사용자가 같은 원문을 다시 보내면
+    같은 추출을 다시 하게 되는데, 원문·직전 요건·모델·지시문이 모두 같을 때만 그 결과를 다시 쓴다.
+    - 열쇠에 세션과 사용자가 들어가서 다른 사용자의 결과를 쓰지 않는다(공고 원문이 같아도 따로 추출한다)
+    - 원문이나 직전 요건이 바뀌면 지문이 달라져 이전 결과를 버린다
+    - 실패한 추출은 기억하지 않는다. 메모리에만 두고 maxsize를 넘으면 오래된 것부터 버린다
+    - 세션을 초기화해도 이 메모리는 바로 지우지 않는다. 초기화한 세션은 _turn에서 막혀 다시 읽히지 않고,
+      프로세스가 끝나거나 maxsize를 넘으면 사라진다
+    """
+
+    def __init__(self, maxsize: int = 256):
+        self._items: OrderedDict[tuple[str, str, str], tuple[str, list]] = OrderedDict()
+        self._maxsize, self._lock = maxsize, threading.Lock()
+
+    @staticmethod
+    def fingerprint(raw_text: str, previous, llm) -> str:
+        parts = [raw_text, [r.model_dump(mode="json") for r in previous or []],
+                 os.environ.get("OPENAI_MODEL", posting_extract.DEFAULT_MODEL), posting_extract.INSTRUCTIONS,
+                 None if llm is None else id(llm)]
+        return hashlib.sha256(json.dumps(parts, ensure_ascii=False).encode()).hexdigest()
+
+    def run(self, key: tuple[str, str, str], fingerprint: str, extract: Callable[[], list]) -> list:
+        if not reuse_enabled():
+            return extract()
+        with self._lock:
+            found = self._items.get(key)
+            if found and found[0] == fingerprint:
+                self._items.move_to_end(key)
+                return list(found[1])
+        requirements = extract()
+        with self._lock:
+            self._items[key] = (fingerprint, list(requirements))
+            self._items.move_to_end(key)
+            while len(self._items) > self._maxsize:
+                self._items.popitem(last=False)
+        return requirements
 
 
 class SavedPostings:
@@ -37,6 +88,7 @@ class SavedPostings:
         self._agents, self._profiles, self._outbox = agents, profiles, outbox
         self._saver, self._sessions, self._locks, self._now = saver, sessions, locks, now
         self._reader = Orchestrator(agents, outbox, saver, now)
+        self._extractions = ExtractionMemo()
 
     @contextmanager
     def _turn(self, session_id: str, user_id: str, posting_id: str):
@@ -76,7 +128,8 @@ class SavedPostings:
             return {"posting": posting, "changed_requirement_ids": changed}
 
         agents = replace(self._agents, posting=load)
-        return Orchestrator(agents, self._outbox, self._saver, self._now).handle(event)
+        with logged(event.type.value):  # LLM_USAGE_LOG가 켜져 있을 때만 호출별 토큰을 남긴다
+            return Orchestrator(agents, self._outbox, self._saver, self._now).handle(event)
 
     def receive(self, session_id: str, user_id: str, posting: Posting) -> AgentResponse | None:
         """서버가 확인한 버전만 등록한다. 중복이나 늦게 도착한 구버전은 건너뛴다."""
@@ -107,7 +160,10 @@ class SavedPostings:
 
             # 총괄의 posting 단계 안에서 추출해야 정정본을 읽지 못해도 이전 승인이 무효가 된다.
             def extract() -> Posting:
-                requirements = extract_requirements(raw_text, previous.requirements if previous else None, llm)
+                before = previous.requirements if previous else None
+                requirements = self._extractions.run(
+                    (session_id, user_id, posting_id), ExtractionMemo.fingerprint(raw_text, before, llm),
+                    lambda: extract_requirements(raw_text, before, llm))
                 return Posting(posting_id=posting_id, version=version + 1, company=company, position=position,
                                raw_text=raw_text, deadline=deadline, requirements=requirements)
 
@@ -133,8 +189,13 @@ class SavedPostings:
         return results
 
     def reassess(self, session_id: str, user_id: str, works, added, *,
-                 before_event: Callable[[Event], None] | None = None) -> dict[str, AgentResponse]:
-        """Works.event로 보류 공고마다 사건을 만든다. 같은 등록 결과로 재시도할 수 있다."""
+                 before_event: Callable[[Event], None] | None = None,
+                 after_event: Callable[[Event, AgentState, AgentState, AgentResponse], None] | None = None,
+                 ) -> dict[str, AgentResponse]:
+        """Works.event로 보류 공고마다 사건을 만든다. 같은 등록 결과로 재시도할 수 있다.
+
+        after_event는 대화 잠금 안에서 재평가 전·후 상태와 응답을 받는다(판단 변화 알림, #111).
+        """
         results = {}
         if not added.evidence_ids:
             return results
@@ -151,4 +212,6 @@ class SavedPostings:
                 if before_event:
                     before_event(event)
                 results[key] = self._handle(event, lambda: posting)
+                if after_event:
+                    after_event(event, state, self._reader.state(session_id, user_id, key) or {}, results[key])
         return results

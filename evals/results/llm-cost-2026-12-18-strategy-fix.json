@@ -1,0 +1,43 @@
+{
+ "created_at": "2026-12-18",
+ "label": "strategy-need-gap",
+ "model": "gpt-6-luna",
+ "note": "strategy D9 두 번(cold, warm). <need>에 gap을 넣은 뒤. 실측",
+ "runs": [
+  {
+   "phase": "cold",
+   "llm_calls": 1,
+   "input_tokens": 1358,
+   "cached_input_tokens": 0,
+   "cache_creation_tokens": 1355,
+   "output_tokens": 1063,
+   "estimated_cost": 0.000701175,
+   "latency_ms": 6901.0,
+   "checks_passed": true
+  },
+  {
+   "phase": "warm",
+   "llm_calls": 1,
+   "input_tokens": 1358,
+   "cached_input_tokens": 1355,
+   "cache_creation_tokens": 0,
+   "output_tokens": 698,
+   "estimated_cost": 0.00036285,
+   "latency_ms": 4482.2,
+   "checks_passed": true
+  }
+ ],
+ "baseline": {
+  "cold": {
+   "llm_calls": 2,
+   "estimated_cost": 0.000878,
+   "request_ms": 9391.5
+  },
+  "warm": {
+   "llm_calls": 2,
+   "estimated_cost": 0.000656,
+   "request_ms": 7842.3
+  }
+ },
+ "retry_reason_before": "보완점 요건은 ['edu-service', 'vector-db'] 중 하나여야 함: None (LangSmith trace, cold·warm 모두)"
+}

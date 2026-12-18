@@ -1,0 +1,28 @@
+.chatAction {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: -6px 0 16px;
+}
+.chatAction button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chatAction svg {
+  width: 16px;
+  height: 16px;
+}
+.chatAction small {
+  color: #6b6880;
+}
+.mine.said,
+.note.said {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mine.said {
+  max-height: 260px;
+  overflow: auto;
+}

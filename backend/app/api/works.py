@@ -80,6 +80,22 @@ class AddedOut(BaseModel):
     reassessing: bool = False  # 새 근거로 보류 공고를 뒤에서 다시 보는 중이다. GET works/reassess로 끝났는지 본다
 
 
+class LinkOut(BaseModel):
+    posting_id: str
+    company: str = ""
+    position: str = ""
+    requirement_id: str
+    requirement: str = ""
+    status: str
+
+
+class WorkOut(Evidence):
+    """경험 카드(#87). Evidence 필드는 그대로 두고 증빙 상태와 연결 요건만 더한다."""
+
+    proof: str  # verified(자료 확인: 본인 작성자 커밋) / stated(본인 진술: TIL)
+    links: list[LinkOut] = []
+
+
 class ReassessOut(BaseModel):
     running: bool = False
     failed: bool = False  # 마지막 재평가가 끝까지 돌지 못했다. POST works/reassess로 다시 돌린다
@@ -233,7 +249,22 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
         return works.portfolio(session_id, user_id)
 
     @app.get("/api/users/{user_id}/works")
-    def listed(session_id: Session, user_id: str) -> list[Evidence]:
+    def listed(session_id: Session, user_id: str) -> list[WorkOut]:
         profile = app.state.profiles.get(session_id, user_id)
         mine = set(profile.confirmed_author_ids)
-        return [e for e in profile.evidence if e.kind in OWN and e.author_id in mine]
+        found = getattr(app.state, "evidence_links", None)
+        try:
+            links = found(session_id, user_id) if found else {}
+        except Exception as error:  # 연결 정보가 없어도 카드 목록은 보여준다
+            log.warning("경험 카드 연결 조회 실패 (%s)", type(error).__name__)
+            links = {}
+        out, seen = [], set()
+        for e in profile.evidence:
+            # S09: 팀원 커밋과 작성자를 확인하지 못한 근거는 카드가 아니다. S08: 같은 근거는 한 장만
+            if e.kind not in OWN or e.author_id is None or e.author_id not in mine or e.evidence_id in seen:
+                continue
+            seen.add(e.evidence_id)
+            unique = list({(l["posting_id"], l["requirement_id"]): l for l in links.get(e.evidence_id, [])}.values())
+            out.append(WorkOut(**e.model_dump(), proof="verified" if e.kind == EvidenceKind.COMMIT else "stated",
+                               links=unique))
+        return out

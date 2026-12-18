@@ -19,12 +19,14 @@ import json
 import re
 import sys
 from collections.abc import Callable
+from unicodedata import normalize
 
 from langchain_core.exceptions import OutputParserException
 from pydantic import BaseModel, Field, ValidationError
 
 from backend.app.agents.base import Agent, AgentFailure
 from backend.app.agents.posting_extract import MAX_ATTEMPTS, default_llm
+from backend.app.retrieval.index import terms
 from contracts import (AgentState, Event, Evidence, EvidenceKind, MatchStatus, PortfolioSentence, PrepPack, Question,
                        RequirementLevel, SourceType)
 
@@ -38,8 +40,10 @@ INSTRUCTIONS = """너는 취업 준비생의 지원 전략을 돕는다. 주어�
 - <evidence>는 사용자가 직접 작성했다고 확인된 작업물이다. 여기에 없는 일은 사용자가 했다고 쓰지 않는다.
   팀이 한 일, 다른 사람이 한 일, 확인되지 않은 기술은 쓰지 않는다.
 - 수치는 자료에 있는 값만 그대로 쓴다. 개선율, 건수, 기간을 새로 만들지 않는다.
-  after에는 <before>와 <evidence>의 수치만 쓴다. 공고에 적힌 수치는 사용자의 성과가 아니다.
+  after에는 sentence_evidence_ids로 고른 <evidence>의 수치만 쓴다. <before>에만 있는 수치는 자료로 확인되지
+  않았으니 after에 옮기지 않는다. 공고에 적힌 수치는 사용자의 성과가 아니다.
 - after: <before> 문장을 고친 한국어 포트폴리오 문장 한 개. 사용자가 직접 한 일과 방법이 드러나게 쓴다.
+  <before>가 비어 있으면 인용된 본인 근거로 새 문장을 제안한다.
   200자 이내. 과장하는 말(최고, 혁신적, 획기적 등)을 쓰지 않는다.
 - after는 "문장으로 다룰 요건", questions는 "질문으로 다룰 요건"만 다룬다. 목록에 없는 요건은 준비가 끝난 것이다.
 - sentence_evidence_ids: after가 기대는 근거 ID. "문장으로 다룰 요건"의 쓸 수 있는 근거 ID만 쓴다.
@@ -100,9 +104,15 @@ def _plan(state: AgentState) -> _Plan:
     if unknown := sorted({m.requirement_id for m in state["matches"]} - known):
         raise StrategyError(f"공고 V{posting.version}에 없는 요건 ID가 적합도 결과에 있다: {unknown}")
     cited = {c.source_id for c in state["citations"] if c.source_type == SourceType.EVIDENCE}
+    # 적합도 검증은 이번 사건에서 다시 판단한 요건을 공고 인용(location=요건 ID)으로 남긴다.
+    # 같은 근거가 다른 요건에도 붙어 있어도, 그 요건은 이번 사건의 대상이 아니다 (#99)
+    judged = {c.location for c in state["citations"] if c.source_type == SourceType.POSTING
+              and c.source_id == posting.posting_id and c.source_version == str(posting.version)}
+    if not judged:
+        raise StrategyError("적합도 검증이 이번 사건에서 다시 판단한 요건(공고 인용)이 없어 대비 팩을 만들 수 없다.")
     # 팀 문서와 정리 문서(포트폴리오·노션)는 인용됐더라도 본인 작업의 근거가 아니다 (contracts/README.md)
     own = {e.evidence_id for e in state["evidence"] if e.kind not in NOT_EVIDENCE} & cited
-    targets = [m for m in state["matches"] if own & set(m.evidence_ids)
+    targets = [m for m in state["matches"] if m.requirement_id in judged and own & set(m.evidence_ids)
                and m.status in (MatchStatus.CONFIRMED, MatchStatus.PARTIAL, MatchStatus.SELF_REPORTED)]
     if not targets:
         raise StrategyError("인용된 본인 근거가 붙은 요건이 없어 대비 팩을 만들 수 없다.")
@@ -136,7 +146,10 @@ def _messages(state: AgentState, plan: _Plan, before: str,
     def requirements(ids: list[str], evidence_ids: list[str]) -> str:
         return "\n".join(f"- {_escaped(texts[i])}" for i in ids) + f"\n쓸 수 있는 근거 ID: {', '.join(evidence_ids)}"
 
-    need = [n for n, ids in (("after", plan.sentence_ids), ("questions", plan.question_ids)) if ids]
+    # 보완점도 요청 항목이다. <need>에 없으면 모델이 "요청하지 않은 항목은 비워 둔다"를 따라 비우고,
+    # 후보가 있는데 비었다는 검사에 걸려 매번 재시도했다(#106 실측)
+    need = [n for n, ids in (("after", plan.sentence_ids), ("questions", plan.question_ids),
+                             ("gap", plan.gap_candidates)) if ids]
     evidence = [{"evidence_id": e.evidence_id, "title": e.title, "excerpt": e.excerpt} for e in plan.evidence]
     gap_lines = [f"- {i}: {_escaped(t)}" + (f" (적합도 검증 메모: {_escaped(notes[i])})" if notes.get(i) else "")
                  for i, t in plan.gap_candidates.items()]
@@ -165,9 +178,9 @@ def _checked(draft: _Draft, state: AgentState, plan: _Plan, before: str) -> Prep
     def numbers_in(evidence_ids: list[str], *texts: str) -> set[str]:
         return _numbers("\n".join([*texts, *(shown[i].excerpt + "\n" + shown[i].title for i in evidence_ids)]))
 
-    # 본인 성과 문장은 기존 문장과 본인 근거의 수치만 쓴다. 공고의 수치(예: "30% 개선 경험 우대")는
-    # 질문과 보완점에서만 쓸 수 있다.
-    sentence_numbers = numbers_in(plan.sentence_evidence, before)
+    # 본인 성과 문장의 수치는 그 문장에 단 본인 근거에서만 온다. 포트폴리오(before)는 사용자가 쓴 글이라
+    # 거기에만 있는 수치를 근거 ID와 함께 보여 주면 확인된 성과처럼 보인다. 공고의 수치(예: "30% 개선 경험
+    # 우대")는 질문과 보완점에서만 쓸 수 있다.
     other_numbers = numbers_in(plan.question_evidence, before, state["posting"].raw_text)
 
     def grounded(text: str, what: str, allowed: set[str]) -> str:
@@ -184,14 +197,13 @@ def _checked(draft: _Draft, state: AgentState, plan: _Plan, before: str) -> Prep
 
     sentence = None
     if plan.sentence_ids:
-        after = grounded(draft.after or "", "문장", sentence_numbers)
+        cited = evidence_ids(draft.sentence_evidence_ids, plan.sentence_evidence, "문장")
+        after = grounded(draft.after or "", "문장", numbers_in(cited))
         if not after or after == before.strip():
             raise StrategyError("고친 문장이 비었거나 기존 문장과 같음")
         if len(after) > MAX_SENTENCE:
             raise StrategyError(f"문장이 {MAX_SENTENCE}자를 넘음: {len(after)}자")
-        sentence = PortfolioSentence(before=before, after=after,
-                                     evidence_ids=evidence_ids(draft.sentence_evidence_ids, plan.sentence_evidence,
-                                                               "문장"))
+        sentence = PortfolioSentence(before=before, after=after, evidence_ids=cited)
     questions = []
     if plan.question_ids:
         if len(draft.questions) != 3:
@@ -215,9 +227,54 @@ def _checked(draft: _Draft, state: AgentState, plan: _Plan, before: str) -> Prep
                     gap_requirement_id=draft.gap_requirement_id if gap else None)
 
 
+_GENERAL = set("""
+경험 관련 업무 프로젝트 참여 담당 진행 수행 개발 구축 서비스 자료 역량 기초 이해 활용 우대 필수 지원
+있는 하는 위한 통해 또는 이상 가능 필요 능력 관리 기술 작업 사용 기반 실무 경력 구조 깊은 관심
+the and for with experience required skills ability work working knowledge of in to an or
+""".split())
+
+
+def _keywords(text: str) -> set[str]:
+    # 검색용 두 글자 조각만 우연히 겹쳐도 다른 문장을 고르지 않도록 요건은 낱말로 비교한다.
+    words = re.findall(r"[^\W_]+", normalize("NFKC", text).casefold())
+    stems = {re.sub(r"(?<=..)(?:부터|까지|으로|에서|했습니다|하고|하는|할|한|과|와|을|를|은|는|에|의|로)$", "", w)
+             for w in words}
+    return {w for w in stems if len(w) >= 2 and not w.isnumeric()} - _GENERAL
+
+
+def _select_sentence(state: AgentState, plan: _Plan, document: str) -> str:
+    """문서 준비가 남은 요건과 겹치는 원문 중 한 문장을 고른다. 동점이면 본인 인용과의 겹침을 본다."""
+    targets = [_keywords(r.text) for r in state["posting"].requirements if r.requirement_id in plan.sentence_ids]
+    if not targets or not document:
+        return ""
+    quotes = set(terms(" ".join(c.quote for c in state["citations"]
+                                if c.source_type == SourceType.EVIDENCE and c.source_id in plan.sentence_evidence)))
+    best, score = "", (0, 0)
+    for line in document.splitlines():
+        if line.lstrip().startswith("#"):
+            continue
+        line = re.sub(r"^\s*(?:[-*+•]|\d+[.)])\s+", "", line)
+        # 붙여 넣으며 띄어쓰기가 빠진 "구현했습니다.배너도"도 나눈다. 3.5나 Node.js처럼 뒤가 한글이 아니면 그대로 둔다
+        for part in re.split(r"(?<=[.!?。！？])(?:\s+|(?=[가-힣]))", line):
+            sentence = part.strip()
+            if not sentence or len(sentence) > MAX_SENTENCE:
+                continue
+            words = _keywords(sentence)
+            # '설문 분석'에 '매출 분석'이 선택되는 등 동작만 같은 경우는 피한다.
+            hits = max((len(target & words) for target in targets
+                        if len(target) == 1 or (target & words) - {"분석", "설계", "운영", "개선", "제작"}), default=0)
+            if not hits:
+                continue
+            rank = (hits, len(set(terms(sentence)) & quotes))
+            if rank > score:
+                best, score = sentence, rank
+    return best
+
+
 def write_pack(state: AgentState, before: str, llm=None) -> PrepPack:
-    """적합도 검증까지 끝난 상태로 대비 팩을 만든다. before는 사용자의 지금 포트폴리오 문장이다."""
+    """전달받은 포트폴리오에서 원문 한 문장만 골라 모델 입력과 승인 화면에 동일하게 쓴다."""
     plan = _plan(state)
+    before = _select_sentence(state, plan, before)
     structured = (llm or default_llm()).with_structured_output(_Draft)
     retry = None
     for _ in range(MAX_ATTEMPTS):
@@ -234,7 +291,7 @@ def write_pack(state: AgentState, before: str, llm=None) -> PrepPack:
 
 
 def strategy_agent(current_sentence: Callable[[Event], str], llm=None) -> Agent:
-    """총괄의 지원 전략 자리에 넣는다. current_sentence는 사건의 사용자가 지금 쓰는 포트폴리오 문장을 돌려준다."""
+    """current_sentence는 해당 사용자의 포트폴리오 원문 또는 기존 한 문장을 돌려준다."""
     def run(state: AgentState) -> AgentState:
         return {"pack": write_pack(state, current_sentence(state["event"]), llm)}
 
@@ -258,8 +315,12 @@ def main() -> None:
     state: AgentState = {
         "run_id": "d9", "posting": posting, "matches": matches, "preparation": Preparation(),
         "evidence": [items["TEAM-README"], *own],  # 팀 문서가 섞여 들어와도 인용된 근거만 쓴다
-        "citations": [Citation(source_type=SourceType.EVIDENCE, source_id=e.evidence_id, source_version=e.version,
-                               location=e.location, quote=e.excerpt.splitlines()[0]) for e in own],
+        # 적합도 검증이 이번에 다시 판단한 요건은 공고 인용으로 남는다
+        "citations": [Citation(source_type=SourceType.POSTING, source_id=posting.posting_id,
+                               source_version=str(posting.version), location=r.requirement_id, quote=r.text)
+                      for r in posting.requirements if r.requirement_id in ("rag-pipeline", "python-llm-api")]
+        + [Citation(source_type=SourceType.EVIDENCE, source_id=e.evidence_id, source_version=e.version,
+                    location=e.location, quote=e.excerpt.splitlines()[0]) for e in own],
     }
     pack = write_pack(state, _user("A-start")["resume_sentence"])
     print(f"문장\n  전: {pack.sentence.before}\n  후: {pack.sentence.after}\n  근거: {pack.sentence.evidence_ids}")
