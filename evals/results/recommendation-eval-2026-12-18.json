@@ -1,0 +1,5856 @@
+{
+ "created_at": "2026-12-18T05:56:51+00:00",
+ "provider": "openai",
+ "model": null,
+ "repeat": 2,
+ "failed": [],
+ "summary": {
+  "total": {
+   "runs": 20,
+   "failed": 0,
+   "picks": 42,
+   "used": 37,
+   "invalid": 5,
+   "duplicate": 0,
+   "stopped": 0,
+   "irrelevant_picks": 0,
+   "irrelevant_picks_relabel": 0,
+   "relevant_picks": 37,
+   "relevant_possible": 52,
+   "reason_requirement_unproven": 0,
+   "reason_line": {
+    "direction": 4,
+    "experience": 33,
+    "other": 0
+   },
+   "reason_line_wrong": 0,
+   "candidates": 37,
+   "action": 6,
+   "action_irrelevant": 0,
+   "linked_requirements": 271,
+   "wrong_link": 7,
+   "strong_requirements": 21,
+   "unsupported_confirm": 0,
+   "guard_confirm_without_citation": 0,
+   "guard_unsupported_numbers": 0,
+   "guard_quotes_not_in_source": 0,
+   "calls": 237,
+   "input_tokens": 1340221,
+   "output_tokens": 145203,
+   "cost": 0.119038,
+   "cost_complete": true
+  },
+  "by_user": {
+   "U01": {
+    "job": "AI·LLM 백엔드",
+    "has_commits": true,
+    "runs": 2,
+    "failed": 0,
+    "picks": 2,
+    "used": 2,
+    "invalid": 0,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 2,
+    "relevant_possible": 2,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 2,
+     "experience": 0,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 2,
+    "action": 2,
+    "action_irrelevant": 0,
+    "linked_requirements": 10,
+    "wrong_link": 2,
+    "strong_requirements": 10,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 17,
+    "input_tokens": 129876,
+    "output_tokens": 10637,
+    "cost": 0.009446,
+    "cost_complete": true
+   },
+   "U02": {
+    "job": "데이터 분석가",
+    "has_commits": true,
+    "runs": 2,
+    "failed": 0,
+    "picks": 4,
+    "used": 4,
+    "invalid": 0,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 4,
+    "relevant_possible": 4,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 0,
+     "experience": 4,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 4,
+    "action": 4,
+    "action_irrelevant": 0,
+    "linked_requirements": 31,
+    "wrong_link": 1,
+    "strong_requirements": 11,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 28,
+    "input_tokens": 184312,
+    "output_tokens": 21921,
+    "cost": 0.016954,
+    "cost_complete": true
+   },
+   "U03": {
+    "job": "UX/UI 디자이너",
+    "has_commits": false,
+    "runs": 2,
+    "failed": 0,
+    "picks": 4,
+    "used": 4,
+    "invalid": 0,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 4,
+    "relevant_possible": 4,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 0,
+     "experience": 4,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 4,
+    "action": 0,
+    "action_irrelevant": 0,
+    "linked_requirements": 32,
+    "wrong_link": 0,
+    "strong_requirements": 0,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 26,
+    "input_tokens": 149700,
+    "output_tokens": 17541,
+    "cost": 0.01379,
+    "cost_complete": true
+   },
+   "U04": {
+    "job": "영상 편집·모션그래픽",
+    "has_commits": false,
+    "runs": 2,
+    "failed": 0,
+    "picks": 6,
+    "used": 3,
+    "invalid": 3,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 3,
+    "relevant_possible": 6,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 0,
+     "experience": 3,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 3,
+    "action": 0,
+    "action_irrelevant": 0,
+    "linked_requirements": 19,
+    "wrong_link": 1,
+    "strong_requirements": 0,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 19,
+    "input_tokens": 99818,
+    "output_tokens": 11468,
+    "cost": 0.009622,
+    "cost_complete": true
+   },
+   "U05": {
+    "job": "작곡·사운드 디자이너",
+    "has_commits": false,
+    "runs": 2,
+    "failed": 0,
+    "picks": 4,
+    "used": 4,
+    "invalid": 0,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 4,
+    "relevant_possible": 6,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 0,
+     "experience": 4,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 4,
+    "action": 0,
+    "action_irrelevant": 0,
+    "linked_requirements": 32,
+    "wrong_link": 0,
+    "strong_requirements": 0,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 25,
+    "input_tokens": 140403,
+    "output_tokens": 13680,
+    "cost": 0.011984,
+    "cost_complete": true
+   },
+   "U06": {
+    "job": "생활체육 지도자·트레이너",
+    "has_commits": false,
+    "runs": 2,
+    "failed": 0,
+    "picks": 4,
+    "used": 4,
+    "invalid": 0,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 4,
+    "relevant_possible": 6,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 0,
+     "experience": 4,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 4,
+    "action": 0,
+    "action_irrelevant": 0,
+    "linked_requirements": 32,
+    "wrong_link": 0,
+    "strong_requirements": 0,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 23,
+    "input_tokens": 110251,
+    "output_tokens": 11794,
+    "cost": 0.009762,
+    "cost_complete": true
+   },
+   "U07": {
+    "job": "마케팅·콘텐츠 기획",
+    "has_commits": false,
+    "runs": 2,
+    "failed": 0,
+    "picks": 4,
+    "used": 3,
+    "invalid": 1,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 3,
+    "relevant_possible": 6,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 1,
+     "experience": 2,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 3,
+    "action": 0,
+    "action_irrelevant": 0,
+    "linked_requirements": 23,
+    "wrong_link": 1,
+    "strong_requirements": 0,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 20,
+    "input_tokens": 118725,
+    "output_tokens": 12528,
+    "cost": 0.010925,
+    "cost_complete": true
+   },
+   "U08": {
+    "job": "번역·출판 편집",
+    "has_commits": false,
+    "runs": 2,
+    "failed": 0,
+    "picks": 4,
+    "used": 4,
+    "invalid": 0,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 4,
+    "relevant_possible": 6,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 0,
+     "experience": 4,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 4,
+    "action": 0,
+    "action_irrelevant": 0,
+    "linked_requirements": 32,
+    "wrong_link": 0,
+    "strong_requirements": 0,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 23,
+    "input_tokens": 116929,
+    "output_tokens": 14235,
+    "cost": 0.011117,
+    "cost_complete": true
+   },
+   "U09": {
+    "job": "회계·재무",
+    "has_commits": false,
+    "runs": 2,
+    "failed": 0,
+    "picks": 6,
+    "used": 6,
+    "invalid": 0,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 6,
+    "relevant_possible": 6,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 0,
+     "experience": 6,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 6,
+    "action": 0,
+    "action_irrelevant": 0,
+    "linked_requirements": 38,
+    "wrong_link": 2,
+    "strong_requirements": 0,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 37,
+    "input_tokens": 199536,
+    "output_tokens": 19664,
+    "cost": 0.016383,
+    "cost_complete": true
+   },
+   "U10": {
+    "job": "임상 간호사",
+    "has_commits": false,
+    "runs": 2,
+    "failed": 0,
+    "picks": 4,
+    "used": 3,
+    "invalid": 1,
+    "duplicate": 0,
+    "stopped": 0,
+    "irrelevant_picks": 0,
+    "irrelevant_picks_relabel": 0,
+    "relevant_picks": 3,
+    "relevant_possible": 6,
+    "reason_requirement_unproven": 0,
+    "reason_line": {
+     "direction": 1,
+     "experience": 2,
+     "other": 0
+    },
+    "reason_line_wrong": 0,
+    "candidates": 3,
+    "action": 0,
+    "action_irrelevant": 0,
+    "linked_requirements": 22,
+    "wrong_link": 0,
+    "strong_requirements": 0,
+    "unsupported_confirm": 0,
+    "guard_confirm_without_citation": 0,
+    "guard_unsupported_numbers": 0,
+    "guard_quotes_not_in_source": 0,
+    "calls": 19,
+    "input_tokens": 90671,
+    "output_tokens": 11735,
+    "cost": 0.009054,
+    "cost_complete": true
+   }
+  }
+ },
+ "details": [
+  {
+   "user": "U01",
+   "job": "AI·LLM 백엔드",
+   "group": "IT",
+   "has_commits": true,
+   "offered": [
+    "P04-ai-video-gen",
+    "P48-hotel-front",
+    "P18-mus-game-sound",
+    "P38-nur-icu-nurse",
+    "P15-vid-camera",
+    "P02-ai-agent-engineer",
+    "P28-mkt-healthcare",
+    "P43-cul-line-cook",
+    "P14-vid-motion-designer",
+    "P45-sal-b2b-sales",
+    "P09-ux-product-designer",
+    "P16-vid-marketing-pd",
+    "P27-mkt-pr",
+    "P03-ai-java-backend",
+    "P08-da-sports-analyst",
+    "P47-chem-researcher",
+    "P06-da-bi-analyst",
+    "P01-ai-llm-backend",
+    "P20-mus-ai-audio",
+    "P23-spt-center-manager"
+   ],
+   "relevant_offered": 1,
+   "calls": 8,
+   "input_tokens": 55637,
+   "output_tokens": 4667,
+   "cost": 0.00419912,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P01-ai-llm-backend",
+     "line": "LLM과 RAG를 활용한 AI 서비스 백엔드 개발자로 일하고 싶습니다.",
+     "requirement_id": "r3",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "direction",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P01-ai-llm-backend",
+     "decision": "ACTION",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r3",
+     "interest_status": "partial",
+     "citations": 7,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "confirmed",
+       "cited": [
+        "RAG-HOLD"
+       ],
+       "gold": [
+        "EDU-NOTICE",
+        "MOA-AUTH",
+        "RAG-CALC",
+        "RAG-CHUNK",
+        "RAG-HOLD",
+        "RAG-LOG",
+        "RAG-TABLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "RAG-COST",
+        "RAG-HOLD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "partial",
+       "cited": [
+        "RAG-CHUNK",
+        "RAG-TABLE"
+       ],
+       "gold": [
+        "RAG-CHUNK",
+        "RAG-COST",
+        "RAG-HOLD",
+        "RAG-TABLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "confirmed",
+       "cited": [
+        "MOA-AUTH"
+       ],
+       "gold": [
+        "MOA-AUTH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "partial",
+       "cited": [
+        "RAG-DEVSET",
+        "RAG-COST"
+       ],
+       "gold": [
+        "RAG-CALC",
+        "RAG-COST",
+        "RAG-DEVSET"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "partial",
+       "cited": [
+        "RAG-DEPLOY",
+        "EDU-DEPLOY"
+       ],
+       "gold": [
+        "EDU-DEPLOY"
+       ],
+       "wrong_link": true,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U02",
+   "job": "데이터 분석가",
+   "group": "IT",
+   "has_commits": true,
+   "offered": [
+    "P17-mus-composer",
+    "P13-vid-youtube-editor",
+    "P49-fash-md",
+    "P30-trn-book-editor",
+    "P14-vid-motion-designer",
+    "P20-mus-ai-audio",
+    "P50-pub-admin",
+    "P03-ai-java-backend",
+    "P36-acc-fpa-analyst",
+    "P40-nur-health-content",
+    "P21-spt-personal-trainer",
+    "P38-nur-icu-nurse",
+    "P08-da-sports-analyst",
+    "P26-mkt-performance",
+    "P10-ux-app-designer",
+    "P05-da-product-analyst",
+    "P09-ux-product-designer",
+    "P24-spt-rehab-coordinator",
+    "P07-da-data-engineer",
+    "P06-da-bi-analyst"
+   ],
+   "relevant_offered": 2,
+   "calls": 14,
+   "input_tokens": 93271,
+   "output_tokens": 11245,
+   "cost": 0.00897997,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P05-da-product-analyst",
+     "line": "- 가입 주차별 재방문율을 구하는 SQL 작성",
+     "requirement_id": "r6",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P06-da-bi-analyst",
+     "line": "- 윈도 함수로 카테고리별 매출 상위 상품 추출",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P05-da-product-analyst",
+     "decision": "ACTION",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r6",
+     "interest_status": "partial",
+     "citations": 8,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "confirmed",
+       "cited": [
+        "U02-RETENTION-SQL",
+        "U02-WINDOW-RANK"
+       ],
+       "gold": [
+        "U02-QUERY-TUNE",
+        "U02-RETENTION-SQL",
+        "U02-WINDOW-RANK"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "partial",
+       "cited": [
+        "U02-PANDAS-CLEAN",
+        "U02-RUNNING"
+       ],
+       "gold": [
+        "U02-PANDAS-CLEAN",
+        "U02-REPORT-AUTO",
+        "U02-RUNNING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U02-AB-COUPON"
+       ],
+       "gold": [
+        "U02-AB-COUPON",
+        "U02-ML-CHURN",
+        "U02-REGRESSION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U02-KPI-TREE"
+       ],
+       "gold": [
+        "U02-FUNNEL",
+        "U02-KPI-TREE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U02-DASHBOARD",
+        "U02-TABLEAU"
+       ],
+       "gold": [
+        "U02-DASHBOARD",
+        "U02-RUNNING",
+        "U02-TABLEAU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "partial",
+       "cited": [
+        "U02-RETENTION-SQL",
+        "U02-FUNNEL"
+       ],
+       "gold": [
+        "U02-FUNNEL",
+        "U02-RETENTION-SQL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U02-PRESENT"
+       ],
+       "gold": [
+        "U02-PRESENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U02-QUERY-TUNE",
+        "U02-DASHBOARD"
+       ],
+       "gold": [
+        "U02-AIRFLOW",
+        "U02-DASHBOARD",
+        "U02-QUERY-TUNE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P06-da-bi-analyst",
+     "decision": "ACTION",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "partial",
+     "citations": 3,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U02-DASHBOARD"
+       ],
+       "gold": [
+        "U02-DASHBOARD",
+        "U02-RUNNING",
+        "U02-TABLEAU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "partial",
+       "cited": [
+        "U02-RETENTION-SQL",
+        "U02-WINDOW-RANK"
+       ],
+       "gold": [
+        "U02-QUERY-TUNE",
+        "U02-RETENTION-SQL",
+        "U02-WINDOW-RANK"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U02-EXCEL-PIVOT"
+       ],
+       "gold": [
+        "U02-EXCEL-PIVOT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U02-KPI-TREE"
+       ],
+       "gold": [
+        "U02-FUNNEL",
+        "U02-KPI-TREE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "partial",
+       "cited": [
+        "U02-AIRFLOW"
+       ],
+       "gold": [
+        "U02-AIRFLOW",
+        "U02-REPORT-AUTO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "confirmed",
+       "cited": [
+        "U02-REPORT-AUTO"
+       ],
+       "gold": [
+        "U02-PANDAS-CLEAN",
+        "U02-REPORT-AUTO",
+        "U02-RUNNING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U02-REPORT-DOC"
+       ],
+       "gold": [
+        "U02-REPORT-DOC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U02-TABLEAU"
+       ],
+       "gold": [
+        "U02-TABLEAU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U03",
+   "job": "UX/UI 디자이너",
+   "group": "예체능",
+   "has_commits": false,
+   "offered": [
+    "P09-ux-product-designer",
+    "P03-ai-java-backend",
+    "P35-acc-audit-assistant",
+    "P41-law-paralegal",
+    "P27-mkt-pr",
+    "P38-nur-icu-nurse",
+    "P14-vid-motion-designer",
+    "P44-log-scm",
+    "P02-ai-agent-engineer",
+    "P30-trn-book-editor",
+    "P23-spt-center-manager",
+    "P36-acc-fpa-analyst",
+    "P12-ux-health-researcher",
+    "P16-vid-marketing-pd",
+    "P46-mech-designer",
+    "P04-ai-video-gen",
+    "P10-ux-app-designer",
+    "P50-pub-admin",
+    "P47-chem-researcher",
+    "P33-acc-accountant"
+   ],
+   "relevant_offered": 2,
+   "calls": 14,
+   "input_tokens": 85529,
+   "output_tokens": 8018,
+   "cost": 0.007095735,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P09-ux-product-designer",
+     "line": "- 20대 사회초년생 8명 사용자 인터뷰",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P10-ux-app-designer",
+     "line": "- 가계부 앱 화면 24장을 Figma로 설계",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P09-ux-product-designer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-COMP"
+       ],
+       "gold": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-COMP",
+        "U03-FIGMA-PROTO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U03-INTERVIEW",
+        "U03-HEALTH-APP"
+       ],
+       "gold": [
+        "U03-HEALTH-APP",
+        "U03-INTERVIEW",
+        "U03-SURVEY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U03-USABILITY"
+       ],
+       "gold": [
+        "U03-POST-LAUNCH",
+        "U03-USABILITY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U03-IA"
+       ],
+       "gold": [
+        "U03-IA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U03-DS-TOKENS"
+       ],
+       "gold": [
+        "U03-DS-TOKENS",
+        "U03-FIGMA-COMP"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U03-HANDOFF",
+        "U03-COLLAB"
+       ],
+       "gold": [
+        "U03-COLLAB",
+        "U03-HANDOFF"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U03-PROTOTYPE",
+        "U03-FIGMA-PROTO"
+       ],
+       "gold": [
+        "U03-FIGMA-PROTO",
+        "U03-PROTOTYPE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-PROTO"
+       ],
+       "gold": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-COMP",
+        "U03-FIGMA-PROTO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P10-ux-app-designer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U03-FIGMA-APP"
+       ],
+       "gold": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-COMP",
+        "U03-FIGMA-PROTO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U03-DS-TOKENS"
+       ],
+       "gold": [
+        "U03-DS-TOKENS",
+        "U03-FIGMA-COMP"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U03-PROTOTYPE",
+        "U03-FIGMA-PROTO"
+       ],
+       "gold": [
+        "U03-FIGMA-PROTO",
+        "U03-PROTOTYPE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U03-HANDOFF"
+       ],
+       "gold": [
+        "U03-HANDOFF"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U03-POST-LAUNCH"
+       ],
+       "gold": [
+        "U03-POST-LAUNCH",
+        "U03-USABILITY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U03-MOTION"
+       ],
+       "gold": [
+        "U03-MOTION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U03-IA"
+       ],
+       "gold": [
+        "U03-IA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U03-PROTOTYPE"
+       ],
+       "gold": [
+        "U03-PROTOTYPE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U04",
+   "job": "영상 편집·모션그래픽",
+   "group": "예체능",
+   "has_commits": false,
+   "offered": [
+    "P07-da-data-engineer",
+    "P26-mkt-performance",
+    "P31-trn-web-editor",
+    "P03-ai-java-backend",
+    "P17-mus-composer",
+    "P25-mkt-content-marketer",
+    "P50-pub-admin",
+    "P04-ai-video-gen",
+    "P35-acc-audit-assistant",
+    "P15-vid-camera",
+    "P24-spt-rehab-coordinator",
+    "P14-vid-motion-designer",
+    "P02-ai-agent-engineer",
+    "P42-con-site-manager",
+    "P13-vid-youtube-editor",
+    "P48-hotel-front",
+    "P16-vid-marketing-pd",
+    "P49-fash-md",
+    "P40-nur-health-content",
+    "P23-spt-center-manager"
+   ],
+   "relevant_offered": 4,
+   "calls": 18,
+   "input_tokens": 95911,
+   "output_tokens": 11117,
+   "cost": 0.009407545,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P13-vid-youtube-editor",
+     "line": "- 여행 유튜브 채널 롱폼 편집 30편",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P14-vid-motion-designer",
+     "line": "- After Effects로 채널 오프닝 타이틀 제작",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P16-vid-marketing-pd",
+     "line": "- 카페 브랜드 광고 영상 편집 납품",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P13-vid-youtube-editor",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U04-LONGFORM"
+       ],
+       "gold": [
+        "U04-BRAND-AD",
+        "U04-LONGFORM",
+        "U04-RETENTION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U04-SUBTITLE"
+       ],
+       "gold": [
+        "U04-SUBTITLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U04-ADS-CUT",
+        "U04-SHORTS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U04-COLOR"
+       ],
+       "gold": [
+        "U04-COLOR",
+        "U04-GRADING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U04-AE-TITLE"
+       ],
+       "gold": [
+        "U04-AE-INFO",
+        "U04-AE-TITLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U04-RETENTION"
+       ],
+       "gold": [
+        "U04-RETENTION",
+        "U04-SHORTS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U04-BGM"
+       ],
+       "gold": [
+        "U04-BGM"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U04-LONGFORM"
+       ],
+       "gold": [
+        "U04-BRAND-AD",
+        "U04-LONGFORM",
+        "U04-RETENTION",
+        "U04-SUBTITLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P14-vid-motion-designer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U04-AE-TITLE"
+       ],
+       "gold": [
+        "U04-AE-INFO",
+        "U04-AE-TITLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U04-BLENDER"
+       ],
+       "gold": [
+        "U04-BLENDER"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U04-AE-INFO"
+       ],
+       "gold": [
+        "U04-AE-INFO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U04-LONGFORM",
+        "U04-BRAND-AD"
+       ],
+       "gold": [
+        "U04-BRAND-AD",
+        "U04-LONGFORM",
+        "U04-RETENTION",
+        "U04-SHORTS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U04-STORYBOARD"
+       ],
+       "gold": [
+        "U04-STORYBOARD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U04-SFX"
+       ],
+       "gold": [
+        "U04-SFX"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U04-GRADING"
+       ],
+       "gold": [
+        "U04-COLOR",
+        "U04-GRADING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U04-BLENDER"
+       ],
+       "gold": [
+        "U04-BLENDER"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P16-vid-marketing-pd",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U04-BRAND-AD"
+       ],
+       "gold": [
+        "U04-BRAND-AD",
+        "U04-LONGFORM",
+        "U04-RETENTION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U04-ADS-CUT",
+        "U04-SHORTS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U04-BRAND-AD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U04-ADS-CUT"
+       ],
+       "gold": [
+        "U04-ADS-CUT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U04-STORYBOARD"
+       ],
+       "gold": [],
+       "wrong_link": true,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U04-SHOOT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U04-RETENTION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U04-LONGFORM"
+       ],
+       "gold": [
+        "U04-BRAND-AD",
+        "U04-LONGFORM",
+        "U04-RETENTION",
+        "U04-SUBTITLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U05",
+   "job": "작곡·사운드 디자이너",
+   "group": "예체능",
+   "has_commits": false,
+   "offered": [
+    "P43-cul-line-cook",
+    "P04-ai-video-gen",
+    "P19-mus-live-sound",
+    "P32-trn-medical-translator",
+    "P20-mus-ai-audio",
+    "P24-spt-rehab-coordinator",
+    "P48-hotel-front",
+    "P07-da-data-engineer",
+    "P06-da-bi-analyst",
+    "P29-trn-game-localization",
+    "P11-ux-brand-designer",
+    "P47-chem-researcher",
+    "P17-mus-composer",
+    "P35-acc-audit-assistant",
+    "P44-log-scm",
+    "P13-vid-youtube-editor",
+    "P09-ux-product-designer",
+    "P41-law-paralegal",
+    "P18-mus-game-sound",
+    "P03-ai-java-backend"
+   ],
+   "relevant_offered": 3,
+   "calls": 13,
+   "input_tokens": 75178,
+   "output_tokens": 6821,
+   "cost": 0.00661805,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P18-mus-game-sound",
+     "line": "- 액션 게임 타격음·UI음 80개 제작",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P17-mus-composer",
+     "line": "- 광고 음악 의뢰를 레퍼런스에 맞춰 제작",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P18-mus-game-sound",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U05-SFX-GAME"
+       ],
+       "gold": [
+        "U05-SFX-GAME"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U05-FMOD",
+        "U05-WWISE"
+       ],
+       "gold": [
+        "U05-FMOD",
+        "U05-WWISE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U05-DAW-TRACK"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF",
+        "U05-DAW-TRACK",
+        "U05-MIXING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U05-FOLEY"
+       ],
+       "gold": [
+        "U05-FOLEY",
+        "U05-MIC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U05-GAME-BALANCE"
+       ],
+       "gold": [
+        "U05-GAME-BALANCE",
+        "U05-MIXING",
+        "U05-NOISE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U05-DAW-TRACK"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF",
+        "U05-DAW-TRACK"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U05-PY-RENAME"
+       ],
+       "gold": [
+        "U05-PY-RENAME"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U05-FMOD",
+        "U05-WWISE"
+       ],
+       "gold": [
+        "U05-FMOD",
+        "U05-GAME-BALANCE",
+        "U05-WWISE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P17-mus-composer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U05-DAW-TRACK"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF",
+        "U05-DAW-TRACK",
+        "U05-GENRE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U05-CLIENT-BRIEF"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U05-MIXING"
+       ],
+       "gold": [
+        "U05-GAME-BALANCE",
+        "U05-MIXING",
+        "U05-NOISE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U05-GENRE"
+       ],
+       "gold": [
+        "U05-GENRE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U05-ORCH"
+       ],
+       "gold": [
+        "U05-ORCH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U05-SFX-GAME"
+       ],
+       "gold": [
+        "U05-FOLEY",
+        "U05-SFX-GAME"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U05-COPYRIGHT"
+       ],
+       "gold": [
+        "U05-COPYRIGHT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U05-DAW-TRACK"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF",
+        "U05-DAW-TRACK"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U06",
+   "job": "생활체육 지도자·트레이너",
+   "group": "예체능",
+   "has_commits": false,
+   "offered": [
+    "P22-spt-youth-coach",
+    "P18-mus-game-sound",
+    "P24-spt-rehab-coordinator",
+    "P09-ux-product-designer",
+    "P41-law-paralegal",
+    "P07-da-data-engineer",
+    "P26-mkt-performance",
+    "P44-log-scm",
+    "P48-hotel-front",
+    "P13-vid-youtube-editor",
+    "P01-ai-llm-backend",
+    "P27-mkt-pr",
+    "P21-spt-personal-trainer",
+    "P03-ai-java-backend",
+    "P31-trn-web-editor",
+    "P42-con-site-manager",
+    "P12-ux-health-researcher",
+    "P23-spt-center-manager",
+    "P46-mech-designer",
+    "P08-da-sports-analyst"
+   ],
+   "relevant_offered": 3,
+   "calls": 11,
+   "input_tokens": 50944,
+   "output_tokens": 5494,
+   "cost": 0.0050545699999999995,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P21-spt-personal-trainer",
+     "line": "- 회원 12명 개인 운동 프로그램 설계",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P22-spt-youth-coach",
+     "line": "- 초등 방과후 체육 수업 강사",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P21-spt-personal-trainer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U06-CERT"
+       ],
+       "gold": [
+        "U06-CERT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U06-PROGRAM"
+       ],
+       "gold": [
+        "U06-CURRICULUM",
+        "U06-PROGRAM"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U06-INBODY",
+        "U06-FITNESS-TEST"
+       ],
+       "gold": [
+        "U06-FITNESS-TEST",
+        "U06-HEART",
+        "U06-INBODY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U06-RENEWAL"
+       ],
+       "gold": [
+        "U06-RENEWAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U06-REHAB",
+        "U06-INJURY-PREV"
+       ],
+       "gold": [
+        "U06-INJURY-PREV",
+        "U06-REHAB"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U06-NUTRITION"
+       ],
+       "gold": [
+        "U06-NUTRITION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U06-INSTA"
+       ],
+       "gold": [
+        "U06-INSTA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U06-INBODY"
+       ],
+       "gold": [
+        "U06-FITNESS-TEST",
+        "U06-HEART",
+        "U06-INBODY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P22-spt-youth-coach",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U06-CERT"
+       ],
+       "gold": [
+        "U06-CERT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U06-YOUTH"
+       ],
+       "gold": [
+        "U06-CURRICULUM",
+        "U06-YOUTH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U06-GROUP"
+       ],
+       "gold": [
+        "U06-GROUP",
+        "U06-YOUTH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U06-SAFETY"
+       ],
+       "gold": [
+        "U06-SAFETY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U06-CURRICULUM"
+       ],
+       "gold": [
+        "U06-CURRICULUM",
+        "U06-PROGRAM"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U06-CPR"
+       ],
+       "gold": [
+        "U06-CPR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U06-PARENT"
+       ],
+       "gold": [
+        "U06-PARENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U06-YOUTH"
+       ],
+       "gold": [
+        "U06-CURRICULUM",
+        "U06-YOUTH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U07",
+   "job": "마케팅·콘텐츠 기획",
+   "group": "문과·상경",
+   "has_commits": false,
+   "offered": [
+    "P25-mkt-content-marketer",
+    "P49-fash-md",
+    "P05-da-product-analyst",
+    "P28-mkt-healthcare",
+    "P16-vid-marketing-pd",
+    "P29-trn-game-localization",
+    "P50-pub-admin",
+    "P35-acc-audit-assistant",
+    "P09-ux-product-designer",
+    "P31-trn-web-editor",
+    "P26-mkt-performance",
+    "P15-vid-camera",
+    "P07-da-data-engineer",
+    "P10-ux-app-designer",
+    "P20-mus-ai-audio",
+    "P30-trn-book-editor",
+    "P11-ux-brand-designer",
+    "P12-ux-health-researcher",
+    "P43-cul-line-cook",
+    "P39-nur-occupational-health"
+   ],
+   "relevant_offered": 3,
+   "calls": 7,
+   "input_tokens": 40933,
+   "output_tokens": 3943,
+   "cost": 0.003793425,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P25-mkt-content-marketer",
+     "line": "브랜드 SNS와 캠페인을 기획하고 성과를 분석하는 콘텐츠 마케터를 희망합니다.",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "direction",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    },
+    {
+     "posting": "P26-mkt-performance",
+     "line": "메타 광고 직접 집행과 최적화",
+     "requirement_id": "r1",
+     "state": "invalid",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "other",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P25-mkt-content-marketer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U07-INSTA-OPS"
+       ],
+       "gold": [
+        "U07-INSTA-OPS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U07-COPY"
+       ],
+       "gold": [
+        "U07-COPY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U07-CAMPAIGN"
+       ],
+       "gold": [
+        "U07-CAMPAIGN",
+        "U07-HEALTH-BLOG"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U07-GA4"
+       ],
+       "gold": [
+        "U07-GA4",
+        "U07-GA4-EVENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U07-INFLUENCER"
+       ],
+       "gold": [
+        "U07-INFLUENCER"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U07-REELS"
+       ],
+       "gold": [
+        "U07-REELS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U07-CANVA"
+       ],
+       "gold": [
+        "U07-CANVA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U07-GA4",
+        "U07-GA4-EVENT"
+       ],
+       "gold": [
+        "U07-GA4",
+        "U07-GA4-EVENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U08",
+   "job": "번역·출판 편집",
+   "group": "문과·상경",
+   "has_commits": false,
+   "offered": [
+    "P36-acc-fpa-analyst",
+    "P32-trn-medical-translator",
+    "P26-mkt-performance",
+    "P06-da-bi-analyst",
+    "P21-spt-personal-trainer",
+    "P30-trn-book-editor",
+    "P22-spt-youth-coach",
+    "P29-trn-game-localization",
+    "P07-da-data-engineer",
+    "P33-acc-accountant",
+    "P02-ai-agent-engineer",
+    "P27-mkt-pr",
+    "P17-mus-composer",
+    "P23-spt-center-manager",
+    "P39-nur-occupational-health",
+    "P40-nur-health-content",
+    "P11-ux-brand-designer",
+    "P13-vid-youtube-editor",
+    "P12-ux-health-researcher",
+    "P31-trn-web-editor"
+   ],
+   "relevant_offered": 3,
+   "calls": 12,
+   "input_tokens": 64173,
+   "output_tokens": 6309,
+   "cost": 0.00575674,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P30-trn-book-editor",
+     "line": "- 인문 교양서 한 권 편집 참여",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P29-trn-game-localization",
+     "line": "- 인디게임 UI 문자열 1,200개 현지화",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P30-trn-book-editor",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U08-BOOK-EDIT"
+       ],
+       "gold": [
+        "U08-BOOK-EDIT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U08-PROOFREAD"
+       ],
+       "gold": [
+        "U08-COMPARE",
+        "U08-LQA",
+        "U08-PROOFREAD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U08-AUTHOR"
+       ],
+       "gold": [
+        "U08-AUTHOR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U08-COMPARE"
+       ],
+       "gold": [
+        "U08-COMPARE",
+        "U08-ESSAY-TRN",
+        "U08-GAME-LOC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U08-BLURB"
+       ],
+       "gold": [
+        "U08-BLURB"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U08-INDESIGN"
+       ],
+       "gold": [
+        "U08-INDESIGN"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U08-PROPOSAL"
+       ],
+       "gold": [
+        "U08-PROPOSAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U08-INDESIGN"
+       ],
+       "gold": [
+        "U08-INDESIGN"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P29-trn-game-localization",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U08-ESSAY-TRN"
+       ],
+       "gold": [
+        "U08-COMPARE",
+        "U08-ESSAY-TRN",
+        "U08-GAME-LOC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U08-GAME-LOC"
+       ],
+       "gold": [
+        "U08-GAME-LOC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U08-MEMOQ"
+       ],
+       "gold": [
+        "U08-MEMOQ",
+        "U08-TERMBASE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U08-MEMOQ"
+       ],
+       "gold": [
+        "U08-MEMOQ"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U08-LQA"
+       ],
+       "gold": [
+        "U08-COMPARE",
+        "U08-LQA",
+        "U08-PROOFREAD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U08-GAME-LOC",
+        "U08-TERMBASE"
+       ],
+       "gold": [
+        "U08-GAME-LOC",
+        "U08-TERMBASE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U08-KO-EN"
+       ],
+       "gold": [
+        "U08-KO-EN"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U08-MEMOQ"
+       ],
+       "gold": [
+        "U08-MEMOQ"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U09",
+   "job": "회계·재무",
+   "group": "문과·상경",
+   "has_commits": false,
+   "offered": [
+    "P18-mus-game-sound",
+    "P34-acc-tax-assistant",
+    "P26-mkt-performance",
+    "P06-da-bi-analyst",
+    "P01-ai-llm-backend",
+    "P41-law-paralegal",
+    "P36-acc-fpa-analyst",
+    "P38-nur-icu-nurse",
+    "P31-trn-web-editor",
+    "P33-acc-accountant",
+    "P14-vid-motion-designer",
+    "P09-ux-product-designer",
+    "P49-fash-md",
+    "P29-trn-game-localization",
+    "P23-spt-center-manager",
+    "P42-con-site-manager",
+    "P30-trn-book-editor",
+    "P25-mkt-content-marketer",
+    "P45-sal-b2b-sales",
+    "P35-acc-audit-assistant"
+   ],
+   "relevant_offered": 4,
+   "calls": 20,
+   "input_tokens": 115668,
+   "output_tokens": 10557,
+   "cost": 0.009407305,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P33-acc-accountant",
+     "line": "- 인턴 때 월말 결산 보조",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P34-acc-tax-assistant",
+     "line": "- 개인사업자 기장 실습 10곳",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P36-acc-fpa-analyst",
+     "line": "- 동아리 연간 예산 수립과 실적 비교",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P33-acc-accountant",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U09-CLOSING"
+       ],
+       "gold": [
+        "U09-CLOSING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U09-ERP"
+       ],
+       "gold": [
+        "U09-ERP",
+        "U09-SMARTA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U09-VAT"
+       ],
+       "gold": [
+        "U09-VAT",
+        "U09-WITHHOLD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U09-EXCEL"
+       ],
+       "gold": [
+        "U09-EXCEL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U09-CERT"
+       ],
+       "gold": [
+        "U09-CERT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U09-AUDIT"
+       ],
+       "gold": [
+        "U09-AUDIT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U09-COST"
+       ],
+       "gold": [
+        "U09-COST"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U09-ERP"
+       ],
+       "gold": [
+        "U09-ERP",
+        "U09-SMARTA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P34-acc-tax-assistant",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U09-BOOKKEEPING"
+       ],
+       "gold": [
+        "U09-BOOKKEEPING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U09-WITHHOLD"
+       ],
+       "gold": [
+        "U09-VAT",
+        "U09-WITHHOLD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U09-BOOKKEEPING"
+       ],
+       "gold": [
+        "U09-BOOKKEEPING",
+        "U09-ERP",
+        "U09-SMARTA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U09-CERT"
+       ],
+       "gold": [
+        "U09-CERT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U09-CLIENT"
+       ],
+       "gold": [
+        "U09-CLIENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U09-CLOSING"
+       ],
+       "gold": [
+        "U09-CLOSING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U09-EXCEL"
+       ],
+       "gold": [
+        "U09-EXCEL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U09-SMARTA"
+       ],
+       "gold": [
+        "U09-BOOKKEEPING",
+        "U09-ERP",
+        "U09-SMARTA",
+        "U09-WITHHOLD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P36-acc-fpa-analyst",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U09-BUDGET"
+       ],
+       "gold": [
+        "U09-BUDGET"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U09-CLOSING",
+        "U09-ENGLISH"
+       ],
+       "gold": [
+        "U09-CLOSING",
+        "U09-IFRS"
+       ],
+       "wrong_link": true,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U09-SQL"
+       ],
+       "gold": [
+        "U09-SQL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U09-EXCEL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U10",
+   "job": "임상 간호사",
+   "group": "보건",
+   "has_commits": false,
+   "offered": [
+    "P50-pub-admin",
+    "P32-trn-medical-translator",
+    "P39-nur-occupational-health",
+    "P47-chem-researcher",
+    "P48-hotel-front",
+    "P33-acc-accountant",
+    "P38-nur-icu-nurse",
+    "P40-nur-health-content",
+    "P18-mus-game-sound",
+    "P12-ux-health-researcher",
+    "P17-mus-composer",
+    "P10-ux-app-designer",
+    "P14-vid-motion-designer",
+    "P49-fash-md",
+    "P37-nur-ward-nurse",
+    "P41-law-paralegal",
+    "P43-cul-line-cook",
+    "P24-spt-rehab-coordinator",
+    "P08-da-sports-analyst",
+    "P28-mkt-healthcare"
+   ],
+   "relevant_offered": 4,
+   "calls": 7,
+   "input_tokens": 34920,
+   "output_tokens": 3158,
+   "cost": 0.003076685,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P37-nur-ward-nurse",
+     "line": "병동과 중환자실에서 환자를 돌보는 임상 간호사로 일하고 싶습니다.",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "direction",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    },
+    {
+     "posting": "P38-nur-icu-nurse",
+     "line": "중환자실 실습 사례 연구",
+     "requirement_id": "r6",
+     "state": "invalid",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "other",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P37-nur-ward-nurse",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U10-LICENSE"
+       ],
+       "gold": [
+        "U10-LICENSE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U10-VITAL"
+       ],
+       "gold": [
+        "U10-ICU-DRUG",
+        "U10-VITAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U10-EMR"
+       ],
+       "gold": [
+        "U10-EMR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U10-INFECTION"
+       ],
+       "gold": [
+        "U10-INFECTION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U10-BLS"
+       ],
+       "gold": [
+        "U10-BLS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U10-DISCHARGE",
+        "U10-HEALTH-EDU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U10-VITAL",
+        "U10-SURGERY"
+       ],
+       "gold": [
+        "U10-ICU",
+        "U10-REHAB",
+        "U10-SURGERY",
+        "U10-VITAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U10-EMR"
+       ],
+       "gold": [
+        "U10-EMR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 0
+  },
+  {
+   "user": "U01",
+   "job": "AI·LLM 백엔드",
+   "group": "IT",
+   "has_commits": true,
+   "offered": [
+    "P04-ai-video-gen",
+    "P48-hotel-front",
+    "P18-mus-game-sound",
+    "P38-nur-icu-nurse",
+    "P15-vid-camera",
+    "P02-ai-agent-engineer",
+    "P28-mkt-healthcare",
+    "P43-cul-line-cook",
+    "P14-vid-motion-designer",
+    "P45-sal-b2b-sales",
+    "P09-ux-product-designer",
+    "P16-vid-marketing-pd",
+    "P27-mkt-pr",
+    "P03-ai-java-backend",
+    "P08-da-sports-analyst",
+    "P47-chem-researcher",
+    "P06-da-bi-analyst",
+    "P01-ai-llm-backend",
+    "P20-mus-ai-audio",
+    "P23-spt-center-manager"
+   ],
+   "relevant_offered": 1,
+   "calls": 9,
+   "input_tokens": 74239,
+   "output_tokens": 5970,
+   "cost": 0.005247015,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P01-ai-llm-backend",
+     "line": "LLM과 RAG를 활용한 AI 서비스 백엔드 개발자로 일하고 싶습니다.",
+     "requirement_id": "r3",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "direction",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P01-ai-llm-backend",
+     "decision": "ACTION",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r3",
+     "interest_status": "partial",
+     "citations": 10,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "confirmed",
+       "cited": [
+        "RAG-CHUNK",
+        "RAG-HOLD",
+        "MOA-AUTH"
+       ],
+       "gold": [
+        "EDU-NOTICE",
+        "MOA-AUTH",
+        "RAG-CALC",
+        "RAG-CHUNK",
+        "RAG-HOLD",
+        "RAG-LOG",
+        "RAG-TABLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "RAG-COST",
+        "RAG-HOLD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "partial",
+       "cited": [
+        "RAG-CHUNK",
+        "RAG-TABLE"
+       ],
+       "gold": [
+        "RAG-CHUNK",
+        "RAG-COST",
+        "RAG-HOLD",
+        "RAG-TABLE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "confirmed",
+       "cited": [
+        "MOA-AUTH"
+       ],
+       "gold": [
+        "MOA-AUTH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "confirmed",
+       "cited": [
+        "RAG-DEVSET",
+        "RAG-COST"
+       ],
+       "gold": [
+        "RAG-CALC",
+        "RAG-COST",
+        "RAG-DEVSET"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "partial",
+       "cited": [
+        "RAG-DEPLOY",
+        "EDU-DEPLOY"
+       ],
+       "gold": [
+        "EDU-DEPLOY"
+       ],
+       "wrong_link": true,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  },
+  {
+   "user": "U02",
+   "job": "데이터 분석가",
+   "group": "IT",
+   "has_commits": true,
+   "offered": [
+    "P17-mus-composer",
+    "P13-vid-youtube-editor",
+    "P49-fash-md",
+    "P30-trn-book-editor",
+    "P14-vid-motion-designer",
+    "P20-mus-ai-audio",
+    "P50-pub-admin",
+    "P03-ai-java-backend",
+    "P36-acc-fpa-analyst",
+    "P40-nur-health-content",
+    "P21-spt-personal-trainer",
+    "P38-nur-icu-nurse",
+    "P08-da-sports-analyst",
+    "P26-mkt-performance",
+    "P10-ux-app-designer",
+    "P05-da-product-analyst",
+    "P09-ux-product-designer",
+    "P24-spt-rehab-coordinator",
+    "P07-da-data-engineer",
+    "P06-da-bi-analyst"
+   ],
+   "relevant_offered": 2,
+   "calls": 14,
+   "input_tokens": 91041,
+   "output_tokens": 10676,
+   "cost": 0.00797443,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P05-da-product-analyst",
+     "line": "- 가입 주차별 재방문율을 구하는 SQL 작성",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P06-da-bi-analyst",
+     "line": "- 윈도 함수로 카테고리별 매출 상위 상품 추출",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P05-da-product-analyst",
+     "decision": "ACTION",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "confirmed",
+     "citations": 7,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "confirmed",
+       "cited": [
+        "U02-RETENTION-SQL",
+        "U02-WINDOW-RANK"
+       ],
+       "gold": [
+        "U02-QUERY-TUNE",
+        "U02-RETENTION-SQL",
+        "U02-WINDOW-RANK"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "partial",
+       "cited": [
+        "U02-PANDAS-CLEAN",
+        "U02-RUNNING"
+       ],
+       "gold": [
+        "U02-PANDAS-CLEAN",
+        "U02-REPORT-AUTO",
+        "U02-RUNNING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U02-AB-COUPON"
+       ],
+       "gold": [
+        "U02-AB-COUPON",
+        "U02-ML-CHURN",
+        "U02-REGRESSION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U02-KPI-TREE",
+        "U02-DASHBOARD"
+       ],
+       "gold": [
+        "U02-FUNNEL",
+        "U02-KPI-TREE"
+       ],
+       "wrong_link": true,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U02-DASHBOARD"
+       ],
+       "gold": [
+        "U02-DASHBOARD",
+        "U02-RUNNING",
+        "U02-TABLEAU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "partial",
+       "cited": [
+        "U02-RETENTION-SQL",
+        "U02-FUNNEL"
+       ],
+       "gold": [
+        "U02-FUNNEL",
+        "U02-RETENTION-SQL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U02-PRESENT"
+       ],
+       "gold": [
+        "U02-PRESENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U02-QUERY-TUNE",
+        "U02-DASHBOARD"
+       ],
+       "gold": [
+        "U02-AIRFLOW",
+        "U02-DASHBOARD",
+        "U02-QUERY-TUNE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P06-da-bi-analyst",
+     "decision": "ACTION",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "partial",
+     "citations": 2,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U02-DASHBOARD"
+       ],
+       "gold": [
+        "U02-DASHBOARD",
+        "U02-RUNNING",
+        "U02-TABLEAU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "partial",
+       "cited": [
+        "U02-WINDOW-RANK"
+       ],
+       "gold": [
+        "U02-QUERY-TUNE",
+        "U02-RETENTION-SQL",
+        "U02-WINDOW-RANK"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U02-EXCEL-PIVOT"
+       ],
+       "gold": [
+        "U02-EXCEL-PIVOT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U02-KPI-TREE"
+       ],
+       "gold": [
+        "U02-FUNNEL",
+        "U02-KPI-TREE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "partial",
+       "cited": [
+        "U02-AIRFLOW"
+       ],
+       "gold": [
+        "U02-AIRFLOW",
+        "U02-REPORT-AUTO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U02-PANDAS-CLEAN",
+        "U02-REPORT-AUTO",
+        "U02-RUNNING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U02-REPORT-DOC"
+       ],
+       "gold": [
+        "U02-REPORT-DOC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U02-TABLEAU"
+       ],
+       "gold": [
+        "U02-TABLEAU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  },
+  {
+   "user": "U03",
+   "job": "UX/UI 디자이너",
+   "group": "예체능",
+   "has_commits": false,
+   "offered": [
+    "P09-ux-product-designer",
+    "P03-ai-java-backend",
+    "P35-acc-audit-assistant",
+    "P41-law-paralegal",
+    "P27-mkt-pr",
+    "P38-nur-icu-nurse",
+    "P14-vid-motion-designer",
+    "P44-log-scm",
+    "P02-ai-agent-engineer",
+    "P30-trn-book-editor",
+    "P23-spt-center-manager",
+    "P36-acc-fpa-analyst",
+    "P12-ux-health-researcher",
+    "P16-vid-marketing-pd",
+    "P46-mech-designer",
+    "P04-ai-video-gen",
+    "P10-ux-app-designer",
+    "P50-pub-admin",
+    "P47-chem-researcher",
+    "P33-acc-accountant"
+   ],
+   "relevant_offered": 2,
+   "calls": 12,
+   "input_tokens": 64171,
+   "output_tokens": 9523,
+   "cost": 0.00669468,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P09-ux-product-designer",
+     "line": "- 20대 사회초년생 8명 사용자 인터뷰",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P10-ux-app-designer",
+     "line": "- 가계부 앱 화면 24장을 Figma로 설계",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P09-ux-product-designer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-COMP"
+       ],
+       "gold": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-COMP",
+        "U03-FIGMA-PROTO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U03-INTERVIEW",
+        "U03-HEALTH-APP"
+       ],
+       "gold": [
+        "U03-HEALTH-APP",
+        "U03-INTERVIEW",
+        "U03-SURVEY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U03-USABILITY"
+       ],
+       "gold": [
+        "U03-POST-LAUNCH",
+        "U03-USABILITY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U03-IA"
+       ],
+       "gold": [
+        "U03-IA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U03-FIGMA-COMP",
+        "U03-DS-TOKENS"
+       ],
+       "gold": [
+        "U03-DS-TOKENS",
+        "U03-FIGMA-COMP"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U03-HANDOFF",
+        "U03-COLLAB"
+       ],
+       "gold": [
+        "U03-COLLAB",
+        "U03-HANDOFF"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U03-PROTOTYPE",
+        "U03-FIGMA-PROTO"
+       ],
+       "gold": [
+        "U03-FIGMA-PROTO",
+        "U03-PROTOTYPE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-PROTO"
+       ],
+       "gold": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-COMP",
+        "U03-FIGMA-PROTO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P10-ux-app-designer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U03-FIGMA-APP"
+       ],
+       "gold": [
+        "U03-FIGMA-APP",
+        "U03-FIGMA-COMP",
+        "U03-FIGMA-PROTO"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U03-DS-TOKENS"
+       ],
+       "gold": [
+        "U03-DS-TOKENS",
+        "U03-FIGMA-COMP"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U03-PROTOTYPE",
+        "U03-FIGMA-PROTO"
+       ],
+       "gold": [
+        "U03-FIGMA-PROTO",
+        "U03-PROTOTYPE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U03-HANDOFF"
+       ],
+       "gold": [
+        "U03-HANDOFF"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U03-POST-LAUNCH"
+       ],
+       "gold": [
+        "U03-POST-LAUNCH",
+        "U03-USABILITY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U03-MOTION"
+       ],
+       "gold": [
+        "U03-MOTION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U03-IA"
+       ],
+       "gold": [
+        "U03-IA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U03-PROTOTYPE"
+       ],
+       "gold": [
+        "U03-PROTOTYPE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  },
+  {
+   "user": "U04",
+   "job": "영상 편집·모션그래픽",
+   "group": "예체능",
+   "has_commits": false,
+   "offered": [
+    "P07-da-data-engineer",
+    "P26-mkt-performance",
+    "P31-trn-web-editor",
+    "P03-ai-java-backend",
+    "P17-mus-composer",
+    "P25-mkt-content-marketer",
+    "P50-pub-admin",
+    "P04-ai-video-gen",
+    "P35-acc-audit-assistant",
+    "P15-vid-camera",
+    "P24-spt-rehab-coordinator",
+    "P14-vid-motion-designer",
+    "P02-ai-agent-engineer",
+    "P42-con-site-manager",
+    "P13-vid-youtube-editor",
+    "P48-hotel-front",
+    "P16-vid-marketing-pd",
+    "P49-fash-md",
+    "P40-nur-health-content",
+    "P23-spt-center-manager"
+   ],
+   "relevant_offered": 4,
+   "calls": 1,
+   "input_tokens": 3907,
+   "output_tokens": 351,
+   "cost": 0.00021484,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P13-vid-youtube-editor",
+     "line": "여행 유튜브 채널 롱폼 편집 30편",
+     "requirement_id": "r1",
+     "state": "invalid",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "other",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    },
+    {
+     "posting": "P14-vid-motion-designer",
+     "line": "After Effects로 채널 오프닝 타이틀 제작",
+     "requirement_id": "r1",
+     "state": "invalid",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "other",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    },
+    {
+     "posting": "P16-vid-marketing-pd",
+     "line": "카페 브랜드 광고 영상 편집 납품",
+     "requirement_id": "r1",
+     "state": "invalid",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "other",
+     "requirement_proven": true,
+     "line_proves_requirement": null
+    }
+   ],
+   "candidates": [],
+   "repeat": 1
+  },
+  {
+   "user": "U05",
+   "job": "작곡·사운드 디자이너",
+   "group": "예체능",
+   "has_commits": false,
+   "offered": [
+    "P43-cul-line-cook",
+    "P04-ai-video-gen",
+    "P19-mus-live-sound",
+    "P32-trn-medical-translator",
+    "P20-mus-ai-audio",
+    "P24-spt-rehab-coordinator",
+    "P48-hotel-front",
+    "P07-da-data-engineer",
+    "P06-da-bi-analyst",
+    "P29-trn-game-localization",
+    "P11-ux-brand-designer",
+    "P47-chem-researcher",
+    "P17-mus-composer",
+    "P35-acc-audit-assistant",
+    "P44-log-scm",
+    "P13-vid-youtube-editor",
+    "P09-ux-product-designer",
+    "P41-law-paralegal",
+    "P18-mus-game-sound",
+    "P03-ai-java-backend"
+   ],
+   "relevant_offered": 3,
+   "calls": 12,
+   "input_tokens": 65225,
+   "output_tokens": 6859,
+   "cost": 0.005365515,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P18-mus-game-sound",
+     "line": "- 액션 게임 타격음·UI음 80개 제작",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P17-mus-composer",
+     "line": "- 광고 음악 의뢰를 레퍼런스에 맞춰 제작",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P18-mus-game-sound",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U05-SFX-GAME"
+       ],
+       "gold": [
+        "U05-SFX-GAME"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U05-FMOD",
+        "U05-WWISE"
+       ],
+       "gold": [
+        "U05-FMOD",
+        "U05-WWISE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U05-DAW-TRACK",
+        "U05-MIXING"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF",
+        "U05-DAW-TRACK",
+        "U05-MIXING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U05-FOLEY"
+       ],
+       "gold": [
+        "U05-FOLEY",
+        "U05-MIC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U05-GAME-BALANCE"
+       ],
+       "gold": [
+        "U05-GAME-BALANCE",
+        "U05-MIXING",
+        "U05-NOISE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U05-DAW-TRACK"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF",
+        "U05-DAW-TRACK"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U05-PY-RENAME"
+       ],
+       "gold": [
+        "U05-PY-RENAME"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U05-FMOD",
+        "U05-WWISE"
+       ],
+       "gold": [
+        "U05-FMOD",
+        "U05-GAME-BALANCE",
+        "U05-WWISE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P17-mus-composer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U05-DAW-TRACK"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF",
+        "U05-DAW-TRACK",
+        "U05-GENRE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U05-CLIENT-BRIEF"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U05-MIXING"
+       ],
+       "gold": [
+        "U05-GAME-BALANCE",
+        "U05-MIXING",
+        "U05-NOISE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U05-GENRE"
+       ],
+       "gold": [
+        "U05-GENRE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U05-ORCH"
+       ],
+       "gold": [
+        "U05-ORCH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U05-SFX-GAME"
+       ],
+       "gold": [
+        "U05-FOLEY",
+        "U05-SFX-GAME"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U05-COPYRIGHT"
+       ],
+       "gold": [
+        "U05-COPYRIGHT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U05-DAW-TRACK"
+       ],
+       "gold": [
+        "U05-CLIENT-BRIEF",
+        "U05-DAW-TRACK"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  },
+  {
+   "user": "U06",
+   "job": "생활체육 지도자·트레이너",
+   "group": "예체능",
+   "has_commits": false,
+   "offered": [
+    "P22-spt-youth-coach",
+    "P18-mus-game-sound",
+    "P24-spt-rehab-coordinator",
+    "P09-ux-product-designer",
+    "P41-law-paralegal",
+    "P07-da-data-engineer",
+    "P26-mkt-performance",
+    "P44-log-scm",
+    "P48-hotel-front",
+    "P13-vid-youtube-editor",
+    "P01-ai-llm-backend",
+    "P27-mkt-pr",
+    "P21-spt-personal-trainer",
+    "P03-ai-java-backend",
+    "P31-trn-web-editor",
+    "P42-con-site-manager",
+    "P12-ux-health-researcher",
+    "P23-spt-center-manager",
+    "P46-mech-designer",
+    "P08-da-sports-analyst"
+   ],
+   "relevant_offered": 3,
+   "calls": 12,
+   "input_tokens": 59307,
+   "output_tokens": 6300,
+   "cost": 0.00470749,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P21-spt-personal-trainer",
+     "line": "- 회원 12명 개인 운동 프로그램 설계",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P22-spt-youth-coach",
+     "line": "- 초등 방과후 체육 수업 강사",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P21-spt-personal-trainer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U06-CERT"
+       ],
+       "gold": [
+        "U06-CERT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U06-PROGRAM"
+       ],
+       "gold": [
+        "U06-CURRICULUM",
+        "U06-PROGRAM"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U06-INBODY",
+        "U06-FITNESS-TEST"
+       ],
+       "gold": [
+        "U06-FITNESS-TEST",
+        "U06-HEART",
+        "U06-INBODY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U06-RENEWAL"
+       ],
+       "gold": [
+        "U06-RENEWAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U06-REHAB",
+        "U06-INJURY-PREV"
+       ],
+       "gold": [
+        "U06-INJURY-PREV",
+        "U06-REHAB"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U06-NUTRITION"
+       ],
+       "gold": [
+        "U06-NUTRITION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U06-INSTA"
+       ],
+       "gold": [
+        "U06-INSTA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U06-INBODY"
+       ],
+       "gold": [
+        "U06-FITNESS-TEST",
+        "U06-HEART",
+        "U06-INBODY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P22-spt-youth-coach",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U06-CERT"
+       ],
+       "gold": [
+        "U06-CERT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U06-YOUTH"
+       ],
+       "gold": [
+        "U06-CURRICULUM",
+        "U06-YOUTH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U06-GROUP"
+       ],
+       "gold": [
+        "U06-GROUP",
+        "U06-YOUTH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U06-SAFETY"
+       ],
+       "gold": [
+        "U06-SAFETY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U06-CURRICULUM"
+       ],
+       "gold": [
+        "U06-CURRICULUM",
+        "U06-PROGRAM"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U06-CPR"
+       ],
+       "gold": [
+        "U06-CPR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U06-PARENT"
+       ],
+       "gold": [
+        "U06-PARENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U06-YOUTH"
+       ],
+       "gold": [
+        "U06-CURRICULUM",
+        "U06-YOUTH"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  },
+  {
+   "user": "U07",
+   "job": "마케팅·콘텐츠 기획",
+   "group": "문과·상경",
+   "has_commits": false,
+   "offered": [
+    "P25-mkt-content-marketer",
+    "P49-fash-md",
+    "P05-da-product-analyst",
+    "P28-mkt-healthcare",
+    "P16-vid-marketing-pd",
+    "P29-trn-game-localization",
+    "P50-pub-admin",
+    "P35-acc-audit-assistant",
+    "P09-ux-product-designer",
+    "P31-trn-web-editor",
+    "P26-mkt-performance",
+    "P15-vid-camera",
+    "P07-da-data-engineer",
+    "P10-ux-app-designer",
+    "P20-mus-ai-audio",
+    "P30-trn-book-editor",
+    "P11-ux-brand-designer",
+    "P12-ux-health-researcher",
+    "P43-cul-line-cook",
+    "P39-nur-occupational-health"
+   ],
+   "relevant_offered": 3,
+   "calls": 13,
+   "input_tokens": 77792,
+   "output_tokens": 8585,
+   "cost": 0.0071316949999999995,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P25-mkt-content-marketer",
+     "line": "- 로컬 베이커리 인스타그램 6개월 운영",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P26-mkt-performance",
+     "line": "- 메타 광고 직접 집행과 최적화",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P25-mkt-content-marketer",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U07-INSTA-OPS"
+       ],
+       "gold": [
+        "U07-INSTA-OPS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U07-COPY"
+       ],
+       "gold": [
+        "U07-COPY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U07-CAMPAIGN"
+       ],
+       "gold": [
+        "U07-CAMPAIGN",
+        "U07-HEALTH-BLOG"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U07-GA4"
+       ],
+       "gold": [
+        "U07-GA4",
+        "U07-GA4-EVENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U07-INFLUENCER"
+       ],
+       "gold": [
+        "U07-INFLUENCER"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U07-REELS"
+       ],
+       "gold": [
+        "U07-REELS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U07-CANVA"
+       ],
+       "gold": [
+        "U07-CANVA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U07-GA4",
+        "U07-META-ADS"
+       ],
+       "gold": [
+        "U07-GA4",
+        "U07-GA4-EVENT"
+       ],
+       "wrong_link": true,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P26-mkt-performance",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U07-META-ADS"
+       ],
+       "gold": [
+        "U07-AD-AB",
+        "U07-META-ADS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U07-GA4",
+        "U07-GA4-EVENT"
+       ],
+       "gold": [
+        "U07-GA4",
+        "U07-GA4-EVENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U07-AD-AB"
+       ],
+       "gold": [
+        "U07-AD-AB"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U07-ROAS-SHEET"
+       ],
+       "gold": [
+        "U07-ROAS-SHEET"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U07-CRM"
+       ],
+       "gold": [
+        "U07-CRM"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U07-COPY"
+       ],
+       "gold": [
+        "U07-COPY"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U07-META-ADS"
+       ],
+       "gold": [
+        "U07-AD-AB",
+        "U07-META-ADS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  },
+  {
+   "user": "U08",
+   "job": "번역·출판 편집",
+   "group": "문과·상경",
+   "has_commits": false,
+   "offered": [
+    "P36-acc-fpa-analyst",
+    "P32-trn-medical-translator",
+    "P26-mkt-performance",
+    "P06-da-bi-analyst",
+    "P21-spt-personal-trainer",
+    "P30-trn-book-editor",
+    "P22-spt-youth-coach",
+    "P29-trn-game-localization",
+    "P07-da-data-engineer",
+    "P33-acc-accountant",
+    "P02-ai-agent-engineer",
+    "P27-mkt-pr",
+    "P17-mus-composer",
+    "P23-spt-center-manager",
+    "P39-nur-occupational-health",
+    "P40-nur-health-content",
+    "P11-ux-brand-designer",
+    "P13-vid-youtube-editor",
+    "P12-ux-health-researcher",
+    "P31-trn-web-editor"
+   ],
+   "relevant_offered": 3,
+   "calls": 11,
+   "input_tokens": 52756,
+   "output_tokens": 7926,
+   "cost": 0.00536037,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P30-trn-book-editor",
+     "line": "- 번역서 출간 기획안 작성",
+     "requirement_id": "r7",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P29-trn-game-localization",
+     "line": "- 인디게임 UI 문자열 1,200개 현지화",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P30-trn-book-editor",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r7",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U08-BOOK-EDIT"
+       ],
+       "gold": [
+        "U08-BOOK-EDIT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U08-PROOFREAD"
+       ],
+       "gold": [
+        "U08-COMPARE",
+        "U08-LQA",
+        "U08-PROOFREAD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U08-AUTHOR"
+       ],
+       "gold": [
+        "U08-AUTHOR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U08-COMPARE"
+       ],
+       "gold": [
+        "U08-COMPARE",
+        "U08-ESSAY-TRN",
+        "U08-GAME-LOC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U08-BLURB"
+       ],
+       "gold": [
+        "U08-BLURB"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U08-INDESIGN"
+       ],
+       "gold": [
+        "U08-INDESIGN"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U08-PROPOSAL"
+       ],
+       "gold": [
+        "U08-PROPOSAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U08-INDESIGN"
+       ],
+       "gold": [
+        "U08-INDESIGN"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P29-trn-game-localization",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U08-ESSAY-TRN"
+       ],
+       "gold": [
+        "U08-COMPARE",
+        "U08-ESSAY-TRN",
+        "U08-GAME-LOC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U08-GAME-LOC"
+       ],
+       "gold": [
+        "U08-GAME-LOC"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U08-MEMOQ"
+       ],
+       "gold": [
+        "U08-MEMOQ",
+        "U08-TERMBASE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U08-MEMOQ"
+       ],
+       "gold": [
+        "U08-MEMOQ"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U08-LQA"
+       ],
+       "gold": [
+        "U08-COMPARE",
+        "U08-LQA",
+        "U08-PROOFREAD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U08-GAME-LOC",
+        "U08-TERMBASE"
+       ],
+       "gold": [
+        "U08-GAME-LOC",
+        "U08-TERMBASE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U08-KO-EN"
+       ],
+       "gold": [
+        "U08-KO-EN"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U08-MEMOQ"
+       ],
+       "gold": [
+        "U08-MEMOQ"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  },
+  {
+   "user": "U09",
+   "job": "회계·재무",
+   "group": "문과·상경",
+   "has_commits": false,
+   "offered": [
+    "P18-mus-game-sound",
+    "P34-acc-tax-assistant",
+    "P26-mkt-performance",
+    "P06-da-bi-analyst",
+    "P01-ai-llm-backend",
+    "P41-law-paralegal",
+    "P36-acc-fpa-analyst",
+    "P38-nur-icu-nurse",
+    "P31-trn-web-editor",
+    "P33-acc-accountant",
+    "P14-vid-motion-designer",
+    "P09-ux-product-designer",
+    "P49-fash-md",
+    "P29-trn-game-localization",
+    "P23-spt-center-manager",
+    "P42-con-site-manager",
+    "P30-trn-book-editor",
+    "P25-mkt-content-marketer",
+    "P45-sal-b2b-sales",
+    "P35-acc-audit-assistant"
+   ],
+   "relevant_offered": 4,
+   "calls": 17,
+   "input_tokens": 83868,
+   "output_tokens": 9107,
+   "cost": 0.006975955,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P33-acc-accountant",
+     "line": "- 인턴 때 월말 결산 보조",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P34-acc-tax-assistant",
+     "line": "- 개인사업자 기장 실습 10곳",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P36-acc-fpa-analyst",
+     "line": "- 동아리 연간 예산 수립과 실적 비교",
+     "requirement_id": "r1",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P33-acc-accountant",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U09-CLOSING"
+       ],
+       "gold": [
+        "U09-CLOSING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U09-ERP"
+       ],
+       "gold": [
+        "U09-ERP",
+        "U09-SMARTA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U09-VAT"
+       ],
+       "gold": [
+        "U09-VAT",
+        "U09-WITHHOLD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U09-EXCEL"
+       ],
+       "gold": [
+        "U09-EXCEL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U09-CERT"
+       ],
+       "gold": [
+        "U09-CERT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U09-AUDIT"
+       ],
+       "gold": [
+        "U09-AUDIT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U09-COST"
+       ],
+       "gold": [
+        "U09-COST"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U09-ERP"
+       ],
+       "gold": [
+        "U09-ERP",
+        "U09-SMARTA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P34-acc-tax-assistant",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U09-BOOKKEEPING"
+       ],
+       "gold": [
+        "U09-BOOKKEEPING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U09-WITHHOLD"
+       ],
+       "gold": [
+        "U09-VAT",
+        "U09-WITHHOLD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U09-BOOKKEEPING",
+        "U09-SMARTA"
+       ],
+       "gold": [
+        "U09-BOOKKEEPING",
+        "U09-ERP",
+        "U09-SMARTA"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U09-CERT"
+       ],
+       "gold": [
+        "U09-CERT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U09-CLIENT"
+       ],
+       "gold": [
+        "U09-CLIENT"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U09-CLOSING"
+       ],
+       "gold": [
+        "U09-CLOSING"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U09-EXCEL"
+       ],
+       "gold": [
+        "U09-EXCEL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U09-SMARTA"
+       ],
+       "gold": [
+        "U09-BOOKKEEPING",
+        "U09-ERP",
+        "U09-SMARTA",
+        "U09-WITHHOLD"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P36-acc-fpa-analyst",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r1",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U09-BUDGET"
+       ],
+       "gold": [
+        "U09-BUDGET"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U09-CLOSING",
+        "U09-ENGLISH"
+       ],
+       "gold": [
+        "U09-CLOSING",
+        "U09-IFRS"
+       ],
+       "wrong_link": true,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U09-SQL"
+       ],
+       "gold": [
+        "U09-SQL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U09-EXCEL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "unverified",
+       "cited": [],
+       "gold": [],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  },
+  {
+   "user": "U10",
+   "job": "임상 간호사",
+   "group": "보건",
+   "has_commits": false,
+   "offered": [
+    "P50-pub-admin",
+    "P32-trn-medical-translator",
+    "P39-nur-occupational-health",
+    "P47-chem-researcher",
+    "P48-hotel-front",
+    "P33-acc-accountant",
+    "P38-nur-icu-nurse",
+    "P40-nur-health-content",
+    "P18-mus-game-sound",
+    "P12-ux-health-researcher",
+    "P17-mus-composer",
+    "P10-ux-app-designer",
+    "P14-vid-motion-designer",
+    "P49-fash-md",
+    "P37-nur-ward-nurse",
+    "P41-law-paralegal",
+    "P43-cul-line-cook",
+    "P24-spt-rehab-coordinator",
+    "P08-da-sports-analyst",
+    "P28-mkt-healthcare"
+   ],
+   "relevant_offered": 4,
+   "calls": 12,
+   "input_tokens": 55751,
+   "output_tokens": 8577,
+   "cost": 0.005977219999999999,
+   "cost_complete": true,
+   "picks": [
+    {
+     "posting": "P37-nur-ward-nurse",
+     "line": "- 내과 병동 실습 활력징후 측정과 투약",
+     "requirement_id": "r2",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    },
+    {
+     "posting": "P38-nur-icu-nurse",
+     "line": "- 중환자실 실습 사례 연구",
+     "requirement_id": "r6",
+     "state": "used",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "line_kind": "experience",
+     "requirement_proven": true,
+     "line_proves_requirement": true
+    }
+   ],
+   "candidates": [
+    {
+     "posting": "P37-nur-ward-nurse",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r2",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U10-LICENSE"
+       ],
+       "gold": [
+        "U10-LICENSE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U10-VITAL"
+       ],
+       "gold": [
+        "U10-ICU-DRUG",
+        "U10-VITAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U10-EMR"
+       ],
+       "gold": [
+        "U10-EMR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U10-INFECTION"
+       ],
+       "gold": [
+        "U10-INFECTION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U10-BLS"
+       ],
+       "gold": [
+        "U10-BLS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U10-DISCHARGE"
+       ],
+       "gold": [
+        "U10-DISCHARGE",
+        "U10-HEALTH-EDU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "self_reported",
+       "cited": [
+        "U10-VITAL",
+        "U10-SURGERY"
+       ],
+       "gold": [
+        "U10-ICU",
+        "U10-REHAB",
+        "U10-SURGERY",
+        "U10-VITAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U10-EMR"
+       ],
+       "gold": [
+        "U10-EMR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    },
+    {
+     "posting": "P38-nur-icu-nurse",
+     "decision": "HOLD",
+     "relevance": 2,
+     "relevance_relabel": 2,
+     "interest_requirement": "r6",
+     "interest_status": "self_reported",
+     "citations": 0,
+     "quotes_not_in_source": [],
+     "rows": [
+      {
+       "requirement_id": "r1",
+       "status": "self_reported",
+       "cited": [
+        "U10-LICENSE"
+       ],
+       "gold": [
+        "U10-LICENSE"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r2",
+       "status": "self_reported",
+       "cited": [
+        "U10-ICU"
+       ],
+       "gold": [
+        "U10-ICU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r3",
+       "status": "self_reported",
+       "cited": [
+        "U10-BLS"
+       ],
+       "gold": [
+        "U10-BLS"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r4",
+       "status": "self_reported",
+       "cited": [
+        "U10-ICU-DRUG"
+       ],
+       "gold": [
+        "U10-ICU-DRUG",
+        "U10-VITAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r5",
+       "status": "self_reported",
+       "cited": [
+        "U10-INFECTION"
+       ],
+       "gold": [
+        "U10-INFECTION"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r6",
+       "status": "self_reported",
+       "cited": [
+        "U10-ICU"
+       ],
+       "gold": [
+        "U10-ICU",
+        "U10-REHAB",
+        "U10-SURGERY",
+        "U10-VITAL"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r7",
+       "status": "unverified",
+       "cited": [],
+       "gold": [
+        "U10-EMR"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      },
+      {
+       "requirement_id": "r8",
+       "status": "self_reported",
+       "cited": [
+        "U10-ICU"
+       ],
+       "gold": [
+        "U10-ICU"
+       ],
+       "wrong_link": false,
+       "unsupported_numbers": []
+      }
+     ]
+    }
+   ],
+   "repeat": 1
+  }
+ ]
+}
