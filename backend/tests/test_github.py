@@ -1,4 +1,5 @@
 """GitHub 응답을 흉내 내 시험한다. 실제로 요청하지 않는다."""
+import base64
 import unittest
 from datetime import datetime, timezone
 
@@ -6,7 +7,7 @@ import httpx
 
 from backend.app.agents.experience import experience_agent
 from backend.app.services.profiles import MemoryProfiles, Profile
-from backend.app.tools.github import GitHub, GitHubError, authors, parse_link
+from backend.app.tools.github import GitHub, GitHubError, authors, parse_link, readme_summary
 from contracts import Event, EventType, hash_evidence
 
 REPO = "https://github.com/team/app"
@@ -35,6 +36,22 @@ class GitHubTest(unittest.TestCase):
     def one(self, data):
         client = self.client({f"/repos/team/app/commits/{data['sha']}": data})
         return client.evidence(parse_link(f"{REPO}/commit/{data['sha']}"))[0]
+
+    def test_describe_prefers_description_then_readme(self):
+        readme = "# Brother 기술지원 RAG Agent\n\n[![배지](x)](y)\n\n설명서를 근거로 답합니다. 두 번째 문장.\n"
+        encoded = base64.b64encode(readme.encode()).decode()
+        client = self.client({"/repos/team/app": {"private": False, "full_name": "team/app", "description": " 굿즈샵\n앱 "}})
+        self.assertEqual(client.describe("team/app"), "굿즈샵 앱")
+        client = self.client({"/repos/team/app": {"private": False, "full_name": "team/app", "description": None},
+                              "/repos/team/app/readme": {"content": encoded, "encoding": "base64"}})
+        self.assertEqual(client.describe("team/app"), "Brother 기술지원 RAG Agent. 설명서를 근거로 답합니다.")
+        client = self.client({"/repos/team/app": {"private": False, "full_name": "team/app", "description": ""}})
+        self.assertIsNone(client.describe("team/app"))  # README 없음(404)
+
+    def test_readme_summary_skips_lists_and_code(self):
+        self.assertEqual(readme_summary("```\ncode\n```\n- 목록\n| 표 |\n1. 순서\nAn app. More."), "An app.")
+        self.assertEqual(readme_summary("# 제목만"), "제목만")
+        self.assertIsNone(readme_summary("- 목록뿐"))
 
     def test_links(self):
         sha = "a" * 40

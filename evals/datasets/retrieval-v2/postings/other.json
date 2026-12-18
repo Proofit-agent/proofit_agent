@@ -1,0 +1,105 @@
+{
+  "note": "가상 공고. 데이터셋 사용자가 없는 직군 10개. 대부분의 사용자에게 무관해야 하지만 엑셀·문서·영어 같은 공통 요건이 섞여 있다. 요건은 [requirement_id, level, skill, 공고 원문, 동의어로 바꾼 문장] 순서다.",
+  "postings": [
+    {"posting_id": "P41-law-paralegal", "company": "가상기업 정의법률사무소", "position": "법무 보조(패러리걸)", "family": "law", "role": "other", "requirements": [
+      ["r1", "required", "law.contract", "계약서 검토 보조와 조항 비교 경험", "계약 문서를 같이 검토하고 조항을 견준 경험"],
+      ["r2", "required", "law.research", "판례·법령 리서치 능력", "판결과 법조문을 찾아 정리하는 능력"],
+      ["r3", "required", "law.litigation", "소송 서류 작성과 기일 관리 경험", "재판 문서를 쓰고 일정을 챙긴 경험"],
+      ["r4", "required", "gen.docs", "정확한 문서 작성 능력", "틀림없이 문서를 쓰는 능력"],
+      ["r5", "preferred", "gen.english", "영문 계약서 독해 가능자", "영어 계약 문서를 읽을 수 있는 분"],
+      ["r6", "preferred", "law.major", "법학 전공자", "법을 전공한 분"],
+      ["r7", "preferred", "gen.excel", "사건 목록을 엑셀로 관리한 경험", "사건 리스트를 표 계산 프로그램으로 관리한 경험"],
+      ["r8", "tech", "law.research", "법률 정보 검색 서비스", "판례 검색 데이터베이스"]
+    ]},
+    {"posting_id": "P42-con-site-manager", "company": "가상기업 태산건설", "position": "건축 현장 공무·관리", "family": "con", "role": "other", "requirements": [
+      ["r1", "required", "con.schedule", "공정표 작성과 공정 관리 경험", "공사 진행 일정표를 짜고 관리한 경험"],
+      ["r2", "required", "con.safety", "현장 안전 관리 경험", "공사장 안전을 관리한 경험"],
+      ["r3", "required", "con.cad", "AutoCAD 도면 판독 능력", "캐드 설계 도면을 읽는 능력"],
+      ["r4", "required", "con.estimate", "물량 산출과 내역서 작성 경험", "자재 수량을 계산하고 공사비 명세를 쓴 경험"],
+      ["r5", "preferred", "con.cert", "건축기사 자격", "건축 분야 기사 국가 자격"],
+      ["r6", "preferred", "gen.excel", "엑셀 능숙자", "표 계산 프로그램을 잘 다루는 분"],
+      ["r7", "preferred", "gen.communication", "협력업체 조율 경험", "하청 업체와 일정을 맞춘 경험"],
+      ["r8", "tech", "con.cad", "AutoCAD", "오토캐드"]
+    ]},
+    {"posting_id": "P43-cul-line-cook", "company": "가상기업 한상차림", "position": "한식 조리사", "family": "cul", "role": "other", "requirements": [
+      ["r1", "required", "cul.cert", "한식조리기능사 자격", "한식 조리 국가 기능 자격"],
+      ["r2", "required", "cul.cooking", "주방 라인에서 조리를 담당한 경험", "식당 주방에서 요리를 맡은 경험"],
+      ["r3", "required", "cul.hygiene", "식품 위생과 HACCP 기준 준수", "음식 위생 규칙과 안전 관리 기준을 지키는 분"],
+      ["r4", "required", "cul.prep", "식재료 손질과 재고 관리 경험", "재료를 다듬고 남은 양을 관리한 경험"],
+      ["r5", "preferred", "cul.menu", "신메뉴 개발 경험", "새 요리를 개발한 경험"],
+      ["r6", "preferred", "cul.cost", "메뉴 원가 계산 경험", "요리 재료비를 계산한 경험"],
+      ["r7", "preferred", "gen.communication", "홀 직원과 협업 경험", "손님 응대 직원과 손발을 맞춘 경험"],
+      ["r8", "tech", "cul.hygiene", "HACCP", "식품안전관리인증기준"]
+    ]},
+    {"posting_id": "P44-log-scm", "company": "가상기업 빠른물류", "position": "물류 운영(SCM) 담당", "family": "log", "role": "other", "requirements": [
+      ["r1", "required", "log.wms", "WMS로 입출고를 관리한 경험", "창고 관리 시스템으로 들고 나는 물건을 관리한 경험"],
+      ["r2", "required", "log.inventory", "재고 실사와 재고 정확도 관리 경험", "창고 물건 수를 세고 기록과 맞춘 경험"],
+      ["r3", "required", "log.delivery", "배송사 협업과 배송 지연 대응 경험", "택배사와 함께 일하고 늦은 배송을 처리한 경험"],
+      ["r4", "required", "gen.excel", "엑셀로 물동량 데이터를 정리한 경험", "표 계산 프로그램으로 물건 이동량을 정리한 경험"],
+      ["r5", "preferred", "da.sql", "SQL 기초", "질의 언어 기본"],
+      ["r6", "preferred", "log.cert", "물류관리사 자격", "물류 관리 국가 자격"],
+      ["r7", "preferred", "log.forklift", "지게차 운전 기능사", "지게차 운전 자격"],
+      ["r8", "tech", "log.wms", "WMS, TMS", "창고·운송 관리 시스템"]
+    ]},
+    {"posting_id": "P45-sal-b2b-sales", "company": "가상기업 오피스링크", "position": "B2B 솔루션 영업", "family": "sal", "role": "other", "requirements": [
+      ["r1", "required", "sal.b2b", "기업 고객 대상 영업 경험", "회사 고객에게 판매해 본 경험"],
+      ["r2", "required", "sal.negotiation", "가격·계약 조건 협상 경험", "값과 계약 조건을 조율한 경험"],
+      ["r3", "required", "gen.presentation", "고객사 대상 제품 발표 능력", "고객 회사 앞에서 상품을 소개하는 능력"],
+      ["r4", "required", "sal.pipeline", "영업 파이프라인과 목표 실적 관리 경험", "진행 중인 거래와 목표 매출을 관리한 경험"],
+      ["r5", "preferred", "mkt.crm", "Salesforce 등 CRM 사용 경험", "고객 관리 시스템을 써 본 경험"],
+      ["r6", "preferred", "sal.license", "운전면허 소지자", "자동차 운전 면허가 있는 분"],
+      ["r7", "preferred", "gen.english", "해외 고객 응대 가능한 영어 능력", "외국 고객과 이야기할 수 있는 영어 능력"],
+      ["r8", "tech", "mkt.crm", "Salesforce, HubSpot", "세일즈포스, 허브스팟"]
+    ]},
+    {"posting_id": "P46-mech-designer", "company": "가상기업 정밀기계", "position": "기구 설계 엔지니어", "family": "mech", "role": "other", "requirements": [
+      ["r1", "required", "mech.cad3d", "SolidWorks로 3D 모델링과 조립 설계를 한 경험", "솔리드웍스로 입체 모델과 조립 구조를 설계한 경험"],
+      ["r2", "required", "mech.drawing", "2D 제작 도면과 공차(GD&T) 표기 능력", "가공용 평면 도면과 허용 오차를 표기하는 능력"],
+      ["r3", "required", "mech.material", "금속·플라스틱 재료와 가공법 이해", "쇠와 합성수지 재료와 깎고 찍는 방법을 아는 분"],
+      ["r4", "required", "mech.proto", "시제품 제작과 시험 평가 경험", "시험용 제품을 만들어 평가한 경험"],
+      ["r5", "preferred", "mech.fea", "구조 해석(FEA) 경험", "힘을 받을 때 버티는지 계산으로 해석한 경험"],
+      ["r6", "preferred", "con.cad", "AutoCAD 사용 가능", "오토캐드를 쓸 수 있는 분"],
+      ["r7", "preferred", "vid.3d", "렌더링 이미지 제작 경험", "입체 모델로 사실적인 이미지를 만든 경험"],
+      ["r8", "tech", "mech.cad3d", "SolidWorks, CATIA", "솔리드웍스, 카티아"]
+    ]},
+    {"posting_id": "P47-chem-researcher", "company": "가상기업 그린케미칼", "position": "분석화학 연구원", "family": "chem", "role": "other", "requirements": [
+      ["r1", "required", "chem.hplc", "HPLC·GC 등 기기 분석 경험", "액체·기체 크로마토그래피 같은 분석 장비 사용 경험"],
+      ["r2", "required", "chem.method", "분석법 개발과 밸리데이션 경험", "측정 방법을 만들고 믿을 만한지 검증한 경험"],
+      ["r3", "required", "chem.safety", "실험실 안전과 시약 관리", "실험실 안전과 화학 약품 관리"],
+      ["r4", "required", "gen.docs", "실험 결과 보고서 작성 능력", "실험 결과를 보고 문서로 쓰는 능력"],
+      ["r5", "preferred", "da.stats", "실험 데이터 통계 처리 경험", "실험 수치를 통계로 처리한 경험"],
+      ["r6", "preferred", "gen.english", "영문 논문 독해 능력", "영어 논문을 읽는 능력"],
+      ["r7", "preferred", "chem.gmp", "GMP 환경 근무 경험", "의약품 제조 품질 기준 환경에서 일한 경험"],
+      ["r8", "tech", "chem.hplc", "HPLC, GC-MS", "고성능 액체 크로마토그래피, 기체 크로마토그래피 질량분석기"]
+    ]},
+    {"posting_id": "P48-hotel-front", "company": "가상기업 오션뷰호텔", "position": "호텔 프런트 데스크 직원", "family": "hotel", "role": "other", "requirements": [
+      ["r1", "required", "hotel.front", "체크인·체크아웃과 예약 처리 경험", "투숙 등록과 퇴실, 예약을 처리한 경험"],
+      ["r2", "required", "gen.english", "외국인 고객 응대 가능한 영어 회화", "외국 손님과 대화할 수 있는 영어 실력"],
+      ["r3", "required", "hotel.complaint", "고객 불만 응대 경험", "손님 불만을 처리한 경험"],
+      ["r4", "required", "hotel.shift", "교대 근무 가능자", "돌아가며 근무할 수 있는 분"],
+      ["r5", "preferred", "hotel.pms", "Opera 등 PMS 사용 경험", "호텔 객실 관리 시스템을 써 본 경험"],
+      ["r6", "preferred", "hotel.language", "일본어·중국어 가능자", "일본어나 중국어를 할 수 있는 분"],
+      ["r7", "preferred", "hotel.major", "호텔관광 관련 전공", "호텔과 관광을 전공한 분"],
+      ["r8", "tech", "hotel.pms", "Opera PMS", "오페라 객실 관리 시스템"]
+    ]},
+    {"posting_id": "P49-fash-md", "company": "가상기업 스타일온", "position": "패션 MD", "family": "fash", "role": "other", "requirements": [
+      ["r1", "required", "fash.trend", "패션 트렌드 분석과 상품 기획 경험", "옷 유행을 분석하고 팔 상품을 기획한 경험"],
+      ["r2", "required", "fash.sourcing", "원단·생산처 소싱 경험", "옷감과 공장을 찾아 연결한 경험"],
+      ["r3", "required", "fash.selling", "판매율·재고 데이터로 리오더를 판단한 경험", "얼마나 팔렸는지와 남은 양을 보고 추가 생산을 정한 경험"],
+      ["r4", "required", "gen.excel", "엑셀로 상품 실적을 관리한 경험", "표 계산 프로그램으로 상품 성과를 관리한 경험"],
+      ["r5", "preferred", "mkt.campaign", "시즌 프로모션 기획 경험", "계절 할인 행사를 기획한 경험"],
+      ["r6", "preferred", "bx.graphic", "상품 상세페이지 이미지 작업 가능", "상품 소개 화면 그림을 만들 수 있는 분"],
+      ["r7", "preferred", "fash.major", "의류학 전공자", "옷을 공부한 전공자"],
+      ["r8", "tech", "gen.excel", "Excel", "엑셀"]
+    ]},
+    {"posting_id": "P50-pub-admin", "company": "가상기업 미래시설관리공단", "position": "행정 사무원(공공기관)", "family": "pub", "role": "other", "requirements": [
+      ["r1", "required", "pub.docs", "공문서 작성과 기안 경험", "공식 문서를 쓰고 결재를 올린 경험"],
+      ["r2", "required", "pub.civil", "민원 접수와 응대 경험", "시민 요청을 받고 응대한 경험"],
+      ["r3", "required", "gen.excel", "엑셀·한글 문서 작성 능력", "표 계산과 한글 워드 프로그램 능력"],
+      ["r4", "required", "pub.budget", "예산 집행과 정산 보조 경험", "돈을 쓰고 맞춰 보는 일을 도운 경험"],
+      ["r5", "preferred", "pub.policy", "정책 자료 조사·정리 경험", "정책 관련 자료를 찾아 정리한 경험"],
+      ["r6", "preferred", "pub.cert", "컴퓨터활용능력 자격", "컴퓨터 활용 능력 국가 자격"],
+      ["r7", "preferred", "gen.communication", "부서 간 협조 업무 경험", "다른 부서와 함께 일을 처리한 경험"],
+      ["r8", "tech", "pub.docs", "전자결재 시스템, 한글(HWP)", "온라인 결재 시스템과 한글 워드"]
+    ]}
+  ]
+}

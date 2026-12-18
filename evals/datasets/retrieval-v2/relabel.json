@@ -1,0 +1,5484 @@
+{
+"note": "정답을 모르는 에이전트 두 개가 공고 요건과 사용자 근거 원문만 보고 붙인 라벨(#69). 관련도 1 이상인 쌍 전부와 사용자마다 관련도 0인 인접·융합 공고 3개. evidence_ids는 증명한다고 본 근거, doubtful은 애매하다고 따로 둔 근거다.",
+"labels": [
+{
+"user_id": "U01",
+"posting_id": "P01-ai-llm-backend",
+"requirement_id": "r1",
+"evidence_ids": [
+"RAG-CALC",
+"RAG-CHUNK",
+"RAG-HOLD",
+"RAG-LOG",
+"RAG-TABLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P01-ai-llm-backend",
+"requirement_id": "r2",
+"evidence_ids": [
+"RAG-COST",
+"RAG-HOLD"
+],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P01-ai-llm-backend",
+"requirement_id": "r3",
+"evidence_ids": [
+"RAG-CHUNK",
+"RAG-HOLD",
+"RAG-TABLE"
+],
+"doubtful": [
+"RAG-CALC",
+"RAG-COST"
+]
+},
+{
+"user_id": "U01",
+"posting_id": "P01-ai-llm-backend",
+"requirement_id": "r4",
+"evidence_ids": [
+"MOA-AUTH"
+],
+"doubtful": [
+"RAG-HOLD",
+"RAG-LOG"
+]
+},
+{
+"user_id": "U01",
+"posting_id": "P01-ai-llm-backend",
+"requirement_id": "r5",
+"evidence_ids": [
+"RAG-COST",
+"RAG-DEVSET"
+],
+"doubtful": [
+"RAG-LOG"
+]
+},
+{
+"user_id": "U01",
+"posting_id": "P01-ai-llm-backend",
+"requirement_id": "r6",
+"evidence_ids": [
+"EDU-DEPLOY"
+],
+"doubtful": [
+"RAG-DEPLOY"
+]
+},
+{
+"user_id": "U01",
+"posting_id": "P01-ai-llm-backend",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P01-ai-llm-backend",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P02-ai-agent-engineer",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P02-ai-agent-engineer",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P02-ai-agent-engineer",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": [
+"RAG-LOG"
+]
+},
+{
+"user_id": "U01",
+"posting_id": "P02-ai-agent-engineer",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P02-ai-agent-engineer",
+"requirement_id": "r5",
+"evidence_ids": [
+"RAG-LOG"
+],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P02-ai-agent-engineer",
+"requirement_id": "r6",
+"evidence_ids": [
+"RAG-COST",
+"RAG-DEVSET"
+],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P02-ai-agent-engineer",
+"requirement_id": "r7",
+"evidence_ids": [
+"RAG-COST"
+],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P02-ai-agent-engineer",
+"requirement_id": "r8",
+"evidence_ids": [
+"RAG-CHUNK",
+"RAG-HOLD",
+"RAG-TABLE"
+],
+"doubtful": [
+"RAG-CALC",
+"RAG-COST"
+]
+},
+{
+"user_id": "U01",
+"posting_id": "P03-ai-java-backend",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P03-ai-java-backend",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P03-ai-java-backend",
+"requirement_id": "r3",
+"evidence_ids": [
+"MOA-AUTH"
+],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P03-ai-java-backend",
+"requirement_id": "r4",
+"evidence_ids": [
+"RAG-CALC"
+],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P03-ai-java-backend",
+"requirement_id": "r5",
+"evidence_ids": [
+"EDU-DEPLOY"
+],
+"doubtful": [
+"RAG-DEPLOY"
+]
+},
+{
+"user_id": "U01",
+"posting_id": "P03-ai-java-backend",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P03-ai-java-backend",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P03-ai-java-backend",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r4",
+"evidence_ids": [
+"RAG-DEVSET"
+],
+"doubtful": [
+"RAG-COST"
+]
+},
+{
+"user_id": "U01",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U01",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P05-da-product-analyst",
+"requirement_id": "r1",
+"evidence_ids": [
+"U02-QUERY-TUNE",
+"U02-RETENTION-SQL",
+"U02-WINDOW-RANK"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P05-da-product-analyst",
+"requirement_id": "r2",
+"evidence_ids": [
+"U02-PANDAS-CLEAN",
+"U02-REPORT-AUTO",
+"U02-RUNNING"
+],
+"doubtful": [
+"U02-ML-CHURN"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P05-da-product-analyst",
+"requirement_id": "r3",
+"evidence_ids": [
+"U02-AB-COUPON"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P05-da-product-analyst",
+"requirement_id": "r4",
+"evidence_ids": [
+"U02-KPI-TREE"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P05-da-product-analyst",
+"requirement_id": "r5",
+"evidence_ids": [
+"U02-DASHBOARD",
+"U02-TABLEAU"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P05-da-product-analyst",
+"requirement_id": "r6",
+"evidence_ids": [
+"U02-FUNNEL",
+"U02-RETENTION-SQL"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P05-da-product-analyst",
+"requirement_id": "r7",
+"evidence_ids": [
+"U02-PRESENT"
+],
+"doubtful": [
+"U02-REPORT-DOC"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P05-da-product-analyst",
+"requirement_id": "r8",
+"evidence_ids": [
+"U02-AIRFLOW",
+"U02-DASHBOARD",
+"U02-QUERY-TUNE"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r1",
+"evidence_ids": [
+"U02-DASHBOARD"
+],
+"doubtful": [
+"U02-TABLEAU"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r2",
+"evidence_ids": [
+"U02-RETENTION-SQL",
+"U02-WINDOW-RANK"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r3",
+"evidence_ids": [
+"U02-EXCEL-PIVOT"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r4",
+"evidence_ids": [
+"U02-KPI-TREE"
+],
+"doubtful": [
+"U02-DASHBOARD"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r5",
+"evidence_ids": [
+"U02-AIRFLOW"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r6",
+"evidence_ids": [
+"U02-REPORT-AUTO"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r7",
+"evidence_ids": [
+"U02-REPORT-DOC"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r8",
+"evidence_ids": [
+"U02-TABLEAU"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r1",
+"evidence_ids": [
+"U02-AIRFLOW"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r2",
+"evidence_ids": [
+"U02-QUERY-TUNE"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U02-AIRFLOW",
+"U02-ML-CHURN",
+"U02-PANDAS-CLEAN",
+"U02-REPORT-AUTO",
+"U02-RUNNING"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": [
+"U02-AIRFLOW",
+"U02-DASHBOARD",
+"U02-QUERY-TUNE"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U02-PANDAS-CLEAN"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r1",
+"evidence_ids": [
+"U02-RUNNING"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": [
+"U02-RUNNING"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r3",
+"evidence_ids": [
+"U02-RUNNING"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": [
+"U02-RUNNING"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r5",
+"evidence_ids": [
+"U02-REGRESSION"
+],
+"doubtful": [
+"U02-AB-COUPON",
+"U02-ML-CHURN"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r8",
+"evidence_ids": [
+"U02-QUERY-TUNE",
+"U02-RETENTION-SQL",
+"U02-WINDOW-RANK"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": [
+"U02-AB-COUPON"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": [
+"U02-AB-COUPON"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": [
+"U02-AB-COUPON"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": [
+"U02-EXCEL-PIVOT"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r5",
+"evidence_ids": [
+"U02-QUERY-TUNE",
+"U02-RETENTION-SQL",
+"U02-WINDOW-RANK"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r3",
+"evidence_ids": [
+"U02-QUERY-TUNE",
+"U02-RETENTION-SQL",
+"U02-WINDOW-RANK"
+],
+"doubtful": []
+},
+{
+"user_id": "U02",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": [
+"U02-DASHBOARD"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": [
+"U02-REPORT-AUTO"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": [
+"U02-EXCEL-PIVOT"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U02-KPI-TREE"
+]
+},
+{
+"user_id": "U02",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r8",
+"evidence_ids": [
+"U02-TABLEAU"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P09-ux-product-designer",
+"requirement_id": "r1",
+"evidence_ids": [
+"U03-FIGMA-APP",
+"U03-FIGMA-COMP"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P09-ux-product-designer",
+"requirement_id": "r2",
+"evidence_ids": [
+"U03-HEALTH-APP",
+"U03-INTERVIEW"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P09-ux-product-designer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U03-USABILITY"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P09-ux-product-designer",
+"requirement_id": "r4",
+"evidence_ids": [
+"U03-IA"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P09-ux-product-designer",
+"requirement_id": "r5",
+"evidence_ids": [
+"U03-DS-TOKENS",
+"U03-FIGMA-COMP"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P09-ux-product-designer",
+"requirement_id": "r6",
+"evidence_ids": [
+"U03-COLLAB",
+"U03-HANDOFF"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P09-ux-product-designer",
+"requirement_id": "r7",
+"evidence_ids": [
+"U03-FIGMA-PROTO",
+"U03-PROTOTYPE"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P09-ux-product-designer",
+"requirement_id": "r8",
+"evidence_ids": [
+"U03-FIGMA-APP",
+"U03-FIGMA-COMP",
+"U03-FIGMA-PROTO"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P10-ux-app-designer",
+"requirement_id": "r1",
+"evidence_ids": [
+"U03-FIGMA-APP"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P10-ux-app-designer",
+"requirement_id": "r2",
+"evidence_ids": [
+"U03-DS-TOKENS"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P10-ux-app-designer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U03-FIGMA-PROTO",
+"U03-PROTOTYPE"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P10-ux-app-designer",
+"requirement_id": "r4",
+"evidence_ids": [
+"U03-HANDOFF"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P10-ux-app-designer",
+"requirement_id": "r5",
+"evidence_ids": [
+"U03-POST-LAUNCH"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P10-ux-app-designer",
+"requirement_id": "r6",
+"evidence_ids": [
+"U03-MOTION"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P10-ux-app-designer",
+"requirement_id": "r7",
+"evidence_ids": [
+"U03-IA"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P10-ux-app-designer",
+"requirement_id": "r8",
+"evidence_ids": [
+"U03-PROTOTYPE"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": [
+"U03-HEALTH-APP"
+]
+},
+{
+"user_id": "U03",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": [
+"U03-HEALTH-APP"
+]
+},
+{
+"user_id": "U03",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": [
+"U03-INTERVIEW",
+"U03-USABILITY"
+]
+},
+{
+"user_id": "U03",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r8",
+"evidence_ids": [
+"U03-INTERVIEW"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r1",
+"evidence_ids": [
+"U03-MOTION"
+],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U03-DS-TOKENS"
+],
+"doubtful": [
+"U03-ILLUST"
+]
+},
+{
+"user_id": "U03",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U03",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r3",
+"evidence_ids": [
+"U04-BRAND-AD",
+"U04-LONGFORM",
+"U04-SHORTS"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r4",
+"evidence_ids": [
+"U04-COLOR",
+"U04-GRADING"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r5",
+"evidence_ids": [
+"U04-AE-INFO",
+"U04-AE-TITLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": [
+"U04-TRAP-AI-VIDEO"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P04-ai-video-gen",
+"requirement_id": "r8",
+"evidence_ids": [
+"U04-FFMPEG"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P13-vid-youtube-editor",
+"requirement_id": "r1",
+"evidence_ids": [
+"U04-LONGFORM"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P13-vid-youtube-editor",
+"requirement_id": "r2",
+"evidence_ids": [
+"U04-SUBTITLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P13-vid-youtube-editor",
+"requirement_id": "r3",
+"evidence_ids": [
+"U04-SHORTS"
+],
+"doubtful": [
+"U04-ADS-CUT"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P13-vid-youtube-editor",
+"requirement_id": "r4",
+"evidence_ids": [
+"U04-COLOR",
+"U04-GRADING"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P13-vid-youtube-editor",
+"requirement_id": "r5",
+"evidence_ids": [
+"U04-AE-TITLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P13-vid-youtube-editor",
+"requirement_id": "r6",
+"evidence_ids": [
+"U04-RETENTION",
+"U04-SHORTS"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P13-vid-youtube-editor",
+"requirement_id": "r7",
+"evidence_ids": [
+"U04-BGM"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P13-vid-youtube-editor",
+"requirement_id": "r8",
+"evidence_ids": [
+"U04-LONGFORM",
+"U04-SUBTITLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r1",
+"evidence_ids": [
+"U04-AE-INFO",
+"U04-AE-TITLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r2",
+"evidence_ids": [
+"U04-BLENDER"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U04-AE-INFO"
+],
+"doubtful": [
+"U04-SUBTITLE"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r4",
+"evidence_ids": [
+"U04-BRAND-AD",
+"U04-LONGFORM",
+"U04-SHORTS"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r5",
+"evidence_ids": [
+"U04-STORYBOARD"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r6",
+"evidence_ids": [
+"U04-SFX"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r7",
+"evidence_ids": [
+"U04-COLOR",
+"U04-GRADING"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P14-vid-motion-designer",
+"requirement_id": "r8",
+"evidence_ids": [
+"U04-BLENDER"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r1",
+"evidence_ids": [
+"U04-SHOOT"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r2",
+"evidence_ids": [
+"U04-SHOOT"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r3",
+"evidence_ids": [
+"U04-BACKUP"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r5",
+"evidence_ids": [
+"U04-BRAND-AD",
+"U04-LONGFORM"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r8",
+"evidence_ids": [
+"U04-SHOOT"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r1",
+"evidence_ids": [
+"U04-BRAND-AD"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r2",
+"evidence_ids": [
+"U04-ADS-CUT",
+"U04-SHORTS"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r3",
+"evidence_ids": [
+"U04-BRAND-AD"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r4",
+"evidence_ids": [
+"U04-ADS-CUT"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": [
+"U04-STORYBOARD",
+"U04-SUBTITLE"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r6",
+"evidence_ids": [
+"U04-SHOOT"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U04-RETENTION"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r8",
+"evidence_ids": [
+"U04-LONGFORM",
+"U04-SUBTITLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": [
+"U04-BGM"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U04-BRAND-AD"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r4",
+"evidence_ids": [
+"U04-RETENTION"
+],
+"doubtful": [
+"U04-ADS-CUT"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r6",
+"evidence_ids": [
+"U04-ADS-CUT",
+"U04-SHORTS"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": [
+"U04-ADS-CUT"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": [
+"U04-ADS-CUT"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": [
+"U04-ADS-CUT"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": [
+"U04-ADS-CUT"
+]
+},
+{
+"user_id": "U04",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r3",
+"evidence_ids": [
+"U04-BRAND-AD",
+"U04-LONGFORM",
+"U04-SHORTS"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r6",
+"evidence_ids": [
+"U04-SUBTITLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U04",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r8",
+"evidence_ids": [
+"U04-LONGFORM",
+"U04-SUBTITLE"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P17-mus-composer",
+"requirement_id": "r1",
+"evidence_ids": [
+"U05-DAW-TRACK",
+"U05-GENRE"
+],
+"doubtful": [
+"U05-ORCH"
+]
+},
+{
+"user_id": "U05",
+"posting_id": "P17-mus-composer",
+"requirement_id": "r2",
+"evidence_ids": [
+"U05-CLIENT-BRIEF"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P17-mus-composer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U05-MIXING"
+],
+"doubtful": [
+"U05-GAME-BALANCE"
+]
+},
+{
+"user_id": "U05",
+"posting_id": "P17-mus-composer",
+"requirement_id": "r4",
+"evidence_ids": [
+"U05-GENRE"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P17-mus-composer",
+"requirement_id": "r5",
+"evidence_ids": [
+"U05-ORCH"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P17-mus-composer",
+"requirement_id": "r6",
+"evidence_ids": [
+"U05-FOLEY",
+"U05-SFX-GAME"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P17-mus-composer",
+"requirement_id": "r7",
+"evidence_ids": [
+"U05-COPYRIGHT"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P17-mus-composer",
+"requirement_id": "r8",
+"evidence_ids": [
+"U05-DAW-TRACK"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P18-mus-game-sound",
+"requirement_id": "r1",
+"evidence_ids": [
+"U05-SFX-GAME"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P18-mus-game-sound",
+"requirement_id": "r2",
+"evidence_ids": [
+"U05-FMOD",
+"U05-WWISE"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P18-mus-game-sound",
+"requirement_id": "r3",
+"evidence_ids": [
+"U05-DAW-TRACK",
+"U05-MIXING"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P18-mus-game-sound",
+"requirement_id": "r4",
+"evidence_ids": [
+"U05-FOLEY",
+"U05-MIC"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P18-mus-game-sound",
+"requirement_id": "r5",
+"evidence_ids": [
+"U05-GAME-BALANCE"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P18-mus-game-sound",
+"requirement_id": "r6",
+"evidence_ids": [
+"U05-DAW-TRACK"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P18-mus-game-sound",
+"requirement_id": "r7",
+"evidence_ids": [
+"U05-PY-RENAME"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P18-mus-game-sound",
+"requirement_id": "r8",
+"evidence_ids": [
+"U05-FMOD",
+"U05-GAME-BALANCE",
+"U05-WWISE"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P19-mus-live-sound",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P19-mus-live-sound",
+"requirement_id": "r2",
+"evidence_ids": [
+"U05-MIC"
+],
+"doubtful": [
+"U05-FOLEY"
+]
+},
+{
+"user_id": "U05",
+"posting_id": "P19-mus-live-sound",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P19-mus-live-sound",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P19-mus-live-sound",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P19-mus-live-sound",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": [
+"U05-CLIENT-BRIEF"
+]
+},
+{
+"user_id": "U05",
+"posting_id": "P19-mus-live-sound",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P19-mus-live-sound",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r1",
+"evidence_ids": [
+"U05-LABEL"
+],
+"doubtful": [
+"U05-MIC",
+"U05-NOISE"
+]
+},
+{
+"user_id": "U05",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r2",
+"evidence_ids": [
+"U05-NOISE"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r3",
+"evidence_ids": [
+"U05-PY-RENAME"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": [
+"U05-LABEL"
+]
+},
+{
+"user_id": "U05",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r5",
+"evidence_ids": [
+"U05-LABEL"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r6",
+"evidence_ids": [
+"U05-DAW-TRACK"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r7",
+"evidence_ids": [
+"U05-SHEET"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r8",
+"evidence_ids": [
+"U05-PY-RENAME"
+],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U05",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r3",
+"evidence_ids": [
+"U06-FITNESS-TEST",
+"U06-HEART",
+"U06-INBODY"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r4",
+"evidence_ids": [
+"U06-PROGRAM"
+],
+"doubtful": [
+"U06-HEART"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": [
+"U06-REHAB"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r4",
+"evidence_ids": [
+"U06-INBODY"
+],
+"doubtful": [
+"U06-PARENT"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": [
+"U06-INSTA"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U06-INSTA"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P21-spt-personal-trainer",
+"requirement_id": "r1",
+"evidence_ids": [
+"U06-CERT"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P21-spt-personal-trainer",
+"requirement_id": "r2",
+"evidence_ids": [
+"U06-PROGRAM"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P21-spt-personal-trainer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U06-INBODY"
+],
+"doubtful": [
+"U06-FITNESS-TEST"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P21-spt-personal-trainer",
+"requirement_id": "r4",
+"evidence_ids": [
+"U06-RENEWAL"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P21-spt-personal-trainer",
+"requirement_id": "r5",
+"evidence_ids": [
+"U06-INJURY-PREV",
+"U06-REHAB"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P21-spt-personal-trainer",
+"requirement_id": "r6",
+"evidence_ids": [
+"U06-NUTRITION"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P21-spt-personal-trainer",
+"requirement_id": "r7",
+"evidence_ids": [
+"U06-INSTA"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P21-spt-personal-trainer",
+"requirement_id": "r8",
+"evidence_ids": [
+"U06-INBODY"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P22-spt-youth-coach",
+"requirement_id": "r1",
+"evidence_ids": [
+"U06-CERT"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P22-spt-youth-coach",
+"requirement_id": "r2",
+"evidence_ids": [
+"U06-YOUTH"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P22-spt-youth-coach",
+"requirement_id": "r3",
+"evidence_ids": [
+"U06-GROUP",
+"U06-YOUTH"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P22-spt-youth-coach",
+"requirement_id": "r4",
+"evidence_ids": [
+"U06-SAFETY"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P22-spt-youth-coach",
+"requirement_id": "r5",
+"evidence_ids": [
+"U06-CURRICULUM"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P22-spt-youth-coach",
+"requirement_id": "r6",
+"evidence_ids": [
+"U06-CPR"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P22-spt-youth-coach",
+"requirement_id": "r7",
+"evidence_ids": [
+"U06-PARENT"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P22-spt-youth-coach",
+"requirement_id": "r8",
+"evidence_ids": [
+"U06-YOUTH"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P23-spt-center-manager",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P23-spt-center-manager",
+"requirement_id": "r2",
+"evidence_ids": [
+"U06-SCHEDULE"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P23-spt-center-manager",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": [
+"U06-SCHEDULE"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P23-spt-center-manager",
+"requirement_id": "r4",
+"evidence_ids": [
+"U06-SAFETY"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P23-spt-center-manager",
+"requirement_id": "r5",
+"evidence_ids": [
+"U06-CERT"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P23-spt-center-manager",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P23-spt-center-manager",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U06-RENEWAL"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P23-spt-center-manager",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r1",
+"evidence_ids": [
+"U06-REHAB"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r2",
+"evidence_ids": [
+"U06-REHAB"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": [
+"U06-REHAB"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r4",
+"evidence_ids": [
+"U06-HEART"
+],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": [
+"U06-REHAB"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": [
+"U06-REHAB"
+]
+},
+{
+"user_id": "U06",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U06",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P07-da-data-engineer",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": [
+"U07-REELS"
+]
+},
+{
+"user_id": "U07",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": [
+"U07-REELS"
+]
+},
+{
+"user_id": "U07",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r3",
+"evidence_ids": [
+"U07-CAMPAIGN"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r4",
+"evidence_ids": [
+"U07-AD-AB"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r5",
+"evidence_ids": [
+"U07-COPY"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r7",
+"evidence_ids": [
+"U07-INSTA-OPS"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P16-vid-marketing-pd",
+"requirement_id": "r8",
+"evidence_ids": [
+"U07-REELS"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r1",
+"evidence_ids": [
+"U07-INSTA-OPS"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r2",
+"evidence_ids": [
+"U07-COPY"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r3",
+"evidence_ids": [
+"U07-CAMPAIGN"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r4",
+"evidence_ids": [
+"U07-GA4"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r5",
+"evidence_ids": [
+"U07-INFLUENCER"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r6",
+"evidence_ids": [
+"U07-REELS"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r7",
+"evidence_ids": [
+"U07-CANVA"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P25-mkt-content-marketer",
+"requirement_id": "r8",
+"evidence_ids": [
+"U07-GA4",
+"U07-GA4-EVENT"
+],
+"doubtful": [
+"U07-META-ADS"
+]
+},
+{
+"user_id": "U07",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r1",
+"evidence_ids": [
+"U07-META-ADS"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r2",
+"evidence_ids": [
+"U07-GA4",
+"U07-GA4-EVENT"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r3",
+"evidence_ids": [
+"U07-AD-AB"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r4",
+"evidence_ids": [
+"U07-ROAS-SHEET"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r6",
+"evidence_ids": [
+"U07-CRM"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r7",
+"evidence_ids": [
+"U07-COPY"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P26-mkt-performance",
+"requirement_id": "r8",
+"evidence_ids": [
+"U07-META-ADS"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": [
+"U07-HEALTH-BLOG"
+]
+},
+{
+"user_id": "U07",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r7",
+"evidence_ids": [
+"U07-CAMPAIGN",
+"U07-GA4",
+"U07-META-ADS"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r8",
+"evidence_ids": [
+"U07-GA4",
+"U07-GA4-EVENT"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": [
+"U07-PRESS"
+]
+},
+{
+"user_id": "U07",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": [
+"U07-COPY"
+]
+},
+{
+"user_id": "U07",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r6",
+"evidence_ids": [
+"U07-GA4"
+],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U07",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P08-da-sports-analyst",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r1",
+"evidence_ids": [
+"U08-BLURB"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r3",
+"evidence_ids": [
+"U08-PROOFREAD"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U08-ENGLISH"
+]
+},
+{
+"user_id": "U08",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P29-trn-game-localization",
+"requirement_id": "r1",
+"evidence_ids": [
+"U08-ESSAY-TRN",
+"U08-GAME-LOC"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P29-trn-game-localization",
+"requirement_id": "r2",
+"evidence_ids": [
+"U08-GAME-LOC"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P29-trn-game-localization",
+"requirement_id": "r3",
+"evidence_ids": [
+"U08-MEMOQ",
+"U08-TERMBASE"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P29-trn-game-localization",
+"requirement_id": "r4",
+"evidence_ids": [
+"U08-MEMOQ"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P29-trn-game-localization",
+"requirement_id": "r5",
+"evidence_ids": [
+"U08-LQA"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P29-trn-game-localization",
+"requirement_id": "r6",
+"evidence_ids": [
+"U08-GAME-LOC",
+"U08-TERMBASE"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P29-trn-game-localization",
+"requirement_id": "r7",
+"evidence_ids": [
+"U08-KO-EN"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P29-trn-game-localization",
+"requirement_id": "r8",
+"evidence_ids": [
+"U08-MEMOQ"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P30-trn-book-editor",
+"requirement_id": "r1",
+"evidence_ids": [
+"U08-BOOK-EDIT"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P30-trn-book-editor",
+"requirement_id": "r2",
+"evidence_ids": [
+"U08-PROOFREAD"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P30-trn-book-editor",
+"requirement_id": "r3",
+"evidence_ids": [
+"U08-AUTHOR"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P30-trn-book-editor",
+"requirement_id": "r4",
+"evidence_ids": [
+"U08-COMPARE"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P30-trn-book-editor",
+"requirement_id": "r5",
+"evidence_ids": [
+"U08-BLURB"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P30-trn-book-editor",
+"requirement_id": "r6",
+"evidence_ids": [
+"U08-INDESIGN"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P30-trn-book-editor",
+"requirement_id": "r7",
+"evidence_ids": [
+"U08-PROPOSAL"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P30-trn-book-editor",
+"requirement_id": "r8",
+"evidence_ids": [
+"U08-INDESIGN"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r1",
+"evidence_ids": [
+"U08-INTERVIEW"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r2",
+"evidence_ids": [
+"U08-PROOFREAD"
+],
+"doubtful": [
+"U08-BLURB"
+]
+},
+{
+"user_id": "U08",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r4",
+"evidence_ids": [
+"U08-WORDPRESS"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r5",
+"evidence_ids": [
+"U08-ESSAY-TRN"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r8",
+"evidence_ids": [
+"U08-WORDPRESS"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": [
+"U08-TERMBASE"
+]
+},
+{
+"user_id": "U08",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r5",
+"evidence_ids": [
+"U08-MEMOQ"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r7",
+"evidence_ids": [
+"U08-COMPARE",
+"U08-LQA"
+],
+"doubtful": []
+},
+{
+"user_id": "U08",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r2",
+"evidence_ids": [
+"U09-SQL"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r3",
+"evidence_ids": [
+"U09-EXCEL"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U09-DOCS"
+]
+},
+{
+"user_id": "U09",
+"posting_id": "P06-da-bi-analyst",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P11-ux-brand-designer",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P15-vid-camera",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P20-mus-ai-audio",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P33-acc-accountant",
+"requirement_id": "r1",
+"evidence_ids": [
+"U09-CLOSING"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P33-acc-accountant",
+"requirement_id": "r2",
+"evidence_ids": [
+"U09-ERP"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P33-acc-accountant",
+"requirement_id": "r3",
+"evidence_ids": [
+"U09-VAT"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P33-acc-accountant",
+"requirement_id": "r4",
+"evidence_ids": [
+"U09-EXCEL"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P33-acc-accountant",
+"requirement_id": "r5",
+"evidence_ids": [
+"U09-CERT"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P33-acc-accountant",
+"requirement_id": "r6",
+"evidence_ids": [
+"U09-AUDIT"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P33-acc-accountant",
+"requirement_id": "r7",
+"evidence_ids": [
+"U09-COST"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P33-acc-accountant",
+"requirement_id": "r8",
+"evidence_ids": [
+"U09-ERP"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P34-acc-tax-assistant",
+"requirement_id": "r1",
+"evidence_ids": [
+"U09-BOOKKEEPING"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P34-acc-tax-assistant",
+"requirement_id": "r2",
+"evidence_ids": [
+"U09-WITHHOLD"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P34-acc-tax-assistant",
+"requirement_id": "r3",
+"evidence_ids": [
+"U09-BOOKKEEPING",
+"U09-SMARTA"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P34-acc-tax-assistant",
+"requirement_id": "r4",
+"evidence_ids": [
+"U09-CERT"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P34-acc-tax-assistant",
+"requirement_id": "r5",
+"evidence_ids": [
+"U09-CLIENT"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P34-acc-tax-assistant",
+"requirement_id": "r6",
+"evidence_ids": [
+"U09-CLOSING"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P34-acc-tax-assistant",
+"requirement_id": "r7",
+"evidence_ids": [
+"U09-EXCEL"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P34-acc-tax-assistant",
+"requirement_id": "r8",
+"evidence_ids": [
+"U09-BOOKKEEPING",
+"U09-SMARTA",
+"U09-WITHHOLD"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r1",
+"evidence_ids": [
+"U09-AUDIT"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r2",
+"evidence_ids": [
+"U09-IFRS"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r3",
+"evidence_ids": [
+"U09-EXCEL"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": [
+"U09-AUDIT"
+]
+},
+{
+"user_id": "U09",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r5",
+"evidence_ids": [
+"U09-CERT"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": [
+"U09-SQL"
+]
+},
+{
+"user_id": "U09",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r7",
+"evidence_ids": [
+"U09-ENGLISH"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P35-acc-audit-assistant",
+"requirement_id": "r8",
+"evidence_ids": [
+"U09-IFRS"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r1",
+"evidence_ids": [
+"U09-BUDGET"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r2",
+"evidence_ids": [
+"U09-CLOSING",
+"U09-IFRS"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r3",
+"evidence_ids": [
+"U09-SQL"
+],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": [
+"U09-EXCEL"
+]
+},
+{
+"user_id": "U09",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U09",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r3",
+"evidence_ids": [
+"U10-EMR",
+"U10-SURGERY",
+"U10-VITAL"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r4",
+"evidence_ids": [
+"U10-DISCHARGE",
+"U10-HEALTH-EDU"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r5",
+"evidence_ids": [
+"U10-LICENSE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r7",
+"evidence_ids": [
+"U10-EMR"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P12-ux-health-researcher",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": [
+"U10-REHAB"
+]
+},
+{
+"user_id": "U10",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r3",
+"evidence_ids": [
+"U10-REHAB"
+],
+"doubtful": [
+"U10-VITAL"
+]
+},
+{
+"user_id": "U10",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r4",
+"evidence_ids": [
+"U10-VITAL"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r5",
+"evidence_ids": [
+"U10-DISCHARGE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": [
+"U10-EMR"
+]
+},
+{
+"user_id": "U10",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P24-spt-rehab-coordinator",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P27-mkt-pr",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": [
+"U10-HEALTH-EDU"
+]
+},
+{
+"user_id": "U10",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r3",
+"evidence_ids": [
+"U10-CASE-REPORT",
+"U10-ICU",
+"U10-SURGERY"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r4",
+"evidence_ids": [
+"U10-DISCHARGE",
+"U10-HEALTH-EDU",
+"U10-SHORT-VIDEO"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r5",
+"evidence_ids": [
+"U10-LICENSE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P28-mkt-healthcare",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P31-trn-web-editor",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": [
+"U10-ENGLISH"
+]
+},
+{
+"user_id": "U10",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r3",
+"evidence_ids": [
+"U10-CASE-REPORT",
+"U10-SURGERY",
+"U10-VITAL"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r4",
+"evidence_ids": [
+"U10-EMR"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r6",
+"evidence_ids": [
+"U10-LICENSE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P32-trn-medical-translator",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r1",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r2",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r4",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r5",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P36-acc-fpa-analyst",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P37-nur-ward-nurse",
+"requirement_id": "r1",
+"evidence_ids": [
+"U10-LICENSE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P37-nur-ward-nurse",
+"requirement_id": "r2",
+"evidence_ids": [
+"U10-VITAL"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P37-nur-ward-nurse",
+"requirement_id": "r3",
+"evidence_ids": [
+"U10-EMR"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P37-nur-ward-nurse",
+"requirement_id": "r4",
+"evidence_ids": [
+"U10-INFECTION"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P37-nur-ward-nurse",
+"requirement_id": "r5",
+"evidence_ids": [
+"U10-BLS"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P37-nur-ward-nurse",
+"requirement_id": "r6",
+"evidence_ids": [
+"U10-DISCHARGE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P37-nur-ward-nurse",
+"requirement_id": "r7",
+"evidence_ids": [
+"U10-SURGERY",
+"U10-VITAL"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P37-nur-ward-nurse",
+"requirement_id": "r8",
+"evidence_ids": [
+"U10-EMR"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P38-nur-icu-nurse",
+"requirement_id": "r1",
+"evidence_ids": [
+"U10-LICENSE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P38-nur-icu-nurse",
+"requirement_id": "r2",
+"evidence_ids": [
+"U10-ICU"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P38-nur-icu-nurse",
+"requirement_id": "r3",
+"evidence_ids": [
+"U10-BLS"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P38-nur-icu-nurse",
+"requirement_id": "r4",
+"evidence_ids": [
+"U10-ICU-DRUG"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P38-nur-icu-nurse",
+"requirement_id": "r5",
+"evidence_ids": [
+"U10-INFECTION"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P38-nur-icu-nurse",
+"requirement_id": "r6",
+"evidence_ids": [
+"U10-ICU"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P38-nur-icu-nurse",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U10-EMR",
+"U10-ICU"
+]
+},
+{
+"user_id": "U10",
+"posting_id": "P38-nur-icu-nurse",
+"requirement_id": "r8",
+"evidence_ids": [
+"U10-ICU"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r1",
+"evidence_ids": [
+"U10-LICENSE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r2",
+"evidence_ids": [
+"U10-CHECKUP"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r3",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r4",
+"evidence_ids": [
+"U10-HEALTH-EDU"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r5",
+"evidence_ids": [
+"U10-EXCEL"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r6",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": [
+"U10-CHECKUP"
+]
+},
+{
+"user_id": "U10",
+"posting_id": "P39-nur-occupational-health",
+"requirement_id": "r8",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r1",
+"evidence_ids": [
+"U10-DISCHARGE",
+"U10-HEALTH-EDU",
+"U10-SHORT-VIDEO"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r2",
+"evidence_ids": [
+"U10-CASE-REPORT",
+"U10-DISCHARGE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r3",
+"evidence_ids": [
+"U10-SHORT-VIDEO"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r4",
+"evidence_ids": [
+"U10-SHORT-VIDEO"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r5",
+"evidence_ids": [
+"U10-LICENSE"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r6",
+"evidence_ids": [
+"U10-SHORT-VIDEO"
+],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r7",
+"evidence_ids": [],
+"doubtful": []
+},
+{
+"user_id": "U10",
+"posting_id": "P40-nur-health-content",
+"requirement_id": "r8",
+"evidence_ids": [
+"U10-SHORT-VIDEO"
+],
+"doubtful": []
+}
+]
+}

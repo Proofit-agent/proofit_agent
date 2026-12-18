@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알림함 · Proofit</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#f7f8fb; color:#18213b; font:16px/1.55 system-ui,sans-serif; word-break:keep-all; overflow-wrap:anywhere }
+header { background:white; border-bottom:1px solid #e3e6ee }
+main,header div { width:min(94%,860px); margin:auto; padding:16px 10px }
+header div { font-size:23px; letter-spacing:-1px; font-weight:850; color:#4035bd }
+h1 { font-size:30px; letter-spacing:-1px; margin:18px 0 }
+h2 { font-size:18px; margin:0 }
+nav { display:flex; gap:24px; border-bottom:1px solid #dadfec; margin-bottom:18px }
+button,a { font:inherit; font-size:14px; font-weight:650; color:#493bcc; cursor:pointer }
+button { border:0; border-radius:9px; background:#eeecff; padding:10px 15px }
+button:disabled { color:#626b82; background:#eff1f6; cursor:default }
+nav button { border-radius:0; background:none; padding:12px 2px; color:#697085; border-bottom:3px solid transparent }
+nav button[aria-pressed=true] { color:#4634c8; border-color:currentColor }
+article { background:white; border:1px solid #e2e5ed; border-radius:14px; padding:20px; margin:12px 0 }
+article.unread { border-left:4px solid #5843d7 }
+small, time { color:#626b82; font-size:13px }
+strong { color:#4634c8 }
+p { margin:8px 0 14px }
+footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px }
+#status { color:#4c5680 }
+#detail { padding:16px; border-radius:12px; background:#eeecff }
+#detail:empty,#status:empty { display:none }
+</style>
+</head>
+<body>
+<header><div>Proofit</div></header>
+<main>
+<h1>채용 알림함</h1>
+<nav><button id="alerts" aria-pressed="true">새 소식</button><button id="jobs" aria-pressed="false">공고 찾기</button></nav>
+<p id="status" role="status"></p>
+<section id="detail" aria-live="polite"></section>
+<section id="list"></section>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const user = new URLSearchParams(location.search).get("user") || "guest";
+const base = "/api/users/" + encodeURIComponent(user);
+let showingJobs = false;
+let unread = "";
+let listRevision = 0, badgeRevision = 0;
+// 처음 연 계정의 context를 모든 요청에 붙인다. 다른 탭에서 계정이 바뀌면 서버가 401로 거절해 새 계정에 쓰지 않는다
+let context = null;
+
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
+async function request(url, method = "GET") {
+  const response = await fetch(url, {method, cache:"no-store", headers: context ? {"X-Proofit-Context": context} : {}});
+  if (response.status === 401) {
+    byId("list").replaceChildren();
+    byId("detail").replaceChildren();
+    const error = await response.json().catch(() => ({}));
+    throw Error(typeof error.detail === "string" ? error.detail : "세션이 끝났어요. 페이지를 새로 열어 주세요.");
+  }
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw Error(typeof error.detail === "string" ? error.detail : "요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }
+  return response.status === 204 ? null : response.json();
+}
+
+function action(label, run) {
+  const button = element("button", label);
+  button.onclick = async () => {
+    button.disabled = true;
+    try { await run(); }
+    catch (error) { byId("status").textContent = error.message; }
+    finally { button.disabled = false; }
+  };
+  return button;
+}
+
+async function show(item) {
+  const state = await request("/api/conversations/" + encodeURIComponent(user) + "/" + encodeURIComponent(item.posting_id));
+  const detail = byId("detail");
+  detail.replaceChildren(element("h2", item.company + " · " + item.position));
+  detail.append(element("p", "현재 공고 v" + state.posting.version + " · " + state.response.reason));
+  if (state.pack && state.pack.posting_version === state.posting.version) {
+    if (state.pack.sentence) detail.append(element("p", state.pack.sentence.after));
+    for (const question of state.pack.questions) detail.append(element("p", question.text));
+  }
+  detail.append(action("닫기", () => detail.replaceChildren()));
+  if (item.id && !item.read_at) await request(base + "/alerts/" + item.id + "/read", "PUT");
+  await refresh(true);
+  detail.scrollIntoView({block:"nearest"});
+}
+
+function card(item) {
+  const row = document.createElement("article");
+  const foot = document.createElement("footer");
+  row.append(element("small", item.company), element("h2", item.position));
+  if (showingJobs) {
+    const link = element("a", "원문 보기 ↗");
+    if (/^https:\/\//.test(item.source_url)) link.href = item.source_url;  // javascript: 같은 주소는 링크로 만들지 않는다
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    foot.append(link, item.saved ? action("저장한 공고 보기", () => show(item)) : action("저장하고 분석", async () => {
+      byId("status").textContent = "공고와 내 작업물을 대조하고 있어요.";
+      await request(base + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
+      await show(item);
+    }));
+  } else {
+    if (!item.read_at) {
+      row.className = "unread";
+      row.prepend(element("strong", "새 알림 · "));
+    }
+    row.append(element("p", item.reason));
+    foot.append(element("time", new Date(item.created_at).toLocaleString("ko-KR") + " · v" + item.version),
+                action("최신 결과 보기", () => show(item)));
+  }
+  row.append(foot);
+  return row;
+}
+
+// 목록을 그릴 요청(탭 전환, 알림 탭에서의 15초 갱신)과 배지 갱신의 번호를 따로 둔다.
+// 공고 탭의 배지 갱신은 목록 번호를 올리지 않아 탭 전환 응답을 버리지 않고, 늦게 온 이전 응답은 목록을 덮지 않는다.
+async function refresh(force = false) {
+  const listed = force || !showingJobs ? ++listRevision : listRevision;
+  const counted = ++badgeRevision;
+  const alerts = await request(base + "/alerts");
+  const rows = showingJobs && force ? await request(base + "/greenhouse") : alerts;
+  const fresh = alerts.filter(item => !item.read_at);
+  const key = fresh.map(item => item.id).join(",");
+  if (counted === badgeRevision) {
+    byId("alerts").textContent = "새 소식 " + fresh.length;
+    document.title = (fresh.length ? "(" + fresh.length + ") " : "") + "알림함 · Proofit";
+  }
+  if (listed !== listRevision) return;
+  if (!force && key === unread) return;
+  byId("status").textContent = !force && fresh.length ? "저장한 공고에 새로 준비할 일이 있어요." : "";
+  unread = key;
+  if (force || !showingJobs) {
+    const empty = showingJobs ? "현재 수집된 공고가 없어요." : "저장한 공고의 요건이 바뀌고 내 경험과 맞으면 여기에 알려드려요.";
+    byId("list").replaceChildren(...(rows.length ? rows.map(card) : [element("p", empty)]));
+  }
+}
+
+function tab(jobs) {
+  showingJobs = jobs;
+  byId("alerts").setAttribute("aria-pressed", String(!jobs));
+  byId("jobs").setAttribute("aria-pressed", String(jobs));
+  byId("detail").replaceChildren();
+  refresh(true).catch(report);
+}
+
+function report(error) { byId("status").textContent = error.message; }
+byId("jobs").onclick = () => tab(true);
+byId("alerts").onclick = () => tab(false);
+// 채팅 홈과 같이, 다른 탭에서 로그인·로그아웃하거나 뒤로 가기로 이전 화면이 복원되면 새 계정으로 다시 연다
+const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("proofit-auth") : null;
+if (channel) channel.onmessage = () => location.reload();
+window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+request("/api/auth/me").then(account => {
+  context = account.context;
+  return request("/api/session", "POST");
+}).then(() => {
+  tab(false);
+  setInterval(() => refresh().catch(report), 15000);
+}).catch(report);
+</script>
+</body>
+</html>

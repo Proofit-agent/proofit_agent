@@ -33,7 +33,7 @@
       "kind": "commit",
       "author_id": "author-01",
       "title": "근거 검증에 실패한 답을 서버 오류 대신 보류 응답으로 처리",
-      "excerpt": "fix: 근거 검증 실패를 HTTP 500 대신 보류(200, abstained=true)로 응답\n- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로\nCo-Authored-By: Claude Opus 5.5\n    if is_grounding_failure(result):",
+      "excerpt": "fix: 근거 검증 실패를 HTTP 500 대신 보류(200, abstained=true)로 응답\n- api.py: 근거 검증 실패만 INSUFFICIENT_EVIDENCE로 바꿔 200 + abstained=true + evidence=[], 사용 토큰은 그대로 보고\n- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로\nCo-Authored-By: Claude Opus 5.5\n    if is_grounding_failure(result):",
       "location": "커밋 메시지, src/api.py:90",
       "url": "https://github.com/hiju200208-png/rag_project/commit/1a07d0976e6d6c52a746081b9e03f1b6b496ba2e"
     },
@@ -63,8 +63,8 @@
       "kind": "commit",
       "author_id": "author-01",
       "title": "요청별 서버 기록과 요약 명령 추가, 질문 원문은 저장하지 않음",
-      "excerpt": "feat: /agent/invoke 요청별 서버 기록(logs/agent.jsonl)과 요약 명령\nDay-1(11/23) 공식 평가 때 서버 기록이 uvicorn 화면의 상태 코드뿐이라 500 13건의 원인을 추측해야 했다.\ndef question_fingerprint(question: str) -> str:",
-      "location": "커밋 메시지, src/ops/request_log.py:38",
+      "excerpt": "feat: /agent/invoke 요청별 서버 기록(logs/agent.jsonl)과 요약 명령\nDay-1(11/23) 공식 평가 때 서버 기록이 uvicorn 화면의 상태 코드뿐이라 500 13건의 원인을 추측해야 했다.\n교정 재시도 수·요청 모델·인용 문서/쪽·검색 청크 ID\ndef question_fingerprint(question: str) -> str:\n        \"requested_models\": list(result.requested_models),",
+      "location": "커밋 메시지, src/ops/request_log.py:38,61",
       "url": "https://github.com/hiju200208-png/rag_project/commit/1f558dfb167c3242a6a2e9695797c41acde407a0"
     },
     {
@@ -93,8 +93,8 @@
       "kind": "commit",
       "author_id": "author-01",
       "title": "FastAPI로 로그인 토큰 발급·검증과 관리자 권한 구현",
-      "excerpt": "feat: P1 일반 인증 및 관리자 권한 구현\ndef create_access_token(user_id: UUID) -> AccessToken:\ndef decode_access_token(token: str) -> TokenClaims:",
-      "location": "커밋 메시지, backend/src/auth/infrastructure/security.py:39,66",
+      "excerpt": "feat: P1 일반 인증 및 관리자 권한 구현\ndef create_access_token(user_id: UUID) -> AccessToken:\ndef decode_access_token(token: str) -> TokenClaims:\nfrom fastapi import APIRouter, Depends, Response\nrouter = APIRouter(prefix=\"/auth\", tags=[\"auth\"])\n@router.post(\"/login\", response_model=TokenResponse)",
+      "location": "커밋 메시지, backend/src/auth/infrastructure/security.py:39,66, backend/src/auth/presentation/router.py:3,27,58",
       "url": "https://github.com/hiju200208-png/KANT_MOA_develop/commit/6644edda4b1593a05b99ba697b9a23e6a8b620d5"
     },
     {
@@ -126,6 +126,15 @@
       "excerpt": "feat(app): #37 추천 흐름 — 지역 고르기 · 로드맵 랭킹 · 태그별 보기 · 상세 · 안내 확인\nobject RecommendationRules {",
       "location": "커밋 메시지, app/src/main/java/com/example/travelcrumbs/domain/RecommendationRules.kt:13",
       "url": "https://github.com/KANT-HYUNDAI-MOTOR-VEHICLE-APP/travel-crumbs/commit/57a60b9aad150dc7a50682c0237023047caa7ad4"
+    },
+    {
+      "evidence_id": "SELF-MAJOR",
+      "version": "c890d3af23940992",
+      "kind": "til",
+      "author_id": "author-01",
+      "title": "사용자가 직접 입력한 전공",
+      "excerpt": "교육공학 전공",
+      "location": "사용자 입력"
     },
     {
       "evidence_id": "TEAM-RETRY",

@@ -1,0 +1,249 @@
+"""Greenhouse 공고 수집과 사용자별 재평가. PostgreSQL에 남은 미처리 버전은 다음 주기에 재시도한다."""
+import json
+import logging
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import replace
+from datetime import datetime, timezone
+
+import httpx
+import psycopg
+from psycopg_pool import ConnectionPool
+
+from backend.app import db
+from backend.app.agents.base import Agents
+from backend.app.agents.posting_changes import changed_requirement_ids
+from backend.app.graph.orchestrator import Orchestrator
+from backend.app.services.greenhouse_sync import sync_posting
+from backend.app.services.outbox import PostgresOutbox
+from backend.app.services.profiles import PostgresProfiles
+from backend.app.tools.greenhouse import list_postings
+from contracts import AgentResponse, AgentState, Decision, Event, EventType, Posting, hash_evidence
+
+log = logging.getLogger(__name__)
+
+
+class EvaluationPending(Exception):
+    """저장은 끝났고 다음 주기에 재평가해야 한다."""
+
+
+def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
+    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다."""
+    failures = 0
+    configured = {name.strip().lower() for name in boards if name.strip()}
+    with psycopg.connect(url, autocommit=True, prepare_threshold=None, connect_timeout=10) as conn:
+        known = {row[0] for row in conn.execute("select posting_id from proofit_private.greenhouse_postings")}
+        existing = {key.removeprefix("greenhouse-").rsplit("-", 1)[0] for key in known}
+        for board in sorted(existing | configured):
+            try:
+                sources = list_postings(client, board)
+            except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+                log.warning("Greenhouse 보드 %s 조회 실패 (%s)", board, type(error).__name__)
+                failures += 1
+                continue
+            for source in sources:
+                if board not in configured and source.posting_id not in known:
+                    continue
+                try:
+                    sync_posting(conn, source)
+                except Exception as error:
+                    log.warning("공고 %s 수집 실패 (%s)", source.posting_id, type(error).__name__)
+                    failures += 1
+    return failures
+
+
+class GreenhouseWatch:
+    def __init__(self, connections: ConnectionPool, locks: ConnectionPool, agents: Agents):
+        self.connections = connections
+        self.locks = locks
+        self.agents = agents
+        self.profiles = PostgresProfiles(connections)
+        self.outbox = PostgresOutbox(connections)
+        self.saver = db.checkpointer(connections)
+
+    def recover(self) -> None:
+        """알림 기능 도입 전 SavedPostings에 저장한 Greenhouse 대화도 이어받는다."""
+        with self.connections.connection() as conn:
+            rows = conn.execute("""
+                select distinct thread_id from proofit_private.checkpoints
+                where checkpoint_ns='' and thread_id like '%"greenhouse-%'
+            """).fetchall()
+        graph = Orchestrator(self.agents, self.outbox, self.saver)
+        for row in rows:
+            try:
+                session, user, key = json.loads(row["thread_id"])
+            except (TypeError, ValueError):
+                continue
+            if not all(isinstance(item, str) for item in (session, user, key)) or not key.startswith("greenhouse-"):
+                continue
+            with self.connections.connection() as conn:
+                candidate = conn.execute("""
+                    select 1 from proofit_private.sessions s, proofit_private.greenhouse_postings g
+                    where s.session_id=%s and s.expires_at>now() and g.posting_id=%s
+                      and not exists (select 1 from proofit_private.greenhouse_watches
+                                      where session_id=s.session_id and user_id=%s and posting_id=g.posting_id)
+                """, (session, key, user)).fetchone()
+            if not candidate:
+                continue
+            try:
+                with db._locked(self.locks, session, row["thread_id"]):
+                    previous = (graph.state(session, user, key) or {}).get("done_posting")
+                    if not previous or previous.posting_id != key:
+                        continue
+                    with self.connections.connection() as conn:
+                        conn.execute("""
+                            insert into proofit_private.greenhouse_watches
+                            select s.session_id, %s, g.posting_id, %s
+                            from proofit_private.sessions s, proofit_private.greenhouse_postings g
+                            where s.session_id=%s and s.expires_at>now() and g.posting_id=%s
+                              and (g.posting_json->>'version')::int >= %s
+                            on conflict do nothing
+                        """, (user, previous.version, session, key, previous.version))
+            except db.ConversationBusy:
+                continue  # 사용자가 이 대화를 쓰는 중이다. 다음 cron이나 다음 시작 때 이어받는다
+
+    def catalog(self, session_id: str, user_id: str) -> list[dict]:
+        with self.connections.connection() as conn:
+            return conn.execute("""
+                select g.posting_id, g.posting_json->>'company' as company,
+                       g.posting_json->>'position' as position, g.source_url,
+                       w.posting_id is not null as saved
+                from proofit_private.greenhouse_postings g
+                left join proofit_private.greenhouse_watches w
+                  on w.posting_id=g.posting_id and w.session_id=%s and w.user_id=%s
+                where coalesce((g.posting_json->>'deadline')::timestamptz, 'infinity') > now()
+                order by company, position, g.posting_id
+            """, (session_id, user_id)).fetchall()
+
+    def evaluate(self, session_id: str, user_id: str, posting_id: str, *, save=False) -> AgentResponse | None:
+        """최초 저장은 즉시 결과를 반환한다. 이후 정정으로 생긴 ACTION만 알림을 남긴다."""
+        key = (session_id, user_id, posting_id)
+        with db._locked(self.locks, session_id, db.thread_id(*key)):
+            with self.connections.connection() as conn:
+                if not conn.execute("select 1 from proofit_private.sessions where session_id=%s "
+                                    "and expires_at > now()", (session_id,)).fetchone():
+                    raise PermissionError("세션이 끝났어요.")
+                row = conn.execute("select posting_json from proofit_private.greenhouse_postings "
+                                   "where posting_id=%s", (posting_id,)).fetchone()
+                if not row:
+                    raise LookupError("등록되지 않은 공고입니다.")
+                posting = Posting.model_validate(row["posting_json"])
+                if save:
+                    if posting.deadline and posting.deadline <= datetime.now(timezone.utc):
+                        raise LookupError("마감된 공고입니다.")
+                    conn.execute("insert into proofit_private.greenhouse_watches(session_id,user_id,posting_id) "
+                                 "values (%s,%s,%s) on conflict do nothing", key)
+                watch = conn.execute("select evaluated_version from proofit_private.greenhouse_watches "
+                                     "where session_id=%s and user_id=%s and posting_id=%s", key).fetchone()
+            if not watch or watch["evaluated_version"] >= posting.version:
+                return None
+
+            def load(state: AgentState) -> AgentState:
+                return {"posting": posting,
+                        "changed_requirement_ids": changed_requirement_ids(state["previous_posting"], posting)}
+
+            graph = Orchestrator(replace(self.agents, posting=load), self.outbox, self.saver)
+            state = graph.state(*key) or {}
+            previous = state.get("done_posting")
+            if previous and previous.version >= posting.version:
+                # 체크포인트 기록 후 알림 트랜잭션 전에 중단된 경우 모델을 다시 호출하지 않는다.
+                if previous != posting:
+                    raise ValueError("저장된 공고와 Greenhouse 버전이 충돌합니다.")
+                response = state["response"]
+            else:
+                profile = self.profiles.get(session_id, user_id)
+                event = Event(event_id=f"greenhouse-{posting.version}", type=EventType.POSTING_RECEIVED,
+                              session_id=session_id, user_id=user_id, posting_id=posting_id,
+                              posting_version=posting.version, evidence_hash=hash_evidence(profile.evidence),
+                              received_at=datetime.now(timezone.utc))
+                response = graph.handle(event)
+                done = (graph.state(*key) or {}).get("done_posting")
+                if done != posting:
+                    # 에이전트 실패로 되돌린 HOLD는 처리 완료가 아니다.
+                    raise EvaluationPending("다음 수집 주기에 공고를 다시 평가합니다.")
+            with self.connections.connection() as conn, conn.transaction():
+                conn.execute("update proofit_private.greenhouse_watches set evaluated_version=%s "
+                             "where session_id=%s and user_id=%s and posting_id=%s", (posting.version, *key))
+                if watch["evaluated_version"] and response.decision == Decision.ACTION:
+                    conn.execute("""
+                        insert into proofit_private.greenhouse_alerts
+                            (session_id,user_id,posting_id,version,company,position,reason)
+                        select %s,%s,%s,%s,%s,%s,%s from proofit_private.sessions
+                        where session_id=%s and expires_at > now()
+                          and coalesce(%s::timestamptz,'infinity') > now()
+                        on conflict do nothing
+                    """, (*key, posting.version, posting.company, posting.position,
+                          response.reason, session_id, posting.deadline))
+            return response
+
+    def stale(self, session_id: str, user_id: str, posting_id: str, conn=None) -> bool:
+        """수집한 최신 버전을 이 대화가 아직 평가하지 않았으면 True다.
+
+        수집과 재평가 사이에 이전 버전의 문장을 승인하면 바뀐 공고에 지원하게 된다. 그동안은 승인을 막는다.
+        """
+        if not posting_id.startswith("greenhouse-"):
+            return False
+        if conn is None:
+            with self.connections.connection() as conn:
+                return self.stale(session_id, user_id, posting_id, conn)
+        row = conn.execute("select (posting_json->>'version')::int as version "
+                           "from proofit_private.greenhouse_postings where posting_id=%s", (posting_id,)).fetchone()
+        if not row:
+            return False
+        graph = Orchestrator(self.agents, self.outbox, self.saver)
+        done = (graph.state(session_id, user_id, posting_id) or {}).get("done_posting")
+        return done is not None and done.version < row["version"]
+
+    @contextmanager
+    def approving(self, session_id: str, user_id: str, posting_id: str) -> Iterator[bool]:
+        """승인 요청 동안 수집(sync_posting)과 같은 공고 잠금을 쥔다. 값은 stale()이다.
+
+        확인부터 모의 지원함 기록까지 새 버전이 커밋되지 못한다. 새 버전은 승인이 끝난 뒤 들어오고,
+        먼저 커밋된 새 버전은 이 확인에서 걸린다. 수집은 그동안 이 공고에서만 기다린다.
+        기다리는 요청은 연결을 돌려주고 다시 시도한다. 연결을 쥔 채 기다리면 작은 풀이 바닥난다.
+        """
+        deadline = time.monotonic() + db.LOCK_WAIT.total_seconds()
+        while True:
+            with self.connections.connection() as conn, conn.transaction():
+                if conn.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 38)) as ok",
+                                (posting_id,)).fetchone()["ok"]:
+                    yield self.stale(session_id, user_id, posting_id, conn)
+                    return
+            if time.monotonic() > deadline:
+                raise db.ConversationBusy("같은 공고의 앞 요청이 아직 처리 중이에요.")
+            time.sleep(0.2)
+
+    def pending(self) -> int:
+        """수집 성공 여부와 독립적으로 사용자별 미처리 버전을 찾는다."""
+        with self.connections.connection() as conn:
+            rows = conn.execute("""
+                select w.session_id, w.user_id, w.posting_id
+                from proofit_private.greenhouse_watches w
+                join proofit_private.sessions s using (session_id)
+                join proofit_private.greenhouse_postings g using (posting_id)
+                where s.expires_at > now() and w.evaluated_version < (g.posting_json->>'version')::int
+                order by w.posting_id, w.session_id, w.user_id
+            """).fetchall()
+        failures = 0
+        for row in rows:
+            try:
+                self.evaluate(**row)
+            except Exception as error:
+                failures += 1
+                log.warning("공고 %s 재평가 실패 (%s)", row["posting_id"], type(error).__name__)
+        return failures
+
+    def alerts(self, session_id: str, user_id: str) -> list[dict]:
+        with self.connections.connection() as conn:
+            return conn.execute("""
+                select id, posting_id, company, position, version, reason, created_at, read_at
+                from proofit_private.greenhouse_alerts
+                where session_id=%s and user_id=%s order by id desc
+            """, (session_id, user_id)).fetchall()
+
+    def read(self, session_id: str, user_id: str, alert_id: int) -> bool:
+        with self.connections.connection() as conn:
+            return bool(conn.execute("update proofit_private.greenhouse_alerts set read_at=coalesce(read_at,now()) "
+                                     "where session_id=%s and user_id=%s and id=%s",
+                                     (session_id, user_id, alert_id)).rowcount)

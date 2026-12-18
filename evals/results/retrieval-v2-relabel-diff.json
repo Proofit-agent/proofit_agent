@@ -1,0 +1,2610 @@
+{
+ "requirements": 672,
+ "requirement_agreement": 0.9003,
+ "pairs_both": 301,
+ "pairs_only_skill": 227,
+ "pairs_only_relabel": 51,
+ "skills_with_most_disagreement": [
+  [
+   "ai.py",
+   29
+  ],
+  [
+   "nur.clinical",
+   23
+  ],
+  [
+   "vid.premiere",
+   21
+  ],
+  [
+   "mus.mixing",
+   10
+  ],
+  [
+   "da.viz",
+   9
+  ],
+  [
+   "mus.daw",
+   9
+  ],
+  [
+   "trn.proofread",
+   9
+  ],
+  [
+   "spt.measure",
+   8
+  ],
+  [
+   "trn.en-ko",
+   8
+  ],
+  [
+   "da.stats",
+   7
+  ],
+  [
+   "da.pandas",
+   7
+  ],
+  [
+   "gen.excel",
+   7
+  ],
+  [
+   "mkt.sns",
+   7
+  ],
+  [
+   "acc.erp",
+   7
+  ],
+  [
+   "ux.figma",
+   6
+  ]
+ ],
+ "grade_differences": [
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "skill": 1,
+   "relabel": 2
+  },
+  {
+   "user": "U02",
+   "posting": "P26-mkt-performance",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U04",
+   "posting": "P26-mkt-performance",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U05",
+   "posting": "P19-mus-live-sound",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "skill": 1,
+   "relabel": 2
+  },
+  {
+   "user": "U07",
+   "posting": "P16-vid-marketing-pd",
+   "skill": 2,
+   "relabel": 1
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "skill": 1,
+   "relabel": 0
+  },
+  {
+   "user": "U08",
+   "posting": "P32-trn-medical-translator",
+   "skill": 1,
+   "relabel": 0
+  }
+ ],
+ "only_skill": [
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 서비스 코드를 작성하고 유지보수할 수 있는 분",
+   "evidence": "EDU-NOTICE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 서비스 코드를 작성하고 유지보수할 수 있는 분",
+   "evidence": "MOA-AUTH",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "requirement_id": "r3",
+   "skill": "ai.rag",
+   "requirement": "문서 전처리·청킹·검색으로 이어지는 RAG 파이프라인 구축 경험",
+   "evidence": "RAG-COST",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "requirement_id": "r5",
+   "skill": "ai.llm-eval",
+   "requirement": "LLM 응답 품질을 평가 세트로 측정해 본 경험",
+   "evidence": "RAG-CALC",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r3",
+   "skill": "ai.llm-api",
+   "requirement": "LLM API 호출의 재시도·오류 처리를 구현한 경험",
+   "evidence": "RAG-HOLD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r4",
+   "skill": "ai.py",
+   "requirement": "Python 비동기 프로그래밍에 익숙한 분",
+   "evidence": "EDU-NOTICE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r4",
+   "skill": "ai.py",
+   "requirement": "Python 비동기 프로그래밍에 익숙한 분",
+   "evidence": "MOA-AUTH",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r4",
+   "skill": "ai.py",
+   "requirement": "Python 비동기 프로그래밍에 익숙한 분",
+   "evidence": "RAG-CHUNK",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r4",
+   "skill": "ai.py",
+   "requirement": "Python 비동기 프로그래밍에 익숙한 분",
+   "evidence": "RAG-HOLD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r4",
+   "skill": "ai.py",
+   "requirement": "Python 비동기 프로그래밍에 익숙한 분",
+   "evidence": "RAG-LOG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r6",
+   "skill": "ai.llm-eval",
+   "requirement": "자동화된 평가 파이프라인 운영 경험",
+   "evidence": "RAG-CALC",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r8",
+   "skill": "ai.rag",
+   "requirement": "검색 증강 생성(RAG)",
+   "evidence": "RAG-COST",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U01",
+   "posting": "P03-ai-java-backend",
+   "requirement_id": "r6",
+   "skill": "be.cloud",
+   "requirement": "AWS EC2, RDS 등 클라우드 운영 경험",
+   "evidence": "RAG-DEPLOY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 생성 모델 추론 파이프라인을 작성한 경험",
+   "evidence": "EDU-NOTICE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 생성 모델 추론 파이프라인을 작성한 경험",
+   "evidence": "MOA-AUTH",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 생성 모델 추론 파이프라인을 작성한 경험",
+   "evidence": "RAG-CHUNK",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 생성 모델 추론 파이프라인을 작성한 경험",
+   "evidence": "RAG-HOLD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 생성 모델 추론 파이프라인을 작성한 경험",
+   "evidence": "RAG-LOG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r2",
+   "skill": "ai.llm-api",
+   "requirement": "생성형 AI API를 연동해 결과물을 자동으로 만든 경험",
+   "evidence": "RAG-HOLD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r7",
+   "skill": "ai.docker",
+   "requirement": "GPU 서버에 컨테이너로 모델을 배포한 경험",
+   "evidence": "EDU-DEPLOY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python으로 대량 오디오 파일을 처리한 경험",
+   "evidence": "EDU-NOTICE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python으로 대량 오디오 파일을 처리한 경험",
+   "evidence": "MOA-AUTH",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python으로 대량 오디오 파일을 처리한 경험",
+   "evidence": "RAG-CHUNK",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python으로 대량 오디오 파일을 처리한 경험",
+   "evidence": "RAG-HOLD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python으로 대량 오디오 파일을 처리한 경험",
+   "evidence": "RAG-LOG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r4",
+   "skill": "ai.llm-eval",
+   "requirement": "AI 모델 출력 품질을 기준표로 평가한 경험",
+   "evidence": "RAG-CALC",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r4",
+   "skill": "ai.llm-eval",
+   "requirement": "AI 모델 출력 품질을 기준표로 평가한 경험",
+   "evidence": "RAG-COST",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r8",
+   "skill": "ai.py",
+   "requirement": "Python, librosa",
+   "evidence": "EDU-NOTICE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r8",
+   "skill": "ai.py",
+   "requirement": "Python, librosa",
+   "evidence": "MOA-AUTH",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r8",
+   "skill": "ai.py",
+   "requirement": "Python, librosa",
+   "evidence": "RAG-CHUNK",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r8",
+   "skill": "ai.py",
+   "requirement": "Python, librosa",
+   "evidence": "RAG-HOLD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U01",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r8",
+   "skill": "ai.py",
+   "requirement": "Python, librosa",
+   "evidence": "RAG-LOG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P05-da-product-analyst",
+   "requirement_id": "r3",
+   "skill": "da.stats",
+   "requirement": "A/B 테스트 설계와 통계적 유의성 판단 경험",
+   "evidence": "U02-ML-CHURN",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P05-da-product-analyst",
+   "requirement_id": "r3",
+   "skill": "da.stats",
+   "requirement": "A/B 테스트 설계와 통계적 유의성 판단 경험",
+   "evidence": "U02-REGRESSION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P05-da-product-analyst",
+   "requirement_id": "r4",
+   "skill": "da.metrics",
+   "requirement": "서비스 핵심 지표(KPI)를 정의하고 추적한 경험",
+   "evidence": "U02-FUNNEL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P05-da-product-analyst",
+   "requirement_id": "r5",
+   "skill": "da.viz",
+   "requirement": "Tableau, Looker Studio 등으로 대시보드를 만든 경험",
+   "evidence": "U02-RUNNING",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P06-da-bi-analyst",
+   "requirement_id": "r1",
+   "skill": "da.viz",
+   "requirement": "BI 툴로 경영진 보고용 대시보드를 구축한 경험",
+   "evidence": "U02-RUNNING",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P06-da-bi-analyst",
+   "requirement_id": "r1",
+   "skill": "da.viz",
+   "requirement": "BI 툴로 경영진 보고용 대시보드를 구축한 경험",
+   "evidence": "U02-TABLEAU",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P06-da-bi-analyst",
+   "requirement_id": "r2",
+   "skill": "da.sql",
+   "requirement": "복잡한 JOIN과 윈도 함수를 활용한 SQL 작성 능력",
+   "evidence": "U02-QUERY-TUNE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P06-da-bi-analyst",
+   "requirement_id": "r4",
+   "skill": "da.metrics",
+   "requirement": "매출·재고 등 사업 지표 체계를 설계한 경험",
+   "evidence": "U02-FUNNEL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P06-da-bi-analyst",
+   "requirement_id": "r5",
+   "skill": "da.etl",
+   "requirement": "데이터 마트나 정기 집계 파이프라인을 만든 경험",
+   "evidence": "U02-REPORT-AUTO",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P06-da-bi-analyst",
+   "requirement_id": "r6",
+   "skill": "da.pandas",
+   "requirement": "Python으로 반복 리포트를 자동화한 경험",
+   "evidence": "U02-PANDAS-CLEAN",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P06-da-bi-analyst",
+   "requirement_id": "r6",
+   "skill": "da.pandas",
+   "requirement": "Python으로 반복 리포트를 자동화한 경험",
+   "evidence": "U02-RUNNING",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "requirement_id": "r1",
+   "skill": "da.etl",
+   "requirement": "Airflow 등으로 배치 데이터 파이프라인을 구축한 경험",
+   "evidence": "U02-REPORT-AUTO",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "requirement_id": "r2",
+   "skill": "da.sql",
+   "requirement": "대용량 데이터를 다루는 SQL 최적화 경험",
+   "evidence": "U02-RETENTION-SQL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "requirement_id": "r2",
+   "skill": "da.sql",
+   "requirement": "대용량 데이터를 다루는 SQL 최적화 경험",
+   "evidence": "U02-WINDOW-RANK",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r1",
+   "skill": "da.pandas",
+   "requirement": "Python으로 경기·선수 데이터를 분석한 경험",
+   "evidence": "U02-PANDAS-CLEAN",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r1",
+   "skill": "da.pandas",
+   "requirement": "Python으로 경기·선수 데이터를 분석한 경험",
+   "evidence": "U02-REPORT-AUTO",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r2",
+   "skill": "da.viz",
+   "requirement": "분석 결과를 코치진이 이해하기 쉽게 시각화한 경험",
+   "evidence": "U02-DASHBOARD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r2",
+   "skill": "da.viz",
+   "requirement": "분석 결과를 코치진이 이해하기 쉽게 시각화한 경험",
+   "evidence": "U02-RUNNING",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r2",
+   "skill": "da.viz",
+   "requirement": "분석 결과를 코치진이 이해하기 쉽게 시각화한 경험",
+   "evidence": "U02-TABLEAU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r5",
+   "skill": "da.stats",
+   "requirement": "회귀 분석 등 통계 기법 활용 경험",
+   "evidence": "U02-AB-COUPON",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r5",
+   "skill": "da.stats",
+   "requirement": "회귀 분석 등 통계 기법 활용 경험",
+   "evidence": "U02-ML-CHURN",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P26-mkt-performance",
+   "requirement_id": "r3",
+   "skill": "da.stats",
+   "requirement": "광고 소재 A/B 테스트 경험",
+   "evidence": "U02-AB-COUPON",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P26-mkt-performance",
+   "requirement_id": "r3",
+   "skill": "da.stats",
+   "requirement": "광고 소재 A/B 테스트 경험",
+   "evidence": "U02-ML-CHURN",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P26-mkt-performance",
+   "requirement_id": "r3",
+   "skill": "da.stats",
+   "requirement": "광고 소재 A/B 테스트 경험",
+   "evidence": "U02-REGRESSION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P26-mkt-performance",
+   "requirement_id": "r4",
+   "skill": "gen.excel",
+   "requirement": "엑셀로 ROAS·CPA를 계산하고 리포팅한 경험",
+   "evidence": "U02-EXCEL-PIVOT",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r4",
+   "skill": "da.viz",
+   "requirement": "경영진 보고용 재무 대시보드를 만든 경험",
+   "evidence": "U02-DASHBOARD",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r4",
+   "skill": "da.viz",
+   "requirement": "경영진 보고용 재무 대시보드를 만든 경험",
+   "evidence": "U02-RUNNING",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r4",
+   "skill": "da.viz",
+   "requirement": "경영진 보고용 재무 대시보드를 만든 경험",
+   "evidence": "U02-TABLEAU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r5",
+   "skill": "da.pandas",
+   "requirement": "Python으로 재무 모델을 자동화한 경험",
+   "evidence": "U02-PANDAS-CLEAN",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r5",
+   "skill": "da.pandas",
+   "requirement": "Python으로 재무 모델을 자동화한 경험",
+   "evidence": "U02-REPORT-AUTO",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r5",
+   "skill": "da.pandas",
+   "requirement": "Python으로 재무 모델을 자동화한 경험",
+   "evidence": "U02-RUNNING",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r6",
+   "skill": "gen.excel",
+   "requirement": "엑셀 재무 모델링 능력",
+   "evidence": "U02-EXCEL-PIVOT",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r7",
+   "skill": "da.metrics",
+   "requirement": "사업 KPI와 재무 지표를 연결해 본 경험",
+   "evidence": "U02-FUNNEL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U02",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r7",
+   "skill": "da.metrics",
+   "requirement": "사업 KPI와 재무 지표를 연결해 본 경험",
+   "evidence": "U02-KPI-TREE",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U03",
+   "posting": "P09-ux-product-designer",
+   "requirement_id": "r1",
+   "skill": "ux.figma",
+   "requirement": "Figma로 화면을 설계하고 컴포넌트를 관리한 경험",
+   "evidence": "U03-FIGMA-PROTO",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P09-ux-product-designer",
+   "requirement_id": "r2",
+   "skill": "ux.research",
+   "requirement": "사용자 인터뷰를 기획하고 인사이트를 도출한 경험",
+   "evidence": "U03-SURVEY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P09-ux-product-designer",
+   "requirement_id": "r3",
+   "skill": "ux.usability",
+   "requirement": "사용성 테스트를 진행하고 개선안을 낸 경험",
+   "evidence": "U03-POST-LAUNCH",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P10-ux-app-designer",
+   "requirement_id": "r1",
+   "skill": "ux.figma",
+   "requirement": "모바일 앱 화면을 Figma로 디자인한 포트폴리오",
+   "evidence": "U03-FIGMA-COMP",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P10-ux-app-designer",
+   "requirement_id": "r1",
+   "skill": "ux.figma",
+   "requirement": "모바일 앱 화면을 Figma로 디자인한 포트폴리오",
+   "evidence": "U03-FIGMA-PROTO",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P10-ux-app-designer",
+   "requirement_id": "r2",
+   "skill": "ux.design-system",
+   "requirement": "아이콘·타이포·컬러 가이드 등 UI 가이드를 만든 경험",
+   "evidence": "U03-FIGMA-COMP",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P10-ux-app-designer",
+   "requirement_id": "r5",
+   "skill": "ux.usability",
+   "requirement": "출시 후 사용자 피드백으로 UI를 개선한 경험",
+   "evidence": "U03-USABILITY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r1",
+   "skill": "ux.research",
+   "requirement": "환자·의료진 대상 사용자 조사를 설계한 경험",
+   "evidence": "U03-HEALTH-APP",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r1",
+   "skill": "ux.research",
+   "requirement": "환자·의료진 대상 사용자 조사를 설계한 경험",
+   "evidence": "U03-INTERVIEW",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r1",
+   "skill": "ux.research",
+   "requirement": "환자·의료진 대상 사용자 조사를 설계한 경험",
+   "evidence": "U03-SURVEY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r2",
+   "skill": "ux.usability",
+   "requirement": "의료 기기나 앱의 사용성 평가 경험",
+   "evidence": "U03-POST-LAUNCH",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r2",
+   "skill": "ux.usability",
+   "requirement": "의료 기기나 앱의 사용성 평가 경험",
+   "evidence": "U03-USABILITY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r6",
+   "skill": "ux.figma",
+   "requirement": "Figma로 리서치 결과를 화면 개선안으로 정리한 경험",
+   "evidence": "U03-FIGMA-APP",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r6",
+   "skill": "ux.figma",
+   "requirement": "Figma로 리서치 결과를 화면 개선안으로 정리한 경험",
+   "evidence": "U03-FIGMA-COMP",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r6",
+   "skill": "ux.figma",
+   "requirement": "Figma로 리서치 결과를 화면 개선안으로 정리한 경험",
+   "evidence": "U03-FIGMA-PROTO",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r8",
+   "skill": "ux.research",
+   "requirement": "인터뷰 가이드, 어피니티 다이어그램",
+   "evidence": "U03-HEALTH-APP",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r8",
+   "skill": "ux.research",
+   "requirement": "인터뷰 가이드, 어피니티 다이어그램",
+   "evidence": "U03-SURVEY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U03",
+   "posting": "P14-vid-motion-designer",
+   "requirement_id": "r3",
+   "skill": "bx.graphic",
+   "requirement": "그래픽 디자인 기본기(레이아웃, 타이포)",
+   "evidence": "U03-ILLUST",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U04",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r3",
+   "skill": "vid.premiere",
+   "requirement": "영상 컷 편집 툴을 다룰 수 있는 분",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "requirement_id": "r1",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro로 롱폼 영상을 컷 편집한 경험",
+   "evidence": "U04-BRAND-AD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "requirement_id": "r1",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro로 롱폼 영상을 컷 편집한 경험",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "requirement_id": "r3",
+   "skill": "vid.shortform",
+   "requirement": "쇼츠·릴스 등 숏폼 편집 경험",
+   "evidence": "U04-ADS-CUT",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "requirement_id": "r5",
+   "skill": "vid.motion",
+   "requirement": "After Effects로 오프닝·타이틀을 만든 경험",
+   "evidence": "U04-AE-INFO",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Adobe Premiere Pro",
+   "evidence": "U04-BRAND-AD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Adobe Premiere Pro",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P14-vid-motion-designer",
+   "requirement_id": "r4",
+   "skill": "vid.premiere",
+   "requirement": "편집 툴로 최종 영상을 완성할 수 있는 능력",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P15-vid-camera",
+   "requirement_id": "r5",
+   "skill": "vid.premiere",
+   "requirement": "기본 편집 가능자",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r1",
+   "skill": "vid.premiere",
+   "requirement": "광고·브랜드 영상을 편집해 완성한 경험",
+   "evidence": "U04-LONGFORM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r1",
+   "skill": "vid.premiere",
+   "requirement": "광고·브랜드 영상을 편집해 완성한 경험",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r7",
+   "skill": "mkt.sns",
+   "requirement": "브랜드 SNS 채널 운영 경험",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U04",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro, CapCut",
+   "evidence": "U04-BRAND-AD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro, CapCut",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r2",
+   "skill": "mus.mixing",
+   "requirement": "노이즈 제거 등 오디오 후처리 경험",
+   "evidence": "U04-BGM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P25-mkt-content-marketer",
+   "requirement_id": "r1",
+   "skill": "mkt.sns",
+   "requirement": "인스타그램 등 브랜드 SNS 콘텐츠를 기획·운영한 경험",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P26-mkt-performance",
+   "requirement_id": "r1",
+   "skill": "mkt.perf-ads",
+   "requirement": "Meta·Google 광고를 직접 집행하고 최적화한 경험",
+   "evidence": "U04-ADS-CUT",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U04",
+   "posting": "P26-mkt-performance",
+   "requirement_id": "r8",
+   "skill": "mkt.perf-ads",
+   "requirement": "Meta Ads Manager, Google Ads",
+   "evidence": "U04-ADS-CUT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r3",
+   "skill": "vid.premiere",
+   "requirement": "교육 영상을 직접 편집할 수 있는 분",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r4",
+   "skill": "vid.shortform",
+   "requirement": "건강 정보를 짧은 영상으로 기획한 경험",
+   "evidence": "U04-ADS-CUT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r4",
+   "skill": "vid.shortform",
+   "requirement": "건강 정보를 짧은 영상으로 기획한 경험",
+   "evidence": "U04-SHORTS",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r7",
+   "skill": "mkt.sns",
+   "requirement": "교육 콘텐츠 채널 운영 경험",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro, Vrew",
+   "evidence": "U04-BRAND-AD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro, Vrew",
+   "evidence": "U04-RETENTION",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P17-mus-composer",
+   "requirement_id": "r1",
+   "skill": "mus.daw",
+   "requirement": "DAW로 곡을 작곡·편곡해 완성한 경험",
+   "evidence": "U05-CLIENT-BRIEF",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P17-mus-composer",
+   "requirement_id": "r3",
+   "skill": "mus.mixing",
+   "requirement": "믹싱과 기본 마스터링 능력",
+   "evidence": "U05-GAME-BALANCE",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U05",
+   "posting": "P17-mus-composer",
+   "requirement_id": "r3",
+   "skill": "mus.mixing",
+   "requirement": "믹싱과 기본 마스터링 능력",
+   "evidence": "U05-NOISE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P17-mus-composer",
+   "requirement_id": "r8",
+   "skill": "mus.daw",
+   "requirement": "Logic Pro, Cubase",
+   "evidence": "U05-CLIENT-BRIEF",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P18-mus-game-sound",
+   "requirement_id": "r3",
+   "skill": "mus.daw",
+   "requirement": "DAW 활용 능력",
+   "evidence": "U05-CLIENT-BRIEF",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P18-mus-game-sound",
+   "requirement_id": "r5",
+   "skill": "mus.mixing",
+   "requirement": "게임 전체 음량 밸런스를 잡은 경험",
+   "evidence": "U05-MIXING",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P18-mus-game-sound",
+   "requirement_id": "r5",
+   "skill": "mus.mixing",
+   "requirement": "게임 전체 음량 밸런스를 잡은 경험",
+   "evidence": "U05-NOISE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P18-mus-game-sound",
+   "requirement_id": "r6",
+   "skill": "mus.daw",
+   "requirement": "배경음악 작곡 경험",
+   "evidence": "U05-CLIENT-BRIEF",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P19-mus-live-sound",
+   "requirement_id": "r2",
+   "skill": "mus.record",
+   "requirement": "마이크 선택과 배치에 대한 이해",
+   "evidence": "U05-FOLEY",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U05",
+   "posting": "P19-mus-live-sound",
+   "requirement_id": "r3",
+   "skill": "mus.mixing",
+   "requirement": "라이브 믹싱 경험",
+   "evidence": "U05-GAME-BALANCE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P19-mus-live-sound",
+   "requirement_id": "r3",
+   "skill": "mus.mixing",
+   "requirement": "라이브 믹싱 경험",
+   "evidence": "U05-MIXING",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P19-mus-live-sound",
+   "requirement_id": "r3",
+   "skill": "mus.mixing",
+   "requirement": "라이브 믹싱 경험",
+   "evidence": "U05-NOISE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P19-mus-live-sound",
+   "requirement_id": "r7",
+   "skill": "mus.daw",
+   "requirement": "공연용 음원 편집 경험",
+   "evidence": "U05-CLIENT-BRIEF",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P19-mus-live-sound",
+   "requirement_id": "r7",
+   "skill": "mus.daw",
+   "requirement": "공연용 음원 편집 경험",
+   "evidence": "U05-DAW-TRACK",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r1",
+   "skill": "mus.record",
+   "requirement": "음성·음향 녹음 품질을 판단하고 관리한 경험",
+   "evidence": "U05-FOLEY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r1",
+   "skill": "mus.record",
+   "requirement": "음성·음향 녹음 품질을 판단하고 관리한 경험",
+   "evidence": "U05-MIC",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U05",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r2",
+   "skill": "mus.mixing",
+   "requirement": "노이즈 제거 등 오디오 후처리 경험",
+   "evidence": "U05-GAME-BALANCE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r2",
+   "skill": "mus.mixing",
+   "requirement": "노이즈 제거 등 오디오 후처리 경험",
+   "evidence": "U05-MIXING",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r6",
+   "skill": "mus.daw",
+   "requirement": "DAW 사용 능력",
+   "evidence": "U05-CLIENT-BRIEF",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P35-acc-audit-assistant",
+   "requirement_id": "r3",
+   "skill": "gen.excel",
+   "requirement": "대량 데이터 대사(reconciliation)를 엑셀로 처리한 경험",
+   "evidence": "U05-SHEET",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U05",
+   "posting": "P39-nur-occupational-health",
+   "requirement_id": "r5",
+   "skill": "gen.excel",
+   "requirement": "엑셀로 건강 데이터를 관리한 경험",
+   "evidence": "U05-SHEET",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r4",
+   "skill": "spt.program",
+   "requirement": "훈련 프로그램과 운동 부하의 개념을 이해하는 분",
+   "evidence": "U06-CURRICULUM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r6",
+   "skill": "spt.injury",
+   "requirement": "부상 예방 관점에서 데이터를 해석한 경험",
+   "evidence": "U06-INJURY-PREV",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r6",
+   "skill": "spt.injury",
+   "requirement": "부상 예방 관점에서 데이터를 해석한 경험",
+   "evidence": "U06-REHAB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r7",
+   "skill": "gen.communication",
+   "requirement": "현장 지도자와 소통하며 요구를 반영한 경험",
+   "evidence": "U06-PARENT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r7",
+   "skill": "mkt.sns",
+   "requirement": "브랜드 SNS 채널 운영 경험",
+   "evidence": "U06-INSTA",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U06",
+   "posting": "P21-spt-personal-trainer",
+   "requirement_id": "r2",
+   "skill": "spt.program",
+   "requirement": "회원 목표에 맞는 개인 운동 프로그램 설계 경험",
+   "evidence": "U06-CURRICULUM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P21-spt-personal-trainer",
+   "requirement_id": "r3",
+   "skill": "spt.measure",
+   "requirement": "체성분·체력 측정과 결과 상담 경험",
+   "evidence": "U06-FITNESS-TEST",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U06",
+   "posting": "P21-spt-personal-trainer",
+   "requirement_id": "r3",
+   "skill": "spt.measure",
+   "requirement": "체성분·체력 측정과 결과 상담 경험",
+   "evidence": "U06-HEART",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P21-spt-personal-trainer",
+   "requirement_id": "r8",
+   "skill": "spt.measure",
+   "requirement": "인바디 측정 장비",
+   "evidence": "U06-FITNESS-TEST",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P21-spt-personal-trainer",
+   "requirement_id": "r8",
+   "skill": "spt.measure",
+   "requirement": "인바디 측정 장비",
+   "evidence": "U06-HEART",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P22-spt-youth-coach",
+   "requirement_id": "r2",
+   "skill": "spt.youth",
+   "requirement": "초등학생 대상 체육 수업을 진행한 경험",
+   "evidence": "U06-CURRICULUM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P22-spt-youth-coach",
+   "requirement_id": "r5",
+   "skill": "spt.program",
+   "requirement": "연령별 커리큘럼을 만든 경험",
+   "evidence": "U06-PROGRAM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P22-spt-youth-coach",
+   "requirement_id": "r8",
+   "skill": "spt.youth",
+   "requirement": "뉴스포츠, 협동 놀이 체육",
+   "evidence": "U06-CURRICULUM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P23-spt-center-manager",
+   "requirement_id": "r1",
+   "skill": "spt.member",
+   "requirement": "회원 등록·환불·민원 응대 경험",
+   "evidence": "U06-RENEWAL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P23-spt-center-manager",
+   "requirement_id": "r8",
+   "skill": "spt.ops",
+   "requirement": "센터 관리 프로그램(예약·출결 시스템)",
+   "evidence": "U06-SCHEDULE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r1",
+   "skill": "spt.injury",
+   "requirement": "근골격계 손상 환자의 재활 운동을 지도한 경험",
+   "evidence": "U06-INJURY-PREV",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r2",
+   "skill": "spt.program",
+   "requirement": "단계별 재활 운동 프로그램 설계 능력",
+   "evidence": "U06-CURRICULUM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r2",
+   "skill": "spt.program",
+   "requirement": "단계별 재활 운동 프로그램 설계 능력",
+   "evidence": "U06-PROGRAM",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r7",
+   "skill": "spt.cert",
+   "requirement": "건강운동관리사 자격",
+   "evidence": "U06-CERT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r8",
+   "skill": "spt.measure",
+   "requirement": "등속성 근력 측정기",
+   "evidence": "U06-FITNESS-TEST",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r8",
+   "skill": "spt.measure",
+   "requirement": "등속성 근력 측정기",
+   "evidence": "U06-HEART",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r8",
+   "skill": "spt.measure",
+   "requirement": "등속성 근력 측정기",
+   "evidence": "U06-INBODY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r2",
+   "skill": "vid.shortform",
+   "requirement": "광고용 숏폼 영상을 기획·제작한 경험",
+   "evidence": "U07-REELS",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U07",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r3",
+   "skill": "mkt.campaign",
+   "requirement": "마케팅 캠페인의 목표에 맞춰 콘텐츠를 기획한 경험",
+   "evidence": "U07-HEALTH-BLOG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r4",
+   "skill": "mkt.perf-ads",
+   "requirement": "광고 성과 지표를 보고 소재를 개선한 경험",
+   "evidence": "U07-META-ADS",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P25-mkt-content-marketer",
+   "requirement_id": "r3",
+   "skill": "mkt.campaign",
+   "requirement": "시즌 캠페인을 기획하고 실행한 경험",
+   "evidence": "U07-HEALTH-BLOG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P25-mkt-content-marketer",
+   "requirement_id": "r4",
+   "skill": "mkt.ga",
+   "requirement": "GA4 등으로 콘텐츠 성과를 분석한 경험",
+   "evidence": "U07-GA4-EVENT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P26-mkt-performance",
+   "requirement_id": "r1",
+   "skill": "mkt.perf-ads",
+   "requirement": "Meta·Google 광고를 직접 집행하고 최적화한 경험",
+   "evidence": "U07-AD-AB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P26-mkt-performance",
+   "requirement_id": "r8",
+   "skill": "mkt.perf-ads",
+   "requirement": "Meta Ads Manager, Google Ads",
+   "evidence": "U07-AD-AB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r1",
+   "skill": "mkt.campaign",
+   "requirement": "건강·의료 제품 캠페인을 기획한 경험",
+   "evidence": "U07-CAMPAIGN",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r1",
+   "skill": "mkt.campaign",
+   "requirement": "건강·의료 제품 캠페인을 기획한 경험",
+   "evidence": "U07-HEALTH-BLOG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r2",
+   "skill": "mkt.copy",
+   "requirement": "의료 광고 심의 기준에 맞는 문구 작성 능력",
+   "evidence": "U07-COPY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r6",
+   "skill": "mkt.sns",
+   "requirement": "건강 정보 SNS 채널 운영 경험",
+   "evidence": "U07-INSTA-OPS",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r7",
+   "skill": "mkt.ga",
+   "requirement": "캠페인 성과 분석 경험",
+   "evidence": "U07-GA4-EVENT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P31-trn-web-editor",
+   "requirement_id": "r3",
+   "skill": "mkt.sns",
+   "requirement": "콘텐츠를 SNS용으로 재가공한 경험",
+   "evidence": "U07-INSTA-OPS",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U07",
+   "posting": "P31-trn-web-editor",
+   "requirement_id": "r6",
+   "skill": "mkt.ga",
+   "requirement": "조회수 데이터로 주제를 고른 경험",
+   "evidence": "U07-GA4-EVENT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P27-mkt-pr",
+   "requirement_id": "r3",
+   "skill": "trn.proofread",
+   "requirement": "정확한 문장과 맞춤법을 갖춘 글쓰기 능력",
+   "evidence": "U08-COMPARE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P27-mkt-pr",
+   "requirement_id": "r3",
+   "skill": "trn.proofread",
+   "requirement": "정확한 문장과 맞춤법을 갖춘 글쓰기 능력",
+   "evidence": "U08-LQA",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P27-mkt-pr",
+   "requirement_id": "r7",
+   "skill": "gen.english",
+   "requirement": "영문 보도자료 작성 가능자",
+   "evidence": "U08-ENGLISH",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U08",
+   "posting": "P29-trn-game-localization",
+   "requirement_id": "r1",
+   "skill": "trn.en-ko",
+   "requirement": "영어 원문을 자연스러운 한국어로 번역하는 능력",
+   "evidence": "U08-COMPARE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P29-trn-game-localization",
+   "requirement_id": "r5",
+   "skill": "trn.proofread",
+   "requirement": "번역 검수(LQA) 경험",
+   "evidence": "U08-COMPARE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P29-trn-game-localization",
+   "requirement_id": "r5",
+   "skill": "trn.proofread",
+   "requirement": "번역 검수(LQA) 경험",
+   "evidence": "U08-PROOFREAD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P30-trn-book-editor",
+   "requirement_id": "r2",
+   "skill": "trn.proofread",
+   "requirement": "교정·교열 능력",
+   "evidence": "U08-COMPARE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P30-trn-book-editor",
+   "requirement_id": "r2",
+   "skill": "trn.proofread",
+   "requirement": "교정·교열 능력",
+   "evidence": "U08-LQA",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P30-trn-book-editor",
+   "requirement_id": "r4",
+   "skill": "trn.en-ko",
+   "requirement": "번역서 원문 대조 검토 능력(영어)",
+   "evidence": "U08-ESSAY-TRN",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P30-trn-book-editor",
+   "requirement_id": "r4",
+   "skill": "trn.en-ko",
+   "requirement": "번역서 원문 대조 검토 능력(영어)",
+   "evidence": "U08-GAME-LOC",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P31-trn-web-editor",
+   "requirement_id": "r2",
+   "skill": "trn.proofread",
+   "requirement": "글 교정과 제목 작성 능력",
+   "evidence": "U08-COMPARE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P31-trn-web-editor",
+   "requirement_id": "r2",
+   "skill": "trn.proofread",
+   "requirement": "글 교정과 제목 작성 능력",
+   "evidence": "U08-LQA",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P31-trn-web-editor",
+   "requirement_id": "r5",
+   "skill": "trn.en-ko",
+   "requirement": "해외 기사 번역·요약 가능자",
+   "evidence": "U08-COMPARE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P31-trn-web-editor",
+   "requirement_id": "r5",
+   "skill": "trn.en-ko",
+   "requirement": "해외 기사 번역·요약 가능자",
+   "evidence": "U08-GAME-LOC",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r1",
+   "skill": "trn.en-ko",
+   "requirement": "영문 의료 문서를 한국어로 번역한 경험",
+   "evidence": "U08-COMPARE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r1",
+   "skill": "trn.en-ko",
+   "requirement": "영문 의료 문서를 한국어로 번역한 경험",
+   "evidence": "U08-ESSAY-TRN",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r1",
+   "skill": "trn.en-ko",
+   "requirement": "영문 의료 문서를 한국어로 번역한 경험",
+   "evidence": "U08-GAME-LOC",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r2",
+   "skill": "trn.termbase",
+   "requirement": "전문 용어집을 구축하고 관리한 경험",
+   "evidence": "U08-TERMBASE",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U08",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r7",
+   "skill": "trn.proofread",
+   "requirement": "번역 품질 검수 경험",
+   "evidence": "U08-PROOFREAD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U08",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r8",
+   "skill": "trn.cat",
+   "requirement": "Trados",
+   "evidence": "U08-MEMOQ",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P06-da-bi-analyst",
+   "requirement_id": "r7",
+   "skill": "gen.docs",
+   "requirement": "분석 보고서를 구조적으로 작성하는 능력",
+   "evidence": "U09-DOCS",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U09",
+   "posting": "P15-vid-camera",
+   "requirement_id": "r4",
+   "skill": "gen.communication",
+   "requirement": "현장 스태프와 협업하는 능력",
+   "evidence": "U09-CLIENT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r7",
+   "skill": "gen.excel",
+   "requirement": "스프레드시트로 작업 현황을 관리한 경험",
+   "evidence": "U09-EXCEL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P33-acc-accountant",
+   "requirement_id": "r2",
+   "skill": "acc.erp",
+   "requirement": "더존 등 회계 ERP로 전표를 처리한 경험",
+   "evidence": "U09-SMARTA",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P33-acc-accountant",
+   "requirement_id": "r3",
+   "skill": "acc.tax",
+   "requirement": "부가가치세 신고 실무 경험",
+   "evidence": "U09-WITHHOLD",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P33-acc-accountant",
+   "requirement_id": "r8",
+   "skill": "acc.erp",
+   "requirement": "더존 iCUBE, SAP FI",
+   "evidence": "U09-SMARTA",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P34-acc-tax-assistant",
+   "requirement_id": "r2",
+   "skill": "acc.tax",
+   "requirement": "종합소득세·원천세 신고 업무 경험",
+   "evidence": "U09-VAT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P34-acc-tax-assistant",
+   "requirement_id": "r3",
+   "skill": "acc.erp",
+   "requirement": "세무 프로그램(더존 Smart A 등) 사용 능력",
+   "evidence": "U09-ERP",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P34-acc-tax-assistant",
+   "requirement_id": "r8",
+   "skill": "acc.erp",
+   "requirement": "더존 Smart A, 홈택스",
+   "evidence": "U09-ERP",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P35-acc-audit-assistant",
+   "requirement_id": "r4",
+   "skill": "gen.docs",
+   "requirement": "감사 조서를 꼼꼼히 작성하는 능력",
+   "evidence": "U09-DOCS",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U09",
+   "posting": "P35-acc-audit-assistant",
+   "requirement_id": "r6",
+   "skill": "da.sql",
+   "requirement": "SQL로 분개 데이터를 분석한 경험",
+   "evidence": "U09-SQL",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U09",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r6",
+   "skill": "gen.excel",
+   "requirement": "엑셀 재무 모델링 능력",
+   "evidence": "U09-EXCEL",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U10",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "병원 진료·간호 업무 흐름에 대한 이해",
+   "evidence": "U10-ICU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "병원 진료·간호 업무 흐름에 대한 이해",
+   "evidence": "U10-REHAB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "병원 진료 흐름과 의료진 협업에 대한 이해",
+   "evidence": "U10-ICU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "병원 진료 흐름과 의료진 협업에 대한 이해",
+   "evidence": "U10-SURGERY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "병원 진료 흐름과 의료진 협업에 대한 이해",
+   "evidence": "U10-VITAL",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U10",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r4",
+   "skill": "nur.vital",
+   "requirement": "운동 중 활력징후(혈압, 맥박)를 확인할 수 있는 분",
+   "evidence": "U10-ICU-DRUG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r5",
+   "skill": "nur.patient-edu",
+   "requirement": "환자에게 자가 운동법을 교육한 경험",
+   "evidence": "U10-HEALTH-EDU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r6",
+   "skill": "nur.emr",
+   "requirement": "의무기록에 운동 경과를 기록한 경험",
+   "evidence": "U10-EMR",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U10",
+   "posting": "P27-mkt-pr",
+   "requirement_id": "r7",
+   "skill": "gen.english",
+   "requirement": "영문 보도자료 작성 가능자",
+   "evidence": "U10-ENGLISH",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "질환과 치료 과정에 대한 의학적 이해",
+   "evidence": "U10-REHAB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "질환과 치료 과정에 대한 의학적 이해",
+   "evidence": "U10-VITAL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "의학 용어와 임상 지식",
+   "evidence": "U10-ICU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "의학 용어와 임상 지식",
+   "evidence": "U10-REHAB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r6",
+   "skill": "gen.excel",
+   "requirement": "엑셀 재무 모델링 능력",
+   "evidence": "U10-EXCEL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P37-nur-ward-nurse",
+   "requirement_id": "r2",
+   "skill": "nur.vital",
+   "requirement": "활력징후 측정과 투약 업무 수행 능력",
+   "evidence": "U10-ICU-DRUG",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P37-nur-ward-nurse",
+   "requirement_id": "r6",
+   "skill": "nur.patient-edu",
+   "requirement": "퇴원 교육 경험",
+   "evidence": "U10-HEALTH-EDU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P37-nur-ward-nurse",
+   "requirement_id": "r7",
+   "skill": "nur.clinical",
+   "requirement": "내과·외과 병동 실습 경험",
+   "evidence": "U10-ICU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P37-nur-ward-nurse",
+   "requirement_id": "r7",
+   "skill": "nur.clinical",
+   "requirement": "내과·외과 병동 실습 경험",
+   "evidence": "U10-REHAB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P38-nur-icu-nurse",
+   "requirement_id": "r4",
+   "skill": "nur.vital",
+   "requirement": "고위험 약물 투여 관리 능력",
+   "evidence": "U10-VITAL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P38-nur-icu-nurse",
+   "requirement_id": "r6",
+   "skill": "nur.clinical",
+   "requirement": "중환자실 실습 경험",
+   "evidence": "U10-REHAB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P38-nur-icu-nurse",
+   "requirement_id": "r6",
+   "skill": "nur.clinical",
+   "requirement": "중환자실 실습 경험",
+   "evidence": "U10-SURGERY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P38-nur-icu-nurse",
+   "requirement_id": "r6",
+   "skill": "nur.clinical",
+   "requirement": "중환자실 실습 경험",
+   "evidence": "U10-VITAL",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P38-nur-icu-nurse",
+   "requirement_id": "r7",
+   "skill": "nur.emr",
+   "requirement": "중환자 기록 작성 경험",
+   "evidence": "U10-EMR",
+   "relabel_doubtful": true
+  },
+  {
+   "user": "U10",
+   "posting": "P39-nur-occupational-health",
+   "requirement_id": "r4",
+   "skill": "nur.patient-edu",
+   "requirement": "보건 교육을 기획하고 진행한 경험",
+   "evidence": "U10-DISCHARGE",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P39-nur-occupational-health",
+   "requirement_id": "r6",
+   "skill": "nur.bls",
+   "requirement": "응급처치 교육 강사 경험",
+   "evidence": "U10-BLS",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P39-nur-occupational-health",
+   "requirement_id": "r7",
+   "skill": "gen.docs",
+   "requirement": "보건 관리 보고서 작성 경험",
+   "evidence": "U10-CASE-REPORT",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r2",
+   "skill": "nur.clinical",
+   "requirement": "정확한 의학 정보를 판별할 수 있는 임상 지식",
+   "evidence": "U10-ICU",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r2",
+   "skill": "nur.clinical",
+   "requirement": "정확한 의학 정보를 판별할 수 있는 임상 지식",
+   "evidence": "U10-REHAB",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r2",
+   "skill": "nur.clinical",
+   "requirement": "정확한 의학 정보를 판별할 수 있는 임상 지식",
+   "evidence": "U10-SURGERY",
+   "relabel_doubtful": false
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r2",
+   "skill": "nur.clinical",
+   "requirement": "정확한 의학 정보를 판별할 수 있는 임상 지식",
+   "evidence": "U10-VITAL",
+   "relabel_doubtful": false
+  }
+ ],
+ "only_relabel": [
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 서비스 코드를 작성하고 유지보수할 수 있는 분",
+   "evidence": "RAG-CALC"
+  },
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "requirement_id": "r1",
+   "skill": "ai.py",
+   "requirement": "Python으로 서비스 코드를 작성하고 유지보수할 수 있는 분",
+   "evidence": "RAG-TABLE"
+  },
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "requirement_id": "r2",
+   "skill": "ai.llm-api",
+   "requirement": "OpenAI 등 LLM API를 서비스에 연동해 본 경험",
+   "evidence": "RAG-COST"
+  },
+  {
+   "user": "U01",
+   "posting": "P01-ai-llm-backend",
+   "requirement_id": "r3",
+   "skill": "ai.rag",
+   "requirement": "문서 전처리·청킹·검색으로 이어지는 RAG 파이프라인 구축 경험",
+   "evidence": "RAG-HOLD"
+  },
+  {
+   "user": "U01",
+   "posting": "P02-ai-agent-engineer",
+   "requirement_id": "r8",
+   "skill": "ai.rag",
+   "requirement": "검색 증강 생성(RAG)",
+   "evidence": "RAG-HOLD"
+  },
+  {
+   "user": "U02",
+   "posting": "P05-da-product-analyst",
+   "requirement_id": "r8",
+   "skill": "da.bigquery",
+   "requirement": "BigQuery",
+   "evidence": "U02-AIRFLOW"
+  },
+  {
+   "user": "U02",
+   "posting": "P05-da-product-analyst",
+   "requirement_id": "r8",
+   "skill": "da.bigquery",
+   "requirement": "BigQuery",
+   "evidence": "U02-DASHBOARD"
+  },
+  {
+   "user": "U02",
+   "posting": "P05-da-product-analyst",
+   "requirement_id": "r8",
+   "skill": "da.bigquery",
+   "requirement": "BigQuery",
+   "evidence": "U02-QUERY-TUNE"
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python 개발 능력",
+   "evidence": "U02-AIRFLOW"
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python 개발 능력",
+   "evidence": "U02-ML-CHURN"
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python 개발 능력",
+   "evidence": "U02-PANDAS-CLEAN"
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python 개발 능력",
+   "evidence": "U02-REPORT-AUTO"
+  },
+  {
+   "user": "U02",
+   "posting": "P07-da-data-engineer",
+   "requirement_id": "r3",
+   "skill": "ai.py",
+   "requirement": "Python 개발 능력",
+   "evidence": "U02-RUNNING"
+  },
+  {
+   "user": "U02",
+   "posting": "P08-da-sports-analyst",
+   "requirement_id": "r3",
+   "skill": "spt.measure",
+   "requirement": "체력 측정 데이터(심박, 근력 등)에 대한 이해",
+   "evidence": "U02-RUNNING"
+  },
+  {
+   "user": "U03",
+   "posting": "P09-ux-product-designer",
+   "requirement_id": "r6",
+   "skill": "ux.handoff",
+   "requirement": "개발자와 협업해 디자인을 구현까지 이끈 경험",
+   "evidence": "U03-COLLAB"
+  },
+  {
+   "user": "U03",
+   "posting": "P14-vid-motion-designer",
+   "requirement_id": "r3",
+   "skill": "bx.graphic",
+   "requirement": "그래픽 디자인 기본기(레이아웃, 타이포)",
+   "evidence": "U03-DS-TOKENS"
+  },
+  {
+   "user": "U04",
+   "posting": "P04-ai-video-gen",
+   "requirement_id": "r3",
+   "skill": "vid.premiere",
+   "requirement": "영상 컷 편집 툴을 다룰 수 있는 분",
+   "evidence": "U04-SHORTS"
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "requirement_id": "r6",
+   "skill": "mkt.sns",
+   "requirement": "채널 성과(조회수, 시청 지속률)를 보고 편집을 바꾼 경험",
+   "evidence": "U04-SHORTS"
+  },
+  {
+   "user": "U04",
+   "posting": "P13-vid-youtube-editor",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Adobe Premiere Pro",
+   "evidence": "U04-SUBTITLE"
+  },
+  {
+   "user": "U04",
+   "posting": "P14-vid-motion-designer",
+   "requirement_id": "r4",
+   "skill": "vid.premiere",
+   "requirement": "편집 툴로 최종 영상을 완성할 수 있는 능력",
+   "evidence": "U04-SHORTS"
+  },
+  {
+   "user": "U04",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro, CapCut",
+   "evidence": "U04-SUBTITLE"
+  },
+  {
+   "user": "U04",
+   "posting": "P25-mkt-content-marketer",
+   "requirement_id": "r4",
+   "skill": "mkt.ga",
+   "requirement": "GA4 등으로 콘텐츠 성과를 분석한 경험",
+   "evidence": "U04-RETENTION"
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r3",
+   "skill": "vid.premiere",
+   "requirement": "교육 영상을 직접 편집할 수 있는 분",
+   "evidence": "U04-SHORTS"
+  },
+  {
+   "user": "U04",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro, Vrew",
+   "evidence": "U04-SUBTITLE"
+  },
+  {
+   "user": "U05",
+   "posting": "P17-mus-composer",
+   "requirement_id": "r1",
+   "skill": "mus.daw",
+   "requirement": "DAW로 곡을 작곡·편곡해 완성한 경험",
+   "evidence": "U05-GENRE"
+  },
+  {
+   "user": "U05",
+   "posting": "P17-mus-composer",
+   "requirement_id": "r6",
+   "skill": "mus.sfx",
+   "requirement": "효과음 제작 경험",
+   "evidence": "U05-FOLEY"
+  },
+  {
+   "user": "U05",
+   "posting": "P18-mus-game-sound",
+   "requirement_id": "r3",
+   "skill": "mus.daw",
+   "requirement": "DAW 활용 능력",
+   "evidence": "U05-MIXING"
+  },
+  {
+   "user": "U05",
+   "posting": "P18-mus-game-sound",
+   "requirement_id": "r8",
+   "skill": "mus.game-audio",
+   "requirement": "Wwise, FMOD, Unity",
+   "evidence": "U05-GAME-BALANCE"
+  },
+  {
+   "user": "U05",
+   "posting": "P20-mus-ai-audio",
+   "requirement_id": "r1",
+   "skill": "mus.record",
+   "requirement": "음성·음향 녹음 품질을 판단하고 관리한 경험",
+   "evidence": "U05-LABEL"
+  },
+  {
+   "user": "U06",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r4",
+   "skill": "nur.patient-edu",
+   "requirement": "환자에게 건강 정보를 쉽게 설명해 본 경험",
+   "evidence": "U06-INBODY"
+  },
+  {
+   "user": "U06",
+   "posting": "P23-spt-center-manager",
+   "requirement_id": "r4",
+   "skill": "spt.facility",
+   "requirement": "시설 안전 점검 경험",
+   "evidence": "U06-SAFETY"
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r2",
+   "skill": "spt.program",
+   "requirement": "단계별 재활 운동 프로그램 설계 능력",
+   "evidence": "U06-REHAB"
+  },
+  {
+   "user": "U06",
+   "posting": "P24-spt-rehab-coordinator",
+   "requirement_id": "r4",
+   "skill": "nur.vital",
+   "requirement": "운동 중 활력징후(혈압, 맥박)를 확인할 수 있는 분",
+   "evidence": "U06-HEART"
+  },
+  {
+   "user": "U07",
+   "posting": "P16-vid-marketing-pd",
+   "requirement_id": "r8",
+   "skill": "vid.premiere",
+   "requirement": "Premiere Pro, CapCut",
+   "evidence": "U07-REELS"
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r7",
+   "skill": "mkt.ga",
+   "requirement": "캠페인 성과 분석 경험",
+   "evidence": "U07-CAMPAIGN"
+  },
+  {
+   "user": "U07",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r7",
+   "skill": "mkt.ga",
+   "requirement": "캠페인 성과 분석 경험",
+   "evidence": "U07-META-ADS"
+  },
+  {
+   "user": "U08",
+   "posting": "P29-trn-game-localization",
+   "requirement_id": "r3",
+   "skill": "trn.termbase",
+   "requirement": "용어집과 스타일 가이드를 지켜 번역한 경험",
+   "evidence": "U08-MEMOQ"
+  },
+  {
+   "user": "U08",
+   "posting": "P29-trn-game-localization",
+   "requirement_id": "r6",
+   "skill": "trn.game",
+   "requirement": "게임 장르와 용어에 대한 이해",
+   "evidence": "U08-TERMBASE"
+  },
+  {
+   "user": "U09",
+   "posting": "P34-acc-tax-assistant",
+   "requirement_id": "r3",
+   "skill": "acc.erp",
+   "requirement": "세무 프로그램(더존 Smart A 등) 사용 능력",
+   "evidence": "U09-BOOKKEEPING"
+  },
+  {
+   "user": "U09",
+   "posting": "P34-acc-tax-assistant",
+   "requirement_id": "r8",
+   "skill": "acc.erp",
+   "requirement": "더존 Smart A, 홈택스",
+   "evidence": "U09-BOOKKEEPING"
+  },
+  {
+   "user": "U09",
+   "posting": "P34-acc-tax-assistant",
+   "requirement_id": "r8",
+   "skill": "acc.erp",
+   "requirement": "더존 Smart A, 홈택스",
+   "evidence": "U09-WITHHOLD"
+  },
+  {
+   "user": "U09",
+   "posting": "P36-acc-fpa-analyst",
+   "requirement_id": "r2",
+   "skill": "acc.closing",
+   "requirement": "손익 구조와 결산 수치에 대한 이해",
+   "evidence": "U09-IFRS"
+  },
+  {
+   "user": "U10",
+   "posting": "P12-ux-health-researcher",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "병원 진료·간호 업무 흐름에 대한 이해",
+   "evidence": "U10-EMR"
+  },
+  {
+   "user": "U10",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "질환과 치료 과정에 대한 의학적 이해",
+   "evidence": "U10-CASE-REPORT"
+  },
+  {
+   "user": "U10",
+   "posting": "P28-mkt-healthcare",
+   "requirement_id": "r4",
+   "skill": "nur.patient-edu",
+   "requirement": "환자 눈높이의 건강 정보 콘텐츠를 만든 경험",
+   "evidence": "U10-SHORT-VIDEO"
+  },
+  {
+   "user": "U10",
+   "posting": "P32-trn-medical-translator",
+   "requirement_id": "r3",
+   "skill": "nur.clinical",
+   "requirement": "의학 용어와 임상 지식",
+   "evidence": "U10-CASE-REPORT"
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r1",
+   "skill": "nur.patient-edu",
+   "requirement": "환자·일반인 대상 건강 교육 자료를 만든 경험",
+   "evidence": "U10-SHORT-VIDEO"
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r2",
+   "skill": "nur.clinical",
+   "requirement": "정확한 의학 정보를 판별할 수 있는 임상 지식",
+   "evidence": "U10-CASE-REPORT"
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r2",
+   "skill": "nur.clinical",
+   "requirement": "정확한 의학 정보를 판별할 수 있는 임상 지식",
+   "evidence": "U10-DISCHARGE"
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r4",
+   "skill": "vid.shortform",
+   "requirement": "건강 정보를 짧은 영상으로 기획한 경험",
+   "evidence": "U10-SHORT-VIDEO"
+  },
+  {
+   "user": "U10",
+   "posting": "P40-nur-health-content",
+   "requirement_id": "r6",
+   "skill": "vid.subtitle",
+   "requirement": "자막과 그래픽으로 이해를 돕는 편집 경험",
+   "evidence": "U10-SHORT-VIDEO"
+  }
+ ]
+}
