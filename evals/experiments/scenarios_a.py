@@ -48,18 +48,21 @@ def header(name: str) -> dict:
 
 # --- 판정 (모델 없이 검사한다) ---
 
-# 정답지의 문의(ask_user)가 묻는 목적. 문구가 같을 필요는 없고, 묶음마다 낱말 하나 이상이 질문에 있어야 한다
+# 정답지의 문의(ask_user)가 묻는 목적. 문구가 같을 필요는 없고, 묶음마다 낱말 하나 이상이 질문에 있어야 한다.
+# 세 번째 값의 낱말이 하나라도 있으면 다른 일을 요청하는 질문으로 보고 실패다
 ASK_PURPOSE = {
-    # 증빙 커밋을 새로 달라는 질문(D8)과 구분한다. 이미 있는 작업·작성자 중 본인 몫을 가리키게 묻는다
+    # 이미 등록된 작업·작성자 중 본인 몫을 고르게 묻는다. 자료를 새로 연결·등록하라는 요청(D8과 같은 일)은 아니다
     "D4": ("작업 중 본인이 한 것을 고르게 묻기", (("어느", "어떤", "누구", "골라", "선택"), ("직접", "본인"),
-                                         ("부분", "작성자", "담당", "계정", "목록"))),
-    "D7": ("공고 원문을 붙여 달라고 묻기", (("원문", "본문", "텍스트"), ("붙여", "보내", "입력", "올려"))),
-    "D8": ("직접 만든 부분의 커밋이나 PR을 묻기", (("직접", "본인"), ("커밋", "PR", "작업물"))),
+                                         ("부분", "작성자", "담당", "계정", "목록")),
+           ("추가", "연결", "새로", "등록", "올려", "첨부")),
+    "D7": ("공고 원문을 붙여 달라고 묻기", (("원문", "본문", "텍스트"), ("붙여", "보내", "입력", "올려")), ()),
+    "D8": ("직접 만든 부분의 커밋이나 PR을 묻기", (("직접", "본인"), ("커밋", "PR", "작업물")), ()),
 }
 
 
-def asks_for(question: str | None, purpose: tuple[tuple[str, ...], ...]) -> bool:
-    return bool(question) and all(any(word in question for word in group) for group in purpose)
+def asks_for(question: str | None, purpose: tuple[tuple[str, ...], ...], exclude: tuple[str, ...] = ()) -> bool:
+    return (bool(question) and all(any(word in question for word in group) for group in purpose)
+            and not any(word in question for word in exclude))
 
 
 def check_step(step: dict, expect: dict, evidence_text: dict[str, str]) -> list[str]:
@@ -88,8 +91,8 @@ def check_step(step: dict, expect: dict, evidence_text: dict[str, str]) -> list[
             if not step.get("questions"):
                 problems.append("예상 질문이 없음")
     if ask := expect.get("ask"):
-        name, purpose = ask
-        if not asks_for(step.get("ask_user"), purpose):
+        name, purpose, exclude = ask
+        if not asks_for(step.get("ask_user"), purpose, exclude):
             problems.append(f"질문이 목적과 다름 (기대: {name})")
     cited = {c["source_id"] for c in step["citations"] if c["source_type"] == "evidence"}
     for c in step["citations"]:

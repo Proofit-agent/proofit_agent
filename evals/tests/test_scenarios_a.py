@@ -82,7 +82,8 @@ class JudgeTest(TestCase):
     def test_s09_fails_without_author_question(self):
         """#91 리뷰: HOLD여도 본인 작업을 묻지 않거나 다른 것을 물으면 실패다."""
         for ask in (None, "공고의 필수 요건과 직접 구현한 범위를 확인할 수 있는 커밋을 연결해 주세요.",
-                    "직접 구현을 확인할 수 있는 커밋은 어떤 건가요?"):  # 증빙 커밋 요청은 본인 몫 식별이 아니다
+                    "직접 구현을 확인할 수 있는 커밋은 어떤 건가요?",  # 증빙 커밋 요청은 본인 몫 식별이 아니다
+                    "직접 담당한 부분을 확인할 수 있도록 어떤 커밋이나 PR을 추가로 연결해 주실 수 있나요?"):
             result = {"steps": [step("HOLD", ask_user=ask)], "outbox_count": 0}
             self.assertEqual(judge("S09", result, self.expected, TEXT),
                              ["단계: 질문이 목적과 다름 (기대: 작업 중 본인이 한 것을 고르게 묻기)"])
@@ -92,4 +93,12 @@ class JudgeTest(TestCase):
         asks = {d["id"]: d["ask_user"] for d in self.expected["decisions"] if d.get("ask_user")}
         self.assertEqual(set(asks), set(ASK_PURPOSE))
         for key, question in asks.items():
-            self.assertTrue(asks_for(question, ASK_PURPOSE[key][1]), key)
+            self.assertTrue(asks_for(question, *ASK_PURPOSE[key][1:]), key)
+
+    def test_s09_passes_when_asking_which_existing_work_is_theirs(self):
+        """기존 작업·작성자 중 본인을 가리키게 묻는 질문은 문구가 달라도 통과한다."""
+        for ask in ("작업 목록에서 직접 하신 부분은 어느 것인가요?",
+                    "보이는 작성자 중 본인 계정은 어느 것인가요?",
+                    "팀 작업 중 직접 담당하신 부분을 골라 주시겠어요?"):
+            result = {"steps": [step("HOLD", ask_user=ask)], "outbox_count": 0}
+            self.assertEqual(judge("S09", result, self.expected, TEXT), [], ask)
