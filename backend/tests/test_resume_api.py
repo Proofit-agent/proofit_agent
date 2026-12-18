@@ -117,8 +117,12 @@ class SavedPostingResumeReviewTest(unittest.TestCase):
         self.client = self.enterContext(TestClient(create_live_app()))
         self.client.post("/api/session")
 
-    def post(self, state, resume=RESUME):
+    def post(self, state, resume=RESUME, mine=("me",)):
+        from types import SimpleNamespace
+
         self.client.app.state.conversation_state = lambda session, user, posting: state
+        self.client.app.state.profiles = SimpleNamespace(
+            get=lambda session, user: SimpleNamespace(confirmed_author_ids=list(mine)))
         with patch("backend.app.api.resume.review_resume", return_value=sample()) as review:
             result = self.client.post(SAVED, json={"resume": resume})
         return result, review
@@ -147,6 +151,27 @@ class SavedPostingResumeReviewTest(unittest.TestCase):
                 self.assertIn("작업물에 추가", support["add_work"])
                 self.assertEqual(support["metric_to_confirm"], sample().edits[0].metric_to_confirm)
                 self.assertEqual(support["requirements"][0]["requirement_id"], "r1")
+
+    def test_teammate_or_unconfirmed_author_is_not_shown_as_own(self):
+        """S09: 저장된 판정에 남아 있어도 지금 확인된 본인 작성자가 아니면 근거로 보이지 않는다."""
+        for mine in ((), ("teammate",)):
+            with self.subTest(mine=mine):
+                support = self.post(saved_state(), mine=mine)[0].json()["support"][0]
+                self.assertEqual(support["evidence"], [])
+                self.assertIn("작업물에 추가", support["add_work"])
+
+    def test_short_requirement_does_not_match_inside_another_word(self):
+        state = saved_state()
+        quote = "NoSQL 데이터 모델링"
+        state["posting"] = state["posting"].model_copy(update={
+            "raw_text": POSTING + "\n" + quote,
+            "requirements": [state["posting"].requirements[0].model_copy(update={"text": "SQL"})]})
+        edit = sample().edits[0].model_copy(update={"posting_quote": quote})
+        from backend.app.api.resume import support_for
+
+        self.assertEqual(support_for(edit, state["posting"], state["matches"], state["evidence"], {"me"}).requirements, [])
+        edit = edit.model_copy(update={"posting_quote": "SQL을 활용합니다."})
+        self.assertEqual(len(support_for(edit, state["posting"], state["matches"], state["evidence"], {"me"}).requirements), 1)
 
     def test_quote_without_requirement_says_so(self):
         state = saved_state()

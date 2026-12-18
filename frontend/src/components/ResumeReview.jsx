@@ -48,8 +48,8 @@ export function ResumeReviewForm({ busy, onCancel, onSubmit, saved }) {
         </label>
         {saved ? (
           <p className="resumeTarget">
-            지원할 채용 공고 · <strong>{saved.company} {saved.position}</strong> v{saved.version}
-            <small>저장된 공고 원문으로 대조해요.</small>
+            지원할 채용 공고 · <strong>{saved.company} {saved.position}</strong>
+            <small>저장된 공고의 최신 원문으로 대조해요.</small>
           </p>
         ) : (
           <label>

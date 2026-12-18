@@ -72,14 +72,21 @@ def _plain(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().casefold()
 
 
+def _within(part: str, whole: str) -> bool:
+    """낱말 경계에서 시작하고 끝나는 포함만 센다. "SQL"이 "NoSQL"에, "Java"가 "JavaScript"에 걸리지 않게 한다."""
+    # 한국어 조사("SQL을")는 붙어도 되므로 앞뒤의 로마자·숫자만 막는다
+    return re.search(r"(?<![a-z0-9])" + re.escape(part) + r"(?![a-z0-9])", whole) is not None
+
+
 def _requirements_for(quote: str, posting: Posting) -> list:
     """공고 인용과 겹치는 요건. 요건 문장이 인용을 담거나 인용이 요건 문장을 담으면 같은 요건으로 본다."""
     target = _plain(quote)
-    return [r for r in posting.requirements if (text := _plain(r.text)) and (target in text or text in target)]
+    return [r for r in posting.requirements if (text := _plain(r.text)) and (_within(target, text) or _within(text, target))]
 
 
 def support_for(edit: ResumeEdit, posting: Posting, matches: list[RequirementMatch],
-                evidence: list[Evidence]) -> EditSupport:
+                evidence: list[Evidence], mine: set[str]) -> EditSupport:
+    """mine은 지금 확인된 본인 작성자 id. 저장된 판정이 오래됐어도 팀원 작업을 본인 근거로 보이지 않는다(S09)."""
     by_requirement = {m.requirement_id: m for m in matches}
     by_id = {e.evidence_id: e for e in evidence}
     requirements, found = [], {}
@@ -92,7 +99,7 @@ def support_for(edit: ResumeEdit, posting: Posting, matches: list[RequirementMat
         for evidence_id in match.evidence_ids:
             item = by_id.get(evidence_id)
             # 상태에 없는 id는 지어낸 근거일 수 있어 버린다
-            if item is not None and item.kind in OWN_KINDS:
+            if item is not None and item.kind in OWN_KINDS and item.author_id is not None and item.author_id in mine:
                 found.setdefault(evidence_id, SupportEvidence(
                     evidence_id=item.evidence_id, kind=item.kind, title=item.title, location=item.location,
                     url=item.url, excerpt=item.excerpt))
@@ -155,6 +162,8 @@ def install(app: FastAPI) -> None:
                            MAX_DOCUMENT * 12 + 512)
         result = await diagnose(session, body.resume, posting.raw_text)
         matches, evidence = state.get("matches") or [], state.get("evidence") or []
+        profile = await run_in_threadpool(app.state.profiles.get, session, user_id)
+        mine = set(profile.confirmed_author_ids)
         return PostingResumeReview(
             **result.model_dump(), posting_id=posting.posting_id, posting_version=posting.version,
-            support=[support_for(edit, posting, matches, evidence) for edit in result.edits])
+            support=[support_for(edit, posting, matches, evidence, mine) for edit in result.edits])
