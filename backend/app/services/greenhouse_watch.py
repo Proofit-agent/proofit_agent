@@ -18,6 +18,7 @@ from backend.app.graph.orchestrator import Orchestrator
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.outbox import PostgresOutbox
 from backend.app.services.profiles import PostgresProfiles
+from backend.app.services.recommendations import BatchStats, recommend_all
 from backend.app.tools.greenhouse import list_postings
 from contracts import AgentResponse, AgentState, Decision, Event, EventType, Posting, hash_evidence
 
@@ -28,9 +29,43 @@ class EvaluationPending(Exception):
     """저장은 끝났고 다음 주기에 재평가해야 한다."""
 
 
-def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
-    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다."""
+# 맞춤 공고 추천에 쓸 시간. 승인 전 재평가와 남은 재평가를 마친 뒤 이 안에서만 새 사용자를 시작한다
+RECOMMEND_SECONDS = 120
+
+
+def record_work_alerts(conn, key: tuple[str, str], results: dict[str, dict]) -> None:
+    """Persist ACTIONs from work jobs for saved, current Greenhouse postings."""
+    for posting_id, response in results.items():
+        if response["decision"] != Decision.ACTION or not posting_id.startswith("greenhouse-"):
+            continue
+        version = next((cite["source_version"] for cite in response["citations"]
+                        if cite["source_type"] == "posting" and cite["source_id"] == posting_id), None)
+        if version is None:
+            continue
+        conn.execute("""
+            insert into proofit_private.greenhouse_alerts
+                (session_id,user_id,posting_id,version,company,position,reason)
+            select w.session_id,w.user_id,w.posting_id,w.evaluated_version,
+                   g.posting_json->>'company',g.posting_json->>'position',%s
+            from proofit_private.greenhouse_watches w
+            join proofit_private.greenhouse_postings g using (posting_id)
+            join proofit_private.sessions s using (session_id)
+            where w.session_id=%s and w.user_id=%s and w.posting_id=%s
+              and w.evaluated_version::text=%s
+              and g.posting_json->>'version'=%s
+              and s.expires_at>now()
+              and coalesce((g.posting_json->>'deadline')::timestamptz,'infinity')>now()
+            on conflict do nothing
+        """, (response["reason"], *key, posting_id, version, version))
+
+
+def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | None = None) -> int:
+    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다.
+
+    갱신한 원문은 fresh에 담는다. 맞춤 공고 추천은 여기서 하지 않고 recommend_fresh가 뒤에서 한다(#86 리뷰).
+    """
     failures = 0
+    fresh = fresh if fresh is not None else []
     configured = {name.strip().lower() for name in boards if name.strip()}
     with psycopg.connect(url, autocommit=True, prepare_threshold=None, connect_timeout=10) as conn:
         known = {row[0] for row in conn.execute("select posting_id from proofit_private.greenhouse_postings")}
@@ -47,10 +82,32 @@ def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
                     continue
                 try:
                     sync_posting(conn, source)
+                    fresh.append(source)
                 except Exception as error:
                     log.warning("공고 %s 수집 실패 (%s)", source.posting_id, type(error).__name__)
                     failures += 1
     return failures
+
+
+def recommend_fresh(url: str, fresh: list, seconds: float = RECOMMEND_SECONDS) -> int:
+    """수집한 원문으로 희망 조건을 정한 사용자의 맞춤 공고를 갱신한다. 실패 수를 돌려준다.
+
+    seconds가 지나면 새 사용자를 시작하지 않는다. 남은 사용자는 이력이 바뀌지 않아 다음 주기에 이어서 한다.
+    """
+    if not fresh:
+        return 0
+    stats = BatchStats()
+    try:
+        with db.pool(url, max_size=1) as pool:
+            for _ in recommend_all(pool, fresh, checked_at=datetime.now(timezone.utc), onboarded=True,
+                                   stats=stats, deadline=time.monotonic() + seconds):
+                pass
+    except Exception as error:
+        log.warning("추천 갱신 실패 (%s)", type(error).__name__)
+        return 1
+    if stats.deferred_users:
+        log.info("맞춤 공고 추천 %d명은 다음 주기로 넘김", stats.deferred_users)
+    return stats.failed_users
 
 
 class GreenhouseWatch:

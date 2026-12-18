@@ -21,6 +21,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Compass,
   SquarePen,
   UserRound,
   X,
@@ -34,6 +35,8 @@ import { ChatAction } from "../components/ChatAction";
 import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
+import { Discovery } from "../components/Discovery";
+
 const modes = {
   chat: ["대화", MessageSquareText, "무엇이든 물어보세요. 공고를 붙여넣거나 한 일을 적어도 돼요."],
   job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
@@ -42,6 +45,7 @@ const modes = {
   github: ["GitHub", GitBranch, "공개 GitHub 저장소 또는 커밋 주소를 입력하세요."],
 };
 const sections = {
+  discover: ["맞춤 공고", Compass],
   jobs: ["공고 찾기", Search],
   saved: ["저장한 공고", BookOpen],
   library: ["내 작업물", FolderOpen],
@@ -51,7 +55,7 @@ const sections = {
   reset: ["기록 초기화", RotateCcw],
 };
 const shortcuts = [
-  ["jobs", Search, "채용 공고 찾기", "수집된 공고 둘러보기"],
+  ["discover", Compass, "맞춤 공고", "희망 조건과 포트폴리오로 찾기"],
   ["til", NotebookPen, "작업 기록 추가", "보류한 공고 다시 검토하기"],
   ["portfolio", FileText, "포트폴리오 등록", "지원할 문장 준비하기"],
 ];
@@ -119,6 +123,7 @@ export default function Home() {
   const input = useRef(null),
     bottom = useRef(null);
   const pendingPosting = useRef(null);
+  const fromDiscovery = useRef(false);
   const runId = useRef(0),
     reading = useRef(0),
     session = useRef(null);
@@ -129,6 +134,7 @@ export default function Home() {
     setChat((old) => [...old, ...messages]);
   }
   function clear() {
+    fromDiscovery.current = false;
     pendingPosting.current = null;
     runId.current++;
     reading.current++;
@@ -221,6 +227,7 @@ export default function Home() {
         if (n !== runId.current) return;
         setChecking(false);
         setRetry(state.failed);
+        if (ids.length) void syncAlerts();
         if (results.length)
           append(
             { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
@@ -263,6 +270,7 @@ export default function Home() {
     }
   }
   function choose(key) {
+    fromDiscovery.current = panel === "discover" && key === "portfolio";
     setPrefill({});
     setMode(key);
     setPanel("");
@@ -272,6 +280,7 @@ export default function Home() {
     input.current?.focus();
   }
   function home() {
+    fromDiscovery.current = false;
     pendingPosting.current = null;
     setChat([]);
     setDrafts({});
@@ -313,7 +322,7 @@ export default function Home() {
   }
   function selectPosting(item) {
     task("공고를 확인하고 있어요.", async () => {
-      if (panel === "jobs" && !item.saved) {
+      if (["jobs", "discover"].includes(panel) && !item.saved) {
         await api(user + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
         setPosts(await api(user + "/postings"));
       }
@@ -408,7 +417,7 @@ export default function Home() {
         if (mode === "portfolio")
           append({
             note: result.changed
-              ? "포트폴리오를 저장했어요. 다음 문장 제안에 참고할게요."
+              ? "저장했어요. 맞춤 공고에서 희망 조건과 이 문서에 맞는 공고를 확인해 보세요."
               : "이미 같은 문서가 등록돼 있어요.",
           });
         else {
@@ -425,7 +434,8 @@ export default function Home() {
           }
         }
       }
-      setPanel("");
+      setPanel(mode === "portfolio" && fromDiscovery.current ? "discover" : "");
+      fromDiscovery.current = false;
       setText("");
       setMode("chat");
       setAuthors(null);
@@ -503,7 +513,7 @@ export default function Home() {
           <SquarePen />새 대화
           <Plus />
         </button>
-        <nav>{["jobs", "saved", "library", "outbox"].map(nav)}</nav>
+        <nav>{["discover", "jobs", "saved", "library", "outbox"].map(nav)}</nav>
         <div className="recent">
           <small>공고별 대화</small>
           {recent.length ? (
@@ -664,8 +674,8 @@ export default function Home() {
                 {shortcuts.map(([key, Icon, title, desc]) => (
                   <button
                     key={key}
-                    disabled={!!busy || (previewOnly && key === "jobs")}
-                    onClick={() => (key === "jobs" ? open(key) : choose(key))}
+                    disabled={!!busy || (!online && key === "discover")}
+                    onClick={() => (key === "discover" ? open(key) : choose(key))}
                   >
                     <span className={key}>
                       <Icon />
@@ -782,6 +792,9 @@ export default function Home() {
                 {mode === "job" ? "공고 분석하기" : mode === "github" ? "선택한 커밋 추가" : "저장하기"}
               </button>
             </form>
+          )}
+          {panel === "discover" && (
+            <Discovery busy={!!busy} save={selectPosting} portfolio={() => choose("portfolio")} browse={() => open("jobs")} />
           )}
           {panel === "guide" && (
             <>
