@@ -26,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { Flight } from "../components/Flight";
+import { openSession } from "../lib/api.mjs";
 import { Result } from "../components/Result";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
@@ -106,6 +107,7 @@ export default function Home() {
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState("");
   const [online, setOnline] = useState(null);
+  const [account, setAccount] = useState(null);
   const [posts, setPosts] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [items, setItems] = useState([]);
@@ -162,8 +164,8 @@ export default function Home() {
     setOnline(null);
     setProblem("");
     try {
-      session.current ??= api("/session", "POST");
-      await session.current;
+      session.current ??= openSession();
+      setAccount(await session.current);
       setPosts(await api(user + "/postings"));
       setOnline(true);
       syncAlerts().catch(() => {});
@@ -179,11 +181,27 @@ export default function Home() {
   }
   useEffect(() => {
     if (previewOnly) return;
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("proofit-auth") : null;
+    if (channel) channel.onmessage = () => window.location.reload();
+    function restore(event) {
+      if (event.persisted) window.location.reload();
+    }
+    window.addEventListener("pageshow", restore);
+    const login = new URLSearchParams(window.location.search).get("login");
+    if (login) {
+      window.history.replaceState(null, "", "/");
+      if (login === "failed") setPanel("loginFailed");
+      if (login === "success" || login === "logout") channel?.postMessage("changed");
+    }
     start();
     const timer = setInterval(() => {
       if (!document.hidden) syncAlerts().catch(() => {});
     }, 15000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      channel?.close();
+      window.removeEventListener("pageshow", restore);
+    };
   }, []);
   useEffect(() => {
     if (!checking) return;
@@ -507,14 +525,14 @@ export default function Home() {
         </div>
         <nav className="bottom">
           {nav("guide")}
-          {nav("reset")}
+          {!account?.label && nav("reset")}
         </nav>
         <div className="profile">
           <span>
             <UserRound />
           </span>
           <div>
-            게스트<small>개인 워크스페이스</small>
+            {account?.label || "게스트"}<small>{account?.label ? "내 계정" : "이 브라우저에서만 저장"}</small>
           </div>
         </div>
       </aside>
@@ -526,6 +544,9 @@ export default function Home() {
           <div className="mainTitle">
             <span>Proofit</span> 커리어 코치
           </div>
+          <button className="account" disabled={!!busy} onClick={() => open("account")}>
+            {account?.label ? "내 계정" : "로그인"}
+          </button>
           <button
             className="icon bell"
             onClick={() => open("alerts")}
@@ -663,11 +684,39 @@ export default function Home() {
       {panel && (
         <Dialog
           title={
+            (panel === "account" || panel === "loginFailed" ? (account?.label ? "내 계정" : "Proofit 로그인") : null) ||
             sections[panel]?.[0] ||
             (panel === "add" ? "작업물 추가" : panel === "modes" ? "무엇을 입력할까요?" : modeLabel)
           }
           close={close}
         >
+          {(panel === "account" || panel === "loginFailed") && (
+            <div className="accountSheet">
+              {panel === "loginFailed" && <p role="alert">로그인을 완료하지 못했어요. 같은 브라우저에서 다시 시도해 주세요.</p>}
+              {account?.label ? (
+                <>
+                  <strong>{account.label}</strong>
+                  <p>로그아웃해도 계정에 저장한 공고와 작업물은 유지돼요. 이 브라우저의 게스트 기록으로 돌아갑니다.</p>
+                  <button className="primary" disabled={!!busy} onClick={() => task("로그아웃 중", async () => {
+                    await api("/auth/logout", "POST");
+                    window.location.replace("/?login=logout");
+                  })}>이 기기에서 로그아웃</button>
+                </>
+              ) : (
+                <>
+                  <p>저장한 공고와 작업물을 다른 기기에서도 이어서 확인하세요. 처음 로그인하면 계정이 만들어져요.</p>
+                  <button className="primary" disabled={!account?.enabled || !!busy}
+                    onClick={() => task("Google로 이동 중", async () => {
+                      const { url } = await api("/auth/google", "POST");
+                      window.location.assign(url);
+                    })}>Google로 계속하기</button>
+                  {!account?.enabled && <small>지금은 게스트로만 이용할 수 있어요.</small>}
+                  <button className="plain" onClick={close}>게스트로 계속하기</button>
+                  <small>게스트 기록은 계정에 합쳐지지 않아요. 이동하면 작성 중인 초안은 사라집니다.</small>
+                </>
+              )}
+            </div>
+          )}
           {["modes", "add"].includes(panel) &&
             Object.entries(modes)
               .filter(([k]) => k !== "chat" || panel === "modes")

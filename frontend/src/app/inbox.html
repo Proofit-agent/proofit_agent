@@ -45,6 +45,8 @@ const base = "/api/users/" + encodeURIComponent(user);
 let showingJobs = false;
 let unread = "";
 let listRevision = 0, badgeRevision = 0;
+// 처음 연 계정의 context를 모든 요청에 붙인다. 다른 탭에서 계정이 바뀌면 서버가 401로 거절해 새 계정에 쓰지 않는다
+let context = null;
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -53,11 +55,12 @@ function element(tag, text) {
 }
 
 async function request(url, method = "GET") {
-  const response = await fetch(url, {method, cache:"no-store"});
+  const response = await fetch(url, {method, cache:"no-store", headers: context ? {"X-Proofit-Context": context} : {}});
   if (response.status === 401) {
     byId("list").replaceChildren();
     byId("detail").replaceChildren();
-    throw Error("세션이 끝났어요. 페이지를 새로 열어 주세요.");
+    const error = await response.json().catch(() => ({}));
+    throw Error(typeof error.detail === "string" ? error.detail : "세션이 끝났어요. 페이지를 새로 열어 주세요.");
   }
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
@@ -153,7 +156,14 @@ function tab(jobs) {
 function report(error) { byId("status").textContent = error.message; }
 byId("jobs").onclick = () => tab(true);
 byId("alerts").onclick = () => tab(false);
-request("/api/session", "POST").then(() => {
+// 채팅 홈과 같이, 다른 탭에서 로그인·로그아웃하거나 뒤로 가기로 이전 화면이 복원되면 새 계정으로 다시 연다
+const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("proofit-auth") : null;
+if (channel) channel.onmessage = () => location.reload();
+window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });
+request("/api/auth/me").then(account => {
+  context = account.context;
+  return request("/api/session", "POST");
+}).then(() => {
   tab(false);
   setInterval(() => refresh().catch(report), 15000);
 }).catch(report);

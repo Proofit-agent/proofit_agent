@@ -22,7 +22,6 @@ from fastapi.responses import FileResponse, JSONResponse
 from psycopg_pool import PoolTimeout
 
 from backend.app import db
-from backend.app.api import COOKIE
 from backend.app.api.live import create_live_app, live_agents
 from backend.app.api.work_jobs import hold
 from backend.app.services.greenhouse_watch import EvaluationPending, GreenhouseWatch, collect
@@ -147,7 +146,15 @@ def create_app(*, serverless=False) -> FastAPI:
         if request.method == "PUT" and "/postings/greenhouse-" in path:
             return JSONResponse({"detail": "Greenhouse 공고는 원본에서 갱신합니다."}, status_code=409)
         approval = APPROVAL.fullmatch(path) if request.method == "POST" else None
-        session_id = request.cookies.get(COOKIE)
+        try:
+            session_id = await asyncio.to_thread(app.state.resolve_session, request) if approval else None
+        except HTTPException as error:
+            return JSONResponse({"detail": error.detail}, status_code=error.status_code,
+                                headers={"Cache-Control": "no-store"})
+        except (PoolTimeout, psycopg.OperationalError):
+            # 로그인 확인은 DB를 읽는다. 미들웨어 예외는 앱의 PoolTimeout 처리기를 거치지 않으니 같은 503을 직접 돌려준다
+            return JSONResponse({"detail": "요청이 많아요. 잠시 후 다시 시도해 주세요."}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
         watch = getattr(app.state, "watch", None)
         if approval and session_id and serverless and watch is None:
             # 시작 단계(lifespan)가 돌지 않았다. 바뀐 공고 확인 없이 승인하면 이전 버전 문장이 제출될 수 있어 막는다
