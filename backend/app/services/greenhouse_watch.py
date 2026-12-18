@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 import httpx
 import psycopg
+from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from backend.app import db
@@ -17,8 +18,10 @@ from backend.app.agents.posting_changes import changed_requirement_ids
 from backend.app.graph.orchestrator import Orchestrator
 from backend.app.services.developer_jobs import BOARDS, eligible
 from backend.app.services.greenhouse_sync import sync_posting
+from backend.app.services.judgment_changes import judgment_changes
 from backend.app.services.outbox import PostgresOutbox
 from backend.app.services.profiles import PostgresProfiles
+from backend.app.services.recommendations import BatchStats, recommend_all
 from backend.app.tools.greenhouse import list_postings
 from contracts import AgentResponse, AgentState, Decision, Event, EventType, Posting, hash_evidence
 
@@ -29,9 +32,17 @@ class EvaluationPending(Exception):
     """저장은 끝났고 다음 주기에 재평가해야 한다."""
 
 
-def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
-    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다."""
+# 맞춤 공고 추천에 쓸 시간. 승인 전 재평가와 남은 재평가를 마친 뒤 이 안에서만 새 사용자를 시작한다
+RECOMMEND_SECONDS = 120
+
+
+def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | None = None) -> int:
+    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다.
+
+    갱신한 원문은 fresh에 담는다. 맞춤 공고 추천은 여기서 하지 않고 recommend_fresh가 뒤에서 한다(#86 리뷰).
+    """
     failures = 0
+    fresh = fresh if fresh is not None else []
     configured = {name.strip().lower() for name in boards if name.strip()}
     with psycopg.connect(url, autocommit=True, prepare_threshold=None, connect_timeout=10) as conn:
         known = set()
@@ -54,10 +65,32 @@ def collect(url: str, client: httpx.Client, boards: list[str]) -> int:
                     continue
                 try:
                     sync_posting(conn, source)
+                    fresh.append(source)
                 except Exception as error:
                     log.warning("공고 %s 수집 실패 (%s)", source.posting_id, type(error).__name__)
                     failures += 1
     return failures
+
+
+def recommend_fresh(url: str, fresh: list, seconds: float = RECOMMEND_SECONDS) -> int:
+    """수집한 원문으로 희망 조건을 정한 사용자의 맞춤 공고를 갱신한다. 실패 수를 돌려준다.
+
+    seconds가 지나면 새 사용자를 시작하지 않는다. 남은 사용자는 이력이 바뀌지 않아 다음 주기에 이어서 한다.
+    """
+    if not fresh:
+        return 0
+    stats = BatchStats()
+    try:
+        with db.pool(url, max_size=1) as pool:
+            for _ in recommend_all(pool, fresh, checked_at=datetime.now(timezone.utc), onboarded=True,
+                                   stats=stats, deadline=time.monotonic() + seconds):
+                pass
+    except Exception as error:
+        log.warning("추천 갱신 실패 (%s)", type(error).__name__)
+        return 1
+    if stats.deferred_users:
+        log.info("맞춤 공고 추천 %d명은 다음 주기로 넘김", stats.deferred_users)
+    return stats.failed_users
 
 
 class GreenhouseWatch:
@@ -124,7 +157,7 @@ class GreenhouseWatch:
             """, (session_id, user_id)).fetchall()
 
     def evaluate(self, session_id: str, user_id: str, posting_id: str, *, save=False) -> AgentResponse | None:
-        """최초 저장은 즉시 결과를 반환한다. 이후 정정으로 생긴 ACTION만 알림을 남긴다."""
+        """최초 저장은 즉시 결과를 반환한다. 이후 정정으로 요건 판단이 바뀌었거나 ACTION이면 알림을 남긴다."""
         key = (session_id, user_id, posting_id)
         with db._locked(self.locks, session_id, db.thread_id(*key)):
             with self.connections.connection() as conn:
@@ -157,7 +190,7 @@ class GreenhouseWatch:
                 # 체크포인트 기록 후 알림 트랜잭션 전에 중단된 경우 모델을 다시 호출하지 않는다.
                 if previous != posting:
                     raise ValueError("저장된 공고와 Greenhouse 버전이 충돌합니다.")
-                response = state["response"]
+                response, changes = state["response"], None  # 이전 상태는 이미 덮였다. ACTION일 때만 알린다
             else:
                 profile = self.profiles.get(session_id, user_id)
                 event = Event(event_id=f"greenhouse-{posting.version}", type=EventType.POSTING_RECEIVED,
@@ -165,24 +198,47 @@ class GreenhouseWatch:
                               posting_version=posting.version, evidence_hash=hash_evidence(profile.evidence),
                               received_at=datetime.now(timezone.utc))
                 response = graph.handle(event)
-                done = (graph.state(*key) or {}).get("done_posting")
+                after = graph.state(*key) or {}
+                done = after.get("done_posting")
+                changes = judgment_changes(state, after)
                 if done != posting:
                     # 에이전트 실패로 되돌린 HOLD는 처리 완료가 아니다.
                     raise EvaluationPending("다음 수집 주기에 공고를 다시 평가합니다.")
             with self.connections.connection() as conn, conn.transaction():
                 conn.execute("update proofit_private.greenhouse_watches set evaluated_version=%s "
                              "where session_id=%s and user_id=%s and posting_id=%s", (posting.version, *key))
-                if watch["evaluated_version"] and response.decision == Decision.ACTION:
-                    conn.execute("""
-                        insert into proofit_private.greenhouse_alerts
-                            (session_id,user_id,posting_id,version,company,position,reason)
-                        select %s,%s,%s,%s,%s,%s,%s from proofit_private.sessions
-                        where session_id=%s and expires_at > now()
-                          and coalesce(%s::timestamptz,'infinity') > now()
-                        on conflict do nothing
-                    """, (*key, posting.version, posting.company, posting.position,
-                          response.reason, session_id, posting.deadline))
+                if watch["evaluated_version"] and (changes or response.decision == Decision.ACTION):
+                    self._alert(conn, key, posting, response, changes, cause="posting")
             return response
+
+    @staticmethod
+    def _alert(conn, key: tuple[str, str, str], posting: Posting, response: AgentResponse, changes: dict | None,
+               *, cause: str) -> None:
+        """저장한(구독 중인) 공고에만 사건마다 한 번 남긴다. 끝난 세션과 마감된 공고는 건너뛴다."""
+        conn.execute("""
+            insert into proofit_private.greenhouse_alerts
+                (session_id,user_id,posting_id,version,event_id,cause,company,position,reason,decision,changes)
+            select w.session_id,w.user_id,w.posting_id,%s,%s,%s,%s,%s,%s,%s,%s
+            from proofit_private.greenhouse_watches w join proofit_private.sessions s using (session_id)
+            where w.session_id=%s and w.user_id=%s and w.posting_id=%s and s.expires_at > now()
+              and coalesce(%s::timestamptz,'infinity') > now()
+            on conflict do nothing
+        """, (posting.version, response.event_id, cause, posting.company, posting.position, response.reason,
+              response.decision.value, Jsonb(changes or {}), *key, posting.deadline))
+
+    def reassessed(self, event: Event, before: AgentState, after: AgentState, response: AgentResponse) -> None:
+        """작업물 추가로 다시 본 보류 공고(SavedPostings.reassess)에서 요건 판단이 바뀌었으면 알린다.
+
+        저장하지 않은 공고나 붙여넣은 공고는 구독이 없어 남지 않는다. 대화 잠금 안에서 부른다.
+        """
+        if not event.posting_id.startswith("greenhouse-") or not (changes := judgment_changes(before, after)):
+            return
+        posting = after.get("done_posting") or after.get("posting")
+        if not posting:
+            return
+        with self.connections.connection() as conn:
+            self._alert(conn, (event.session_id, event.user_id, event.posting_id), posting, response, changes,
+                        cause="work")
 
     def stale(self, session_id: str, user_id: str, posting_id: str, conn=None) -> bool:
         """수집한 최신 버전을 이 대화가 아직 평가하지 않았으면 True다.
@@ -244,7 +300,8 @@ class GreenhouseWatch:
     def alerts(self, session_id: str, user_id: str) -> list[dict]:
         with self.connections.connection() as conn:
             return conn.execute("""
-                select id, posting_id, company, position, version, reason, created_at, read_at
+                select id, posting_id, company, position, version, cause, reason, decision, changes,
+                       created_at, read_at
                 from proofit_private.greenhouse_alerts
                 where session_id=%s and user_id=%s order by id desc
             """, (session_id, user_id)).fetchall()

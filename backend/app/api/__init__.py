@@ -157,6 +157,8 @@ def create_app(orchestrator, outbox, sessions: Sessions, *, secure_cookie: bool 
             raise HTTPException(404, "대화를 찾을 수 없어요.")
         return state
 
+    app.state.conversation_state = conversation_state
+
     @app.get("/api/conversations/{user_id}/{posting_id}")
     def conversation(session_id: Session, user_id: str, posting_id: str) -> Conversation:
         state = conversation_state(session_id, user_id, posting_id)

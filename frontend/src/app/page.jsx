@@ -21,18 +21,23 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Compass,
   SquarePen,
   UserRound,
   X,
 } from "lucide-react";
+import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
+import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { ChatAction } from "../components/ChatAction";
 import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
+
+import { Discovery } from "../components/Discovery";
 
 const modes = {
   chat: ["대화", MessageSquareText, "무엇이든 물어보세요. 공고를 붙여넣거나 한 일을 적어도 돼요."],
@@ -42,6 +47,7 @@ const modes = {
   github: ["GitHub", GitBranch, "공개 GitHub 저장소 또는 커밋 주소를 입력하세요."],
 };
 const sections = {
+  discover: ["맞춤 공고", Compass],
   jobs: ["공고 찾기", Search],
   saved: ["저장한 공고", BookOpen],
   library: ["내 작업물", FolderOpen],
@@ -51,7 +57,7 @@ const sections = {
   reset: ["기록 초기화", RotateCcw],
 };
 const shortcuts = [
-  ["jobs", Search, "채용 공고 찾기", "수집된 공고 둘러보기"],
+  ["discover", Compass, "맞춤 공고", "희망 조건과 포트폴리오로 찾기"],
   ["til", NotebookPen, "작업 기록 추가", "보류한 공고 다시 검토하기"],
   ["portfolio", FileText, "포트폴리오 등록", "지원할 문장 준비하기"],
 ];
@@ -116,9 +122,14 @@ export default function Home() {
   const [retry, setRetry] = useState(false);
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
+  // false: 닫힘, true: 공고도 붙여넣는 진단, 공고 객체: 저장 공고 상세에서 연 진단(#113)
+  const [resumeOpen, setResumeOpen] = useState(false);
+  const resumeSaved = typeof resumeOpen === "object" ? resumeOpen : null;
+  const resumeAnchor = useRef(null);
   const input = useRef(null),
     bottom = useRef(null);
   const pendingPosting = useRef(null);
+  const fromDiscovery = useRef(false);
   const runId = useRef(0),
     reading = useRef(0),
     session = useRef(null);
@@ -129,8 +140,10 @@ export default function Home() {
     setChat((old) => [...old, ...messages]);
   }
   function clear() {
+    fromDiscovery.current = false;
     pendingPosting.current = null;
     runId.current++;
+    // 세션이 끝나도(401) 진단 폼에 붙여 넣은 이력서와 공고는 남긴다. 다시 시도할 수 있게 한다.
     reading.current++;
     setChat([]);
     setAlerts([]);
@@ -221,6 +234,7 @@ export default function Home() {
         if (n !== runId.current) return;
         setChecking(false);
         setRetry(state.failed);
+        if (ids.length) void syncAlerts();
         if (results.length)
           append(
             { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
@@ -243,7 +257,8 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [checking]);
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "end" });
+    if (chat.at(-1)?.resume) resumeAnchor.current?.scrollIntoView({ block: "start" });
+    else bottom.current?.scrollIntoView({ block: "end" });
   }, [chat, checking]);
 
   async function task(label, fn) {
@@ -263,6 +278,7 @@ export default function Home() {
     }
   }
   function choose(key) {
+    fromDiscovery.current = panel === "discover" && key === "portfolio";
     setPrefill({});
     setMode(key);
     setPanel("");
@@ -272,8 +288,10 @@ export default function Home() {
     input.current?.focus();
   }
   function home() {
+    fromDiscovery.current = false;
     pendingPosting.current = null;
     setChat([]);
+    setResumeOpen(false);
     setDrafts({});
     setSide(false);
     setPanel("");
@@ -313,7 +331,7 @@ export default function Home() {
   }
   function selectPosting(item) {
     task("공고를 확인하고 있어요.", async () => {
-      if (panel === "jobs" && !item.saved) {
+      if (["jobs", "discover"].includes(panel) && !item.saved) {
         await api(user + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
         setPosts(await api(user + "/postings"));
       }
@@ -408,7 +426,7 @@ export default function Home() {
         if (mode === "portfolio")
           append({
             note: result.changed
-              ? "포트폴리오를 저장했어요. 다음 문장 제안에 참고할게요."
+              ? "저장했어요. 맞춤 공고에서 희망 조건과 이 문서에 맞는 공고를 확인해 보세요."
               : "이미 같은 문서가 등록돼 있어요.",
           });
         else {
@@ -425,7 +443,8 @@ export default function Home() {
           }
         }
       }
-      setPanel("");
+      setPanel(mode === "portfolio" && fromDiscovery.current ? "discover" : "");
+      fromDiscovery.current = false;
       setText("");
       setMode("chat");
       setAuthors(null);
@@ -478,6 +497,20 @@ export default function Home() {
   const visible = list.filter((i) =>
     [i.company, i.position].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
   );
+  function reviewResume(fields) {
+    const current = runId.current;
+    const saved = resumeSaved;
+    task("이력서와 공고를 대조하고 있어요.", async () => {
+      const review = saved
+        ? await api(conversation(saved.posting_id) + "/resume-review", "POST", fields)
+        : await api("/tools/resume-review", "POST", fields);
+      if (current !== runId.current) return;
+      const mine = saved ? `${saved.company} ${saved.position} 공고로 이력서 진단 요청` : "지원 공고에 맞춰 이력서 진단 요청";
+      append({ mine }, { resume: review });
+      setResumeOpen(false);
+    });
+  }
+
   const recent = posts.slice(0, 5);
   const nav = (key) => {
     const [name, Icon] = sections[key];
@@ -503,7 +536,7 @@ export default function Home() {
           <SquarePen />새 대화
           <Plus />
         </button>
-        <nav>{["jobs", "saved", "library", "outbox"].map(nav)}</nav>
+        <nav>{["discover", "jobs", "saved", "library", "outbox"].map(nav)}</nav>
         <div className="recent">
           <small>공고별 대화</small>
           {recent.length ? (
@@ -558,7 +591,7 @@ export default function Home() {
           </button>
         </header>
         <div className={chat.length ? "stage active" : "stage"}>
-          {!chat.length ? (
+          {!chat.length ? !resumeOpen && (
             <div className="welcome">
               <Flight />
               <h1>
@@ -575,8 +608,19 @@ export default function Home() {
           ) : (
             <div className="thread" aria-live="polite">
               {chat.map((m, i) =>
-                m.data ? (
-                  <Result key={i} data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
+                m.resume ? (
+                  <ResumeReviewResult key={i} review={m.resume}
+                    anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
+                ) : m.data ? (
+                  <Fragment key={i}>
+                    <Result data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
+                    {m.data.posting && (
+                      <button className="resumeEntry" disabled={!online || !!busy}
+                        onClick={() => setResumeOpen(m.data.posting)}>
+                        <FileText aria-hidden="true" /> 이 공고로 이력서 진단
+                      </button>
+                    )}
+                  </Fragment>
                 ) : (
                   <Fragment key={i}>
                     <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>{m.mine || m.note}</div>
@@ -622,7 +666,15 @@ export default function Home() {
                 재평가 다시 시도
               </button>
             )}
-            <div className="composer">
+            {resumeOpen ? (
+              <ResumeReviewForm key={resumeSaved?.posting_id || "paste"} saved={resumeSaved} busy={!!busy}
+                onSubmit={reviewResume} onCancel={() => setResumeOpen(false)} />
+            ) : (
+              <button className="resumeEntry" disabled={!online || !!busy} onClick={() => setResumeOpen(true)}>
+                <FileText aria-hidden="true" /> 이력서 진단
+              </button>
+            )}
+            <div className="composer" hidden={resumeOpen}>
               <textarea
                 ref={input}
                 aria-label={modeLabel}
@@ -659,13 +711,13 @@ export default function Home() {
                 </button>
               </div>
             </div>
-            {!chat.length && (
+            {!chat.length && !resumeOpen && (
               <div className="shortcuts">
                 {shortcuts.map(([key, Icon, title, desc]) => (
                   <button
                     key={key}
-                    disabled={!!busy || (previewOnly && key === "jobs")}
-                    onClick={() => (key === "jobs" ? open(key) : choose(key))}
+                    disabled={!!busy || (!online && key === "discover")}
+                    onClick={() => (key === "discover" ? open(key) : choose(key))}
                   >
                     <span className={key}>
                       <Icon />
@@ -783,6 +835,9 @@ export default function Home() {
               </button>
             </form>
           )}
+          {panel === "discover" && (
+            <Discovery busy={!!busy} save={selectPosting} portfolio={() => choose("portfolio")} browse={() => open("jobs")} />
+          )}
           {panel === "guide" && (
             <>
               <ol>
@@ -808,6 +863,7 @@ export default function Home() {
                   task("초기화하는 중", async () => {
                     await api("/session", "DELETE");
                     clear();
+                    setResumeOpen(false);
                     session.current = null;
                     await start();
                   })
@@ -876,7 +932,7 @@ export default function Home() {
                         {i.company} · {i.position}
                         <small>
                           {panel === "alerts"
-                            ? (i.read_at ? "읽음 · " : "새 소식 · ") + i.reason
+                            ? (i.read_at ? "읽음 · " : "새 소식 · ") + alertInfo(i).cause
                             : panel === "jobs" && !i.saved
                               ? "저장하고 분석하기"
                               : "대화 열기"}
@@ -884,6 +940,7 @@ export default function Home() {
                       </span>
                       <ChevronRight />
                     </button>
+                    {panel === "alerts" && <AlertChanges alert={i} />}
                     {panel === "jobs" && i.source_url?.startsWith("https://") && (
                       <a href={i.source_url} rel="noopener noreferrer" target="_blank">
                         원문 보기 ↗
@@ -897,6 +954,33 @@ export default function Home() {
           {pending}
           {tip}
         </Dialog>
+      )}
+    </div>
+  );
+}
+
+// 알림 한 건에서 판단이 바뀐 요건과 이유(#111). 판단 자체는 적합도 검증이 내리고, 여기서는 이전·이후만 보인다
+function AlertChanges({ alert }) {
+  const info = alertInfo(alert);
+  return (
+    <div className="alertChanges">
+      <p>
+        {info.decision && <strong>{info.decision} · </strong>}
+        {alert.reason}
+      </p>
+      {info.requirements.length > 0 && (
+        <ul>
+          {info.requirements.map((r) => (
+            <li key={r.key}>
+              <span>{r.text}</span>
+              <small>
+                {r.before} → {r.after}
+                {r.postingChanged && " · 공고 문구가 바뀜"}
+              </small>
+              {r.note && <small className="note">{r.note}</small>}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

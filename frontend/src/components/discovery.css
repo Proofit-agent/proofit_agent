@@ -1,0 +1,26 @@
+.discovery label {
+  display: block;
+  margin: 14px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.discovery input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 11px 13px;
+  border: 1px solid #ccc9db;
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.discovery small { display: block; color: #62637a; }
+.discovery article { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
+.discovery h3 { margin: 4px 0; }
+.discovery dl { background: #f6f5fc; border-radius: 14px; padding: 15px; }
+.discovery dt { color: #5541b4; font-weight: 650; font-size: 13px; }
+.discovery dd { margin: 2px 0 13px; white-space: pre-wrap; }
+.discovery dd:last-child { margin: 0; }
+.discoveryActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.discoveryActions button:not(.primary), .discovery a { color: #5740c9; font-size: 14px; min-height: 40px; }
+.discovery [role=alert] { color: #a42343; }
