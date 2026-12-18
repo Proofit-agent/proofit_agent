@@ -46,16 +46,102 @@ class FakeLLM:
         return answer
 
 
-def d9_state(preparation=Preparation(), cited=("RAG-CHUNK", "RAG-TABLE")):
-    """예제 D9: edu-ai-service V1에서 청킹·표 복원 커밋이 확인된 뒤의 상태."""
-    return {"run_id": "r1", "posting": _posting("edu-ai-service", 1), "preparation": preparation,
+def d9_state(preparation=Preparation(), cited=("RAG-CHUNK", "RAG-TABLE"), judged=("rag-pipeline", "python-llm-api")):
+    """예제 D9: edu-ai-service V1에서 청킹·표 복원 커밋이 확인된 뒤의 상태.
+
+    judged는 적합도 검증이 이번 사건에서 다시 판단해 공고 인용(location=요건 ID)으로 남긴 요건이다."""
+    posting = _posting("edu-ai-service", 1)
+    texts = {r.requirement_id: r.text for r in posting.requirements}
+    return {"run_id": "r1", "posting": posting, "preparation": preparation,
             "matches": [RequirementMatch(**m) for m in EXPECTED["pack_for_D9"]["matches"]],
             "evidence": [ITEMS["TEAM-README"], ITEMS["RAG-CHUNK"], ITEMS["RAG-TABLE"]],
-            "citations": [Citation(source_type=SourceType.EVIDENCE, source_id=i, source_version=ITEMS[i].version,
-                                   location=ITEMS[i].location, quote=ITEMS[i].excerpt.splitlines()[0]) for i in cited]}
+            "citations": [Citation(source_type=SourceType.POSTING, source_id=posting.posting_id,
+                                   source_version=str(posting.version), location=i, quote=texts[i]) for i in judged]
+            + [Citation(source_type=SourceType.EVIDENCE, source_id=i, source_version=ITEMS[i].version,
+                        location=ITEMS[i].location, quote=ITEMS[i].excerpt.splitlines()[0]) for i in cited]}
 
 
 class WritePackTest(unittest.TestCase):
+    def test_shared_verb_alone_is_not_a_match(self):
+        state = d9_state()
+        for req in state["posting"].requirements:
+            if req.requirement_id in ("rag-pipeline", "python-llm-api"):
+                req.text = "설문 분석 경험"
+        pack = write_pack(state, "매출 분석을 맡았습니다.", FakeLLM(draft()))
+        self.assertEqual(pack.sentence.before, "")
+
+    def test_cited_personal_quote_breaks_tie(self):
+        state = d9_state()
+        state["citations"][0] = state["citations"][0].model_copy(update={"quote": "제품 설명서 청킹"})
+        line = "RAG 제품 설명서 청킹을 맡았습니다."
+        pack = write_pack(state, "RAG 챗봇을 만들었습니다. " + line, FakeLLM(draft()))
+        self.assertEqual(pack.sentence.before, line)
+
+    def test_long_portfolio_does_not_grow_prompt_or_change_original(self):
+        line = "ＲＡＧ  검색과 전처리를 맡았습니다."
+        prefix = "상품 사진을 촬영했습니다. "
+        text = prefix + line + " 다른 업무도 했습니다.\n"
+        text += "가" * (30000 - len(text))
+        short, long = FakeLLM(draft()), FakeLLM(draft())
+        write_pack(d9_state(), line, short)
+        pack = write_pack(d9_state(), text, long)
+        self.assertEqual(pack.sentence.before, line)
+        self.assertIn(pack.sentence.before, text)
+        self.assertEqual(short.calls, long.calls)
+
+    def test_no_matching_sentence_means_new_sentence(self):
+        for text in ("상품 촬영 경험이 있습니다. 팀 프로젝트를 진행했습니다.",
+                     "RAG " + "가" * 297 + ".", "# RAG 검색\n- 상품 사진을 촬영했습니다.", ""):
+            with self.subTest(text=text[:12]):
+                llm = FakeLLM(draft())
+                pack = write_pack(d9_state(), text, llm)
+                self.assertEqual(pack.sentence.before, "")
+                self.assertIn("<before>\n\n</before>", llm.calls[0][1][1])
+
+    def test_skip_completed_and_question_only_requirements(self):
+        text = "RAG 검색 구조를 구축했습니다. Python으로 API를 만들었습니다."
+        state = split_state(Preparation(document_done=["rag-pipeline"]))
+        pack = write_pack(state, text, FakeLLM(draft(ids=("RAG-TABLE",))))
+        self.assertEqual(pack.sentence.before, "Python으로 API를 만들었습니다.")
+        llm = FakeLLM(draft())
+        write_pack(d9_state(Preparation(document_done=["python-llm-api", "rag-pipeline"])), text, llm)
+        self.assertIn("<before>\n\n</before>", llm.calls[0][1][1])
+
+    def test_only_selected_sentence_can_supply_numbers(self):
+        llm = FakeLLM(draft(after="RAG 검색 정확도를 87% 개선했습니다."), draft())
+        pack = write_pack(d9_state(), "판매량이 87% 늘었습니다. " + BEFORE, llm)
+        self.assertEqual(pack.sentence.before, BEFORE)
+        self.assertEqual(pack.sentence.after, AFTER)
+        self.assertEqual(len(llm.calls), 2)
+
+    def test_portfolio_only_number_is_not_a_verified_result(self):
+        """포트폴리오에만 있는 87%는 근거 ID가 달린 after에 옮길 수 없다. before는 원문 그대로 보여 준다."""
+        before = "RAG 청킹으로 정확도를 87% 개선했습니다."
+        llm = FakeLLM(draft(after="RAG 청킹을 적용 모델 기준으로 나눠 정확도를 87% 개선했습니다."), draft())
+        pack = write_pack(d9_state(), before, llm)
+        self.assertEqual(pack.sentence.before, before)
+        self.assertEqual(pack.sentence.after, AFTER)
+        self.assertEqual(len(llm.calls), 2)
+        self.assertIn("87", llm.calls[1][-1][1])  # 다시 물을 때 이유를 알려 준다
+
+    def test_number_must_come_from_the_cited_evidence(self):
+        """320은 RAG-CHUNK에만 있다. 쓸 수 있는 근거여도 after가 RAG-TABLE만 달았다면 쓸 수 없다."""
+        after = "설명서 320쪽처럼 모델군 제목이 바뀌는 곳에서 청킹을 나눴습니다."
+        llm = FakeLLM(draft(after=after, ids=("RAG-TABLE",)), draft(after=after, ids=("RAG-CHUNK",)))
+        pack = write_pack(d9_state(), BEFORE, llm)
+        self.assertEqual(pack.sentence.evidence_ids, ["RAG-CHUNK"])
+        self.assertEqual(len(llm.calls), 2)
+
+    def test_sentences_without_space_are_split(self):
+        """붙여 넣으며 띄어쓰기가 빠져도 무관한 문장은 before와 모델 입력에 들어가지 않는다."""
+        llm = FakeLLM(draft())
+        pack = write_pack(d9_state(), "RAG 검색을 구현했습니다.행사 배너도 만들었습니다.", llm)
+        self.assertEqual(pack.sentence.before, "RAG 검색을 구현했습니다.")
+        self.assertNotIn("배너", llm.calls[0][1][1])
+        for kept in ("Node.js 3.5 버전으로 RAG 검색을 구현했습니다.", "RAG 검색 정확도를 0.82로 측정했습니다."):
+            with self.subTest(kept=kept):
+                self.assertEqual(write_pack(d9_state(), kept, FakeLLM(draft())).sentence.before, kept)
+
     def test_pack_from_model_answer(self):
         llm = FakeLLM(draft())
         pack = write_pack(d9_state(), BEFORE, llm)
@@ -71,8 +157,10 @@ class WritePackTest(unittest.TestCase):
         state = d9_state()
         state["matches"] = [m.model_copy(update={"status": MatchStatus.SELF_REPORTED})
                             if m.status == MatchStatus.UNVERIFIED else m for m in state["matches"]]
-        pack = write_pack(state, BEFORE, FakeLLM(draft(gap_id=None, gap=None)))
+        llm = FakeLLM(draft(gap_id=None, gap=None))
+        pack = write_pack(state, BEFORE, llm)
         self.assertEqual((pack.gap, pack.gap_requirement_id), (None, None))
+        self.assertIn("<need>after, questions</need>", llm.calls[0][1][1])  # 후보가 없으면 보완점을 요청하지 않는다
 
     def test_gap_candidates_need_a_fit_result(self):
         """적합도 결과(matches)에 없는 필수 요건은 보완점 후보가 아니다. 팩은 matches에 있는 요건만 가리킨다."""
@@ -112,6 +200,8 @@ class WritePackTest(unittest.TestCase):
         self.assertIn("- vector-db: 벡터 DB에 자료를 넣고 검색하는 기능을 구축한 경험 (적합도 검증 메모: 팀 README", candidates)
         self.assertNotIn("rag-pipeline", candidates)  # 근거가 확인된 요건은 후보가 아니다
         self.assertNotIn("teaching", candidates)  # 우대 요건은 후보가 아니다
+        # 보완점 후보가 있으면 보완점도 요청한다. 빠지면 모델이 비워 두고 재시도하게 된다(#106)
+        self.assertIn("<need>after, questions, gap</need>", body)
 
     def test_finished_preparation_is_not_offered_again(self):
         """S05: 문서가 끝났으면 질문만, 연습이 끝났으면 문장만 만든다."""
@@ -233,6 +323,49 @@ class ReviewFixTest(unittest.TestCase):
         llm = FakeLLM(bad, draft())
         write_pack(d9_state(), BEFORE, llm)
         self.assertEqual(llm.calls[1][-2], ("ai", bad.model_dump_json()))
+
+
+class JudgedRequirementsTest(unittest.TestCase):
+    """#99: 대비 팩은 적합도 검증이 이번 사건에서 다시 판단한 요건(공고 인용)만 다룬다."""
+
+    def test_shared_evidence_does_not_pull_in_other_requirements(self):
+        """같은 근거가 붙은 python-llm-api는 이번에 판단하지 않았으니 문장·질문 대상이 아니다."""
+        state = d9_state(judged=("rag-pipeline",))
+        texts = {r.requirement_id: r.text for r in state["posting"].requirements}
+        llm = FakeLLM(draft())
+        write_pack(state, BEFORE, llm)
+        targets = llm.calls[0][1][1].split("<posting>")[1].split("</posting>")[0]
+        self.assertIn(texts["rag-pipeline"], targets)
+        self.assertNotIn(texts["python-llm-api"], targets)
+
+    def test_s05_documented_requirement_gets_questions_only(self):
+        """S05 첫 단계: 문서를 마친 요건만 다시 판단했으면 문장 없이 질문만 만든다(승인 요청 없음)."""
+        state = d9_state(Preparation(document_done=["rag-pipeline"]), judged=("rag-pipeline",))
+        pack = write_pack(state, BEFORE, FakeLLM(draft()))
+        self.assertIsNone(pack.sentence)
+        self.assertEqual(len(pack.questions), 3)
+
+    def test_citation_of_another_posting_or_version_is_ignored(self):
+        def others(requirement_id):
+            return [Citation(source_type=SourceType.POSTING, source_id="other-posting", source_version="1",
+                             location=requirement_id, quote="-"),
+                    Citation(source_type=SourceType.POSTING, source_id="edu-ai-service", source_version="2",
+                             location=requirement_id, quote="-")]
+        state = d9_state(judged=())
+        state["citations"] += others("rag-pipeline")
+        with self.assertRaisesRegex(StrategyError, "다시 판단한 요건"):
+            write_pack(state, BEFORE, FakeLLM())
+        # 올바른 인용과 함께 와도 다른 공고·버전의 인용은 대상을 늘리지 않는다
+        state = d9_state(judged=("rag-pipeline",))
+        state["citations"] += others("python-llm-api")
+        texts = {r.requirement_id: r.text for r in state["posting"].requirements}
+        llm = FakeLLM(draft())
+        write_pack(state, BEFORE, llm)
+        self.assertNotIn(texts["python-llm-api"], llm.calls[0][1][1].split("</posting>")[0])
+
+    def test_no_judged_requirement_is_refused(self):
+        with self.assertRaisesRegex(StrategyError, "다시 판단한 요건"):
+            write_pack(d9_state(judged=()), BEFORE, FakeLLM())
 
 
 def _validation_error() -> ValidationError:

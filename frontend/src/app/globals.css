@@ -94,8 +94,32 @@ aside {
   font-weight: 810;
 }
 .brand .icon,
-.bell {
+.account {
   margin-left: auto;
+  margin-right: 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  color: var(--accent);
+  background: #f2efff;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.accountSheet {
+  display: grid;
+  gap: 14px;
+}
+.accountSheet small {
+  text-align: center;
+}
+@media (max-width: 400px) {
+  .account {
+    padding: 9px 7px;
+    margin-right: 6px;
+  }
+  header .mainTitle {
+    font-size: 0;
+  }
 }
 .icon {
   width: 38px;
@@ -785,3 +809,10 @@ input:not([type="checkbox"]) {
     padding: 10px;
   }
 }
+
+/* 경험 카드 (#87) */
+.experience { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+.experience dl { display: grid; gap: 2px; margin: 0; font-size: 13px; }
+.experience dl div { display: flex; gap: 8px; }
+.experience dt { min-width: 56px; opacity: 0.7; }
+.experience dd { margin: 0; word-break: break-all; }

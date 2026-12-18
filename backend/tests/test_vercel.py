@@ -64,6 +64,7 @@ class CronTest(unittest.TestCase):
         test_db.clear()
         self.enterContext(patch.dict(os.environ, DATABASE_URL=test_db.URL, COOKIE_SECURE="0", CRON_SECRET="s3cret"))
         self.collect = self.enterContext(patch("backend.app.api.greenhouse.collect", return_value=0))
+        self.recommend = self.enterContext(patch("backend.app.api.greenhouse.recommend_fresh", return_value=0))
         agents = lambda profiles: replace(FAKE_AGENTS, experience=experience_agent(profiles),  # noqa: E731
                                           fit=reassessment_agent(profiles, {}))
         self.enterContext(patch("backend.app.api.live.live_agents", agents))
@@ -113,17 +114,31 @@ class CronTest(unittest.TestCase):
             other.post("/api/session")
             jobs.start((other.cookies["proofit_session"], "guest"))
         self.collect.side_effect = lambda *_: order.append("collect") or 0
+        self.recommend.side_effect = lambda *_: order.append("recommend") or 0
+        pending = self.app.state.watch.pending
 
         def run(key):
             order.append("job")
             if order.count("job") == 1:
                 raise RuntimeError("잠금 연결 실패")  # 하나가 실패해도 나머지는 돈다
 
-        with patch.object(self.app.state, "run_work_job", side_effect=run):
+        with patch.object(self.app.state, "run_work_job", side_effect=run), \
+                patch.object(self.app.state.watch, "pending", side_effect=lambda: order.append("pending") or pending()):
             response = self.cron()
-        self.assertEqual(order, ["collect"] + ["job"] * greenhouse.CRON_JOBS)
+        # 맞춤 공고 추천은 승인 전 재평가(pending)와 남은 재평가 뒤에 한다(#86 리뷰)
+        self.assertEqual(order, ["collect", "pending"] + ["job"] * greenhouse.CRON_JOBS + ["recommend"])
         self.assertEqual((response.status_code, response.json()), (503, {"failures": 1}))
         self.assertEqual(len(jobs.pending()), greenhouse.CRON_JOBS + 2)  # 나머지는 다음 cron이나 상태 조회가 한다
+
+    def test_busy_login_lookup_on_approval_is_503(self):
+        """#84 리뷰(P1): 승인 미들웨어의 로그인 확인이 DB 풀을 기다리다 실패하면 500이 아니라 503이다."""
+        from psycopg_pool import PoolTimeout
+
+        with patch.object(self.app.state, "resolve_session", side_effect=PoolTimeout("busy")):
+            response = self.client.post("/api/conversations/guest/greenhouse-sample-1/approval",
+                                        json={"approval_id": "a", "document_hash": "h", "approve": True})
+        self.assertEqual((response.status_code, response.json()["detail"]), (503, "요청이 많아요. 잠시 후 다시 시도해 주세요."))
+        self.assertEqual(response.headers["cache-control"], "no-store")
 
     def test_approval_is_refused_when_lifespan_did_not_run(self):
         """시작 단계가 돌지 않아 공고 감시가 없으면 바뀐 공고 확인 없이 승인하지 않는다."""

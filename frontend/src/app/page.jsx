@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
   ArrowUpRight,
@@ -21,22 +21,32 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Compass,
   SquarePen,
   UserRound,
   X,
 } from "lucide-react";
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { Flight } from "../components/Flight";
+import { openSession } from "../lib/api.mjs";
 import { Result } from "../components/Result";
+import ExperienceCard from "../components/ExperienceCard";
+import { uniqueWorks } from "../lib/experience.mjs";
+import { ChatAction } from "../components/ChatAction";
+import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
+import { Discovery } from "../components/Discovery";
+
 const modes = {
+  chat: ["대화", MessageSquareText, "무엇이든 물어보세요. 공고를 붙여넣거나 한 일을 적어도 돼요."],
   job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
   til: ["작업 기록", NotebookPen, "오늘 맡은 일과 결과를 적어 주세요."],
   portfolio: ["포트폴리오", FileText, "현재 작성한 포트폴리오 내용을 붙여넣어 주세요."],
   github: ["GitHub", GitBranch, "공개 GitHub 저장소 또는 커밋 주소를 입력하세요."],
 };
 const sections = {
+  discover: ["맞춤 공고", Compass],
   jobs: ["공고 찾기", Search],
   saved: ["저장한 공고", BookOpen],
   library: ["내 작업물", FolderOpen],
@@ -46,11 +56,13 @@ const sections = {
   reset: ["기록 초기화", RotateCcw],
 };
 const shortcuts = [
-  ["jobs", Search, "채용 공고 찾기", "수집된 공고 둘러보기"],
+  ["discover", Compass, "맞춤 공고", "희망 조건과 포트폴리오로 찾기"],
   ["til", NotebookPen, "작업 기록 추가", "보류한 공고 다시 검토하기"],
   ["portfolio", FileText, "포트폴리오 등록", "지원할 문장 준비하기"],
 ];
-const limits = { til: 20000, portfolio: 30000, github: 500 };
+const limits = { chat: MAX_CHARS, til: 20000, portfolio: 30000, github: 500 };
+// 대화가 고른 행동을 실행할 입력 모드
+const actionModes = { analyze_posting: "job", add_til: "til", add_portfolio: "portfolio", add_github: "github" };
 const failure = "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
 
 function Dialog({ title, close, children }) {
@@ -89,16 +101,18 @@ const previewOnly = process.env.PROOFIT_PREVIEW_ONLY === "1";
 
 export default function Home() {
   const [side, setSide] = useState(false);
-  const [mode, setMode] = useState("job");
+  const [mode, setMode] = useState("chat");
   const [drafts, setDrafts] = useState({});
   const text = drafts[mode] || "";
   function setText(value) {
     setDrafts((old) => ({ ...old, [mode]: value }));
   }
   const [panel, setPanel] = useState("");
+  const [prefill, setPrefill] = useState({});
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState("");
   const [online, setOnline] = useState(null);
+  const [account, setAccount] = useState(null);
   const [posts, setPosts] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [items, setItems] = useState([]);
@@ -112,6 +126,7 @@ export default function Home() {
   const input = useRef(null),
     bottom = useRef(null);
   const pendingPosting = useRef(null);
+  const fromDiscovery = useRef(false);
   const runId = useRef(0),
     reading = useRef(0),
     session = useRef(null);
@@ -122,6 +137,7 @@ export default function Home() {
     setChat((old) => [...old, ...messages]);
   }
   function clear() {
+    fromDiscovery.current = false;
     pendingPosting.current = null;
     runId.current++;
     setResumeOpen(false);
@@ -133,11 +149,12 @@ export default function Home() {
     setChecking(false);
     setRetry(false);
     setDrafts({});
-    setMode("job");
+    setMode("chat");
     setPanel("");
     setSide(false);
     setProblem("");
     setAuthors(null);
+    setPrefill({});
   }
   async function syncAlerts() {
     const n = ++reading.current;
@@ -157,8 +174,8 @@ export default function Home() {
     setOnline(null);
     setProblem("");
     try {
-      session.current ??= api("/session", "POST");
-      await session.current;
+      session.current ??= openSession();
+      setAccount(await session.current);
       setPosts(await api(user + "/postings"));
       setOnline(true);
       syncAlerts().catch(() => {});
@@ -174,11 +191,27 @@ export default function Home() {
   }
   useEffect(() => {
     if (previewOnly) return;
+    const channel = typeof BroadcastChannel === "function" ? new BroadcastChannel("proofit-auth") : null;
+    if (channel) channel.onmessage = () => window.location.reload();
+    function restore(event) {
+      if (event.persisted) window.location.reload();
+    }
+    window.addEventListener("pageshow", restore);
+    const login = new URLSearchParams(window.location.search).get("login");
+    if (login) {
+      window.history.replaceState(null, "", "/");
+      if (login === "failed") setPanel("loginFailed");
+      if (login === "success" || login === "logout") channel?.postMessage("changed");
+    }
     start();
     const timer = setInterval(() => {
       if (!document.hidden) syncAlerts().catch(() => {});
     }, 15000);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      channel?.close();
+      window.removeEventListener("pageshow", restore);
+    };
   }, []);
   useEffect(() => {
     if (!checking) return;
@@ -198,6 +231,7 @@ export default function Home() {
         if (n !== runId.current) return;
         setChecking(false);
         setRetry(state.failed);
+        if (ids.length) void syncAlerts();
         if (results.length)
           append(
             { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
@@ -241,6 +275,8 @@ export default function Home() {
     }
   }
   function choose(key) {
+    fromDiscovery.current = panel === "discover" && key === "portfolio";
+    setPrefill({});
     setMode(key);
     setPanel("");
     setSide(false);
@@ -249,13 +285,15 @@ export default function Home() {
     input.current?.focus();
   }
   function home() {
+    fromDiscovery.current = false;
     pendingPosting.current = null;
     setChat([]);
     setResumeOpen(false);
     setDrafts({});
     setSide(false);
     setPanel("");
-    setMode("job");
+    setMode("chat");
+    setPrefill({});
     setProblem("");
     input.current?.focus();
   }
@@ -272,7 +310,9 @@ export default function Home() {
     if (key === "library")
       task("작업물 확인 중", async () => {
         const [list, doc] = await Promise.all([api(works), api(works + "/portfolio")]);
-        setItems(doc ? [doc, ...list] : list);
+        // S08: 같은 근거는 카드 한 장만 보인다
+        const cards = uniqueWorks(list);
+        setItems(doc ? [doc, ...cards] : cards);
       });
   }
   async function view(id, alertId) {
@@ -288,7 +328,7 @@ export default function Home() {
   }
   function selectPosting(item) {
     task("공고를 확인하고 있어요.", async () => {
-      if (panel === "jobs" && !item.saved) {
+      if (["jobs", "discover"].includes(panel) && !item.saved) {
         await api(user + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
         setPosts(await api(user + "/postings"));
       }
@@ -301,12 +341,58 @@ export default function Home() {
       return;
     }
     setProblem("");
+    if (mode === "chat") {
+      const value = text.trim();
+      const messages = outgoing(chat, value);
+      task("답을 준비하고 있어요.", async () => {
+        // 답을 받은 뒤에만 대화에 남기고 입력창을 비운다. 실패하면 입력이 그대로 남아 다시 보낼 수 있다
+        const result = await api("/chat", "POST", { messages });
+        setText("");
+        append({ mine: value, say: messages.at(-1) });
+        append({
+          note: result.reply,
+          say: { role: "assistant", content: result.reply },
+          action: withSource(result.action, messages),
+        });
+      });
+      return;
+    }
     if (mode === "github") {
       task("저장소의 작성자를 확인하고 있어요.", async () => {
         setAuthors(await api(works + "/github/preview", "POST", { url: text.trim() }));
         setPanel("submit");
       });
     } else setPanel("submit");
+  }
+  // 대화가 고른 행동은 기존 양식을 채워 열기만 한다. 저장과 분석은 사용자가 양식에서 확인해야 실행된다.
+  function run(action) {
+    setProblem("");
+    if (action.type === "find_postings") {
+      open("jobs");
+      setFilter(action.query || "");
+      return;
+    }
+    const key = actionModes[action.type];
+    const value = key === "github" ? action.url : action.source;
+    if (!value) return;
+    if (value.length > (limits[key] ?? Infinity)) {
+      setProblem("내용이 너무 길어요. 입력 모드를 바꿔 나눠서 등록해 주세요.");
+      return;
+    }
+    const show = () => {
+      setMode(key);
+      // 그 모드에 쓰던 초안은 양식을 닫을 때 되돌린다
+      setPrefill({ company: action.company, position: action.position, title: action.title,
+        fromChat: true, draft: drafts[key] });
+      setDrafts((old) => ({ ...old, [key]: value }));
+      setPanel("submit");
+    };
+    if (key === "github")
+      task("저장소의 작성자를 확인하고 있어요.", async () => {
+        setAuthors(await api(works + "/github/preview", "POST", { url: value }));
+        show();
+      });
+    else show();
   }
   function submit(event) {
     event.preventDefault();
@@ -337,7 +423,7 @@ export default function Home() {
         if (mode === "portfolio")
           append({
             note: result.changed
-              ? "포트폴리오를 저장했어요. 다음 문장 제안에 참고할게요."
+              ? "저장했어요. 맞춤 공고에서 희망 조건과 이 문서에 맞는 공고를 확인해 보세요."
               : "이미 같은 문서가 등록돼 있어요.",
           });
         else {
@@ -354,10 +440,12 @@ export default function Home() {
           }
         }
       }
-      setPanel("");
+      setPanel(mode === "portfolio" && fromDiscovery.current ? "discover" : "");
+      fromDiscovery.current = false;
       setText("");
-      setMode("job");
+      setMode("chat");
       setAuthors(null);
+      setPrefill({});
     });
   }
   function answer(data, approve) {
@@ -382,6 +470,12 @@ export default function Home() {
   }
   function close() {
     if (!busy) {
+      if (panel === "submit" && prefill.fromChat) {
+        setDrafts((old) => ({ ...old, [mode]: prefill.draft || "" }));
+        setMode("chat");
+        setAuthors(null);
+      }
+      setPrefill({});
       setPanel("");
       setProblem("");
     }
@@ -435,7 +529,7 @@ export default function Home() {
           <SquarePen />새 대화
           <Plus />
         </button>
-        <nav>{["jobs", "saved", "library", "outbox"].map(nav)}</nav>
+        <nav>{["discover", "jobs", "saved", "library", "outbox"].map(nav)}</nav>
         <div className="recent">
           <small>공고별 대화</small>
           {recent.length ? (
@@ -457,14 +551,14 @@ export default function Home() {
         </div>
         <nav className="bottom">
           {nav("guide")}
-          {nav("reset")}
+          {!account?.label && nav("reset")}
         </nav>
         <div className="profile">
           <span>
             <UserRound />
           </span>
           <div>
-            게스트<small>개인 워크스페이스</small>
+            {account?.label || "게스트"}<small>{account?.label ? "내 계정" : "이 브라우저에서만 저장"}</small>
           </div>
         </div>
       </aside>
@@ -476,6 +570,9 @@ export default function Home() {
           <div className="mainTitle">
             <span>Proofit</span> 커리어 코치
           </div>
+          <button className="account" disabled={!!busy} onClick={() => open("account")}>
+            {account?.label ? "내 계정" : "로그인"}
+          </button>
           <button
             className="icon bell"
             onClick={() => open("alerts")}
@@ -510,9 +607,10 @@ export default function Home() {
                 ) : m.data ? (
                   <Result key={i} data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
                 ) : (
-                  <div key={i} className={m.mine ? "mine" : "note"}>
-                    {m.mine || m.note}
-                  </div>
+                  <Fragment key={i}>
+                    <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>{m.mine || m.note}</div>
+                    {m.action && <ChatAction action={m.action} busy={!!busy} onRun={() => run(m.action)} />}
+                  </Fragment>
                 ),
               )}
               {checking && <p className="pending">추가한 작업물로 보류 공고를 다시 검토하고 있어요.</p>}
@@ -570,8 +668,12 @@ export default function Home() {
                 disabled={!!busy}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && online)
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing || !online) return;
+                  // 대화는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 다른 모드는 지금처럼 Ctrl+Enter로 보낸다
+                  if (e.ctrlKey || e.metaKey || (mode === "chat" && !e.shiftKey)) {
+                    e.preventDefault();
                     send();
+                  }
                 }}
               />
               <div className="tools">
@@ -598,8 +700,8 @@ export default function Home() {
                 {shortcuts.map(([key, Icon, title, desc]) => (
                   <button
                     key={key}
-                    disabled={!!busy || (previewOnly && key === "jobs")}
-                    onClick={() => (key === "jobs" ? open(key) : choose(key))}
+                    disabled={!!busy || (!online && key === "discover")}
+                    onClick={() => (key === "discover" ? open(key) : choose(key))}
                   >
                     <span className={key}>
                       <Icon />
@@ -618,13 +720,42 @@ export default function Home() {
       {panel && (
         <Dialog
           title={
+            (panel === "account" || panel === "loginFailed" ? (account?.label ? "내 계정" : "Proofit 로그인") : null) ||
             sections[panel]?.[0] ||
             (panel === "add" ? "작업물 추가" : panel === "modes" ? "무엇을 입력할까요?" : modeLabel)
           }
           close={close}
         >
+          {(panel === "account" || panel === "loginFailed") && (
+            <div className="accountSheet">
+              {panel === "loginFailed" && <p role="alert">로그인을 완료하지 못했어요. 같은 브라우저에서 다시 시도해 주세요.</p>}
+              {account?.label ? (
+                <>
+                  <strong>{account.label}</strong>
+                  <p>로그아웃해도 계정에 저장한 공고와 작업물은 유지돼요. 이 브라우저의 게스트 기록으로 돌아갑니다.</p>
+                  <button className="primary" disabled={!!busy} onClick={() => task("로그아웃 중", async () => {
+                    await api("/auth/logout", "POST");
+                    window.location.replace("/?login=logout");
+                  })}>이 기기에서 로그아웃</button>
+                </>
+              ) : (
+                <>
+                  <p>저장한 공고와 작업물을 다른 기기에서도 이어서 확인하세요. 처음 로그인하면 계정이 만들어져요.</p>
+                  <button className="primary" disabled={!account?.enabled || !!busy}
+                    onClick={() => task("Google로 이동 중", async () => {
+                      const { url } = await api("/auth/google", "POST");
+                      window.location.assign(url);
+                    })}>Google로 계속하기</button>
+                  {!account?.enabled && <small>지금은 게스트로만 이용할 수 있어요.</small>}
+                  <button className="plain" onClick={close}>게스트로 계속하기</button>
+                  <small>게스트 기록은 계정에 합쳐지지 않아요. 이동하면 작성 중인 초안은 사라집니다.</small>
+                </>
+              )}
+            </div>
+          )}
           {["modes", "add"].includes(panel) &&
             Object.entries(modes)
+              .filter(([k]) => k !== "chat" || panel === "modes")
               .filter(([k]) => panel === "modes" || k !== "job")
               .map(([k, [title, Icon, desc]]) => (
                 <button className="item" key={k} onClick={() => choose(k)}>
@@ -642,11 +773,11 @@ export default function Home() {
                 <>
                   <label>
                     기업명
-                    <input name="company" required pattern=".*\S.*" placeholder="예) 프루핏" />
+                    <input name="company" required pattern=".*\S.*" placeholder="예) 프루핏" defaultValue={prefill.company} />
                   </label>
                   <label>
                     직무명
-                    <input name="position" required pattern=".*\S.*" placeholder="예) 콘텐츠 마케터" />
+                    <input name="position" required pattern=".*\S.*" placeholder="예) 콘텐츠 마케터" defaultValue={prefill.position} />
                   </label>
                 </>
               ) : mode === "github" ? (
@@ -672,6 +803,7 @@ export default function Home() {
                       pattern=".*\S.*"
                       placeholder={mode === "til" ? "예) 고객 인터뷰 분석" : "예) 콘텐츠 마케팅 포트폴리오"}
                       maxLength={200}
+                      defaultValue={prefill.title}
                     />
                   </label>
                   <p>
@@ -687,10 +819,14 @@ export default function Home() {
               </button>
             </form>
           )}
+          {panel === "discover" && (
+            <Discovery busy={!!busy} save={selectPosting} portfolio={() => choose("portfolio")} browse={() => open("jobs")} />
+          )}
           {panel === "guide" && (
             <>
               <ol>
-                <li>공고 내용을 붙여넣고 화살표를 눌러 기업명과 직무를 입력하세요.</li>
+                <li>대화창에 질문하거나 공고·작업 기록을 붙여넣으세요. 필요한 기능을 버튼으로 제안하고, 누른 뒤 확인해야 실행돼요.</li>
+                <li>입력 모드를 공고 분석으로 바꾸면 공고 내용을 붙여넣고 기업명과 직무를 직접 입력할 수 있어요.</li>
                 <li>
                   입력창의 + 버튼에서 작업 기록이나 공개 GitHub 링크를 선택하면 보류 공고를 다시 검토해요.
                 </li>
@@ -754,7 +890,9 @@ export default function Home() {
                 </p>
               )}
               {visible.map((i) =>
-                panel === "library" ? (
+                panel === "library" && i.proof ? (
+                  <ExperienceCard key={i.evidence_id} work={i} />
+                ) : panel === "library" ? (
                   <details key={i.evidence_id}>
                     <summary>
                       {i.title}

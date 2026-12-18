@@ -1,9 +1,22 @@
+import os
 import unittest
 from dataclasses import replace
 from datetime import datetime, timezone
-from unittest.mock import Mock
+from contextlib import nullcontext
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import httpx
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from backend.app.api import COOKIE, greenhouse
+from backend.app.api.discovery import install
+from backend.app.agents.experience import experience_agent
+from backend.app.agents.fake import FAKE_AGENTS
+from backend.app.graph.reassessment import fit_agent, reassessment_agent
+from backend.app.services.greenhouse_watch import collect, recommend_fresh
+from backend.app.services.preferences import Preferences
 
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profile
@@ -11,6 +24,8 @@ from backend.app.services.recommendations import BatchStats, Filters, _Pick, _Pi
 from backend.app.tools.greenhouse import list_postings
 from backend.tests import test_db
 from backend.tests.test_fit_search import FakeModel, answer, evidence, item, review
+from backend.tests.test_github import commit
+from backend.tests.test_works import ME, REPO, github
 from contracts import Decision, MatchStatus, Posting, Requirement
 
 LINE = "브랜드 마케팅에서 설문 분석 업무를 하고 싶습니다."
@@ -139,6 +154,183 @@ class BatchTest(unittest.TestCase):
         self.picks = _Picks(items=[_Pick(posting_id=self.source.posting_id,
                                          portfolio_line=LINE, requirement_id="survey")])
         self.invoke.return_value = self.picks
+
+    def client(self, session="s"):
+        app = FastAPI()
+        app.state.current_session = lambda: session
+        app.state.session_guard = lambda *_: nullcontext()
+        app.state.watch = SimpleNamespace(profiles=PostgresProfiles(self.pool), connections=self.pool)
+        install(app)
+        return TestClient(app, base_url="http://testserver/api/users/guest/")
+
+    def test_preferences_are_scoped_and_do_not_overwrite_portfolio(self):
+        with self.client() as client, self.client("other") as other:
+            for bad in ([], [" "], ["a"] * 7, ["x" * 61], ["\x00"]):
+                self.assertEqual(client.put("preferences", json={"positions": bad}).status_code, 422)
+            response = client.put("preferences", json={"positions": ["  Ｓales ", "sales"]}).json()
+            self.assertEqual(response["preferences"]["positions"], ["sales"])
+            self.assertTrue(response["portfolio"])
+            self.assertIsNone(other.get("preferences").json()["preferences"])
+            PostgresProfiles(self.pool).add_evidence("s", "guest", [evidence("work", "설문 분석")])
+            self.assertEqual(client.get("preferences").json(), response)
+            self.assertIsNone(client.delete("preferences").json()["preferences"])
+            with patch("backend.app.api.discovery.fresh_sources") as fetch:
+                self.assertFalse(client.post("recommendations").json()["items"])
+                fetch.assert_not_called()
+
+    def test_scoped_discovery_rechecks_portfolio_and_current_source(self):
+        prefs = dict(positions=["브랜드 마케팅", "영업"], locations=["부산", "서울"],
+                     seniority=["주니어"], employment=["전일제"])
+        with self.client() as client, self.client("other") as other, \
+                patch("backend.app.api.discovery.fresh_sources") as fetch, \
+                patch("backend.app.services.recommendations.default_llm", return_value=self.model):
+            fetch.return_value = ([self.source], False)
+            other.put("preferences", json=prefs)
+            client.put("preferences", json={**prefs, "locations": ["부산"]})
+            self.assertFalse(client.post("recommendations").json()["items"])
+            self.invoke.assert_not_called()
+            client.put("preferences", json=prefs)
+            result, = client.post("recommendations").json()["items"]
+            self.assertEqual((result["portfolio_line"], result["requirement"]), (LINE, "설문 분석"))
+            self.assertEqual((result["decision"], result["interest_status"]), ("HOLD", "unverified"))
+            client.put("preferences", json={**prefs, "locations": ["서울", "부산"]})
+            self.assertEqual(client.post("recommendations").json()["items"], [result])
+            for sources in ([], [replace(self.source, location="")], [replace(self.source, raw_text="변경")]):
+                fetch.return_value = (sources, False)
+                self.assertFalse(client.post("recommendations").json()["items"])
+            self.invoke.assert_called_once()
+            self.assertEqual(test_db.count("checkpoints"), 0)
+            self.assertEqual(test_db.count("submissions"), 0)
+            fetch.return_value = ([self.source], False)
+            PostgresProfiles(self.pool).put("s", "guest", Profile(preferences=Preferences(**prefs)))
+            self.assertFalse(client.post("recommendations").json()["items"])
+            self.invoke.assert_called_once()
+
+    def test_new_work_refreshes_proof_and_pending_save_removes_card(self):
+        with self.client() as client, patch("backend.app.api.discovery.fresh_sources",
+                                           return_value=([self.source], False)), \
+                patch("backend.app.services.recommendations.default_llm", return_value=self.model):
+            client.put("preferences", json={"positions": ["marketing"]})
+            first, = client.post("recommendations").json()["items"]
+            self.assertEqual(first["decision"], "HOLD")
+            work = evidence("설문 보고서", "설문 분석 결과를 집계했습니다.")
+            PostgresProfiles(self.pool).add_evidence("s", "guest", [work], ["me"])
+            model = FakeModel(responses=[answer(item("survey", (work.evidence_id, work.excerpt))), review(0)])
+            with patch("backend.app.services.recommendations.fit_agent",
+                       side_effect=lambda profiles, llm: fit_agent(profiles, llm=model)):
+                second, = client.post("recommendations").json()["items"]
+            self.assertEqual(second["decision"], "ACTION")
+            self.assertEqual(second["evidence_titles"], [work.title])
+            with self.pool.connection() as conn:
+                conn.execute("insert into greenhouse_watches(session_id,user_id,posting_id) "
+                             "values ('s','guest',%s)", (self.source.posting_id,))
+            self.assertFalse(client.post("recommendations").json()["items"])
+            self.assertEqual(self.invoke.call_count, 2)
+
+    def test_marketing_recommendation_save_work_reassessment_and_alert(self):
+        def agents(profiles):
+            return replace(FAKE_AGENTS, experience=experience_agent(profiles),
+                           fit=reassessment_agent(profiles, {"survey": ["응답 집계"]}))
+
+        self.enterContext(patch.dict(os.environ, DATABASE_URL=test_db.URL, COOKIE_SECURE="0",
+                                     LLM_PROVIDER="openai"))
+        self.enterContext(patch("backend.app.api.live.live_agents", agents))
+        self.enterContext(patch("backend.app.api.greenhouse.live_agents", agents))
+        self.enterContext(patch("backend.app.agents.fake._user", return_value={"resume_sentence": LINE}))
+        self.enterContext(patch("backend.app.api.live.GitHub",
+                                return_value=github([commit("b", "feat: 응답 집계", account=ME)], [])))
+        self.enterContext(patch("backend.app.api.discovery.fresh_sources",
+                                return_value=([self.source], False)))
+        self.enterContext(patch("backend.app.services.recommendations.default_llm", return_value=self.model))
+        app = greenhouse.create_app(serverless=True)
+        user = "/api/users/guest/"
+        alerts = user + "alerts"
+        state = user + "works/reassess"
+        with TestClient(app) as client:
+            other = TestClient(app)
+            self.addCleanup(other.close)
+            for browser in (client, other):
+                self.assertTrue(browser.post("/api/session").is_success)
+            self.assertTrue(client.put(user + "preferences", json={"positions": ["마케팅"]}).is_success)
+            profile = {"title": "브랜드 마케팅 포트폴리오", "text": LINE}
+            self.assertTrue(client.post(user + "works/portfolio", json=profile).is_success)
+            result, = client.post(user + "recommendations").json()["items"]
+            posting_id = result["posting_id"]
+            self.assertEqual((result["portfolio_line"], result["decision"]), (LINE, "HOLD"))
+            self.assertEqual(client.put(user + "greenhouse/" + posting_id).json()["decision"], "HOLD")
+            self.assertFalse(client.post(user + "recommendations").json()["items"])
+            self.assertEqual(client.get(alerts).json(), [])
+            authors = client.post(user + "works/github/preview", json={"url": REPO}).json()["authors"]
+            work = {"url": REPO, "author_ids": [authors[0]["author_id"]]}
+            # First lose the initial background task, then stop after the graph commits.
+            jobs = app.state.work_jobs
+            with patch.object(jobs, "run"):
+                self.assertTrue(client.post(user + "works/github", json=work).json()["reassessing"])
+            reassess = app.state.reassess
+
+            def stop_after_checkpoint(*args):
+                self.assertEqual(reassess(*args)[posting_id].decision, Decision.ACTION)
+                raise SystemExit
+
+            key = (client.cookies[COOKIE], "guest")
+            with patch.object(app.state, "reassess", stop_after_checkpoint), self.assertRaises(SystemExit):
+                app.state.run_work_job(key)
+            self.assertEqual(client.get(alerts).json(), [])
+            completed = client.get(state).json()
+            self.assertFalse(completed["running"])
+            self.assertFalse(completed["failed"])
+            self.assertEqual(completed["results"][posting_id]["decision"], "ACTION")
+            alert, = client.get(alerts).json()
+            self.assertEqual((alert["posting_id"], alert["version"], alert["read_at"]), (posting_id, 1, None))
+            self.assertEqual(other.get(alerts).json(), [])
+            self.assertEqual(other.put(f"{alerts}/{alert['id']}/read").status_code, 404)
+            self.assertEqual(client.put(f"{alerts}/{alert['id']}/read").status_code, 204)
+            self.assertFalse(client.post(user + "works/github", json=work).json()["reassessing"])
+            self.assertTrue(client.post(state).is_success)
+            same_alert, = client.get(alerts).json()
+            self.assertEqual(same_alert["id"], alert["id"])
+            self.assertIsNotNone(same_alert["read_at"])
+            self.assertEqual(client.get("/api/outbox").json(), [])
+
+    def test_collection_only_runs_for_opted_in_users(self):
+        with self.client() as client, patch("backend.app.services.greenhouse_watch.list_postings",
+                                           return_value=[self.source]), \
+                patch("backend.app.services.recommendations.default_llm", return_value=self.model):
+            fresh = []
+            self.assertEqual(collect(test_db.URL, None, [], fresh), 0)
+            self.assertEqual(recommend_fresh(test_db.URL, fresh), 0)
+            self.invoke.assert_not_called()
+            client.put("preferences", json={"positions": ["마케팅"]})
+            self.assertEqual(collect(test_db.URL, None, []), 0)
+            self.invoke.assert_not_called()  # 수집은 추천을 하지 않는다(#86 리뷰). 추천은 승인 전 재평가 뒤에 따로 한다
+            for _ in range(2):
+                fresh = []
+                self.assertEqual(collect(test_db.URL, None, [], fresh), 0)
+                self.assertEqual(recommend_fresh(test_db.URL, fresh), 0)
+            self.invoke.assert_called_once()
+            with patch("backend.app.api.discovery.fresh_sources", return_value=([self.source], False)):
+                self.assertEqual(len(client.post("recommendations").json()["items"]), 1)
+            self.invoke.assert_called_once()
+
+    def test_time_budget_defers_remaining_users_to_the_next_run(self):
+        """시간 예산이 끝나면 새 사용자를 시작하지 않는다. 이력이 그대로라 다음 주기에 평가한다."""
+        stats = BatchStats()
+        self.assertEqual(list(recommend_all(self.pool, [self.source], checked_at=NOW, llm=self.model,
+                                            stats=stats, deadline=0)), [])
+        self.invoke.assert_not_called()
+        self.assertEqual((stats.deferred_users, stats.evaluated_users), (2, 0))  # 만료된 세션은 대상이 아니다
+        self.assertEqual(len(list(recommend_all(self.pool, [self.source], checked_at=NOW, llm=self.model))), 2)
+
+    def test_discovery_is_503_without_watch(self):
+        """서버리스에서 시작 단계가 돌지 않았으면 승인과 같은 503으로 답한다."""
+        app = FastAPI()
+        app.state.current_session = lambda: "s"
+        app.state.session_guard = lambda *_: nullcontext()
+        install(app)
+        with TestClient(app, base_url="http://testserver/api/users/guest/") as client:
+            for method, path in (("get", "preferences"), ("put", "preferences"), ("post", "recommendations")):
+                body = {"json": {"positions": ["마케팅"]}} if method == "put" else {}
+                self.assertEqual(getattr(client, method)(path, **body).status_code, 503, (method, path))
 
     def test_only_active_sessions_and_unseen_versions(self):
         seen = {("other", "guest"): {(self.source.posting_id, 1)}}
