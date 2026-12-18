@@ -46,11 +46,14 @@ def _normalize(text: str) -> str:
 
 
 # 모델은 포트폴리오 줄을 돌려줄 때 글머리표나 번호를 자주 뺀다(#128). 비교할 때만 떼고 저장은 원래 줄로 한다
-_LIST_MARK = re.compile(r"^(?:[-*+•·▪◦‣]|\(?\d{1,3}[.)])\s+")
+_LIST_MARK = re.compile(r"^(?:[-*+•·・▪◦‣●○■□▶►※✓✔–—]|\(?\d{1,3}[.)])\s+")
 
 
 def _line_key(line: str) -> str:
-    return " ".join(_LIST_MARK.sub("", unicodedata.normalize("NFKC", line).strip()).split())
+    text = unicodedata.normalize("NFKC", line).strip()
+    while (stripped := _LIST_MARK.sub("", text)) != text:  # "1. - 성과"처럼 겹친 표시
+        text = stripped
+    return " ".join(text.split())
 
 
 def _portfolio_lines(text: str) -> dict[str, str]:
@@ -176,7 +179,7 @@ def recommend(profiles: Profiles, session_id: str, user_id: str,
     snapshot = MemoryProfiles()
     snapshot.put(session_id, user_id, profile)
     experience, fit = experience_agent(snapshot), fit_agent(snapshot, llm=fit_llm)
-    result = []
+    result, handled = [], set()
     keys = list(options)
     for start in range(0, len(keys), 20):
         batch = {k: options[k] for k in keys[start:start + 20]}
@@ -184,13 +187,14 @@ def recommend(profiles: Profiles, session_id: str, user_id: str,
         picks = model.invoke([("system", PROMPT), ("human", data)])
         for pick in picks.items:
             key, line = pick.posting_id, lines.get(_line_key(pick.portfolio_line))
-            if any(c.posting.posting_id == key for c in result):
+            if key in handled:  # 이미 판단한 공고(SILENT·마감 포함)를 다시 고른 답은 버린 답이 아니다
                 continue
             if key not in batch or line is None or pick.requirement_id not in batch[key]["requirements"]:
                 if dropped is not None:
                     dropped.append(key)
                 continue
             del batch[key]
+            handled.add(key)
             source, job = latest[key]
             current = datetime.now(timezone.utc)
             if job.deadline and job.deadline <= current:

@@ -98,7 +98,7 @@ class RecommendationTest(unittest.TestCase):
 
     def test_line_without_list_marker_matches_and_keeps_document_line(self):
         """#128: 모델이 글머리표나 번호를 빼고 돌려줘도 같은 줄로 본다. 후보에는 문서의 원래 줄을 남긴다."""
-        for marker in ("- ", "* ", "• ", "· ", "1. ", "2) ", "(3) "):
+        for marker in ("- ", "* ", "• ", "· ", "1. ", "2) ", "(3) ", "● ", "■ ", "▶ ", "※ ", "– ", "・ ", "1. - "):
             with self.subTest(marker=marker):
                 original = f"{marker}{LINE}"
                 self.profiles.put("s", "m", Profile(evidence=[evidence("doc", f"소개\n  {original}  ", "portfolio")]))
@@ -120,6 +120,15 @@ class RecommendationTest(unittest.TestCase):
         dropped = []
         result, = self.run_for(dropped=dropped)
         self.assertEqual((result.portfolio_line, dropped), (LINE, [self.job.posting_id]))
+
+    def test_repeat_pick_of_judged_posting_is_not_dropped(self):
+        """같은 공고를 두 번 고르고 첫 판단이 SILENT여도 두 번째 답을 버린 답으로 세지 않는다(그래야 SILENT가 기록된다)."""
+        self.invoke.return_value = _Picks(items=[self.pick, self.pick.model_copy(update={"requirement_id": "survey"})])
+        dropped = []
+        silent = lambda profiles, llm=None: lambda state: {"decision": Decision.SILENT, "matches": [], "citations": []}
+        with patch("backend.app.services.recommendations.fit_agent", silent):
+            self.assertEqual(self.run_for(dropped=dropped), [])
+        self.assertEqual(dropped, [])
 
     def test_verified_work_and_same_role_across_users(self):
         work = evidence("work", "설문 분석 결과를 집계했습니다.")
