@@ -153,7 +153,7 @@ Faithfulness·Citation Validity·Eligibility Accuracy·Task Success는 이 변�
 `reassessment.fit_agent`가 `kept_matches()`로 그대로 둘 요건을 고르고, 나머지만 `find_support`에 넘긴다.
 아래를 모두 만족할 때만 마지막 판단을 그대로 둔다. 하나라도 아니면 지금처럼 전체를 판단한다.
 - 공고 사건이고 바뀐 요건 목록이 있다
-- matches를 만든 근거가 지금 근거와 같다. 총괄이 새 상태 값 `fit_evidence_hash`에 남긴다(적합도가 matches를 바꿨을 때만 갱신).
+- matches를 만든 근거가 지금 근거와 같다. 실제 탐색 때마다 `fit_evidence_hash`와 확정 작성자 목록 `fit_author_ids`를 함께 갱신한다. 작성자가 달라지거나 이전 목록이 없으면 전체를 다시 본다.
   `done_evidence_hash`는 쓰지 않는다. 요건이 그대로인 버전(SILENT)은 이전 matches를 두면서도 이 값을 새 근거로 바꾸기 때문이다(독립 리뷰에서 찾음)
 - 그 요건의 마지막 판단이 있고, 인용한 근거가 지금도 본인 근거다(작성자 선택을 바꾸면 다시 판단)
 

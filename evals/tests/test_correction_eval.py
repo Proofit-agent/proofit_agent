@@ -48,6 +48,12 @@ class CorrectionEvalTest(unittest.TestCase):
     def test_numbers_ignore_single_digits(self):
         self.assertEqual(numbers("3개 중 12건, 30% 증가"), {"12", "30%"})
 
+    def test_repeated_user_keeps_first_failure_and_both_costs(self):
+        first = result("changed", [row("a", v2="confirmed", should_not_find=True)])
+        user = score([first, result("changed", [row("a")])])["changed"]["by_user"]["U01"]
+        self.assertEqual((user["calls"], user["cost"], user["asked"], user["of"]), (2, 0.002, 2, 2))
+        self.assertEqual((user["false_changes"], user["unsupported_confirm"]), (1, 1))
+
     def test_changed_mode_asks_only_the_edited_requirement(self):
         """실제 fit_agent를 쓰고 근거 탐색만 가짜로 바꾼다. 전(all)은 전체를, 후(changed)는 바뀐 요건만 묻는다."""
         from backend.app.agents.fit_search import Support

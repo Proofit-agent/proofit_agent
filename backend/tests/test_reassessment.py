@@ -564,11 +564,33 @@ class ChangedOnlyFitAgentTest(TestCase):
 
     def test_new_evidence_since_last_evaluation_rechecks_every_requirement(self):
         self.handle("v2", 2)
-        extra = self.items["RAG-HOLD"] if "RAG-HOLD" in self.items else next(
-            e for k, e in self.items.items() if k not in {m for ids in self.asked for m in ids})
+        extra = self.items["RAG-HOLD"]
         self.profiles.add_evidence("session-1", "A", [extra.model_copy(update={"version": "new"})])
         self.handle("v3", 3)
         self.assertEqual(len(self.asked[1]), len(self.matches()))
+
+    def test_same_matches_after_search_refresh_basis(self):
+        self.handle("v2", 2)
+        before = self.matches()
+        extra = self.items["RAG-HOLD"].model_copy(update={"version": "new"})
+        self.profiles.add_evidence("session-1", "A", [extra])
+        event = example_event("extra", "A", self.JOB, 2).model_copy(update={
+            "type": EventType.EVIDENCE_ADDED, "evidence_ids": [extra.evidence_id],
+            "evidence_hash": hash_evidence(self.profiles.get("session-1", "A").evidence)})
+        self.app.handle(event)
+        self.assertEqual(before, self.matches())
+        self.handle("v3", 3)
+        self.assertEqual(self.asked[-1], ["ops-monitoring"])
+
+    def test_newly_confirmed_author_rechecks_unchanged_requirement(self):
+        profile = self.profiles.get("session-1", "A")
+        self.profiles.put("session-1", "A", profile.model_copy(update={"confirmed_author_ids": []}))
+        self.handle("v2", 2)
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.UNVERIFIED)
+        self.profiles.put("session-1", "A", profile)
+        self.handle("v3", 3)
+        self.assertIn("llm-eval", self.asked[-1])
+        self.assertEqual(self.matches()["llm-eval"].status, MatchStatus.CONFIRMED)
 
     def test_cited_evidence_no_longer_own_is_rechecked(self):
         """작성자 선택을 바꿔 인용 근거가 본인 근거가 아니게 되면 그 요건은 그대로 두지 않는다."""

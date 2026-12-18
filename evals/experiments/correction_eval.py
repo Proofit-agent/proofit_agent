@@ -85,6 +85,7 @@ def judge(user, posting, labels, *, mode: str) -> dict:
         state = {"event": event(2), "posting": v2, "evidence": user.evidence, "changed_requirement_ids": [changed],
                  "matches": before["matches"]}
         if mode == "changed":
+            state["fit_author_ids"] = before["fit_author_ids"]
             state["fit_evidence_hash"] = evidence_hash  # V1 matches를 이 근거로 만들었다(총괄이 남기는 값)
         asked.clear()
         with metered() as second:
@@ -132,16 +133,25 @@ def score(results: list[dict]) -> dict:
             "should_not_find": sum(x["should_not_find"] for _, x in rows),
             "confirm_without_citation": sum(x["v2"] != UNVERIFIED and not x["cited"] for _, x in rows),
             "unsupported_numbers": sum(bool(x["unsupported_numbers"]) for _, x in rows),
-            "by_user": {r["user"]: {"job": r["job"], "asked": r["asked_requirements"], "of": r["requirements"],
-                                    "calls": r["v2_calls"], "cost": r["v2_cost"],
-                                    "false_changes": sum(not x["changed"] and x["v1"] != x["v2"] for x in r["rows"]),
-                                    "unsupported_confirm": sum(x["should_not_find"] and x["v2"] != UNVERIFIED
-                                                               for x in r["rows"]),
-                                    "confirm_without_citation": sum(x["v2"] != UNVERIFIED and not x["cited"]
-                                                                    for x in r["rows"]),
-                                    "unsupported_numbers": sum(bool(x["unsupported_numbers"]) for x in r["rows"])}
-                        for r in part},
+            "by_user": {},
         }
+        for r in part:
+            user = out[mode]["by_user"].setdefault(r["user"], {
+                "job": r["job"], "asked": 0, "of": 0, "calls": 0, "cost": 0,
+                "false_changes": 0, "unsupported_confirm": 0, "confirm_without_citation": 0,
+                "unsupported_numbers": 0,
+            })
+            user["asked"] += r["asked_requirements"]
+            user["of"] += r["requirements"]
+            user["calls"] += r["v2_calls"]
+            user["cost"] += r["v2_cost"]
+            for x in r["rows"]:
+                user["false_changes"] += int(not x["changed"] and x["v1"] != x["v2"])
+                user["unsupported_confirm"] += int(x["should_not_find"] and x["v2"] != UNVERIFIED)
+                user["confirm_without_citation"] += int(x["v2"] != UNVERIFIED and not x["cited"])
+                user["unsupported_numbers"] += int(bool(x["unsupported_numbers"]))
+        for user in out[mode]["by_user"].values():
+            user["cost"] = round(user["cost"], 12)
     return out
 
 

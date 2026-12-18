@@ -56,6 +56,7 @@ class GraphState(AgentState, total=False):
     done_evidence_hash: str
     # matches를 실제로 만든 근거의 해시(#115). 요건이 그대로라 이전 matches를 둔 사건에서는 바꾸지 않는다
     fit_evidence_hash: str
+    fit_author_ids: list[str]
 
 
 def memory_checkpointer() -> InMemorySaver:
@@ -121,8 +122,8 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
 
     def fit(state: GraphState) -> GraphState:
         update = call(agents, "fit", state)
-        # 판단이 바뀐 요건이 있을 때만 이번 근거로 만든 matches로 본다. 같으면 이전 기준을 둔다(다음 정정에서 전체를 다시 볼 뿐이다)
-        if update["matches"] != state.get("matches"):
+        # 실제 탐색한 경우에만 작성자와 해시를 함께 갱신한다. 판단 결과가 같아도 근거는 달라질 수 있다.
+        if "fit_author_ids" in update:
             update = {**update, "fit_evidence_hash": state["event"].evidence_hash}
         return update
 

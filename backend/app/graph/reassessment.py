@@ -291,14 +291,18 @@ def fit_agent(
         personal_ids = [e.evidence_id for e in state.get("evidence", [])
                         if e.author_id and e.author_id in profile.confirmed_author_ids
                         and e.kind in (EvidenceKind.COMMIT, EvidenceKind.TIL)]
-        kept = kept_matches(state, personal_ids)
+        authors = sorted(set(profile.confirmed_author_ids))
+        kept = kept_matches(state, personal_ids) if state.get("fit_author_ids") == authors else {}
+        searched = False
 
         def find(personal: list[Evidence]) -> dict[str, Support]:
+            nonlocal searched
+            searched = True
             asked = [r for r in state["posting"].requirements if r.requirement_id not in kept]
             found = find_support(asked, personal, llm, documents)
             return {s.match.requirement_id: s for s in found}
 
-        return reassess(
+        result = reassess(
             state,
             preferred_positions=preferred_positions,
             verified_author_ids=profile.confirmed_author_ids,
@@ -309,6 +313,9 @@ def fit_agent(
             classify=classify,
             kept_matches=kept,
         )
+        if searched:
+            result["fit_author_ids"] = authors
+        return result
 
     return run
 

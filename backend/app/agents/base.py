@@ -43,7 +43,8 @@ def call(agents: Agents, name: str, state: AgentState) -> AgentState:
     except AgentFailure as error:
         error.agent = name
         raise
-    if set(output) != OUTPUTS[name]:
+    optional = {"fit_author_ids"} if name == "fit" else set()
+    if set(output) - optional != OUTPUTS[name]:
         raise ValueError(f"{name} 에이전트는 {sorted(OUTPUTS[name])}만 모두 돌려줘야 한다: {sorted(output)}")
     return output
 
