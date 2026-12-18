@@ -153,7 +153,8 @@ Faithfulness·Citation Validity·Eligibility Accuracy·Task Success는 이 변�
 `reassessment.fit_agent`가 `kept_matches()`로 그대로 둘 요건을 고르고, 나머지만 `find_support`에 넘긴다.
 아래를 모두 만족할 때만 마지막 판단을 그대로 둔다. 하나라도 아니면 지금처럼 전체를 판단한다.
 - 공고 사건이고 바뀐 요건 목록이 있다
-- 등록한 근거가 마지막 평가 때와 같다(`done_evidence_hash`)
+- matches를 만든 근거가 지금 근거와 같다. 총괄이 새 상태 값 `fit_evidence_hash`에 남긴다(적합도가 matches를 바꿨을 때만 갱신).
+  `done_evidence_hash`는 쓰지 않는다. 요건이 그대로인 버전(SILENT)은 이전 matches를 두면서도 이 값을 새 근거로 바꾸기 때문이다(독립 리뷰에서 찾음)
 - 그 요건의 마지막 판단이 있고, 인용한 근거가 지금도 본인 근거다(작성자 선택을 바꾸면 다시 판단)
 
 `reassess`도 작업물 사건, 바뀐 요건, 목록 없는 사건에 넘어온 `kept_matches`는 버린다. 작업물 추가 사건, 첫 평가, 추천(#64)은 그대로다.
@@ -204,7 +205,10 @@ Faithfulness·Citation Validity·Eligibility Accuracy·Task Success는 이 변�
 | U10 | 임상 간호사 | 16 → 2 | $0.0046 → $0.0019 | 1 → 0 |
 
 - 오탐 10건의 예: U02 r2 확인됨→일부(두 번 모두 흔들림), U07 r2·U08 r3 미확인→본인 진술(두 번 모두). 같은 공고·같은 근거에서 나왔다.
-  #112가 병합되면 이 10건은 모두 알림함에 "판단 변화"로 남는다.
+  #112(병합됨)는 요건 상태가 하나라도 바뀌면 알림을 남기므로, 저장 공고였다면 이 9쌍은 모두 알림함에 "판단 변화"로 남는다.
+- 후의 오탐 0건은 바뀌지 않은 요건을 그대로 두는 구조에서 나온 값이다. 독립된 품질 측정이 아니다.
+- 이 평가는 fit_agent를 직접 불러 총괄의 HOLD 재시도를 거치지 않는다. V2 20쌍 중 18쌍이 HOLD였고, 실제 흐름에서는
+  사건당 적합도가 최대 3번 돈다. 그래서 사건당 비용은 전후 모두 낮게 잡혔다. 비율은 같다.
 - 근거 없는 확인·인용 없는 확인·근거 없는 수치는 전후 모두 0건이다. 바뀐 요건의 판단 경로(find_support)는 바꾸지 않았다.
 - 호출 수는 줄지 않았다. 남은 비용은 요건 수와 상관없는 Deep Agents 고정 부분(도구 정의 약 3,000토큰, 위 4번)이다.
 - hybrid(Sonnet)는 재지 않았다(비용 승인 범위 밖). 같은 비율이면 baseline 요청당 $0.056 중 출력·입력이 줄어드는 만큼 줄 것으로 보지만 추정이다.
@@ -213,5 +217,5 @@ Faithfulness·Citation Validity·Eligibility Accuracy·Task Success는 이 변�
 
 - 재사용만 끄기: `PROOFIT_REUSE_EXTRACTION=0`
 - 로그 끄기: `LLM_USAGE_LOG`를 지우거나 0
-- 바뀐 요건만 다시 판단(#115): 그 PR을 되돌린다(`reassessment.py`의 `kept_matches` 연결만 바뀐다)
+- 바뀐 요건만 다시 판단(#115): 그 PR을 되돌린다(`reassessment.py`의 `kept_matches`와 총괄 `fit` 노드의 `fit_evidence_hash`만 바뀐다. 남은 체크포인트의 그 값은 읽히지 않을 뿐이다)
 - 전체: 이 PR을 되돌린다(새 파일과 `postings.py` 변경뿐이라 다른 코드에 영향이 없다)
