@@ -9,9 +9,11 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
+import psycopg
 from fastapi.testclient import TestClient
 
 from backend.app.api import github_watch as github_watch_routes
+from backend.app.api import works as works_api
 from backend.app.api.live import create_live_app
 from backend.app.services import github_watch
 from backend.app.services.github_watch import GitHubWatch, MemoryWatches, NotWatching
@@ -234,6 +236,17 @@ class WatchTest(unittest.TestCase):
         self.world.push("me/side", old | {"sha": "9" * 40}, mine("b"))
         self.assertEqual(self.check().added, [f"me/side@{'b' * 40}"])
 
+    def test_new_branch_reads_only_recent_commits_from_head(self):
+        """#131 리뷰: 오래 쓴 사용자의 새 브랜치 push는 등록 시각이 아니라 push 30일 전부터 읽는다."""
+        self.register()
+        self.now += timedelta(days=90)
+        self.world.clock = self.now
+        self.world.push("me/side", mine("a"), before=ZERO)
+        with mock.patch.object(self.watch._github, "push_commits", wraps=self.watch._github.push_commits) as read:
+            self.assertEqual(self.check().added, [f"me/side@{'a' * 40}"])
+        push, _, since = read.call_args.args
+        self.assertEqual(since, push.at - github_watch.PUSH_WINDOW)
+
     def test_truncated_comparison_reads_the_rest_from_head(self):
         """#131 리뷰: 비교가 250개에서 잘리면 나머지를 head에서 이어 읽는다."""
         self.register()
@@ -399,6 +412,16 @@ class WatchApiTest(unittest.TestCase):
         again = self.client.post("/api/users/guest/works/github/profile", json=body)
         self.assertEqual((again.status_code, again.json()["evidence_ids"]), (200, []))
         self.assertEqual(self.client.post("/api/users/guest/works/github/check").status_code, 200)
+
+    def test_registration_db_failure_is_reported_and_commits_stay(self):
+        """#131 리뷰: 감지 테이블이 없는 배포에서도 500이 아니라 알림을 주고, 넣은 커밋은 남는다."""
+        app = self.client.app
+        missing = psycopg.errors.UndefinedTable("relation github_watches does not exist")
+        with patch.object(app.state.github_watch, "_register", side_effect=missing):
+            answer = self.client.post("/api/users/guest/works/github/profile", json={"url": "me", "repos": ["org/team-app"]})
+        self.assertEqual((answer.status_code, answer.json()["detail"]), (503, works_api.UNREGISTERED))
+        self.assertNotIn("github_watches", answer.text)
+        self.assertEqual(len(self.client.get("/api/users/guest/works").json()), 1)
 
     def test_continuing_rounds_do_not_register_again(self):
         self.client.post("/api/users/guest/works/github/profile", json={"url": "me", "repos": ["org/team-app"]})

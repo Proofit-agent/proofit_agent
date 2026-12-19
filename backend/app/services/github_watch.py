@@ -33,7 +33,8 @@ from contracts import EvidenceKind
 Key = tuple[str, str]  # (session_id, user_id)
 EVENT_DAYS = 80  # 공개 활동은 90일까지만 남는다. 이보다 오래 확인하지 않았으면 활동 목록을 믿지 않고 다시 훑는다
 LAG = timedelta(hours=6)  # GitHub 공개 활동이 목록에 늦게 나타날 수 있는 시간
-WAIT = timedelta(seconds=120)  # 등록이 돌고 있는 확인을 기다리는 시간. 확인은 보통 수 초에서 수십 초다
+WAIT = timedelta(seconds=30)  # 등록이 돌고 있는 확인을 기다리는 시간. 프로필 등록 요청이 함수 시간 한도를 넘지 않게 짧게 둔다(#131 리뷰)
+PUSH_WINDOW = timedelta(days=30)  # 새 브랜치·강제 push는 head에서 push 시각 이전 이만큼만 읽는다. 오래 쓴 사용자의 토큰 한도를 아낀다
 OVERLAP = timedelta(days=1)  # 다시 훑을 때 마지막 확인보다 조금 앞부터 본다. 커밋 시각과 push 시각이 어긋날 수 있다
 
 
@@ -286,7 +287,7 @@ class GitHubWatch:
         for push in pushes:
             if push.event_id in watch.seen or push.repo.lower() in watch.excluded:
                 continue
-            for commit in self._github.push_commits(push, watch.login, watch.floor):
+            for commit in self._github.push_commits(push, watch.login, max(watch.floor, push.at - PUSH_WINDOW)):
                 if new_work(commit):
                     keep(commit.sha, push.repo)
         if not pushes.complete or now - watch.checked_at >= timedelta(days=EVENT_DAYS):

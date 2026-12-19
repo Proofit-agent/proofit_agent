@@ -26,6 +26,7 @@ import threading
 from dataclasses import dataclass, field
 from typing import Annotated, Callable
 
+import psycopg
 from fastapi import BackgroundTasks, Depends, FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
@@ -37,6 +38,7 @@ from contracts import AgentResponse, Evidence, EvidenceKind, hash_evidence
 
 OWN = (EvidenceKind.COMMIT, EvidenceKind.TIL)  # 작업물 추가로 넣는 본인 근거의 종류
 log = logging.getLogger(__name__)
+UNREGISTERED = "작업물은 저장했지만 새 작업 자동 감지를 등록하지 못했어요. 잠시 후 프로필을 다시 등록해 주세요."
 
 
 class _Input(BaseModel):
@@ -271,6 +273,10 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
             except GitHubError as error:
                 log.warning("새 작업 감지 등록 실패 (%s)", type(error).__name__)
                 return _rejected(error)
+            except psycopg.Error as error:
+                # 감지 테이블이 아직 없거나 DB가 잠시 실패해도 500 대신 알린다. 근거와 재평가 예약은 이미 끝났다(#131 리뷰)
+                log.error("새 작업 감지 등록 DB 실패 (%s)", type(error).__name__)
+                return JSONResponse(status_code=503, content={"detail": UNREGISTERED})
         return out
 
     @app.post("/api/users/{user_id}/works/github/check")
