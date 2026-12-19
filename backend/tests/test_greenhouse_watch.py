@@ -266,6 +266,26 @@ class ApprovalHttpTest(unittest.TestCase):
             self.assertIsNotNone(report["assessment"])
             self.assertEqual(model.call_count, 2)
 
+            if not self.serverless:
+                # 상시 서버도 새 버전에서 한 번만 비교하고 같은 공고를 다시 수집하면 건너뛴다.
+                async def tick():
+                    stop = asyncio.Event()
+                    loop = asyncio.get_running_loop()
+
+                    def collect_once(*args):
+                        loop.call_soon_threadsafe(stop.set)
+                        WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석과 통계 보고서"))
+                        return 0
+
+                    with patch.object(greenhouse, "collect", side_effect=collect_once):
+                        await greenhouse.periodic(self.app.state.watch, test_db.URL, [], 3600, stop, self.app)
+
+                for _ in range(2):
+                    asyncio.run(tick())
+                    [report] = self.client.get(path + "/checks").json()
+                    self.assertIsNotNone(report["assessment"])
+                    self.assertEqual(model.call_count, 3)
+
     """#62 P1. 승인 요청과 새 버전 수집이 겹쳐도 바뀐 공고에 이전 버전 문장이 제출되지 않는다."""
 
     serverless = False
