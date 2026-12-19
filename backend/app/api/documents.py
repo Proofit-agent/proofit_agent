@@ -167,9 +167,21 @@ def extract(source):
 
 
 def install(app):
+    # 외부 링크를 최대 15초 받고 PDF를 파싱하므로 세션마다 한 번에 하나만 읽는다(이 서버 인스턴스 기준).
+    running: set[str] = set()
+
     @app.post("/api/tools/document-preview")
     async def preview(request: Request, response: Response, session=Depends(app.state.current_session)):
         response.headers["Cache-Control"] = "no-store"
+        if session in running:
+            raise HTTPException(429, "이미 자료를 읽고 있어요. 끝난 뒤 다시 시도해 주세요.", headers={"Cache-Control": "no-store"})
+        running.add(session)
+        try:
+            return await read(request)
+        finally:
+            running.discard(session)
+
+    async def read(request):
         body = bytearray()
         async for chunk in request.stream():
             if len(body) + len(chunk) > 4 * MAX // 3 + 8192:

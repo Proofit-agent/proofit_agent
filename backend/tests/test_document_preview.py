@@ -94,3 +94,20 @@ class DocumentsTest(unittest.TestCase):
             bad = client.post(url, json={"data": "private-text"})
             self.assertEqual(bad.status_code, 422)
             self.assertNotIn("private-text", bad.text)
+
+    def test_api_one_read_per_session(self):
+        app = FastAPI()
+        app.state.current_session = lambda: "session"
+        docs.install(app)
+        url = "/api/tools/document-preview"
+        body = attachment("cv.txt", b"hello").model_dump()
+        with TestClient(app) as client:
+            def busy(source):
+                # 첫 요청을 읽는 동안 같은 세션의 두 번째 요청은 바로 거절된다.
+                second = client.post(url, json=body)
+                self.assertEqual(second.status_code, 429)
+                self.assertEqual(second.headers["cache-control"], "no-store")
+                return {"text": "hello"}
+            with patch.object(docs, "extract", side_effect=busy):
+                self.assertEqual(client.post(url, json=body).json(), {"text": "hello"})
+            self.assertEqual(client.post(url, json=body).status_code, 200)

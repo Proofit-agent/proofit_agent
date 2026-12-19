@@ -55,7 +55,7 @@ const sections = {
   library: ["포트폴리오 연동", FolderOpen],
   manage: ["이력서 관리", FileText],
   review: ["이력서 진단", FileText],
-  interview: ["모의 면접", Mic],
+  interview: ["면접 질문 연습", Mic],
   job: ["공고 직접 분석", BriefcaseBusiness],
   outbox: ["모의 지원함", Inbox],
   alerts: ["새 소식", Bell],
@@ -368,7 +368,7 @@ export default function Home() {
     setProblem("");
     if (mode === "chat") {
       const value = text.trim();
-      const jump = /모의\s*면접|면접\s*연습/.test(value) ? "interview"
+      const jump = /모의\s*면접|면접\s*(질문\s*)?연습/.test(value) ? "interview"
         : /이력서.*(진단|검토|분석)/.test(value) ? "review" : /맞춤\s*공고/.test(value) ? "discover" : null;
       if (jump && value.length < 80 && /해\s*줘|하자|시작|열어|보고 싶/.test(value)) {
         setText("");

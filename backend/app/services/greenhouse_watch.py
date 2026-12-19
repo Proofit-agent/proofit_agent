@@ -99,18 +99,22 @@ def recommend_fresh(url: str, fresh: list, seconds: float = RECOMMEND_SECONDS) -
     return stats.failed_users
 
 
+ABBREVIATIONS = {"sr": "Senior", "sr.": "Senior", "jr": "Junior", "jr.": "Junior"}
+
+
 def catalog_filters(position: str, body: str) -> dict:
     """본문의 우대 조건이나 회사 소개는 필터 근거로 사용하지 않는다."""
     def field(labels, choices):
         labeled = re.search(rf"^[ \t•*-]*(?:{labels})[ \t]*[:：][ \t]*(.+)$", body, re.I | re.M)
-        match = re.search(rf"\b({choices})\b", labeled[1] if labeled else position, re.I)
-        return match[1] if match else None
+        # 한국어는 '서울시', '판교역'처럼 뒤에 글자가 붙으므로 뒤쪽은 영문 글자만 막는다(Staffing ≠ Staff).
+        match = re.search(rf"\b({choices})(?![A-Za-z])", labeled[1] if labeled else position, re.I)
+        return ABBREVIATIONS.get(match[1].lower(), match[1]) if match else None
 
     return {
         "location": field(r"근무지|근무 지역|근무 장소|location",
                           r"서울(?:특별시)?|Seoul|부산(?:광역시)?|Busan|성남|판교|인천|대전|제주|원격근무|remote work"),
         "seniority": field(r"경력|경력 구분|seniority|experience level",
-                           r"신입|경력|Junior|Senior|Staff|Principal|Lead|Intern"),
+                           r"신입|경력(?![ \t]*무관)|Junior|Senior|Sr\.?|Jr\.?|Staff|Principal|Lead|Intern"),
         "employment": field(r"고용 형태|고용형태|근무 형태|근무형태|employment type|job type",
                             r"정규직|계약직|인턴|Full[ -]time|Part[ -]time|Internship|Intern"),
     }
