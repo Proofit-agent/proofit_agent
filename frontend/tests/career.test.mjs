@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { category, matching, notionLink, practiceNotes } from "../src/lib/career.mjs";
+import { category, matching, notionLink } from "../src/lib/career.mjs";
 
 const jobs = [
   { company: "A", position: "Senior Back-end Engineer", location: "Seoul", employment: "Full-time" },
@@ -32,14 +32,6 @@ test("고용 형태의 Intern·Internship·인턴은 한 값으로 묶고 경력
   assert.equal(category(interns[0], "seniority"), "Intern");
   assert.equal(category(interns[0], "company"), "Intern");
   assert.deepEqual(matching(interns, "", { seniority: ["인턴"] }), []);
-});
-
-test("면접은 근거 없는 수치를 승인하지 않고 본인 기여와 출처를 묻는다", () => {
-  const notes = practiceNotes("성능 80% 개선", []).join(" ");
-  assert.match(notes, /확인/);
-  assert.match(notes, /직접/);
-  assert.match(notes, /찾지 못했어요/);
-  assert.match(practiceNotes("제가 검색을 위해 FastAPI 선택", [{ excerpt: "fastapi" }])[0], /FastAPI/);
 });
 
 test("Notion은 HTTPS 페이지 주소만 등록", () => {

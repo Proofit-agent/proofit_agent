@@ -14,7 +14,6 @@ import {
   Inbox,
   Menu,
   MessageSquareText,
-  Mic,
   PanelLeft,
   Plus,
   RotateCcw,
@@ -38,7 +37,7 @@ import { api, user, works, conversation, statuses, approvalBody, submitPosting, 
 
 import { Discovery } from "../components/Discovery";
 
-import { Library, Interview, Importer, JobFilters } from "../components/Career";
+import { Library, Importer, JobFilters } from "../components/Career";
 import { matching } from "../lib/career.mjs";
 
 const modes = {
@@ -55,7 +54,6 @@ const sections = {
   library: ["포트폴리오 연동", FolderOpen],
   manage: ["이력서 관리", FileText],
   review: ["이력서 진단", FileText],
-  interview: ["면접 질문 연습", Mic],
   job: ["공고 직접 분석", BriefcaseBusiness],
   outbox: ["모의 지원함", Inbox],
   alerts: ["새 소식", Bell],
@@ -65,7 +63,7 @@ const sections = {
 const groups = [
   ["채용 공고", ["jobs", "discover", "saved", "job"]],
   ["내 커리어", ["library", "manage"]],
-  ["지원 준비", ["review", "interview", "outbox"]],
+  ["지원 준비", ["review", "outbox"]],
 ];
 const limits = { chat: MAX_CHARS, til: 20000, portfolio: 30000, github: 500 };
 // 대화가 고른 행동을 실행할 입력 모드
@@ -329,7 +327,7 @@ export default function Home() {
     setPanel(key);
     setSide(false);
     if (key === "alerts") task("알림 확인 중", syncAlerts);
-    if (key === "saved" || key === "interview") task("공고 확인 중", async () => setPosts(await api(user + "/postings")));
+    if (key === "saved") task("공고 확인 중", async () => setPosts(await api(user + "/postings")));
     if (key === "jobs") task("공고를 불러오는 중", async () => setItems(await api(user + "/greenhouse")));
     if (key === "outbox") task("지원함 확인 중", async () => setItems(await api("/outbox")));
     if (key === "library")
@@ -368,8 +366,7 @@ export default function Home() {
     setProblem("");
     if (mode === "chat") {
       const value = text.trim();
-      const jump = /모의\s*면접|면접\s*(질문\s*)?연습/.test(value) ? "interview"
-        : /이력서.*(진단|검토|분석)/.test(value) ? "review" : /맞춤\s*공고/.test(value) ? "discover" : null;
+      const jump = /이력서.*(진단|검토|분석)/.test(value) ? "review" : /맞춤\s*공고/.test(value) ? "discover" : null;
       if (jump && value.length < 80 && /해\s*줘|하자|시작|열어|보고 싶/.test(value)) {
         setText("");
         append({ mine: value }, { note: "아래 버튼으로 시작할 수 있어요.", jump });
@@ -774,7 +771,6 @@ export default function Home() {
             <div className="row"><button className="plain" onClick={() => remember("")}>비우기</button>
               <button className="primary" disabled={!resume.trim()} onClick={() => open("review")}>이력서 진단</button></div>
           </>}
-          {panel === "interview" && <Interview posts={posts} task={task} busy={!!busy} browse={() => open("jobs")} />}
           {panel === "entry" && <>
             {["portfolio", "til"].includes(mode) &&
               <Importer limit={limits[mode]} disabled={!!busy}

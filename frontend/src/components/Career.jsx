@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, FileText, GitBranch, Link2, Plus, Upload } from "lucide-react";
 import { api, conversation, works } from "../lib/api.mjs";
-import { category, facets, matching, notionLink, practiceNotes } from "../lib/career.mjs";
+import { category, facets, matching, notionLink } from "../lib/career.mjs";
 import "./career.css";
 
 export function JobFilters({ jobs, query, search, selected, change }) {
@@ -125,44 +125,4 @@ export function Importer({ onRead, limit, disabled }) {
     <small>PDF · DOCX · TXT · MD / 최대 3MB. 원본 파일은 저장하지 않아요. PDF는 60쪽까지 글자만 분석해요. 동적 페이지는 PDF로 내보내 주세요.</small>
     <p role="status">{loading ? "본문을 읽고 있어요…" : note}</p>
   </fieldset>;
-}
-
-export function Interview({ posts, task, busy, browse }) {
-  const [practice, setPractice] = useState(null);
-  const [answer, setAnswer] = useState("");
-  const [notes, setNotes] = useState([]);
-  const [index, setIndex] = useState(0);
-  const question = practice?.questions[index];
-  function next() {
-    setNotes([]);
-    setAnswer("");
-    setIndex(index + 1);
-  }
-  if (!practice) return <>
-    <p>저장한 공고를 선택하면 예상 질문을 하나씩 연습할 수 있어요. 답변은 이 화면에서만 사용해요.</p>
-    {!posts.length && <button className="plain" onClick={browse}>공고 찾기</button>}
-    {posts.map(p => <button className="item" key={p.posting_id} disabled={busy} onClick={() =>
-      task("면접 질문을 준비하고 있어요.", async () => {
-        const [{ pack, posting }, list] = await Promise.all([api(conversation(p.posting_id)), api(works)]);
-        setPractice({ posting, questions: pack?.posting_version === posting.version ? pack.questions : [],
-          sources: list.filter(x => x.proof === "verified" && x.excerpt) });
-        setIndex(0);
-      })}>{p.company} · {p.position}</button>)}
-  </>;
-  return <section className="practice">
-    <small>{practice.posting.company} · {practice.posting.position}</small>
-    {question ? <>
-      <p>질문 {index + 1} / {practice.questions.length}</p>
-      <h3>{question.text}</h3>
-      <textarea aria-label="면접 답변" placeholder="내가 맡은 일과 선택한 이유를 이야기해 보세요." value={answer}
-        maxLength={4000} readOnly={!!notes.length} onChange={e => setAnswer(e.target.value)} />
-      {notes.length ? <>
-        <strong>답변 점검 · 표현과 구성</strong>
-        {notes.map(n => <p key={n}>{n}</p>)}
-        <button className="primary" onClick={next}>{index + 1 === practice.questions.length ? "연습 마치기" : "다음 질문"}</button>
-      </> : <button disabled={!answer.trim()} className="primary" onClick={() => setNotes(practiceNotes(answer,
-        practice.sources.filter(x => question.evidence_ids?.includes(x.evidence_id))))}>피드백 받기</button>}
-    </> : <><p>{index ? "모든 질문을 연습했어요." : "현재 공고 버전에 준비된 질문이 없어요. 다른 공고를 선택해 주세요."}</p>
-      <button className="plain" onClick={() => setPractice(null)}>공고 다시 선택</button></>}
-  </section>;
 }

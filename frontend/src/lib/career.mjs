@@ -31,19 +31,6 @@ export function matching(jobs, query, selected) {
     && Object.entries(selected).every(([key, values]) => !values.length || values.includes(category(job, key))));
 }
 
-export function practiceNotes(answer, sources) {
-  const notes = [];
-  const words = answer.match(/[a-zA-Z][a-zA-Z0-9+#.]{1,}|[가-힣]{2,}/g) || [];
-  const shared = [...new Set(words.filter(w => sources.some(s => s.excerpt.toLowerCase().includes(w.toLowerCase()))))];
-  if (shared.length) notes.push("연결된 자료에도 나온 표현 · " + shared.slice(0, 4).join(", ") + " (성과 검증과는 별개예요.)");
-  else notes.push("답변과 연결된 본인 자료에서 공통 표현을 찾지 못했어요. 직접 만든 결과물이나 사례를 들어 보세요.");
-  if (!/제가|저는|직접|담당|맡|본인|\bI\b/i.test(answer)) notes.push("팀의 역할과 내가 직접 맡은 부분을 구분해 주세요.");
-  if (!/때문|이유|위해|대신|고려|선택|because/i.test(answer)) notes.push("그 방법을 선택한 이유나 비교한 대안을 덧붙여 보세요.");
-  if (/\d/.test(answer)) notes.push("수치의 기준과 측정 방법을 원자료에서 확인해 주세요.");
-  if (notes.length === 1) notes.push("같은 문제를 다시 만난다면 무엇을 바꿀지도 설명해 보세요.");
-  return notes;
-}
-
 export function notionLink(input) {
   try {
     const url = new URL(input.trim());
