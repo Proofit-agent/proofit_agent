@@ -8,8 +8,9 @@ import "./interview.css";
 // backend/app/agents/interview.py의 TOTAL과 같아야 한다.
 const QUESTIONS = 7;
 
-export function DeepInterview({ posting, disabled }) {
-  const [open, setOpen] = useState(false);
+// start: 채팅에서 면접을 요청해 만든 버튼은 처음 그려질 때 바로 면접 창을 연다.
+export function DeepInterview({ posting, disabled, start = false }) {
+  const [open, setOpen] = useState(start);
   const searches = useRef(new Map());
   return <>
     <button className="plain interviewEntry" disabled={disabled} onClick={() => setOpen(true)}>

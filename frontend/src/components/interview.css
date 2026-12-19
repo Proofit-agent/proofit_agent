@@ -18,3 +18,4 @@
 .deepInterview a { color: var(--accent); text-decoration: underline; margin-right: 8px; }
 .deepInterview .sheet [role=alert] { color: #ae2546; }
 .deepInterview .sheet p { white-space: pre-wrap; }
+.interviewChoices { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
