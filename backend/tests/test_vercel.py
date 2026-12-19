@@ -123,7 +123,7 @@ class CronTest(unittest.TestCase):
                 raise RuntimeError("잠금 연결 실패")  # 하나가 실패해도 나머지는 돈다
 
         with patch.object(self.app.state, "run_work_job", side_effect=run), \
-                patch.object(self.app.state.watch, "pending", side_effect=lambda: order.append("pending") or pending()):
+                patch.object(self.app.state.watch, "pending", side_effect=lambda *args: order.append("pending") or pending(*args)):
             response = self.cron()
         # 맞춤 공고 추천은 승인 전 재평가(pending)와 남은 재평가 뒤에 한다(#86 리뷰)
         self.assertEqual(order, ["collect", "pending"] + ["job"] * greenhouse.CRON_JOBS + ["recommend"])

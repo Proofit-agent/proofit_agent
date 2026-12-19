@@ -36,7 +36,21 @@ log = logging.getLogger(__name__)
 CRON_JOBS = 3  # cron 한 번에 이어서 돌릴 남은 작업물 재평가 수. 함수 시간 한도 안에 수집까지 끝내기 위해서다
 
 
-async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval: int, stop: asyncio.Event):
+def refresh_documents(app, keys) -> None:
+    """정기 수집이나 승인 전 재평가로 저장 공고의 판단이 바뀌면 저장한 이력서의 서류 비교도 다시 한다(#137 리뷰).
+
+    명시적 저장 경로만 비교를 다시 하면, 새 버전에서는 이전 결과가 무효가 되어 "비교 대기 중"에 머문다.
+    저장한 이력서가 없거나 입력이 같으면 refresh가 모델을 부르지 않는다. 실패는 refresh가 로그로 남긴다.
+    """
+    check = getattr(app.state, "document_check", None)
+    if check is None:
+        return
+    for session_id in sorted({session for session, user in keys if user == "guest"}):
+        check.refresh(session_id)
+
+
+async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval: int, stop: asyncio.Event,
+                   app=None):
     with httpx.Client(timeout=15) as client:
         while not stop.is_set():
             fresh = []
@@ -44,10 +58,13 @@ async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval
                 await asyncio.to_thread(collect, url, client, boards, fresh)
             except Exception as error:
                 log.warning("Greenhouse 수집 실패 (%s)", type(error).__name__)
+            done = set()
             try:
-                await asyncio.to_thread(watch.pending)
+                await asyncio.to_thread(watch.pending, done)
             except Exception as error:
                 log.warning("공고 재평가 실패 (%s)", type(error).__name__)
+            if app is not None:
+                await asyncio.to_thread(refresh_documents, app, done)
             # 맞춤 공고 추천은 승인 전 재평가 뒤에 한다
             await asyncio.to_thread(recommend_fresh, url, fresh)
             try:
@@ -68,12 +85,15 @@ async def _approving(request: Request) -> bool:
     return not (isinstance(body, dict) and body.get("approve") is False)
 
 
-async def _evaluate(watch: GreenhouseWatch, session_id: str, user_id: str, posting_id: str) -> None:
+async def _evaluate(watch: GreenhouseWatch, session_id: str, user_id: str, posting_id: str, app=None) -> None:
     try:
         await asyncio.to_thread(watch.evaluate, session_id, user_id, posting_id)
     except Exception as error:
         # 다음 수집 주기의 pending()이 다시 시도한다.
         log.warning("공고 %s 승인 전 재평가 실패 (%s)", posting_id, type(error).__name__)
+        return
+    if app is not None:
+        await asyncio.to_thread(refresh_documents, app, [(session_id, user_id)])
 
 
 def _alert_reassessed(watch: GreenhouseWatch, *args) -> None:
@@ -105,7 +125,7 @@ def create_app(*, serverless=False) -> FastAPI:
                     return
                 await asyncio.to_thread(watch.recover)
                 stop = asyncio.Event()
-                task = asyncio.create_task(periodic(watch, url, boards, interval, stop))
+                task = asyncio.create_task(periodic(watch, url, boards, interval, stop, app))
                 try:
                     yield
                 finally:
@@ -134,7 +154,9 @@ def create_app(*, serverless=False) -> FastAPI:
                 except Exception as error:
                     log.warning("Greenhouse 수집 실패 (%s)", type(error).__name__)
                     failures = 1
-                failures += watch.pending()
+                done = set()
+                failures += watch.pending(done)
+                refresh_documents(app, done)
                 try:
                     # 알림 기능 전에 저장한 대화 이어받기. 쓰는 중인 대화는 건너뛰고 다음 cron이 한다
                     watch.recover()
@@ -204,7 +226,7 @@ def create_app(*, serverless=False) -> FastAPI:
                 key = (session_id, user_id, posting_id)
                 waiting = serverless and key not in evaluating  # 여러 번 눌러도 이 인스턴스에서는 한 요청만 기다린다
                 if key not in evaluating:
-                    evaluating[key] = asyncio.create_task(_evaluate(watch, *key))
+                    evaluating[key] = asyncio.create_task(_evaluate(watch, *key, app))
                     evaluating[key].add_done_callback(lambda _: evaluating.pop(key, None))
                 task = evaluating.get(key)
                 response = JSONResponse({"detail": "공고가 바뀌어 다시 평가하고 있어요. 끝난 뒤 다시 확인해 주세요."},
