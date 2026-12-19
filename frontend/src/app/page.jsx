@@ -28,11 +28,12 @@ import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
 import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
+import { DeepInterview } from "../components/DeepInterview";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
-import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
+import { MAX_CHARS, interviewRequest, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
 import { Discovery } from "../components/Discovery";
@@ -119,6 +120,8 @@ export default function Home() {
   const [online, setOnline] = useState(null);
   const [account, setAccount] = useState(null);
   const [posts, setPosts] = useState([]);
+  // 채팅 요청으로 방금 만든 면접 버튼. 그 버튼만 처음 그려질 때 면접 창을 연다
+  const [startInterview, setStartInterview] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [items, setItems] = useState([]);
   const [chat, setChat] = useState([]);
@@ -358,6 +361,19 @@ export default function Home() {
       await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null);
     });
   }
+  function interviewNote(posting, note) {
+    const id = Date.now();
+    if (online && !previewOnly) setStartInterview(id);
+    return { note, interview: posting, id };
+  }
+  function interviewOn(id) {
+    task("공고를 확인하고 있어요.", async () => {
+      // 저장 목록의 공고가 정정됐을 수 있어 최신 버전으로 면접을 연다
+      const { posting } = await api(conversation(id));
+      setPosts((old) => [posting, ...old.filter((p) => p.posting_id !== id)]);
+      append(interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요."));
+    });
+  }
   function send() {
     if (!text.trim()) {
       input.current?.focus();
@@ -366,6 +382,15 @@ export default function Home() {
     setProblem("");
     if (mode === "chat") {
       const value = text.trim();
+      if (interviewRequest(value)) {
+        setText("");
+        const posting = chat.findLast((m) => m.data?.posting)?.data.posting;
+        append({ mine: value }, posting
+          ? interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요.")
+          : posts.length ? { note: "어느 공고로 면접할까요? 저장한 공고에서 골라 주세요.", choose: true }
+          : { note: "저장한 공고가 없어요. 공고를 저장하면 그 공고로 AI 심층 면접을 할 수 있어요.", jump: "jobs" });
+        return;
+      }
       const jump = /이력서.*(진단|검토|분석)/.test(value) ? "review" : /맞춤\s*공고/.test(value) ? "discover" : null;
       if (jump && value.length < 80 && /해\s*줘|하자|시작|열어|보고 싶/.test(value)) {
         setText("");
@@ -642,7 +667,7 @@ export default function Home() {
                     anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
                 ) : m.data ? (
                   <Fragment key={i}>
-                    <Result data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
+                    <Result data={m.data} online={!!online && !previewOnly} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
                     {m.data.posting && (
                       <button className="resumeEntry" disabled={!online || !!busy}
                         onClick={() => { setResumeOpen(m.data.posting); setPanel("review"); }}>
@@ -654,6 +679,15 @@ export default function Home() {
                   <Fragment key={i}>
                     <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>{m.mine || m.note}</div>
                     {m.jump && <button className="plain" disabled={!!busy} onClick={() => open(m.jump)}>{sections[m.jump][0]} 열기</button>}
+                    {m.interview && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview}
+                      disabled={!online || previewOnly || !!busy} />}
+                    {m.choose && <div className="interviewChoices">
+                      {posts.slice(0, 5).map((p) => (
+                        <button key={p.posting_id} className="plain" disabled={!online || !!busy}
+                          onClick={() => interviewOn(p.posting_id)}>{p.company} · {p.position}</button>
+                      ))}
+                      {posts.length > 5 && <button className="plain" disabled={!!busy} onClick={() => open("saved")}>저장한 공고 모두 보기</button>}
+                    </div>}
                     {m.action && <ChatAction action={m.action} busy={!!busy} onRun={() => run(m.action)} />}
                   </Fragment>
                 ),
