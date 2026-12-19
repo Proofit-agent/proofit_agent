@@ -13,7 +13,7 @@ import os
 from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 from backend.app import db
@@ -184,9 +184,13 @@ def create_live_app(*, serverless=False) -> FastAPI:
             raise db.SessionGone() from None
 
     @app.put("/api/users/{user_id}/postings/{posting_id}")
-    def receive(session_id: Session, user_id: str, posting_id: str, body: PostingInput) -> AgentResponse | None:
+    def receive(session_id: Session, user_id: str, posting_id: str, body: PostingInput,
+                tasks: BackgroundTasks) -> AgentResponse | None:
         try:
-            return postings.receive_text(session_id, user_id, posting_id=posting_id, **body.model_dump())
+            response = postings.receive_text(session_id, user_id, posting_id=posting_id, **body.model_dump())
+            if user_id == "guest" and hasattr(app.state, "document_check"):
+                tasks.add_task(app.state.document_check.refresh, session_id)
+            return response
         except PermissionError:
             raise db.SessionGone() from None
         except ValueError as error:
@@ -194,5 +198,9 @@ def create_live_app(*, serverless=False) -> FastAPI:
                 raise HTTPException(409, str(error)) from None
             raise
 
+    from backend.app.api import saved_resume
+    from backend.app.services.resumes import Resumes
+
+    saved_resume.install(app, Resumes(connections if url else None, None if url else profiles.resumes), postings)
     install_resume_review(app)
     return app

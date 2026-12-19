@@ -1,0 +1,72 @@
+"""한 세션에 사용자가 직접 저장한 최신 이력서 한 부. app의 guest 작업공간 전용."""
+from dataclasses import dataclass, field
+from uuid import uuid4
+
+from psycopg.types.json import Jsonb
+
+
+@dataclass
+class SavedResume:
+    revision: str
+    body: str
+    reports: dict = field(default_factory=dict)
+
+
+class Resumes:
+    """쓰기와 삭제는 session_guard 안에서 한다. 오래된 분석은 revision이 바뀌면 쓰지 않는다."""
+
+    def __init__(self, pool, memory=None):
+        self.pool = pool
+        self.memory = memory
+
+    def revision(self, session):
+        if not self.pool:
+            item = self.memory.get(session)
+            return item.revision if item else None
+        with self.pool.connection() as conn:
+            row = conn.execute("select revision::text from saved_resumes where session_id=%s",
+                               (session,)).fetchone()
+        return row["revision"] if row else None
+
+    def get(self, session):
+        if not self.pool:
+            return self.memory.get(session)
+        with self.pool.connection() as conn:
+            row = conn.execute("select revision::text, body, reports from saved_resumes where session_id=%s",
+                               (session,)).fetchone()
+        return SavedResume(**row) if row else None
+
+    def save(self, session, body, previous):
+        current = self.get(session)
+        if (current.revision if current else None) != previous:
+            raise ValueError("다른 탭에서 이력서를 변경했어요. 다시 불러와 주세요.")
+        if current and current.body == body:
+            return current, False
+        item = SavedResume(str(uuid4()), body) if body else None
+        if item and current:
+            item.reports = {key: {"previous": report.get("summary") or report.get("previous")}
+                            for key, report in current.reports.items()}
+        if not self.pool:
+            if item:
+                self.memory[session] = item
+            else:
+                self.memory.pop(session, None)
+        else:
+            with self.pool.connection() as conn:
+                if item:
+                    conn.execute("""
+                        insert into saved_resumes(session_id, revision, body, reports) values (%s,%s,%s,%s)
+                        on conflict(session_id) do update set revision=excluded.revision, body=excluded.body,
+                            reports=excluded.reports, refreshed_at=null
+                    """, (session, item.revision, body, Jsonb(item.reports)))
+                else:
+                    conn.execute("delete from saved_resumes where session_id=%s", (session,))
+        return item, True
+
+    def publish(self, session, revision, reports):
+        if self.pool:
+            with self.pool.connection() as conn:
+                conn.execute("update saved_resumes set reports=%s, refreshed_at=now() "
+                             "where session_id=%s and revision=%s", (Jsonb(reports), session, revision))
+        elif (item := self.get(session)) and item.revision == revision:
+            item.reports = reports

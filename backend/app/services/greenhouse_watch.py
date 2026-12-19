@@ -282,8 +282,11 @@ class GreenhouseWatch:
                 raise db.ConversationBusy("같은 공고의 앞 요청이 아직 처리 중이에요.")
             time.sleep(0.2)
 
-    def pending(self) -> int:
-        """수집 성공 여부와 독립적으로 사용자별 미처리 버전을 찾는다."""
+    def pending(self, done: set | None = None) -> int:
+        """수집 성공 여부와 독립적으로 사용자별 미처리 버전을 찾는다.
+
+        done을 주면 재평가를 마친 (세션, 사용자)를 담는다. 서류 비교를 다시 하는 데 쓴다(#137 리뷰).
+        """
         with self.connections.connection() as conn:
             rows = conn.execute("""
                 select w.session_id, w.user_id, w.posting_id
@@ -297,6 +300,8 @@ class GreenhouseWatch:
         for row in rows:
             try:
                 self.evaluate(**row)
+                if done is not None:
+                    done.add((row["session_id"], row["user_id"]))
             except Exception as error:
                 failures += 1
                 log.warning("공고 %s 재평가 실패 (%s)", row["posting_id"], type(error).__name__)
