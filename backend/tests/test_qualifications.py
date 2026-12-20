@@ -43,6 +43,21 @@ class QualificationsTest(unittest.TestCase):
             result = check(bad, [], ["SQL", "Python"], [claim])
             self.assertEqual((result.gate, result.preferred_percent), ("none", 0))
 
+    def test_unreliable_claim_cannot_satisfy_a_requirement(self):
+        for line in ("팀원이 Python 서버 구현, 저는 문서 작성", "Python API는 동료가 구현",
+                     "Python 개발 경험이 없습니다", "Python을 사용해 본 적이 없어요",
+                     "Python 개발을 하지 못했습니다", "Python 개발 경험: 없음"):
+            for extent in ("full", "partial"):
+                with self.subTest(line=line, extent=extent):
+                    claim = Claim(requirement_id="0", kind="skill", source="resume", quote=line, extent=extent)
+                    result = check(line, ["Python 개발"], claims=[claim])
+                    self.assertEqual((result.gate, result.findings[0].status), ("check", "unknown"))
+
+    def test_individual_work_in_team_project(self):
+        line = "팀 프로젝트에서 제가 중단 없는 Python 서버 배포를 구현했습니다"
+        claim = Claim(requirement_id="0", kind="skill", source="resume", quote=line, extent="full")
+        self.assertEqual(check(line, ["Python 개발"], claims=[claim]).gate, "met")
+
     def test_other_authors_commit_is_not_mine(self):
         item = Evidence(evidence_id="commit", kind="commit", author_id="x", title="Python 작업",
                         excerpt="Python API", location="a.py", version="v")

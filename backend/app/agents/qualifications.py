@@ -69,6 +69,15 @@ def compare_value(text, lines):
     return dict(status="met" if value >= threshold else "unmet", source="resume", quote=quote)
 
 
+# 원문에 있는 줄이라도 타인에게 귀속되거나 경험을 부정하면 부분 점수도 주지 않는다.
+_OTHER_WORK = re.compile(
+    r"팀 전체|우리 팀|팀 성과|(?<![가-힣])(?:팀원|동료|다른 사람|다른 개발자|팀)(?:들)?(?:이|가|은|는|의|\s*담당)"
+    r"|(?:teammate|colleague)s?\b", re.I)
+_NEGATED = re.compile(
+    r"안\s*함|없음|(?:경험|적|경력|자격증|이력|지식)(?:이|은|는|도)?\s*[:：]?\s*없|미경험|공부 중|취득 전|미완료"
+    r"|지\s*(?:않|못했|못하)|하지\s*못|not yet|no experience", re.I)
+
+
 def document_result(req, claim, lines):
     text = req.text.strip().rstrip(".")
     value = compare_value(text, lines["resume"])
@@ -79,15 +88,14 @@ def document_result(req, claim, lines):
         return {}
     quote = claim.quote.strip()
     if (not quote or quote not in lines[claim.source] or len(quote) > 400
-            or re.search(r"미보유|미취득|예정|계획|경험 없음|하지 않|준비 중", quote)):
+            or re.search(r"미보유|미취득|예정|계획|준비 중", quote)):
         return {}
     def tokens(s):
         return set(re.findall(r"[a-z][a-z0-9+#.]*|[가-힣]{2,}", s.casefold()))
     common = (tokens(text) & tokens(quote)) - {"경험", "개발", "활용", "업무", "이상", "자격증", "필수", "우대"}
     if claim.kind == "certificate" and not re.search(r"취득|보유|합격|certified", quote, re.I):
         return {}
-    if (not common or re.search(r"안 함|없음|미경험|공부 중|취득 전|미완료|not yet|no experience", quote, re.I)
-            or re.search(r"팀 전체|우리 팀|팀 성과", quote)):
+    if not common or _NEGATED.search(quote) or _OTHER_WORK.search(quote):
         return {}
     return dict(status="met" if claim.extent == "full" else "partial", source=claim.source, quote=quote)
 
