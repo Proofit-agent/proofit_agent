@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_MESSAGES, actionLabels, outgoing, withSource } from "../src/lib/chat.mjs";
+import { MAX_MESSAGES, actionLabels, interviewRequest, outgoing, withSource } from "../src/lib/chat.mjs";
 
 const said = (role, content) => ({ say: { role, content } });
 
@@ -36,6 +36,13 @@ test("행동의 원문은 보낸 사용자 메시지에서 그대로 꺼낸다",
 });
 
 test("모든 행동에 버튼 이름이 있다", () => {
-  for (const type of ["analyze_posting", "find_postings", "add_til", "add_portfolio", "add_github"])
+  for (const type of ["analyze_posting", "find_postings", "add_til", "add_portfolio", "add_github", "check_github"])
     assert.ok(actionLabels[type], type);
+});
+
+test("짧은 모의 면접 요청만 AI 심층 면접으로 잇는다", () => {
+  for (const text of ["모의 면접 시작", "모의면접 해줘", "AI 심층 면접 하고 싶어", "면접 연습하자", "면접 질문 연습 시작", "면접 볼래"])
+    assert.equal(interviewRequest(text), true, text);
+  for (const text of ["모의 면접은 어떻게 진행돼?", "면접 질문 알려줘", "이력서 진단해줘", "모의 면접 시작 ".repeat(10)])
+    assert.equal(interviewRequest(text), false, text);
 });
