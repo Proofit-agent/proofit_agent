@@ -258,13 +258,15 @@ class GreenhouseWatch:
               response.decision.value, Jsonb(changes or {}), *key, posting.deadline))
 
     def reassessed(self, event: Event, before: AgentState, after: AgentState, response: AgentResponse) -> None:
-        """작업물 추가로 다시 본 보류 공고(SavedPostings.reassess)에서 요건 판단이 바뀌었으면 알린다.
+        """작업물 추가로 다시 본 보류 공고(SavedPostings.reassess)에서 충족률이 달라지거나 지원 판단이 ACTION 또는 HOLD로 바뀌면 알린다.
 
         저장하지 않은 공고나 붙여넣은 공고는 구독이 없어 남지 않는다. 대화 잠금 안에서 부른다.
         """
         if not event.posting_id.startswith("greenhouse-") or not (changes := judgment_changes(before, after)):
             return
-        if not changes["coverage"]:
+        decided = (changes["decision_after"] in (Decision.ACTION.value, Decision.HOLD.value)
+                   and changes["decision_before"] != changes["decision_after"])
+        if not changes["coverage"] and not decided:
             return
         posting = after.get("done_posting") or after.get("posting")
         if not posting:

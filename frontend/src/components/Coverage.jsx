@@ -5,12 +5,12 @@ export function Coverage({ values }) {
   const rows = coverageRows(values);
   if (!rows.length) return null;
   return (
-    <section className={styles.coverage} aria-label="요건 충족률">
-      <strong>요건 충족률</strong>
+    <section className={styles.coverage} aria-label="작업물 근거 기준 충족률">
+      <strong>작업물 근거 기준 충족률</strong>
       {rows.map(({ key, label, value, text }) => (
         <div key={key} className={styles.row}>
           <span>{label}</span>
-          <progress max="100" value={value} aria-label={label + " 요건 충족률"} />
+          <progress max="100" value={value} aria-label={label + " 작업물 근거 기준 충족률"} />
           <b>{text}</b>
         </div>
       ))}

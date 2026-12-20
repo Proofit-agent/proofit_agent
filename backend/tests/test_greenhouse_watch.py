@@ -102,8 +102,12 @@ class WatchTest(unittest.TestCase):
         self.assertEqual((alert["changes"]["decision_before"], alert["changes"]["decision_after"]), ("HOLD", "ACTION"))
         self.assertIsNone(alert["read_at"])
         self.assertNotIn("session_id", alert)
-        self.assertEqual(self.watch.alerts("second", "A"), [])
-        self.assertEqual(self.watch.alerts("first", "B"), [])
+        # 우대가 필수로 바뀌어 각 구독자에게도 필수 0% 구간이 처음 생긴다.
+        for session, user in (("second", "A"), ("first", "B")):
+            [other] = self.watch.alerts(session, user)
+            self.assertNotEqual(other["id"], alert["id"])
+            self.assertEqual(other["decision"], "HOLD")
+            self.assertEqual(other["changes"]["coverage"], {"required": {"before": None, "after": 0}})
         self.assertEqual(test_db.count("greenhouse_watches", "evaluated_version=2"), 3)
         self.assertFalse(self.watch.read("second", "A", alert["id"]))
         self.assertFalse(self.watch.read("first", "B", alert["id"]))
@@ -115,7 +119,8 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(again.pending(), 0)
         self.assertEqual(len(again.alerts("first", "A")), 1)
         db.delete_session(test_db.POOL, test_db.LOCKS, "first")
-        self.assertEqual(test_db.count("greenhouse_alerts"), 0)
+        self.assertEqual(test_db.count("greenhouse_alerts"), 1)
+        self.assertEqual(len(again.alerts("second", "A")), 1)
         self.assertEqual(test_db.count("greenhouse_watches"), 1)
 
     def test_stale_until_new_version_is_evaluated(self):
@@ -150,7 +155,9 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(broken.pending(), 1)
         self.assertEqual(test_db.count("greenhouse_watches", "evaluated_version=2"), 1)
         self.assertEqual(self.watch.pending(), 0)
-        self.assertEqual(test_db.count("greenhouse_alerts"), 1)
+        self.assertEqual(test_db.count("greenhouse_alerts"), 2)
+        self.assertEqual(len(self.watch.alerts("first", "A")), 1)
+        self.assertEqual(len(self.watch.alerts("second", "A")), 1)
         # 체크포인트 직후 알림 쓰기가 취소된 상태를 재현한다.
         with test_db.POOL.connection() as conn:
             conn.execute("delete from greenhouse_alerts")

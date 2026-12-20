@@ -23,8 +23,8 @@ def coverage(state: dict) -> dict[str, int]:
 
 def coverage_change(before, after):
     old, new = coverage(before), coverage(after)
-    return {key: {"before": old[key], "after": value} for key, value in new.items()
-            if key in old and old[key] != value}
+    return {key: {"before": old.get(key), "after": value} for key, value in new.items()
+            if old.get(key) != value}
 
 
 def commit_sources(state):

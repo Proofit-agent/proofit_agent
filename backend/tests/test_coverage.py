@@ -27,6 +27,26 @@ class CoverageTest(unittest.TestCase):
         self.assertEqual(coverage({"posting": posting("a"), "matches": [match("a", "unverified")]}),
                          {"required": 0})
 
+    def test_new_preferred_group(self):
+        job = posting("a", "b")
+        job.requirements[1] = job.requirements[1].model_copy(update={"level": RequirementLevel.PREFERRED})
+        before = {"posting": posting("a"), "matches": [match("a", "partial")]}
+        after = {"posting": job, "matches": [match("a", "partial"), match("b", "unverified")]}
+        self.assertEqual(coverage_change(before, after), {"preferred": {"before": None, "after": 0}})
+
+    def test_action_without_score_change(self):
+        from unittest.mock import MagicMock
+        for level in (RequirementLevel.REQUIRED, RequirementLevel.TECH):
+            service = MagicMock()
+            job = posting("a")
+            job.requirements[0] = job.requirements[0].model_copy(update={"level": level})
+            before = {"posting": job, "matches": [match("a", "self_reported")], "decision": "HOLD"}
+            after = dict(before, matches=[match("a", "partial")], decision="ACTION")
+            event = SimpleNamespace(posting_id="greenhouse-demo-1", session_id="s", user_id="guest")
+            GreenhouseWatch.reassessed(service, event, before, after, Mock())
+            service._alert.assert_called_once()
+            self.assertEqual(service._alert.call_args.args[-1]["coverage"], {})
+
     def test_same_score_does_not_write_alert(self):
         service = Mock()
         before = {"posting": posting("a"), "matches": [match("a", "partial")]}
