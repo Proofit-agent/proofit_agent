@@ -46,19 +46,25 @@ class DocumentCheck:
                            "previous": report.get("previous") if current else None})
         return result
 
-    def refresh(self, session):
+    def refresh(self, session, *, limit=None, deadline=None):
         try:
-            self._refresh(session)
+            return self._refresh(session, limit, deadline)
         except Exception as exc:
             # 저장은 이미 끝났다. 진단 창에서 미완료 공고만 다시 요청할 수 있다.
             log.warning("서류 재판정 중단 (%s)", type(exc).__name__)
+            return False
 
-    def _refresh(self, session):
+    def _refresh(self, session, limit, deadline):
         item = self.store.get(session)
         if not item:
-            return
+            return True
         profile, portfolio, jobs = snapshot(self.app, self.postings, session)
+        complete = True
         for key, (job, matches, stamp) in jobs.items():
+            if item.reports.get(key, {}).get("stamp") == stamp:
+                continue
+            if limit == 0 or (deadline is not None and time.monotonic() >= deadline):
+                return False
             with self.app.state.session_guard(session, "guest"):
                 latest = self.store.get(session)
                 if not latest or latest.revision != item.revision:
@@ -67,9 +73,14 @@ class DocumentCheck:
                 if old.get("stamp") == stamp:
                     continue
                 if old.get("pending") == stamp and old.get("until", 0) > time.time():
+                    complete = False
                     continue
                 # 저장 직후 수동 재시도가 겹쳐도 같은 입력으로 모델을 다시 부르지 않는다.
                 # 중단된 서버리스 작업은 2분 뒤 재시도할 수 있다.
+                if deadline is not None and time.monotonic() >= deadline:
+                    return False
+                if limit is not None:
+                    limit -= 1
                 claim = {"pending": stamp, "until": int(time.time()) + 120, "id": str(uuid4()),
                          "previous": old.get("summary") or old.get("previous")}
                 self.store.publish(session, item.revision, latest.reports | {key: claim})
@@ -88,6 +99,7 @@ class DocumentCheck:
                 if latest.reports.get(key, {}) != claim:
                     continue
                 if assessment is None:
+                    complete = False
                     retry = {"previous": claim["previous"]}
                     self.store.publish(session, item.revision, latest.reports | {key: retry})
                     continue
@@ -101,3 +113,4 @@ class DocumentCheck:
                 report = {"stamp": stamp, "assessment": assessment.model_dump(mode="json"), "summary": summary,
                           "previous": previous if previous != summary else None}
                 self.store.publish(session, item.revision, latest.reports | {key: report})
+        return complete

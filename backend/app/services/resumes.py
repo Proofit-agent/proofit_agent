@@ -63,6 +63,23 @@ class Resumes:
                     conn.execute("delete from saved_resumes where session_id=%s", (session,))
         return item, True
 
+    def enqueue_checks(self, sessions):
+        with self.pool.connection() as conn:
+            conn.execute("update saved_resumes set check_requested_at=now() "
+                         "where session_id=any(%s) and check_requested_at is null", (sessions,))
+
+    def pending_checks(self, limit):
+        with self.pool.connection() as conn:
+            return conn.execute("select session_id, revision, check_requested_at from saved_resumes "
+                                "where check_requested_at is not null order by check_requested_at, session_id "
+                                "limit %s", (limit,)).fetchall()
+
+    def finish_check(self, row, complete):
+        with self.pool.connection() as conn:
+            conn.execute("update saved_resumes set check_requested_at=case when %s then null else now() end "
+                         "where session_id=%s and revision=%s and check_requested_at=%s",
+                         (bool(complete), row["session_id"], row["revision"], row["check_requested_at"]))
+
     def publish(self, session, revision, reports):
         if self.pool:
             with self.pool.connection() as conn:

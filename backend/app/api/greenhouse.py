@@ -12,6 +12,7 @@ import logging
 import os
 import re
 import secrets
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -34,6 +35,19 @@ APPROVAL = re.compile(r"/api/conversations/(?P<user>[^/]+)/(?P<posting>greenhous
 INBOX = Path(__file__).resolve().parents[3] / "frontend" / "src" / "app" / "inbox.html"
 log = logging.getLogger(__name__)
 CRON_JOBS = 3  # cron 한 번에 이어서 돌릴 남은 작업물 재평가 수. 함수 시간 한도 안에 수집까지 끝내기 위해서다
+
+
+DOCUMENT_SESSIONS = 3
+DOCUMENT_SECONDS = 45
+
+
+def drain_documents(check):
+    deadline = time.monotonic() + DOCUMENT_SECONDS
+    for row in check.store.pending_checks(DOCUMENT_SESSIONS):
+        if time.monotonic() >= deadline:
+            break
+        complete = check.refresh(row["session_id"], limit=3, deadline=deadline)
+        check.store.finish_check(row, complete)
 
 
 def refresh_documents(app, keys) -> None:
@@ -156,7 +170,9 @@ def create_app(*, serverless=False) -> FastAPI:
                     failures = 1
                 done = set()
                 failures += watch.pending(done)
-                refresh_documents(app, done)
+                check = getattr(app.state, "document_check", None)
+                if check and done:
+                    check.store.enqueue_checks([s for s, user in done if user == "guest"])
                 try:
                     # 알림 기능 전에 저장한 대화 이어받기. 쓰는 중인 대화는 건너뛰고 다음 cron이 한다
                     watch.recover()
@@ -172,6 +188,8 @@ def create_app(*, serverless=False) -> FastAPI:
                         failures += 1
                 # 맞춤 공고 추천은 승인 전 재평가와 남은 재평가 뒤에, 정해 둔 시간 안에서만 한다(#86 리뷰)
                 failures += recommend_fresh(url, fresh)
+                if check:
+                    drain_documents(check)
                 # Vercel cron은 실패를 다시 부르지 않는다. 503은 로그에 남기는 표시이고, 재시도는 다음 cron이다
                 return JSONResponse({"failures": failures}, status_code=503 if failures else 200)
 

@@ -6,5 +6,7 @@ create table if not exists proofit_private.saved_resumes (
     reports jsonb not null default '{}',
     refreshed_at timestamptz
 );
+-- cron에서 시간 내에 끝내지 못한 세션은 다음 주기에 이어서 처리한다.
+alter table proofit_private.saved_resumes add column if not exists check_requested_at timestamptz;
 alter table proofit_private.saved_resumes enable row level security;
 revoke all on proofit_private.saved_resumes from public;

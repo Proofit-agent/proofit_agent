@@ -64,6 +64,16 @@ class LiveApiTest(unittest.TestCase):
         with self.assertRaises(db.SessionGone):
             self.app.state.reassess(self.sid, "guest", None, None)
 
+    def test_manual_retry_resumes_after_limit(self):
+        for i in range(4):
+            self.client.put(JOB + str(i), json=BODY)
+        self.app.state.document_check.store.save(self.sid, "신입", None)
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            for expected in (3, 4):
+                rows = self.client.post("/api/me/resume/checks").json()
+                self.assertEqual(sum(r["assessment"] is not None for r in rows), expected)
+                self.assertEqual(model.call_count, expected)
+
     def test_failed_check_can_retry_and_does_not_duplicate_during_refresh(self):
         client = self.client
         client.put(JOB, json=BODY)

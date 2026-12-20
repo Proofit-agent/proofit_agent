@@ -76,6 +76,26 @@ class CronTest(unittest.TestCase):
     def cron(self, token="s3cret"):
         return self.client.get(CRON, headers={"Authorization": f"Bearer {token}"} if token else {})
 
+    def test_document_backlog_and_time_budget(self):
+        from fastapi.testclient import TestClient
+        from backend.app.api import greenhouse
+        check = self.app.state.document_check
+        sessions = []
+        for _ in range(4):
+            other = TestClient(self.app)
+            other.post("/api/session")
+            sid = other.cookies["proofit_session"]
+            sessions.append(sid)
+            check.store.save(sid, "신입", None)
+        done = {(s, "guest") for s in sessions}
+        with patch.object(self.app.state.watch, "pending", side_effect=lambda keys: keys.update(done) or 0), patch.object(greenhouse, "DOCUMENT_SECONDS", 0):
+            self.assertEqual(self.cron().status_code, 200)
+        self.assertEqual(len(check.store.pending_checks(10)), 4)
+        self.cron()
+        self.assertEqual(len(check.store.pending_checks(10)), 1)
+        self.cron()
+        self.assertFalse(check.store.pending_checks(10))
+
     def test_needs_cron_secret(self):
         for token in (None, "wrong", "s3cret "):
             with self.subTest(token=token):
@@ -133,6 +153,7 @@ class CronTest(unittest.TestCase):
             jobs.start((other.cookies["proofit_session"], "guest"))
         self.collect.side_effect = lambda *_: order.append("collect") or 0
         self.recommend.side_effect = lambda *_: order.append("recommend") or 0
+        self.enterContext(patch.object(greenhouse, "drain_documents", side_effect=lambda _: order.append("documents")))
         pending = self.app.state.watch.pending
 
         def run(key):
@@ -144,7 +165,7 @@ class CronTest(unittest.TestCase):
                 patch.object(self.app.state.watch, "pending", side_effect=lambda *args: order.append("pending") or pending(*args)):
             response = self.cron()
         # 맞춤 공고 추천은 승인 전 재평가(pending)와 남은 재평가 뒤에 한다(#86 리뷰)
-        self.assertEqual(order, ["collect", "pending"] + ["job"] * greenhouse.CRON_JOBS + ["recommend"])
+        self.assertEqual(order, ["collect", "pending"] + ["job"] * greenhouse.CRON_JOBS + ["recommend", "documents"])
         self.assertEqual((response.status_code, response.json()), (503, {"failures": 1}))
         self.assertEqual(len(jobs.pending()), greenhouse.CRON_JOBS + 2)  # 나머지는 다음 cron이나 상태 조회가 한다
 

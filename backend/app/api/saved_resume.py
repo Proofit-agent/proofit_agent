@@ -62,7 +62,7 @@ def install(app, store, postings):
     @app.post(path + "/checks")
     def retry(session: Session, response: Response):
         response.headers.update(NO_STORE)
-        checks.refresh(session)
+        checks.refresh(session, limit=3)
         return checks.read(session)
 
     @app.delete(path)
