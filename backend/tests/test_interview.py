@@ -131,6 +131,27 @@ class InterviewTest(unittest.TestCase):
         result = conduct({"posting": posting()}, profile(), InterviewInput(version=2, history=[turn]), model)
         self.assertEqual(result["reference"]["quote"], said)
 
+    def test_partial_quote_keeps_team_context(self):
+        model = Mock()
+        call = model.with_structured_output.return_value.invoke
+        personal = {"question": "성과는?", "answer": "팀 규모는 작았습니다. 제가 검색 성능을 37% 개선했습니다."}
+        team = {"question": "목표는?", "answer": "검색 API 구현. 팀 매출은 37% 성장"}
+        for history, draft in [
+            ([team], Prompt(question="본인이 검색 성능을 37% 개선한 방법은?", source_id="last", quote="37% 성장")),
+            ([team] * TOTAL, Review(strength="검색 성능 37% 개선", improvement="사례", practice="설명",
+                                    answer_quote="37% 성장")),
+            ([personal] * (TOTAL - 1) + [team], Review(strength="검색 성능 37% 개선", improvement="사례",
+                                                       practice="설명", answer_quote="37%")),
+        ]:
+            with self.subTest(quote=draft):
+                call.return_value = draft
+                with self.assertRaises(InterviewError):
+                    conduct({"posting": posting()}, profile(), InterviewInput(version=2, history=history), model)
+
+        call.return_value = Prompt(question="37%를 어떻게 측정했나요?", source_id="last", quote="37% 개선")
+        result = conduct({"posting": posting()}, profile(), InterviewInput(version=2, history=[personal]), model)
+        self.assertEqual(result["reference"]["quote"], "37% 개선")
+
     def test_number_must_come_from_the_quote_and_not_another_sentence(self):
         model = Mock()
         call = model.with_structured_output.return_value.invoke

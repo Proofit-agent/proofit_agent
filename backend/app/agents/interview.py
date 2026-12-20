@@ -133,9 +133,28 @@ _COLLECTIVE = re.compile(r"회사|기업|매출|팀|조직|부서|전사|우리|
                          re.IGNORECASE)
 
 
-def owned(quote):
-    """인용문의 수치 중 개인 성과로 쓸 수 있는 것만 돌려준다."""
-    return set() if _COLLECTIVE.search(quote) else numbers(quote)
+_SENTENCE_END = re.compile(r"[!?。！？]|\.(?!\d)")
+
+
+def owned(quote, originals):
+    """같은 인용이 여러 번 나오면 모든 위치에서 집단 성과가 아닌지 확인한다."""
+    values = numbers(quote)
+    needle = normalized(quote)
+    if not values or len(quote) > 160:
+        return set()
+    for original in originals:
+        source = normalized(original)
+        if needle not in source:
+            continue
+        # 인용이 문장 경계를 걸쳐도 겹치는 문장 전체를 검사한다.
+        start = 0
+        for end in [m.end() for m in _SENTENCE_END.finditer(source)] + [len(source)]:
+            if _COLLECTIVE.search(source, start, end):
+                left = max(0, start - len(needle) + 1)
+                if source.find(needle, left, end + len(needle) - 1) != -1:
+                    return set()
+            start = end
+    return values
 
 
 def quoted(quote, original):
@@ -180,13 +199,15 @@ def conduct(state, profile, body, llm=None):
                 if done and isinstance(draft, Review):
                     quote = draft.answer_quote.strip()
                     feedback = (draft.strength, draft.improvement, draft.practice)
-                    if (any(quoted(quote, item.answer) for item in body.history)
-                            and all(numbers(field) <= owned(quote) for field in feedback)):
+                    answers = [item.answer for item in body.history]
+                    allowed = owned(quote, answers)
+                    if (any(quoted(quote, answer) for answer in answers)
+                            and all(numbers(field) <= allowed for field in feedback)):
                         return {"report": draft.model_dump()}
                 elif not done and isinstance(draft, Prompt) and draft.source_id in choices:
                     label, text = sources[draft.source_id]
                     quote = draft.quote.strip()
-                    allowed = set() if draft.source_id in {"company", "job"} else owned(quote)
+                    allowed = set() if draft.source_id in {"company", "job"} else owned(quote, [text])
                     if (quoted(quote, text) and numbers(draft.question) <= allowed
                             and draft.question not in {x.question for x in body.history}):
                         return {"question": draft.question, "topic": topic, "follow_up": follow,
