@@ -27,3 +27,12 @@ export function withSource(action, messages) {
   const source = messages[action.source_index];
   return { ...action, source: source?.role === "user" ? source.content : "" };
 }
+
+// 채팅의 "모의 면접 시작해 줘" 같은 짧은 요청은 모델에 보내지 않고 AI 심층 면접으로 잇는다.
+const INTERVIEW = /모의\s*면접|심층\s*면접|면접\s*(질문\s*)?연습|면접을?\s*(시작|보자|볼래)/i;
+const REQUEST = /해\s*줘|하자|시작|열어|보고\s*싶|하고\s*싶|할래|보자|볼래/;
+
+export function interviewRequest(text) {
+  const value = text.trim();
+  return value.length < 80 && INTERVIEW.test(value) && REQUEST.test(value);
+}
