@@ -32,6 +32,7 @@ from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Prof
 from backend.app.services.sessions import MemorySessions, PostgresSessions
 from backend.app.tools.github import GitHub
 from backend.app.api.resume import install as install_resume_review
+from backend.app.api.interview import install as install_interview
 from contracts import AgentResponse, AgentState, Event, EvidenceKind, Posting
 
 if TYPE_CHECKING:
@@ -172,7 +173,15 @@ def create_live_app(*, serverless=False) -> FastAPI:
         # 응답 뒤 인스턴스가 멈출 수 있어 재평가 상태를 DB에 둔다. 실행 잠금은 풀 밖의 연결로 쥔다
         jobs = PostgresJobs(connections, url, postings.recover_results)
         profiles.on_work = lambda key, conn: jobs.start(key, conn)
+    if url:
+        from backend.app.services.github_watch import PostgresWatches
+
+        app.state.github_watches = PostgresWatches(connections, locks)  # 등록한 프로필의 새 작업 감지(#118)
     work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None), jobs)
+    if serverless:
+        from backend.app.api import github_watch as github_watch_routes
+
+        github_watch_routes.install(app, url)
     chat_routes.install(app, current)
     Session = Annotated[str, Depends(current)]
 
@@ -203,4 +212,5 @@ def create_live_app(*, serverless=False) -> FastAPI:
 
     saved_resume.install(app, Resumes(connections if url else None, None if url else profiles.resumes), postings)
     install_resume_review(app)
+    install_interview(app)
     return app
