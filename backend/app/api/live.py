@@ -192,6 +192,33 @@ def create_live_app(*, serverless=False) -> FastAPI:
         except PermissionError:
             raise db.SessionGone() from None
 
+    from fastapi import Response
+
+    from backend.app.agents import roadmap
+
+    def current_topics(session_id):
+        try:
+            states = postings.judgments(session_id, "guest")
+        except PermissionError:
+            raise db.SessionGone() from None
+        return roadmap.topics([s["done_posting"] for s in states.values()], states.get)
+
+    @app.get("/api/me/roadmap")
+    def growth(session_id: Session, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return current_topics(session_id)
+
+    @app.post("/api/me/roadmap/{topic_id}")
+    def practice(topic_id: str, session_id: Session, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        topic = next((t for t in current_topics(session_id)["topics"] if t["id"] == topic_id), None)
+        if not topic:
+            raise HTTPException(409, "요건이 달라졌어요. 로드맵을 새로 확인해 주세요.")
+        result = roadmap.plan(topic)
+        if not any(t["id"] == topic_id for t in current_topics(session_id)["topics"]):
+            raise HTTPException(409, "계획을 만드는 동안 요건이 바뀌었어요. 다시 확인해 주세요.")
+        return result
+
     @app.put("/api/users/{user_id}/postings/{posting_id}")
     def receive(session_id: Session, user_id: str, posting_id: str, body: PostingInput) -> AgentResponse | None:
         try:

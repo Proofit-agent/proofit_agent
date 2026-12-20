@@ -33,9 +33,10 @@ import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
-import { MAX_CHARS, interviewRequest, outgoing, withSource } from "../lib/chat.mjs";
+import { MAX_CHARS, roadmapRequest, interviewRequest, outgoing, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
+import { Roadmap } from "../components/Roadmap";
 import { Discovery } from "../components/Discovery";
 
 import { Library, Importer, JobFilters } from "../components/Career";
@@ -49,6 +50,7 @@ const modes = {
   github: ["GitHub", GitBranch, "공개 GitHub 저장소·커밋 주소나 프로필 주소(github.com/계정)를 입력하세요."],
 };
 const sections = {
+  roadmap: ["성장 로드맵", GitBranch],
   discover: ["맞춤 공고", Compass],
   jobs: ["공고 찾기", Search],
   saved: ["저장한 공고", BookOpen],
@@ -64,7 +66,7 @@ const sections = {
 const groups = [
   ["채용 공고", ["jobs", "discover", "saved", "job"]],
   ["내 커리어", ["library", "manage"]],
-  ["지원 준비", ["review", "outbox"]],
+  ["지원 준비", ["roadmap", "review", "outbox"]],
 ];
 const limits = { chat: MAX_CHARS, til: 20000, portfolio: 30000, github: 500 };
 // 대화가 고른 행동을 실행할 입력 모드
@@ -314,7 +316,13 @@ export default function Home() {
     setProblem("");
     input.current?.focus();
   }
+  function showRoadmap(question) {
+    setSide(false);
+    setPanel("");
+    setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
+  }
   function open(key) {
+    if (key === "roadmap") return showRoadmap("저장한 공고로 성장 로드맵 보여줘");
     if (key === "job") return choose("job");
     if (key === "review") {
       setSide(false);
@@ -382,6 +390,11 @@ export default function Home() {
     setProblem("");
     if (mode === "chat") {
       const value = text.trim();
+      if (roadmapRequest(value)) {
+        setText("");
+        showRoadmap(value);
+        return;
+      }
       if (interviewRequest(value)) {
         setText("");
         const posting = chat.findLast((m) => m.data?.posting)?.data.posting;
@@ -677,6 +690,9 @@ export default function Home() {
                 m.resume ? (
                   <ResumeReviewResult key={i} review={m.resume}
                     anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
+                ) : m.roadmap ? (
+                  <Roadmap key={i} checking={checking} posts={posts} disabled={!online || !!busy || previewOnly}
+                    onSource={selectPosting} onAdd={() => open("library")} onJobs={() => open("jobs")} />
                 ) : m.data ? (
                   <Fragment key={i}>
                     <Result data={m.data} online={!!online && !previewOnly} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />

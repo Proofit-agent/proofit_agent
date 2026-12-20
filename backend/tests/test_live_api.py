@@ -42,6 +42,22 @@ class LiveApiTest(unittest.TestCase):
         self.client.post("/api/session")
         self.sid = self.client.cookies[COOKIE]
 
+    def test_roadmap_session_and_generation(self):
+        path = "/api/me/roadmap"
+        other = TestClient(self.app)
+        self.assertEqual(other.get(path).status_code, 401)
+        other.post("/api/session")
+        self.client.put(JOB, json=BODY)
+        [topic] = self.client.get(path).json()["topics"]
+        target = path + "/" + topic["id"]
+        with patch("backend.app.agents.roadmap.generate", return_value={"project": "설문 실습"}) as model:
+            self.assertEqual(other.get(path).json()["topics"], [])
+            self.assertEqual(other.post(target).status_code, 409)
+            self.assertEqual(self.client.post(target).json()["kind"], "agent")
+            model.assert_called_once()
+        self.client.put(JOB, json=BODY | {"expected_version": 1, "raw_text": "설문 분석 경험"})
+        self.assertEqual(self.client.post(target).status_code, 409)
+
     def test_input_and_session_scope(self):
         other = TestClient(self.app)
         self.assertEqual(other.put(JOB, json=BODY).status_code, 401)
@@ -94,6 +110,8 @@ class LiveApiTest(unittest.TestCase):
                 questions=[{"text": text, "evidence_ids": ids} for text in ("집계 기준은?", "도구는?", "검증 방법은?")])
             result = self.app.state.reassess(self.sid, "guest", works, added)
             self.assertEqual(result["survey"].decision, Decision.ACTION)
+            [topic] = self.client.get("/api/me/roadmap").json()["topics"]
+            self.assertEqual(topic["sources"][0]["status"], "partial")
             invoke.assert_called_once()
             prompt = invoke.call_args.args[0][1][1]
             self.assertIn(f"<before>\n{before}\n</before>", prompt)

@@ -3,6 +3,11 @@ export const MAX_MESSAGES = 20;
 export const MAX_CHARS = 30000;
 const MAX_TOTAL = 60000;
 
+export function roadmapRequest(value) {
+  return value.length < 80 && !value.includes("\n") &&
+    /^(?:(?:내|저장한|지원할|공고|공고로|공고별|성장|학습|취업|준비)\s*)*로드맵(?:을|\s|$|[?!.]|보여|만들|짜)/.test(value);
+}
+
 export const actionLabels = {
   analyze_posting: "이 공고 분석하기",
   find_postings: "공고 찾기 열기",
