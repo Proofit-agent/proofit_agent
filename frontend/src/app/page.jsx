@@ -29,6 +29,7 @@ import { openSession } from "../lib/api.mjs";
 import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
 import { DeepInterview } from "../components/DeepInterview";
+import { PortfolioReview } from "../components/PortfolioReview";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
@@ -685,6 +686,10 @@ export default function Home() {
                         onClick={() => { setResumeOpen(m.data.posting); setPanel("review"); }}>
                         <FileText aria-hidden="true" /> 이 공고로 이력서 진단
                       </button>
+                    )}
+                    {m.data.posting && (
+                      <PortfolioReview key={m.data.posting.posting_id + ":" + m.data.posting.version}
+                        posting={m.data.posting} disabled={!online || previewOnly || !!busy} />
                     )}
                   </Fragment>
                 ) : (
