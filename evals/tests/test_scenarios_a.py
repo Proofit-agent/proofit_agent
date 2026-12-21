@@ -117,7 +117,7 @@ class JudgeTest(TestCase):
 
 
 class RunTest(TestCase):
-    """S02·S07을 가짜 에이전트로 끝까지 돌린다. 총괄과 모의 지원함은 실제 코드다."""
+    """S02·S06·S07을 가짜 에이전트로 끝까지 돌린다. 총괄과 모의 지원함은 실제 코드다."""
 
     def setUp(self):
         self.expected = _load("expected/expected.json")
@@ -145,6 +145,17 @@ class RunTest(TestCase):
         del result["checks"]  # 확인한 값이 없으면 통과로 보지 않는다
         self.assertEqual(len(self.judge("S02", result)), 3)
 
+    def test_s06_two_clicks_leave_one_submission(self):
+        result = run_scenario("S06", self.runner)
+        self.assertEqual((result["checks"], result["outbox_count"]), ({"clicks": ["approved", "approved"]}, 1))
+        self.assertEqual(self.judge("S06", result), [])
+        self.assertEqual(self.judge("S06", {**result, "outbox_count": 2}), ["모의 지원함 2건 (기대 1)"])
+
+    def test_s06_fails_without_a_sentence_to_approve(self):
+        with patch.object(Runner, "click", return_value=None):
+            result = run_scenario("S06", self.runner)
+        self.assertEqual(len(self.judge("S06", result)), 2)  # 지원함 0건, 누른 결과 없음
+
     def test_s07_rejection_survives_reconnect(self):
         first = self.runner.app
         result = run_scenario("S07", self.runner)
@@ -153,7 +164,7 @@ class RunTest(TestCase):
         self.assertEqual(self.judge("S07", result), [])
 
     def test_s07_fails_when_rejection_is_not_recorded(self):
-        with patch.object(Runner, "reject"):
+        with patch.object(Runner, "click"):
             result = run_scenario("S07", self.runner)
         self.assertEqual(self.judge("S07", result), ["다시 접속한 뒤 승인 상태 pending (기대 rejected)"])
 

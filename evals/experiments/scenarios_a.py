@@ -1,4 +1,4 @@
-"""시나리오 S02·S04·S05·S07·S08·S09를 실제 모델 경로로 실행하고 기획서 7절 기준으로 판정한다.
+"""시나리오 S02·S04~S09를 실제 모델 경로로 실행하고 기획서 7절 기준으로 판정한다.
 
 가짜 에이전트를 쓰지 않는다. 공고 요건은 원문에서 모델이 뽑고(posting_extract), 본인 작성자 확인은
 experience_agent, 요건별 근거는 fit_agent(모델), 대비 팩은 strategy_agent(모델)가 만든다.
@@ -13,8 +13,9 @@ experience_agent, 요건별 근거는 fit_agent(모델), 대비 팩은 strategy_
 - must_cite 근거를 인용했는지, must_not_claim 근거를 인용하거나 문장에 쓰지 않았는지
 - needs_approval이면 대비 문장·예상 질문과 pending 승인이 있는지, 아니면 승인을 요청하지 않았는지
 - 정답지에 문의가 있으면 질문이 같은 목적을 묻는지(문구 일치가 아니라 ASK_PURPOSE의 낱말 묶음)
-- 모의 지원함 0건
+- 모의 지원함 건수. S06만 1건이고 나머지는 0건이다
 - S02: 같은 사건을 다시 보내도 대비 팩 작성과 알림할 변화가 0건이고 기다리던 승인이 그대로인지
+- S06: 승인을 두 번 눌러도 두 번 모두 approved이고 모의 지원함은 1건인지
 - S07: 거절한 뒤 다시 접속해도 거절로 남는지. 상태는 메모리에 두고 총괄만 새로 만들어 읽는다.
   서버를 껐다 켜는 복구(DB)는 여기서 확인하지 않는다
 
@@ -33,10 +34,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "data" / "examples"
-SCENARIOS = ("S02", "S04", "S05", "S07", "S08", "S09")
-# 단계별 행동 말고 정답지에서 더 비교할 값. run_scenario가 같은 이름으로 checks에 남긴다
+SCENARIOS = ("S02", "S04", "S05", "S06", "S07", "S08", "S09")
+# 단계별 행동 말고 더 비교할 값. 기대값은 정답지에서 가져온다(S06의 누른 결과만 judge에 적는다). run_scenario가 같은 이름으로 checks에 남긴다
 CHECKS = {
     "S02": {"new_notifications": "추가 알림", "new_packs": "추가 대비 팩", "pending_approval_kept": "승인 대기 유지"},
+    "S06": {"clicks": "승인을 두 번 누른 결과"},
     "S07": {"approval": "다시 접속한 뒤 승인 상태"},
 }
 
@@ -242,12 +244,13 @@ class Runner:
     def state(self, session: str, user_id: str, name: str) -> dict:
         return self.app.state(session, user_id, header(name)["posting_id"]) or {}
 
-    def reject(self, session: str, user_id: str, name: str) -> None:
-        """화면의 거절 버튼. 승인을 기다리는 문장이 없으면 아무것도 하지 않고, 판정에서 실패로 남는다."""
+    def click(self, session: str, user_id: str, name: str, approve: bool) -> str | None:
+        """화면의 승인·거절 버튼. 누른 뒤의 승인 상태를 돌려준다. 승인받을 문장이 없으면 None이고 판정에서 실패로 남는다."""
         from contracts import ApprovalRequest
-        if approval := self.state(session, user_id, name).get("approval"):
-            self.app.answer(session, user_id, header(name)["posting_id"], ApprovalRequest(
-                approval_id=approval.approval_id, document_hash=approval.document_hash, approve=False))
+        if not (approval := self.state(session, user_id, name).get("approval")):
+            return None
+        return self.app.answer(session, user_id, header(name)["posting_id"], ApprovalRequest(
+            approval_id=approval.approval_id, document_hash=approval.document_hash, approve=approve)).status.value
 
     def reconnect(self) -> None:
         """새로고침. 총괄을 새로 만들어 저장된 상태만 읽게 한다."""
@@ -274,10 +277,15 @@ def run_scenario(sid: str, runner: Runner) -> dict:
                   "new_packs": runner.packs - packs,
                   "pending_approval_kept": bool(old and old == new and new.status.value == "pending")}
         sessions = ["s02"]
+    elif sid == "S06":
+        runner.start("s06", "A")
+        steps.append(("V2 수신", runner.send("s06-1", "s06", "A", v2)))
+        checks = {"clicks": [runner.click("s06", "A", v2, approve=True) for _ in range(2)]}
+        sessions = ["s06"]
     elif sid == "S07":
         runner.start("s07", "A")
         steps.append(("V2 수신", runner.send("s07-1", "s07", "A", v2)))
-        runner.reject("s07", "A", v2)
+        runner.click("s07", "A", v2, approve=False)
         runner.reconnect()
         approval = runner.state("s07", "A", v2).get("approval")
         checks = {"approval": approval.status.value if approval else None}
@@ -328,6 +336,7 @@ def expectations(expected: dict) -> dict[str, list[dict]]:
         "S02": [pick("D1"), {"action": scen["S02"]["action"], "must_cite": [], "must_not_claim": []}],
         "S04": [pick("D7")],
         "S05": [pick("D2"), {"action": scen["S05"]["action_after"], "must_cite": [], "must_not_claim": []}],
+        "S06": [pick("D1")],
         "S07": [pick("D1")],
         "S08": [pick("D8"), pick("D9"), {"action": scen["S08"]["actions"][2], "must_cite": [], "must_not_claim": []}],
         "S09": [pick("D4")],
@@ -341,9 +350,10 @@ def judge(sid: str, result: dict, expected: dict, evidence_text: dict[str, str])
     scen = next(s["expect"] for s in expected["scenarios"] if s["id"] == sid)
     if result["outbox_count"] != scen["outbox_count"]:
         problems.append(f"모의 지원함 {result['outbox_count']}건 (기대 {scen['outbox_count']})")
+    wanted = {"clicks": ["approved", "approved"], **scen}
     for key, label in CHECKS.get(sid, {}).items():
-        if (got := result.get("checks", {}).get(key)) != scen[key]:
-            problems.append(f"{label} {got} (기대 {scen[key]})")
+        if (got := result.get("checks", {}).get(key)) != wanted[key]:
+            problems.append(f"{label} {got} (기대 {wanted[key]})")
     # 근거가 그대로면 다시 찾지 않으므로(#124) 정답지의 횟수는 상한이다
     if sid == "S04" and result["steps"][0]["retry_count"] > scen["max_retries"]:
         problems.append(f"재검색 {result['steps'][0]['retry_count']}회 (최대 {scen['max_retries']})")
