@@ -35,9 +35,10 @@ import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
-import { MAX_CHARS, interviewRequest, outgoing, withSource } from "../lib/chat.mjs";
+import { MAX_CHARS, roadmapRequest, interviewRequest, outgoing, withPosting, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
+import { Roadmap } from "../components/Roadmap";
 import { Discovery } from "../components/Discovery";
 
 import { Library, Importer, JobFilters } from "../components/Career";
@@ -51,6 +52,7 @@ const modes = {
   github: ["GitHub", GitBranch, "공개 GitHub 저장소·커밋 주소나 프로필 주소(github.com/계정)를 입력하세요."],
 };
 const sections = {
+  roadmap: ["성장 로드맵", GitBranch],
   discover: ["맞춤 공고", Compass],
   jobs: ["공고 찾기", Search],
   saved: ["저장한 공고", BookOpen],
@@ -66,7 +68,7 @@ const sections = {
 const groups = [
   ["채용 공고", ["jobs", "discover", "saved", "job"]],
   ["내 커리어", ["library", "manage"]],
-  ["지원 준비", ["review", "outbox"]],
+  ["지원 준비", ["roadmap", "review", "outbox"]],
 ];
 const limits = { chat: MAX_CHARS, til: 20000, portfolio: 30000, github: 500 };
 // 대화가 고른 행동을 실행할 입력 모드
@@ -354,7 +356,13 @@ export default function Home() {
     setProblem("");
     input.current?.focus();
   }
+  function showRoadmap(question) {
+    setSide(false);
+    setPanel("");
+    setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
+  }
   function open(key) {
+    if (key === "roadmap") return showRoadmap("저장한 공고로 성장 로드맵 보여줘");
     if (key === "job") return choose("job");
     if (key === "review") {
       setSide(false);
@@ -376,24 +384,27 @@ export default function Home() {
     if (key === "library")
       task("작업물 확인 중", loadLibrary);
   }
-  async function view(id, alertId) {
+  // keep: 로드맵과 만든 계획이 남도록 대화를 지우지 않고 공고를 덧붙인다
+  async function view(id, alertId, keep) {
     const data = await api(conversation(id));
     if (alertId) {
       await api(user + "/alerts/" + alertId + "/read", "PUT");
       await syncAlerts();
     }
-    setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== id)]);
+    // 덧붙일 때 목록이 그대로면 바꾸지 않는다. 바꾸면 로드맵을 다시 불러온다
+    setPosts((old) => keep && old.some((p) => p.posting_id === id && p.version === data.posting.version)
+      ? old : [data.posting, ...old.filter((p) => p.posting_id !== id)]);
     setPanel("");
     setSide(false);
-    setChat([{ data }]);
+    setChat((old) => (keep ? withPosting(old, data) : [{ data }]));
   }
-  function selectPosting(item) {
+  function selectPosting(item, keep) {
     task("공고를 확인하고 있어요.", async () => {
       if (["jobs", "discover"].includes(panel) && !item.saved) {
         await api(user + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
         setPosts(await api(user + "/postings"));
       }
-      await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null);
+      await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null, keep);
     });
   }
   function interviewNote(posting, note) {
@@ -417,6 +428,11 @@ export default function Home() {
     setProblem("");
     if (mode === "chat") {
       const value = text.trim();
+      if (roadmapRequest(value)) {
+        setText("");
+        showRoadmap(value);
+        return;
+      }
       if (interviewRequest(value)) {
         setText("");
         const posting = chat.findLast((m) => m.data?.posting)?.data.posting;
@@ -554,7 +570,7 @@ export default function Home() {
       try {
         result = await api(path + "/approval", "POST", approvalBody(data.approval, approve));
       } catch (e) {
-        if (e.status === 409) await view(data.posting.posting_id);
+        if (e.status === 409) await view(data.posting.posting_id, null, chat.some((m) => m.roadmap));
         throw e;
       }
       setChat((old) =>
@@ -712,6 +728,9 @@ export default function Home() {
                 m.resume ? (
                   <ResumeReviewResult key={i} review={m.resume}
                     anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
+                ) : m.roadmap ? (
+                  <Roadmap key="roadmap" checking={checking} posts={posts} disabled={!online || !!busy || previewOnly}
+                    onSource={(source) => selectPosting(source, true)} onAdd={() => open("library")} onJobs={() => open("jobs")} />
                 ) : m.data ? (
                   <Fragment key={i}>
                     <Result data={m.data} online={!!online && !previewOnly} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />

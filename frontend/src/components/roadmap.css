@@ -1,0 +1,13 @@
+.growthPlan {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.growthPlan header { display: flex; align-items: center; justify-content: space-between; }
+.growthPlan article { margin: 12px 0; padding: 18px; border: 1px solid var(--line); border-radius: 16px; }
+.growthPlan small { color: var(--accent); font-weight: 600; }
+.growthPlan h3 { font-size: 17px; margin: 4px 0 10px; }
+.growthPlan details { margin-bottom: 12px; font-size: 14px; }
+.growthPlan button { max-width: 100%; white-space: normal; }
+.growthPlan ol { padding-left: 22px; }

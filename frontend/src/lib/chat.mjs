@@ -3,6 +3,16 @@ export const MAX_MESSAGES = 20;
 export const MAX_CHARS = 30000;
 const MAX_TOTAL = 60000;
 
+export function roadmapRequest(value) {
+  return value.length < 80 && !value.includes("\n") &&
+    /^(?:(?:내|저장한|지원할|공고|공고로|공고별|기준으로|성장|학습|취업|준비)\s*)*로드맵(?:을)?\s*(?:(?:보여|만들어|짜|작성해|추천해|알려)\s*(?:줘|주세요|줄래요?|줄 수 있나요)?|부탁해요?)?[?!.]*$/.test(value);
+}
+
+// 로드맵에서 연 공고는 대화에 덧붙인다. 같은 공고의 이전 카드는 최신 것으로 바꾼다.
+export function withPosting(chat, data) {
+  return [...chat.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id), { data }];
+}
+
 export const actionLabels = {
   analyze_posting: "이 공고 분석하기",
   find_postings: "공고 찾기 열기",

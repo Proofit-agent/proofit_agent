@@ -115,6 +115,17 @@ class SavedPostings:
                 threads = [row["thread_id"] for row in rows]
         return sorted(json.loads(thread)[2] for thread in threads)
 
+    def judgments(self, session_id: str, user_id: str):
+        """공고와 판정을 같은 잠금에서 한 번에 읽고 모델 호출 전 잠금을 해제한다."""
+        rows = {}
+        for key in self._ids(session_id, user_id):
+            with self._turn(session_id, user_id, key) as state:
+                if state.get("done_posting"):
+                    rows[key] = {k: state[k] for k in ("done_posting", "posting", "matches") if k in state}
+                    response = state.get("response")
+                    rows[key]["held"] = bool(state.get("held", response and response.decision == Decision.HOLD))
+        return rows
+
     def list(self, session_id: str, user_id: str) -> list[Posting]:
         saved = []
         for key in self._ids(session_id, user_id):
