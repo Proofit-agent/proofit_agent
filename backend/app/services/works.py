@@ -50,7 +50,7 @@ class Fetched:
     left: int = 0
     pending: list[str] | None = None  # 프로필 등록에서 아직 넣지 않은 커밋(저장소@SHA). 다음 요청에 그대로 돌려받는다
     profile: Profile | None = None  # 프로필 등록에서 읽은 계정과 기여 저장소. 새 작업 감지를 등록할 때 쓴다(#118)
-    chosen: list[str] | None = None  # 프로필 등록에서 사용자가 고른 저장소(정식 이름)
+    chosen: list[str] | None = None  # 사용자가 통째로 고른 저장소. 프로필 등록에서는 정식 이름이다
     picked: Picked = ""  # 사용자가 직접 고른 단위. 연결을 해제한 커밋이나 저장소를 다시 연결할 때 쓴다(#148)
 
 
@@ -93,11 +93,12 @@ class Works:
             raise GitHubError("고른 작성자의 커밋이 이 링크에 없어요. 작성자 목록을 다시 불러와 주세요.")
         saved = self._skipped(session_id, user_id, restore=bool(link.sha))
         picked = "commit" if link.sha else "pull" if link.pull else "repo"
+        chosen = [f"{link.owner}/{link.name}"] if picked == "repo" else None
         mine = [c.sha for c in commits if c.author_id in author_ids and c.sha not in saved]
         items = self._github.evidence(replace(link, sha=None), mine[:MAX_PICKED]) if mine else []
         # 목록과 상세가 어긋나도 팀원 커밋이 들어가지 않게 상세의 작성자로 다시 거른다
         items = [e for e in items if e.author_id in author_ids]
-        return Fetched(items, author_ids, left=max(len(mine) - MAX_PICKED, 0), picked=picked)
+        return Fetched(items, author_ids, left=max(len(mine) - MAX_PICKED, 0), chosen=chosen, picked=picked)
 
     def preview_profile(self, url: str) -> Profile:
         """프로필 주소나 계정 이름으로 본인 커밋이 있는 공개 저장소와 커밋 수를 보여준다."""
@@ -153,7 +154,7 @@ class Works:
     def save(self, session_id: str, user_id: str, fetched: Fetched) -> Added:
         """받아 둔 커밋을 근거로 저장한다. 그사이 다른 요청이 같은 커밋을 넣었어도 새 근거로 다시 세지 않는다."""
         return self._add(session_id, user_id, fetched.items, fetched.author_ids, left=fetched.left,
-                         picked=fetched.picked)
+                         picked=fetched.picked, repos=fetched.chosen or ())
 
     def _skipped(self, session_id: str, user_id: str, restore: bool = False) -> set[str]:
         """GitHub에서 다시 받지 않을 커밋. 이미 저장한 것과 사용자가 연결을 해제한 것이다."""
@@ -198,8 +199,8 @@ class Works:
         return next((e for e in reversed(items) if e.kind == EvidenceKind.PORTFOLIO), None)
 
     def _add(self, session_id: str, user_id: str, items: list[Evidence], author_ids: list[str], left: int = 0,
-             picked: Picked = "") -> Added:
-        added = self._profiles.add_evidence(session_id, user_id, items, author_ids, picked)
+             picked: Picked = "", repos: Collection[str] = ()) -> Added:
+        added = self._profiles.add_evidence(session_id, user_id, items, author_ids, picked, repos)
         evidence_hash = hash_evidence(self._profiles.get(session_id, user_id).evidence)
         return Added(added, evidence_hash, left)
 

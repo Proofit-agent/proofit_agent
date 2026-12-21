@@ -27,12 +27,14 @@ class Profiles(Protocol):
         """없으면 빈 Profile. 다른 세션의 기록은 보이지 않아야 한다."""
 
     def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
-                     author_ids: Iterable[str] = (), picked: Picked = "") -> list[str]:
+                     author_ids: Iterable[str] = (), picked: Picked = "",
+                     repos: Iterable[str] = ()) -> list[str]:
         """새로 추가되거나 버전이 바뀐 근거의 ID만 돌려준다. 같은 근거를 다시 넣으면 빈 목록이다.
 
         author_ids는 사용자가 본인으로 고른 작성자다. 근거와 함께 저장해 둘 중 하나만 남지 않게 한다.
         연결을 해제한 커밋과 저장소는 넣지 않는다. picked는 사용자가 직접 고른 단위다. 커밋 링크(commit)와 저장소(repo)는
-        해제 표시를 지우고, PR(pull)은 저장소 해제를 유지한 채 그 커밋만 넣는다.
+        해제 표시를 지우고, PR(pull)은 저장소 해제를 유지한 채 그 커밋만 넣는다. repos는 고른 저장소다.
+        이미 저장했거나 오래돼 새로 받은 커밋이 없어도 그 저장소의 해제 표시를 지운다.
         """
 
     def remove_evidence(self, session_id: str, user_id: str, evidence_id: str | None = None, *,
@@ -54,9 +56,10 @@ class MemoryProfiles:
         self._items[session_id, user_id] = profile.model_copy(deep=True)
 
     def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
-                     author_ids: Iterable[str] = (), picked: Picked = "") -> list[str]:
+                     author_ids: Iterable[str] = (), picked: Picked = "",
+                     repos: Iterable[str] = ()) -> list[str]:
         profile = self.get(session_id, user_id)
-        new = _new(profile, _allowed(profile, items, picked))
+        new = _new(profile, _allowed(profile, items, picked, repos))
         profile.evidence = list(({e.evidence_id: e for e in profile.evidence} | new).values())
         profile.confirmed_author_ids = _confirmed(profile, author_ids)
         self.put(session_id, user_id, profile)
@@ -84,7 +87,8 @@ def _repo(item: Evidence) -> str:
     return item.evidence_id.rpartition("@")[0]  # 커밋 근거 ID는 소문자 저장소@SHA다
 
 
-def _allowed(profile: Profile, items: Iterable[Evidence], picked: Picked) -> list[Evidence]:
+def _allowed(profile: Profile, items: Iterable[Evidence], picked: Picked,
+             repos: Iterable[str]) -> list[Evidence]:
     """저장 직전에 거른다. GitHub에서 받는 사이에 해제한 커밋도 다시 들어가지 않는다."""
     items = list(items)
     commits = [e for e in items if e.kind == EvidenceKind.COMMIT]
@@ -92,7 +96,7 @@ def _allowed(profile: Profile, items: Iterable[Evidence], picked: Picked) -> lis
         again = {e.version for e in commits}
         profile.removed_commits = [sha for sha in profile.removed_commits if sha not in again]
     if picked == "repo":
-        again = {_repo(e) for e in commits}
+        again = {_repo(e) for e in commits} | {repo.lower() for repo in repos}
         profile.removed_repos = [repo for repo in profile.removed_repos if repo not in again]
     return [e for e in items if e.kind != EvidenceKind.COMMIT or (
         e.version not in profile.removed_commits and (picked or _repo(e) not in profile.removed_repos))]
@@ -153,7 +157,8 @@ class PostgresProfiles:
                      (session_id, user_id, Jsonb(profile.model_dump(mode="json"))))
 
     def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
-                     author_ids: Iterable[str] = (), picked: Picked = "") -> list[str]:
+                     author_ids: Iterable[str] = (), picked: Picked = "",
+                     repos: Iterable[str] = ()) -> list[str]:
         """같은 사용자의 두 요청이 겹쳐도 근거가 빠지지 않게 행을 잠그고 고친다."""
         items = list(items)
         with self._connections.connection() as conn, conn.transaction():
@@ -163,8 +168,10 @@ class PostgresProfiles:
             row = conn.execute("select profile from profiles where session_id = %s and user_id = %s for update",
                                (session_id, user_id)).fetchone()
             profile = Profile.model_validate(row["profile"])
-            new, confirmed = _new(profile, _allowed(profile, items, picked)), _confirmed(profile, author_ids)
-            if new or confirmed != profile.confirmed_author_ids:
+            removed = profile.removed_repos, profile.removed_commits
+            new, confirmed = _new(profile, _allowed(profile, items, picked, repos)), _confirmed(profile, author_ids)
+            if new or confirmed != profile.confirmed_author_ids or removed != (
+                    profile.removed_repos, profile.removed_commits):
                 profile.evidence = list(({e.evidence_id: e for e in profile.evidence} | new).values())
                 profile.confirmed_author_ids = confirmed
                 self._put(conn, session_id, user_id, profile)

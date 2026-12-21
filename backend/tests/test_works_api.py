@@ -213,6 +213,17 @@ class WorksApiTest(unittest.TestCase):
         self.disconnect(evidence_id)
         self.assertEqual(self.conversation()["coverage"], {"required": 0})
 
+    def test_choosing_repo_again_is_saved_without_new_commits(self):
+        """#149 리뷰: 새 커밋이 없어도 저장소를 다시 고른 사실이 저장된다(DB 포함)."""
+        evidence_id = self.add_mine().json()["evidence_ids"][0]
+        self.client.post(WORKS + "/disconnect", json={"repo": "team/app"})
+        url = REPO + "/commit/" + evidence_id.split("@")[1]
+        self.client.post(WORKS + "/github", json={"url": url, "author_ids": [self.me()]})
+        session = self.client.cookies["proofit_session"]
+        self.assertEqual(self.app.state.profiles.get(session, "guest").removed_repos, ["team/app"])
+        self.assertEqual(self.add_mine().json()["evidence_ids"], [])
+        self.assertEqual(self.app.state.profiles.get(session, "guest").removed_repos, [])
+
     def test_commit_link_connects_again(self):
         """#148: 사용자가 커밋 링크를 직접 넣으면 다시 연결되고, 이전과 같은 근거여도 다시 평가한다."""
         evidence_id, _ = self.acted()

@@ -190,6 +190,15 @@ class WatchTest(unittest.TestCase):
         self.world.push("org/team-app", mine("4"))
         self.assertEqual(self.check().added, [])
 
+    def test_choosing_repo_again_resumes_checks_without_new_commits(self):
+        """#149 리뷰: 커밋을 링크로 모두 되살린 뒤 저장소를 다시 고르면, 새로 받은 커밋이 없어도 자동 확인이 이어진다."""
+        self.register()
+        self.profiles.remove_evidence(*USER, repo="org/team-app")
+        self.works.add_github(*USER, f"https://github.com/org/team-app/commit/{'1' * 40}", ["github:1"])
+        self.assertEqual(self.works.add_profile(*USER, "me", ["org/team-app"]).evidence_ids, [])
+        self.world.push("org/team-app", mine("4"))
+        self.assertEqual(self.check().added, [f"org/team-app@{'4' * 40}"])
+
     def test_stop_keeps_works_and_disconnect_removes_the_account(self):
         """#148: 자동 확인만 끄면 커밋은 남고, 계정을 해제하면 그 계정의 커밋만 사라진다."""
         self.register()
