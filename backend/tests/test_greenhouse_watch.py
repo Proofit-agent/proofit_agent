@@ -102,8 +102,12 @@ class WatchTest(unittest.TestCase):
         self.assertEqual((alert["changes"]["decision_before"], alert["changes"]["decision_after"]), ("HOLD", "ACTION"))
         self.assertIsNone(alert["read_at"])
         self.assertNotIn("session_id", alert)
-        self.assertEqual(self.watch.alerts("second", "A"), [])
-        self.assertEqual(self.watch.alerts("first", "B"), [])
+        # 우대가 필수로 바뀌어 각 구독자에게도 필수 0% 구간이 처음 생긴다.
+        for session, user in (("second", "A"), ("first", "B")):
+            [other] = self.watch.alerts(session, user)
+            self.assertNotEqual(other["id"], alert["id"])
+            self.assertEqual(other["decision"], "HOLD")
+            self.assertEqual(other["changes"]["coverage"], {"required": {"before": None, "after": 0}})
         self.assertEqual(test_db.count("greenhouse_watches", "evaluated_version=2"), 3)
         self.assertFalse(self.watch.read("second", "A", alert["id"]))
         self.assertFalse(self.watch.read("first", "B", alert["id"]))
@@ -115,7 +119,8 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(again.pending(), 0)
         self.assertEqual(len(again.alerts("first", "A")), 1)
         db.delete_session(test_db.POOL, test_db.LOCKS, "first")
-        self.assertEqual(test_db.count("greenhouse_alerts"), 0)
+        self.assertEqual(test_db.count("greenhouse_alerts"), 1)
+        self.assertEqual(len(again.alerts("second", "A")), 1)
         self.assertEqual(test_db.count("greenhouse_watches"), 1)
 
     def test_stale_until_new_version_is_evaluated(self):
@@ -150,7 +155,9 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(broken.pending(), 1)
         self.assertEqual(test_db.count("greenhouse_watches", "evaluated_version=2"), 1)
         self.assertEqual(self.watch.pending(), 0)
-        self.assertEqual(test_db.count("greenhouse_alerts"), 1)
+        self.assertEqual(test_db.count("greenhouse_alerts"), 2)
+        self.assertEqual(len(self.watch.alerts("first", "A")), 1)
+        self.assertEqual(len(self.watch.alerts("second", "A")), 1)
         # 체크포인트 직후 알림 쓰기가 취소된 상태를 재현한다.
         with test_db.POOL.connection() as conn:
             conn.execute("delete from greenhouse_alerts")
@@ -208,7 +215,9 @@ class WatchTest(unittest.TestCase):
                          received_at=datetime.now(timezone.utc))
 
         def add(key, text):
-            item = Evidence(evidence_id=key, version="1", kind=EvidenceKind.COMMIT, author_id="me",
+            sha = ("a" if key == "own" else "b") * 40
+            item = Evidence(evidence_id=key, version=sha, kind=EvidenceKind.COMMIT, author_id="me",
+                            url=f"https://github.com/org/team/commit/{sha}",
                             title=key, excerpt=text, location="survey.py:1")
             ids = self.profiles.add_evidence("second", "A", [item])
             return SimpleNamespace(evidence_ids=ids,
@@ -227,6 +236,9 @@ class WatchTest(unittest.TestCase):
         self.assertEqual((row["requirement_id"], row["text"], row["before"]), ("survey", "설문 분석", "unverified"))
         self.assertIn(row["after"], ("confirmed", "partial"))
         self.assertFalse(row["posting_changed"])
+        self.assertEqual(alert["changes"]["coverage"]["required"],
+                         {"before": 0, "after": 100 if row["after"] == "confirmed" else 50})
+        self.assertEqual([c["url"] for c in row["commits"]], ["https://github.com/org/team/commit/" + "a" * 40])
         # 같은 사건을 다시 기록해도 하나다. 다른 세션·사용자에게는 보이지 않는다
         graph = Orchestrator(self.agents, self.watch.outbox, self.watch.saver)
         state = graph.state("second", "A", KEY)
