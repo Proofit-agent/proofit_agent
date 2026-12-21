@@ -31,3 +31,6 @@
   .importer > div { flex-wrap: wrap; }
   .sheet .importer input { font-size: 14px; }
 }
+
+.connected { padding: 10px 0; border-bottom: 1px solid var(--line, #ddd); overflow-wrap: anywhere; }
+.connected .row { flex-wrap: wrap; }

@@ -196,6 +196,16 @@ class WorksApiTest(unittest.TestCase):
         self.assertEqual(self.add_mine().json()["evidence_ids"], [])
         self.assertEqual(self.client.get(WORKS).json(), [])
 
+    def test_disconnect_repo_withdraws_and_can_be_connected_again(self):
+        """#148: 저장소를 해제해도 승인은 무효가 되고, 같은 저장소를 다시 넣으면 처음처럼 평가한다."""
+        _, approval = self.acted()
+        response = self.client.post(WORKS + "/disconnect", json={"repo": "team/app"})
+        self.assertEqual(response.json(), {"withdrawn": ["survey"]})
+        self.assertEqual(self.approve(approval).json()["status"], "invalidated")
+        self.assertEqual(self.client.get("/api/outbox").json(), [])
+        self.assertEqual(len(self.add_mine().json()["evidence_ids"]), 1)
+        self.assertEqual(self.conversation()["response"]["decision"], "ACTION")
+
     def test_commit_link_connects_again(self):
         """#148: 사용자가 커밋 링크를 직접 넣으면 다시 연결되고, 이전과 같은 근거여도 다시 평가한다."""
         evidence_id, _ = self.acted()

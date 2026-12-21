@@ -14,7 +14,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 
-from backend.app.services.profiles import Profiles
+from backend.app.services.profiles import Picked, Profiles
 from backend.app.tools.github import Author, GitHub, GitHubError, Link, Profile, authors, parse_link, parse_profile
 from contracts import Event, EventType, Evidence, EvidenceKind, hash_evidence
 
@@ -51,7 +51,7 @@ class Fetched:
     pending: list[str] | None = None  # 프로필 등록에서 아직 넣지 않은 커밋(저장소@SHA). 다음 요청에 그대로 돌려받는다
     profile: Profile | None = None  # 프로필 등록에서 읽은 계정과 기여 저장소. 새 작업 감지를 등록할 때 쓴다(#118)
     chosen: list[str] | None = None  # 프로필 등록에서 사용자가 고른 저장소(정식 이름)
-    restore: bool = False  # 커밋 링크를 직접 넣었다. 연결을 해제한 커밋이어도 다시 연결한다(#148)
+    picked: Picked = ""  # 사용자가 직접 고른 단위. 연결을 해제한 커밋이나 저장소를 다시 연결할 때 쓴다(#148)
 
 
 def _login(url: str) -> str:
@@ -92,11 +92,12 @@ class Works:
         if not author_ids:
             raise GitHubError("고른 작성자의 커밋이 이 링크에 없어요. 작성자 목록을 다시 불러와 주세요.")
         saved = self._skipped(session_id, user_id, restore=bool(link.sha))
+        picked = "commit" if link.sha else "pull" if link.pull else "repo"
         mine = [c.sha for c in commits if c.author_id in author_ids and c.sha not in saved]
         items = self._github.evidence(replace(link, sha=None), mine[:MAX_PICKED]) if mine else []
         # 목록과 상세가 어긋나도 팀원 커밋이 들어가지 않게 상세의 작성자로 다시 거른다
         items = [e for e in items if e.author_id in author_ids]
-        return Fetched(items, author_ids, left=max(len(mine) - MAX_PICKED, 0), restore=bool(link.sha))
+        return Fetched(items, author_ids, left=max(len(mine) - MAX_PICKED, 0), picked=picked)
 
     def preview_profile(self, url: str) -> Profile:
         """프로필 주소나 계정 이름으로 본인 커밋이 있는 공개 저장소와 커밋 수를 보여준다."""
@@ -147,12 +148,12 @@ class Works:
         items = [e for e in items if e.author_id == profile.author_id]
         rest = [f"{repo}@{sha}" for repo, sha in mine[MAX_PICKED:]]
         return Fetched(items, [profile.author_id], left=len(rest), pending=rest if len(rest) <= MAX_PENDING else None,
-                       profile=profile, chosen=chosen)
+                       profile=profile, chosen=chosen, picked="repo")
 
     def save(self, session_id: str, user_id: str, fetched: Fetched) -> Added:
         """받아 둔 커밋을 근거로 저장한다. 그사이 다른 요청이 같은 커밋을 넣었어도 새 근거로 다시 세지 않는다."""
         return self._add(session_id, user_id, fetched.items, fetched.author_ids, left=fetched.left,
-                         restore=fetched.restore)
+                         picked=fetched.picked)
 
     def _skipped(self, session_id: str, user_id: str, restore: bool = False) -> set[str]:
         """GitHub에서 다시 받지 않을 커밋. 이미 저장한 것과 사용자가 연결을 해제한 것이다."""
@@ -197,8 +198,8 @@ class Works:
         return next((e for e in reversed(items) if e.kind == EvidenceKind.PORTFOLIO), None)
 
     def _add(self, session_id: str, user_id: str, items: list[Evidence], author_ids: list[str], left: int = 0,
-             restore: bool = False) -> Added:
-        added = self._profiles.add_evidence(session_id, user_id, items, author_ids, restore)
+             picked: Picked = "") -> Added:
+        added = self._profiles.add_evidence(session_id, user_id, items, author_ids, picked)
         evidence_hash = hash_evidence(self._profiles.get(session_id, user_id).evidence)
         return Added(added, evidence_hash, left)
 
