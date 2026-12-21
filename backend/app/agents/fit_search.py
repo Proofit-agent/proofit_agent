@@ -310,6 +310,9 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
             status = MatchStatus.SELF_REPORTED
         else:
             # 출처 하나가 통째로 빠지거나 다른 줄로 대체되면 복합 요건 전체를 확인했다고 단정하지 않는다.
+            # 대체가 없는 단일 요건도 같다. 모델이 함께 고른 커밋이 검토에서 빠지면 남은 커밋만으로 요건 전체를
+            # 덮는지 알 수 없어서다. 인용이 많을수록 불리해지는 한계가 있어, 실제로 대체된 출처로 좁히는 일은
+            # 제출 이후에 한다(#141 리뷰). V2 평가 기록(#145)이 이 동작으로 만든 결과라 그 전에는 바꾸지 않는다.
             status = MatchStatus.CONFIRMED if not missing and item.status == MatchStatus.CONFIRMED else MatchStatus.PARTIAL
         result.append(Support(RequirementMatch(
             requirement_id=requirement.requirement_id, status=status, evidence_ids=ids,
