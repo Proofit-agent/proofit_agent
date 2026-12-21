@@ -204,7 +204,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
                 raise HTTPException(409, str(error)) from None
             raise
 
-    install_portfolio(app)
     install_resume_review(app)
     install_interview(app)
+    install_portfolio(app)
     return app
