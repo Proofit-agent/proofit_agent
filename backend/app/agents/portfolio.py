@@ -3,11 +3,12 @@
 무엇을 제안할지는 코드가 정하고, 모델은 문구만 쓴다. 그래서 같은 대상이면 늘 같은 suggestion_id가 나오고,
 사용자가 거절한 제안은 모델에 묻기 전에 뺀다.
 - 앞세울 작업물: 자료로 확인된(confirmed·partial) 요건 하나. 필수 > 우대 > 사용 기술, confirmed > partial, 근거가 많은 순
-- 정리되지 않은 경험: 자료로 확인됐는데 documented_ids가 빈 요건. 적합도 검증이 정리한 곳을 하나라도 찾았을 때만
+- 정리되지 않은 경험: 자료로 확인됐는데 documented_ids가 빈 요건. 정리한 곳을 하나라도 찾았거나 붙여넣은 문서가 있을 때만.
+  적합도 검증 뒤에 문서를 바꿨을 수 있어, 지금 문서에 이미 적혀 있으면 모델이 건너뛴다
 - 강조: 붙여넣은 문서에 적혀 있지만 partial인 요건. 본인이 맡은 일이 이미 드러나 있으면 모델이 건너뛴다
 - 줄일 것: 붙여넣은 문서의 제목 줄 중 모델이 고른 것. 위치는 제목 줄을 그대로 써서 ID가 흔들리지 않는다.
   같은 제목이 또 나오면 "(2번째)"를 붙여 구분하고, 코드 블록 안의 # 줄은 제목으로 보지 않는다
-- 새 작업물: 근거가 없는(unverified) 필수 요건
+- 새 작업물: 근거가 없는(unverified) 필수 요건. 학력·경력 연수처럼 작업으로 증명할 수 없으면 모델이 건너뛴다
 - 증명 보강: 본인 진술(self_reported)만 있는 요건
 
 인용하는 근거는 코드가 적합도 결과에서 채운다. 적합도 검증의 메모(note)는 모델에게 넘기지 않는다.
@@ -34,6 +35,7 @@ from contracts import (Evidence, EvidenceKind, MatchStatus, PortfolioReview, Por
                        RequirementLevel, RequirementMatch, SuggestionKind, suggestion_id)
 
 MAX_TEXT = 300  # 화면에서 제안 하나로 읽을 수 있는 길이
+MAX_UNDOCUMENTED = 3
 MAX_NEW_WORK = 3
 MAX_BACK_UP = 3
 MAX_TRIM = 2
@@ -47,10 +49,12 @@ INSTRUCTIONS = """너는 취업 준비생에게 지원할 공고에 맞춘 포�
 - <suggestions>의 제안마다 text를 하나씩 쓴다. suggestion_id는 그대로 옮긴다. 종류와 요건, 근거는 이미 정해져 있다.
   - lead(앞세울 작업물): 이 공고에 이 작업을 먼저 보여 주라고 쓰고, 어떤 근거가 어떤 요건을 증명하는지 밝힌다.
   - undocumented(정리되지 않은 경험): 근거는 있는데 정리한 곳 어디에도 없다고 쓰고, 어느 요건에 맞는지 밝힌다.
+    <document>에 이 경험이 이미 적혀 있으면 text를 null로 둔다.
   - emphasize(강조): <document>에서 이 요건의 작업 설명을 찾아, 본인이 직접 한 일이 드러나게 고칠 점을 쓴다.
     이미 본인이 한 일이 분명히 드러나 있으면 text를 null로 둔다.
   - new_work(새 작업물): 자료에서 확인되지 않은 필수 요건이다. 경험이 없다고 단정하지 말고 "자료에서 확인되지 않았다"고 쓰고,
-    작게 직접 해 보고 과정을 남길 작업을 제안한다.
+    작게 직접 해 보고 과정을 남길 작업을 제안한다. 학력, 경력 연수, 자격증, 근무 조건처럼 작업물로 증명할 수 없는
+    요건이면 text를 null로 둔다.
   - back_up(증명 보강): 본인이 쓴 기록(TIL 등)에만 남아 있는 요건이다. 기록을 성과로 내세우지 말고,
     커밋이나 작업물로 자료에서 확인되게 할 작은 작업을 제안한다.
 - <trim_candidates>가 있으면 <document>의 제목 중 <posting>의 어느 요건과도 관계없는데 분량이 큰 항목을 골라
@@ -70,7 +74,7 @@ class PortfolioError(AgentFailure, ValueError):
 
 class _Text(BaseModel):
     suggestion_id: str
-    text: str | None = Field(None, description="강조만 null로 건너뛸 수 있다")
+    text: str | None = Field(None, description="강조, 정리되지 않은 경험, 새 작업물만 null로 건너뛸 수 있다")
 
 
 class _Trim(BaseModel):
@@ -129,9 +133,10 @@ def _candidates(posting: Posting, matches: list[RequirementMatch], evidence: lis
     own = {e.evidence_id for e in evidence if e.kind not in NOT_EVIDENCE}
     cited = {m.requirement_id: [i for i in m.evidence_ids if i in own] for m in matches}
     by_level = sorted(matches, key=lambda m: (_LEVEL[levels[m.requirement_id]], order[m.requirement_id]))
-    # 정리되지 않았다고 말하려면 적합도 검증이 정리한 곳을 하나라도 찾았어야 한다. 문서를 붙여넣었더라도
-    # 적합도 검증이 그 문서를 보기 전이면 모든 경험이 정리되지 않은 것처럼 보이므로 documented_ids만 믿는다
-    any_documents = any(m.documented_ids for m in matches)
+    # 정리되지 않았다고 말하려면 견줄 문서가 있어야 한다. 적합도 검증 뒤에 문서를 붙여넣거나 바꾸면 documented_ids에
+    # 반영되지 않으므로, 모델이 지금 문서를 보고 이미 적힌 경험은 건너뛴다
+    any_documents = document is not None or any(m.documented_ids for m in matches)
+    undocumented = 0
     out: list[_Candidate] = []
 
     def add(kind: SuggestionKind, match: RequirementMatch, evidence_ids: list[str]) -> bool:
@@ -155,8 +160,8 @@ def _candidates(posting: Posting, matches: list[RequirementMatch], evidence: lis
                                           -len(cited[m.requirement_id]), order[m.requirement_id]))
     add_up_to(1, SuggestionKind.LEAD, leads, True)  # 앞세울 작업물은 하나만 낸다
     for match in proven:
-        if any_documents and not match.documented_ids:
-            add(SuggestionKind.UNDOCUMENTED, match, cited[match.requirement_id])
+        if any_documents and not match.documented_ids and undocumented < MAX_UNDOCUMENTED:
+            undocumented += add(SuggestionKind.UNDOCUMENTED, match, cited[match.requirement_id])
         if (document is not None and document.evidence_id in match.documented_ids
                 and match.status == MatchStatus.PARTIAL):
             add(SuggestionKind.EMPHASIZE, match, cited[match.requirement_id])
@@ -231,8 +236,11 @@ def _checked(draft: _Draft, posting: Posting, candidates: list[_Candidate], trim
         text = answered.get(candidate.suggestion_id)
         what = f"{candidate.kind.value} 제안({candidate.suggestion_id})"
         if not text:
-            if candidate.kind == SuggestionKind.EMPHASIZE and candidate.suggestion_id in answered:
-                continue  # 이미 드러나 있다고 본 강조는 내지 않는다
+            skippable = {SuggestionKind.EMPHASIZE, SuggestionKind.NEW_WORK}
+            if document is not None:
+                skippable.add(SuggestionKind.UNDOCUMENTED)
+            if candidate.kind in skippable and candidate.suggestion_id in answered:
+                continue  # 이미 문서에 드러나 있거나 작업물로 증명할 수 없는 요건이다
             raise PortfolioError(f"{what}의 text가 없음")
         # 근거를 인용하는 제안은 그 근거의 수치만 쓴다. 요건이나 공고의 수치(예: "30% 개선 경험 우대")를 쓰면
         # 본인 성과처럼 읽힌다. 근거가 없는 새 작업물만 요건과 공고의 수치를 쓸 수 있다

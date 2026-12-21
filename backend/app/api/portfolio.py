@@ -1,0 +1,98 @@
+"""저장한 공고 상세에서 작업물 전체를 이 공고에 맞춘 포트폴리오 제안을 보여 준다(#142).
+
+이미 저장된 적합도 결과(matches)를 읽기만 한다. 다시 판단하지 않고, 대화 상태·승인·모의 지원함도 바꾸지 않는다.
+제안은 저장하지 않아서 수락·거절을 기록하지 않는다.
+"""
+import logging
+import uuid
+from typing import Annotated, Optional
+
+from fastapi import Depends, FastAPI, HTTPException, Response
+from openai import OpenAIError
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+
+from backend.app.agents.base import AgentFailure
+from backend.app.agents.portfolio import write_review
+from backend.app.api.resume import NO_STORE, OWN_KINDS, SupportEvidence, SupportRequirement
+from contracts import EvidenceKind, MatchStatus, SuggestionKind
+
+log = logging.getLogger(__name__)
+PROVEN = {MatchStatus.CONFIRMED, MatchStatus.PARTIAL}  # 자료로 확인된 판정
+
+
+class SuggestionOut(BaseModel):
+    """제안 하나와 화면에서 확인할 공고 요건·본인 근거 원문."""
+
+    suggestion_id: str
+    kind: SuggestionKind
+    text: str
+    document_location: Optional[str]
+    requirements: list[SupportRequirement]
+    evidence: list[SupportEvidence]
+
+
+class PortfolioReviewOut(BaseModel):
+    posting_id: str
+    posting_version: int
+    has_document: bool  # 제출용 포트폴리오와도 비교했는지
+    suggestions: list[SuggestionOut]
+
+
+def review_for(state: dict, profile) -> PortfolioReviewOut:
+    posting = state["posting"]
+    # 저장된 판정이 오래됐어도 지금 확인된 본인 작성자의 근거만 쓴다(S09)
+    mine = set(profile.confirmed_author_ids)
+    evidence = [e for e in state.get("evidence") or [] if e.kind in OWN_KINDS and e.author_id in mine]
+    own = {e.evidence_id: e for e in evidence}
+    requirements = {r.requirement_id: r for r in posting.requirements}
+    matches = []
+    for match in state.get("matches") or []:
+        kept = [i for i in match.evidence_ids if i in own]
+        # 확인됨·일부는 커밋이나 PR이, 본인 진술은 본인 기록이 남아 있어야 한다. 빠졌으면 다시 평가하기 전까지 말하지 않는다.
+        # "근거 없음"으로 바꾸면 이미 한 일을 새 작업물로 잘못 권한다
+        if match.status in PROVEN:
+            supported = any(own[i].kind != EvidenceKind.TIL for i in kept)
+        else:
+            supported = bool(kept) or match.status == MatchStatus.UNVERIFIED
+        if match.requirement_id in requirements and supported:
+            matches.append(match.model_copy(update={"evidence_ids": kept}))
+    if not matches:
+        raise HTTPException(409, "아직 요건별 판단이 없어요. 공고 분석이 끝난 뒤 다시 시도해 주세요.", headers=NO_STORE)
+    document = next((e for e in reversed(profile.evidence) if e.kind == EvidenceKind.PORTFOLIO), None)
+    review = write_review(posting, matches, evidence, document, review_id=uuid.uuid4().hex)
+    status = {m.requirement_id: m.status for m in matches}
+    return PortfolioReviewOut(
+        posting_id=posting.posting_id, posting_version=posting.version, has_document=document is not None,
+        suggestions=[SuggestionOut(
+            suggestion_id=s.suggestion_id, kind=s.kind, text=s.text, document_location=s.document_location,
+            requirements=[SupportRequirement(requirement_id=i, text=requirements[i].text, level=requirements[i].level,
+                                             status=status[i]) for i in s.requirement_ids],
+            evidence=[SupportEvidence(**own[i].model_dump(include=set(SupportEvidence.model_fields)))
+                      for i in s.evidence_ids]) for s in review.suggestions])
+
+
+def install(app: FastAPI) -> None:
+    Session = Annotated[str, Depends(app.state.current_session)]
+    # 모델 호출이 길어 세션마다 한 번에 하나만 만든다(이 서버 인스턴스 기준)
+    running: set[str] = set()
+
+    @app.post("/api/conversations/{user_id}/{posting_id}/portfolio-review")
+    async def portfolio_review(session: Session, user_id: str, posting_id: str, response: Response) -> PortfolioReviewOut:
+        response.headers.update(NO_STORE)
+        if session in running:
+            raise HTTPException(429, "이미 포트폴리오 제안을 만들고 있어요. 끝난 뒤 다시 시도해 주세요.", headers=NO_STORE)
+        running.add(session)
+        try:
+            # 다른 세션의 공고는 대화가 없어 404다(S10)
+            state = await run_in_threadpool(app.state.conversation_state, session, user_id, posting_id)
+            if state.get("posting") is None:
+                raise HTTPException(404, "대화를 찾을 수 없어요.", headers=NO_STORE)
+            profile = await run_in_threadpool(app.state.profiles.get, session, user_id)
+            return await run_in_threadpool(review_for, state, profile)
+        except (AgentFailure, OpenAIError) as error:
+            log.warning("포트폴리오 제안 실패 (%s)", type(error).__name__)
+            raise HTTPException(503, "포트폴리오 제안을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.",
+                                headers=NO_STORE) from None
+        finally:
+            running.discard(session)

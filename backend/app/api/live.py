@@ -33,6 +33,7 @@ from backend.app.services.sessions import MemorySessions, PostgresSessions
 from backend.app.tools.github import GitHub
 from backend.app.api.resume import install as install_resume_review
 from backend.app.api.interview import install as install_interview
+from backend.app.api.portfolio import install as install_portfolio
 from contracts import AgentResponse, AgentState, Event, EvidenceKind, Posting
 
 if TYPE_CHECKING:
@@ -203,6 +204,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
                 raise HTTPException(409, str(error)) from None
             raise
 
+    install_portfolio(app)
     install_resume_review(app)
     install_interview(app)
     return app
