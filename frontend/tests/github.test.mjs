@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_ROUNDS, addAll, addedNote, checkedNote, githubRequest, isProfile, previewGithub } from "../src/lib/github.mjs";
+import { MAX_ROUNDS, addAll, addedNote, checkedNote, connectedRepos, githubRequest, isProfile, previewGithub } from "../src/lib/github.mjs";
+
+test("연결한 커밋을 저장소별로 세고 TIL과 제출용 문서는 뺀다", () => {
+  const commit = (evidence_id) => ({ kind: "commit", evidence_id });
+  assert.deepEqual(connectedRepos([commit("team/app@a"), { kind: "til", evidence_id: "til-1" }, commit("me/side@b"),
+    { kind: "portfolio", evidence_id: "portfolio" }, commit("team/app@c")]),
+    [{ repo: "team/app", commits: 2 }, { repo: "me/side", commits: 1 }]);
+});
 
 const form = (values) => ({ getAll: (name) => values[name] || [] });
 

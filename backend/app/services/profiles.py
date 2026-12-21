@@ -1,6 +1,6 @@
 """사용자가 등록한 근거, 본인으로 고른 작성자, 준비 기록."""
 from collections.abc import Iterable
-from typing import Protocol
+from typing import Literal, Protocol
 
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
@@ -10,11 +10,16 @@ from backend.app.services.preferences import Preferences
 from contracts import Evidence, EvidenceKind, Preparation
 
 
+Picked = Literal["", "commit", "pull", "repo"]  # 사용자가 직접 고른 단위. 자동 확인은 빈 값이다
+
+
 class Profile(BaseModel):
     preferences: Preferences | None = None
     evidence: list[Evidence] = []  # 팀원 커밋과 팀 문서도 들어 있다
     confirmed_author_ids: list[str] = []
     preparation: Preparation = Preparation()
+    removed_repos: list[str] = []  # 연결을 해제한 저장소(소문자 owner/name). 자동 확인이 새 커밋을 넣지 않는다(#148)
+    removed_commits: list[str] = []  # 사용자가 연결을 해제한 커밋 SHA. 자동 확인이나 저장소 재등록으로 되살리지 않는다(#148)
 
 
 class Profiles(Protocol):
@@ -22,11 +27,19 @@ class Profiles(Protocol):
         """없으면 빈 Profile. 다른 세션의 기록은 보이지 않아야 한다."""
 
     def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
-                     author_ids: Iterable[str] = ()) -> list[str]:
+                     author_ids: Iterable[str] = (), picked: Picked = "",
+                     repos: Iterable[str] = ()) -> list[str]:
         """새로 추가되거나 버전이 바뀐 근거의 ID만 돌려준다. 같은 근거를 다시 넣으면 빈 목록이다.
 
         author_ids는 사용자가 본인으로 고른 작성자다. 근거와 함께 저장해 둘 중 하나만 남지 않게 한다.
+        연결을 해제한 커밋과 저장소는 넣지 않는다. picked는 사용자가 직접 고른 단위다. 커밋 링크(commit)와 저장소(repo)는
+        해제 표시를 지우고, PR(pull)은 저장소 해제를 유지한 채 그 커밋만 넣는다. repos는 고른 저장소다.
+        이미 저장했거나 오래돼 새로 받은 커밋이 없어도 그 저장소의 해제 표시를 지운다.
         """
+
+    def remove_evidence(self, session_id: str, user_id: str, evidence_id: str | None = None, *,
+                        repo: str | None = None, author_id: str | None = None) -> bool:
+        """본인 근거 하나, 저장소 하나, 작성자 하나 중 고른 것의 연결을 해제한다. 해제할 것이 없으면 False다."""
 
 
 class MemoryProfiles:
@@ -43,14 +56,22 @@ class MemoryProfiles:
         self._items[session_id, user_id] = profile.model_copy(deep=True)
 
     def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
-                     author_ids: Iterable[str] = ()) -> list[str]:
+                     author_ids: Iterable[str] = (), picked: Picked = "",
+                     repos: Iterable[str] = ()) -> list[str]:
         profile = self.get(session_id, user_id)
-        saved = {e.evidence_id: e for e in profile.evidence}
-        new = {e.evidence_id: e for e in items if e.evidence_id not in saved or saved[e.evidence_id].version != e.version}
-        profile.evidence = list((saved | new).values())
+        new = _new(profile, _allowed(profile, items, picked, repos))
+        profile.evidence = list(({e.evidence_id: e for e in profile.evidence} | new).values())
         profile.confirmed_author_ids = _confirmed(profile, author_ids)
         self.put(session_id, user_id, profile)
         return list(new)
+
+    def remove_evidence(self, session_id: str, user_id: str, evidence_id: str | None = None, *,
+                        repo: str | None = None, author_id: str | None = None) -> bool:
+        profile = self.get(session_id, user_id)
+        if not _remove(profile, evidence_id, repo, author_id):
+            return False
+        self.put(session_id, user_id, profile)
+        return True
 
     def forget(self, session_id: str) -> None:
         """게스트 초기화. 그 세션의 모든 사용자 기록을 지운다."""
@@ -60,6 +81,50 @@ class MemoryProfiles:
 
 def _confirmed(profile: Profile, author_ids: Iterable[str]) -> list[str]:
     return list(dict.fromkeys([*profile.confirmed_author_ids, *author_ids]))
+
+
+def _repo(item: Evidence) -> str:
+    return item.evidence_id.rpartition("@")[0]  # 커밋 근거 ID는 소문자 저장소@SHA다
+
+
+def _allowed(profile: Profile, items: Iterable[Evidence], picked: Picked,
+             repos: Iterable[str]) -> list[Evidence]:
+    """저장 직전에 거른다. GitHub에서 받는 사이에 해제한 커밋도 다시 들어가지 않는다."""
+    items = list(items)
+    commits = [e for e in items if e.kind == EvidenceKind.COMMIT]
+    if picked == "commit":
+        again = {e.version for e in commits}
+        profile.removed_commits = [sha for sha in profile.removed_commits if sha not in again]
+    if picked == "repo":
+        again = {_repo(e) for e in commits} | {repo.lower() for repo in repos}
+        profile.removed_repos = [repo for repo in profile.removed_repos if repo not in again]
+    return [e for e in items if e.kind != EvidenceKind.COMMIT or (
+        e.version not in profile.removed_commits and (picked or _repo(e) not in profile.removed_repos))]
+
+
+def _remove(profile: Profile, evidence_id: str | None, repo: str | None, author_id: str | None) -> bool:
+    if sum(value is not None for value in (evidence_id, repo, author_id)) != 1:
+        raise ValueError("해제할 작업물, 저장소, 계정 중 하나만 고릅니다.")
+    repo = repo and repo.lower()
+
+    def chosen(e: Evidence) -> bool:
+        if e.kind not in (EvidenceKind.COMMIT, EvidenceKind.TIL) or e.author_id not in profile.confirmed_author_ids:
+            return False
+        if evidence_id is not None:
+            return e.evidence_id == evidence_id
+        return e.kind == EvidenceKind.COMMIT and (_repo(e) == repo if repo is not None else e.author_id == author_id)
+
+    gone = [e for e in profile.evidence if chosen(e)]
+    if not gone:
+        return False
+    ids = {e.evidence_id for e in gone}
+    profile.evidence = [e for e in profile.evidence if e.evidence_id not in ids]
+    if repo is not None and repo not in profile.removed_repos:
+        profile.removed_repos.append(repo)
+    if evidence_id is not None:  # 저장소·계정은 사용자가 다시 등록하면 커밋도 돌아와야 하므로 커밋마다 남기지 않는다
+        profile.removed_commits += [e.version for e in gone if e.kind == EvidenceKind.COMMIT
+                                    and e.version not in profile.removed_commits]
+    return True
 
 
 def _new(profile: Profile, items: Iterable[Evidence]) -> dict[str, Evidence]:
@@ -92,7 +157,8 @@ class PostgresProfiles:
                      (session_id, user_id, Jsonb(profile.model_dump(mode="json"))))
 
     def add_evidence(self, session_id: str, user_id: str, items: Iterable[Evidence],
-                     author_ids: Iterable[str] = ()) -> list[str]:
+                     author_ids: Iterable[str] = (), picked: Picked = "",
+                     repos: Iterable[str] = ()) -> list[str]:
         """같은 사용자의 두 요청이 겹쳐도 근거가 빠지지 않게 행을 잠그고 고친다."""
         items = list(items)
         with self._connections.connection() as conn, conn.transaction():
@@ -102,8 +168,10 @@ class PostgresProfiles:
             row = conn.execute("select profile from profiles where session_id = %s and user_id = %s for update",
                                (session_id, user_id)).fetchone()
             profile = Profile.model_validate(row["profile"])
-            new, confirmed = _new(profile, items), _confirmed(profile, author_ids)
-            if new or confirmed != profile.confirmed_author_ids:
+            removed = profile.removed_repos, profile.removed_commits
+            new, confirmed = _new(profile, _allowed(profile, items, picked, repos)), _confirmed(profile, author_ids)
+            if new or confirmed != profile.confirmed_author_ids or removed != (
+                    profile.removed_repos, profile.removed_commits):
                 profile.evidence = list(({e.evidence_id: e for e in profile.evidence} | new).values())
                 profile.confirmed_author_ids = confirmed
                 self._put(conn, session_id, user_id, profile)
@@ -111,3 +179,15 @@ class PostgresProfiles:
                 if self.on_work and any(e.kind in (EvidenceKind.COMMIT, EvidenceKind.TIL) for e in new.values()):
                     self.on_work((session_id, user_id), conn)
         return list(new)
+
+    def remove_evidence(self, session_id: str, user_id: str, evidence_id: str | None = None, *,
+                        repo: str | None = None, author_id: str | None = None) -> bool:
+        with self._connections.connection() as conn, conn.transaction():
+            row = conn.execute("select profile from profiles where session_id = %s and user_id = %s for update",
+                               (session_id, user_id)).fetchone()
+            if not row or not _remove(profile := Profile.model_validate(row["profile"]), evidence_id, repo, author_id):
+                return False
+            self._put(conn, session_id, user_id, profile)
+            if self.on_work:  # 해제와 재평가 예약도 함께 커밋한다
+                self.on_work((session_id, user_id), conn)
+        return True

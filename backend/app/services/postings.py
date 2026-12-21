@@ -12,7 +12,7 @@ from collections import OrderedDict
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -28,6 +28,9 @@ from backend.app.llm.usage import logged
 from backend.app.services.outbox import Outbox
 from backend.app.services.profiles import Profiles
 from contracts import AgentResponse, AgentState, Decision, Event, EventType, Posting, hash_evidence
+
+
+WITHDRAW_WAIT = timedelta(seconds=2)  # 연결 해제가 분석 중인 대화를 기다리는 시간
 
 
 def _now() -> datetime:
@@ -91,9 +94,9 @@ class SavedPostings:
         self._extractions = ExtractionMemo()
 
     @contextmanager
-    def _turn(self, session_id: str, user_id: str, posting_id: str):
+    def _turn(self, session_id: str, user_id: str, posting_id: str, wait: timedelta | None = None):
         thread = db.thread_id(session_id, user_id, posting_id)
-        lock = db._locked(self._locks, session_id, thread) if self._locks else self._sessions.lock
+        lock = db._locked(self._locks, session_id, thread, wait=wait) if self._locks else self._sessions.lock
         with lock:
             if not self._sessions.valid(session_id):
                 raise PermissionError("세션이 초기화됐거나 끝났어요.")
@@ -188,6 +191,27 @@ class SavedPostings:
                     results[key] = response
         return results
 
+    def _withdraw(self, session_id: str, user_id: str, posting_id: str) -> bool:
+        """연결을 해제한 근거를 이 대화에서 뺀다. 대화 잠금 안에서 부른다."""
+        ids = {e.evidence_id for e in self._profiles.get(session_id, user_id).evidence}
+        return self._reader.withdraw(session_id, user_id, posting_id, ids)
+
+    def withdraw(self, session_id: str, user_id: str) -> "list[str]":  # 위 list 메서드와 이름이 겹친다
+        """연결을 해제한 직후 부른다(#148). 그 근거를 쓴 결과와 승인 대기를 거둔 공고 ID를 돌려준다.
+
+        분석 중인 대화는 오래 기다리지 않고 건너뛴다. 뒤이은 reassess가 같은 일을 다시 하고,
+        그 전에 승인을 눌러도 live의 승인 경로가 지금 근거로 확인한다.
+        """
+        withdrawn = []
+        for key in self._ids(session_id, user_id):
+            try:
+                with self._turn(session_id, user_id, key, wait=WITHDRAW_WAIT):
+                    if self._withdraw(session_id, user_id, key):
+                        withdrawn.append(key)
+            except db.ConversationBusy:
+                continue
+        return withdrawn
+
     def reassess(self, session_id: str, user_id: str, works, added, *,
                  before_event: Callable[[Event], None] | None = None,
                  after_event: Callable[[Event, AgentState, AgentState, AgentResponse], None] | None = None,
@@ -197,10 +221,12 @@ class SavedPostings:
         after_event는 대화 잠금 안에서 재평가 전·후 상태와 응답을 받는다(판단 변화 알림, #111).
         """
         results = {}
-        if not added.evidence_ids:
-            return results
         for key in self._ids(session_id, user_id):
             with self._turn(session_id, user_id, key) as state:
+                if self._withdraw(session_id, user_id, key):
+                    state = self._reader.state(session_id, user_id, key) or {}
+                if not added.evidence_ids:
+                    continue  # 남은 근거가 없다. 거둔 결과는 HOLD로 남는다
                 posting = state.get("done_posting")
                 response = state.get("response")
                 held = state.get("held", response and response.decision == Decision.HOLD)

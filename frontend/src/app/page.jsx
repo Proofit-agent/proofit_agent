@@ -134,6 +134,7 @@ export default function Home() {
   const [notionLinks, setNotionLinks] = useState([]);
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
+  const [watching, setWatching] = useState(null); // 새 커밋을 자동 확인 중인 GitHub 계정
   // false: 닫힘, true: 공고도 붙여넣는 진단, 공고 객체: 저장 공고 상세에서 연 진단(#113)
   const [resumeOpen, setResumeOpen] = useState(false);
   const resumeSaved = typeof resumeOpen === "object" ? resumeOpen : null;
@@ -251,10 +252,10 @@ export default function Home() {
         if (ids.length) void syncAlerts();
         if (results.length)
           append(
-            { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
+            { note: "지금 연결된 작업물로 공고를 다시 검토했어요." },
             ...results.map((data) => ({ data })),
           );
-        else if (!state.failed) append({ note: "지금 다시 검토할 보류 공고가 없어요." });
+        else if (!state.failed) append({ note: "지금 연결된 작업물로 다시 검토할 공고가 없어요." });
       } catch (error) {
         if (n !== runId.current) return;
         // Vercel에서는 상태 조회가 남은 재평가를 이어서 돌린다. 함수 시간 한도에 걸린 응답(502~504)은
@@ -290,6 +291,43 @@ export default function Home() {
     } finally {
       setBusy("");
     }
+  }
+  async function loadLibrary() {
+    const [list, doc, watch] = await Promise.all([
+      api(works),
+      api(works + "/portfolio"),
+      api(works + "/github/watch").catch(() => null), // 확인하지 못해도 자료 목록은 보여준다
+    ]);
+    // S08: 같은 근거는 카드 한 장만 보인다
+    const cards = uniqueWorks(list);
+    setItems(doc ? [doc, ...cards] : cards);
+    setWatching(watch?.login || null);
+  }
+  function stopWatching() {
+    return task("자동 확인을 끄는 중", async () => {
+      await api(works + "/github/watch", "DELETE");
+      setWatching(null);
+      append({ note: "GitHub 자동 확인을 껐어요. 이미 연결한 작업물은 그대로예요." });
+    });
+  }
+  // target은 { evidence_id }, { repo }, { account: true } 중 하나다
+  function disconnect(target) {
+    return task("연결을 해제하는 중", async () => {
+      const { withdrawn } = await api(works + "/disconnect", "POST", target);
+      append({
+        note: withdrawn.length
+          ? `작업물 연결을 해제하고, 이 작업물을 쓴 공고 ${withdrawn.length}개의 결과를 거뒀어요.`
+          : "작업물 연결을 해제했어요.",
+      });
+      setRetry(false);
+      setChecking(true);
+      await loadLibrary();
+      // 대화에 남은 이전 결과에서 승인 버튼과 해제한 원문을 없앤다
+      const fresh = await Promise.all(withdrawn.map((id) => api(conversation(id))));
+      const latest = new Map(fresh.map((data) => [data.posting?.posting_id, data]));
+      setChat((old) => old.map((m) => (latest.has(m.data?.posting?.posting_id)
+        ? { ...m, data: latest.get(m.data.posting.posting_id) } : m)));
+    });
   }
   function choose(id) {
     const key = ["web", "file"].includes(id) ? "til" : id;
@@ -336,12 +374,7 @@ export default function Home() {
     if (key === "jobs") task("공고를 불러오는 중", async () => setItems(await api(user + "/greenhouse")));
     if (key === "outbox") task("지원함 확인 중", async () => setItems(await api("/outbox")));
     if (key === "library")
-      task("작업물 확인 중", async () => {
-        const [list, doc] = await Promise.all([api(works), api(works + "/portfolio")]);
-        // S08: 같은 근거는 카드 한 장만 보인다
-        const cards = uniqueWorks(list);
-        setItems(doc ? [doc, ...cards] : cards);
-      });
+      task("작업물 확인 중", loadLibrary);
   }
   async function view(id, alertId) {
     const data = await api(conversation(id));
@@ -942,7 +975,8 @@ export default function Home() {
               </button>
             </>
           )}
-          {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy} />}
+          {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy}
+            login={watching} disconnect={disconnect} stopWatching={stopWatching} />}
           {panel === "jobs" && <JobFilters jobs={items} query={filter} search={setFilter} selected={selected} change={change} />}
           {panel === "saved" && <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색"
             value={filter} onChange={e => setFilter(e.target.value)} />}
@@ -963,7 +997,7 @@ export default function Home() {
               )}
               {visible.map((i) =>
                 panel === "library" && i.proof ? (
-                  <ExperienceCard key={i.evidence_id} work={i} />
+                  <ExperienceCard key={i.evidence_id} work={i} busy={!!busy} disconnect={(work) => disconnect({ evidence_id: work.evidence_id })} />
                 ) : panel === "library" ? (
                   <details key={i.evidence_id}>
                     <summary>

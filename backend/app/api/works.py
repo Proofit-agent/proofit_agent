@@ -13,6 +13,9 @@ live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current
 - POST /api/users/{user_id}/works/github/profile  고른 저장소에서 그 계정의 커밋만 근거로 넣는다. 처음 요청이 새 작업 감지를 등록한다
 - POST /api/users/{user_id}/works/github/check    등록한 프로필에서 마지막 확인 이후 새 본인 커밋을 넣는다(#118)
 - POST /api/users/{user_id}/works/til             붙여넣은 글을 본인 기록(til)으로 넣는다
+- POST /api/users/{user_id}/works/disconnect      작업물·저장소·계정 중 하나의 연결을 해제하고, 그 근거를 쓴 결과와 승인 대기를 거둔다(#148)
+- GET  /api/users/{user_id}/works/github/watch    자동 확인 중인 계정 이름. 없으면 null
+- DELETE /api/users/{user_id}/works/github/watch  자동 확인만 끈다. 이미 연결한 커밋은 남긴다
 - GET  /api/users/{user_id}/works/reassess        재평가가 도는 중인지, 끝났으면 공고별 결과
 - POST /api/users/{user_id}/works/reassess        재평가가 실패했을 때 다시 돌린다
 - GET  /api/users/{user_id}/works                 등록한 본인 근거. 팀원 커밋과 팀 자료는 넣지 않는다
@@ -24,12 +27,12 @@ live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current
 import logging
 import threading
 from dataclasses import dataclass, field
-from typing import Annotated, Callable
+from typing import Annotated, Callable, Literal
 
 import psycopg
-from fastapi import BackgroundTasks, Depends, FastAPI
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from backend.app.services.github_watch import GitHubWatch, MemoryWatches
 from backend.app.services.works import MAX_PENDING, MAX_PORTFOLIO, MAX_TIL, Added, Works
@@ -62,6 +65,27 @@ class ProfileInput(LinkInput):
 class TilInput(_Input):
     title: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=MAX_TIL + 1000)  # 앞뒤 공백을 뺀 길이는 Works가 확인한다
+
+
+class DisconnectInput(_Input):
+    """evidence_id, repo, account 중 하나만 보낸다. account는 자동 확인 중인 GitHub 계정이다."""
+    evidence_id: str | None = Field(default=None, min_length=1, max_length=300)
+    repo: str | None = Field(default=None, min_length=3, max_length=200)
+    account: Literal[True] | None = None
+
+    @model_validator(mode="after")
+    def one(self):
+        if sum(value is not None for value in (self.evidence_id, self.repo, self.account)) != 1:
+            raise ValueError("evidence_id, repo, account 중 하나만 보내 주세요.")
+        return self
+
+
+class WatchOut(BaseModel):
+    login: str | None = None
+
+
+class DisconnectOut(BaseModel):
+    withdrawn: list[str]  # 해제한 작업물을 쓴 결과라 거둔 공고 ID. 남은 근거로 뒤에서 다시 본다
 
 
 class PortfolioInput(_Input):
@@ -300,6 +324,36 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
         except ValueError as error:
             return _rejected(error)
         return added_out(tasks, session_id, user_id, added)
+
+    @app.get("/api/users/{user_id}/works/github/watch")
+    def watching(session_id: Session, user_id: str) -> WatchOut:
+        found = watch.watching(session_id, user_id)
+        return WatchOut(login=found.login if found else None)
+
+    @app.delete("/api/users/{user_id}/works/github/watch", status_code=204)
+    def stop_watching(session_id: Session, user_id: str):
+        try:
+            watch.stop(session_id, user_id)
+        except GitHubError as error:
+            return _rejected(error)
+
+    @app.post("/api/users/{user_id}/works/disconnect")
+    def disconnect(session_id: Session, user_id: str, body: DisconnectInput, tasks: BackgroundTasks) -> DisconnectOut:
+        if body.account:
+            try:
+                watch.stop(session_id, user_id, disconnect=True)
+            except GitHubError as error:
+                return _rejected(error)
+        else:
+            with app.state.session_guard(session_id, user_id):
+                if not app.state.profiles.remove_evidence(session_id, user_id, body.evidence_id, repo=body.repo):
+                    raise HTTPException(404, "연결된 작업물을 찾을 수 없어요. 목록을 다시 열어 주세요.")
+        # 결과를 거두다 실패해도 재평가가 같은 일을 다시 하도록 먼저 예약한다
+        if getattr(jobs, "resumable", False):  # 저장 트랜잭션에서 이미 예약했다
+            tasks.add_task(run_job, (session_id, user_id))
+        else:
+            schedule(tasks, session_id, user_id)
+        return DisconnectOut(withdrawn=app.state.withdraw(session_id, user_id))
 
     @app.get("/api/users/{user_id}/works/reassess")
     def reassess_status(session_id: Session, user_id: str) -> ReassessOut:

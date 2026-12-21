@@ -20,6 +20,7 @@ from backend.app.services.github_watch import GitHubWatch, MemoryWatches, NotWat
 from backend.app.services.profiles import MemoryProfiles
 from backend.app.services.works import Works
 from backend.app.tools.github import ZERO, GitHub, GitHubError
+from backend.tests import test_db
 from backend.tests.test_github import commit
 from contracts import EvidenceKind
 
@@ -149,6 +150,78 @@ class WatchTest(unittest.TestCase):
         again = self.check()
         self.assertEqual((again.added, again.result), ([], None))
         self.assertEqual(len(self.ids()), 4)
+
+    def test_disconnected_commit_does_not_come_back(self):
+        """#148: 해제한 커밋은 다음 확인, 저장소 재등록, 받는 도중 해제한 경우에도 다시 들어오지 않는다."""
+        self.register()
+        self.world.push("org/team-app", mine("4"))
+        self.check()
+        gone = f"org/team-app@{'4' * 40}"
+        fetched = self.works.fetch_github(*USER, f"https://github.com/org/team-app/commit/{'4' * 40}", ["github:1"])
+        self.assertFalse(fetched.items)  # 이미 연결돼 있다
+        late = [e for e in self.profiles.get(*USER).evidence if e.evidence_id == gone]
+        self.assertTrue(self.profiles.remove_evidence(*USER, gone))
+        self.assertEqual(self.check().added, [])  # 늦게 나타날 수 있어 겹쳐 읽는 push다
+        self.assertEqual(self.works.add_profile(*USER, "me", ["org/team-app"]).evidence_ids, [])
+        self.assertEqual(self.profiles.add_evidence(*USER, late, ["github:1"]), [])
+        self.assertNotIn(gone, self.ids())
+
+    def test_disconnected_repo_stays_out_until_chosen_again(self):
+        """#148: 해제한 저장소는 새 커밋도 자동으로 들어오지 않고, 다시 고르면 커밋이 모두 돌아온다."""
+        self.register()
+        late = [e for e in self.profiles.get(*USER).evidence if e.evidence_id.startswith("org/team-app@")]
+        self.assertTrue(self.profiles.remove_evidence(*USER, repo="Org/Team-App"))
+        self.assertEqual([i.split("@")[0] for i in self.ids()], ["me/side"])
+        self.assertEqual(self.profiles.add_evidence(*USER, late, ["github:1"]), [])  # 받는 도중 해제한 경우
+        self.world.push("org/team-app", mine("4"))
+        self.world.push("me/side", mine("5"))
+        self.assertEqual(self.check().added, [f"me/side@{'5' * 40}"])
+        back = self.works.add_profile(*USER, "me", ["org/team-app"]).evidence_ids
+        self.assertEqual(sorted(back), [f"org/team-app@{'1' * 40}", f"org/team-app@{'4' * 40}"])
+        self.world.push("org/team-app", mine("6"))
+        self.assertEqual(self.check().added, [f"org/team-app@{'6' * 40}"])
+
+    def test_commit_link_does_not_reconnect_the_repo(self):
+        """#148: 해제한 저장소에서 커밋 하나만 다시 넣어도 저장소 자동 확인은 꺼진 채로 둔다."""
+        self.register()
+        self.profiles.remove_evidence(*USER, repo="org/team-app")
+        url = f"https://github.com/org/team-app/commit/{'1' * 40}"
+        self.assertEqual(self.works.add_github(*USER, url, ["github:1"]).evidence_ids, [f"org/team-app@{'1' * 40}"])
+        self.world.push("org/team-app", mine("4"))
+        self.assertEqual(self.check().added, [])
+
+    def test_choosing_repo_again_resumes_checks_without_new_commits(self):
+        """#149 리뷰: 커밋을 링크로 모두 되살린 뒤 저장소를 다시 고르면, 새로 받은 커밋이 없어도 자동 확인이 이어진다."""
+        self.register()
+        self.profiles.remove_evidence(*USER, repo="org/team-app")
+        self.works.add_github(*USER, f"https://github.com/org/team-app/commit/{'1' * 40}", ["github:1"])
+        self.assertEqual(self.works.add_profile(*USER, "me", ["org/team-app"]).evidence_ids, [])
+        self.world.push("org/team-app", mine("4"))
+        self.assertEqual(self.check().added, [f"org/team-app@{'4' * 40}"])
+
+    def test_stop_keeps_works_and_disconnect_removes_the_account(self):
+        """#148: 자동 확인만 끄면 커밋은 남고, 계정을 해제하면 그 계정의 커밋만 사라진다."""
+        self.register()
+        self.works.add_til(*USER, "일지", "메모")
+        self.watch.stop(*USER)
+        self.assertEqual(len(self.ids()), 3)
+        with self.assertRaises(NotWatching):
+            self.check()
+        self.register()
+        self.watch.stop(*USER, disconnect=True)
+        self.assertIsNone(self.watch.watching(*USER))
+        self.assertEqual([i[:4] for i in self.ids()], ["til-"])
+        with self.assertRaises(NotWatching):
+            self.watch.stop(*USER, disconnect=True)
+
+    def test_stop_waits_for_a_running_check(self):
+        """#148: 돌고 있는 확인이 끝에 상태를 다시 저장해 자동 확인이 되살아나지 않게 한다."""
+        self.register()
+        with self.watches.claim(USER), patch("backend.app.services.github_watch.WAIT", timedelta(0)):
+            with self.assertRaises(GitHubError):
+                self.watch.stop(*USER, disconnect=True)
+        self.assertEqual(len(self.ids()), 2)
+        self.assertIsNotNone(self.watch.watching(*USER))
 
     def test_team_commits_in_the_same_push_stay_out(self):
         """S09: develop을 받아 push하면 팀원 커밋도 비교에 섞이지만 본인 커밋만 들어간다."""
@@ -379,8 +452,10 @@ class CronTest(WatchTest):
 
 
 class WatchApiTest(unittest.TestCase):
+    url = ""
+
     def setUp(self):
-        self.enterContext(patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"))
+        self.enterContext(patch.dict(os.environ, DATABASE_URL=self.url, COOKIE_SECURE="0"))
         self.world = World()
         self.world.push("org/team-app", mine("1"))
         self.enterContext(patch("backend.app.api.live.GitHub", return_value=self.world.github()))
@@ -399,6 +474,27 @@ class WatchApiTest(unittest.TestCase):
         self.assertEqual(self.client.post(check).json()["added"], 0)
         listed = self.client.get("/api/users/guest/works").json()
         self.assertEqual(len(listed), 2)
+
+    def test_disconnect_repo_and_account(self):
+        works = "/api/users/guest/works"
+        self.assertEqual(self.client.get(works + "/github/watch").json(), {"login": None})
+        self.assertEqual(self.client.delete(works + "/github/watch").status_code, 422)
+        body = {"url": "me", "repos": ["org/team-app"]}
+        self.client.post(works + "/github/profile", json=body)
+        self.assertEqual(self.client.get(works + "/github/watch").json(), {"login": "me"})
+        for wrong in ({}, {"account": False}, {"repo": "org/team-app", "account": True}):
+            self.assertEqual(self.client.post(works + "/disconnect", json=wrong).status_code, 422, wrong)
+        self.assertEqual(self.client.post(works + "/disconnect", json={"repo": "other/repo"}).status_code, 404)
+        self.assertEqual(self.client.post(works + "/disconnect", json={"repo": "org/team-app"}).json(), {"withdrawn": []})
+        self.assertEqual(self.client.get(works).json(), [])
+        self.client.post(works + "/github/profile", json=body)
+        self.assertEqual(len(self.client.get(works).json()), 1)
+        self.assertEqual(self.client.delete(works + "/github/watch").status_code, 204)
+        self.assertEqual(len(self.client.get(works).json()), 1)
+        self.client.post(works + "/github/profile", json=body)
+        self.assertEqual(self.client.post(works + "/disconnect", json={"account": True}).status_code, 200)
+        self.assertEqual((self.client.get(works).json(), self.client.get(works + "/github/watch").json()),
+                         ([], {"login": None}))
 
     def test_failed_registration_is_reported_and_commits_stay(self):
         """#131 리뷰: 감지 등록이 실패하면 숨기지 않고 알린다. 넣은 커밋은 남고, 다시 넣으면 등록만 다시 한다."""
@@ -429,6 +525,16 @@ class WatchApiTest(unittest.TestCase):
         self.client.post("/api/users/guest/works/github/profile",
                          json={"url": "me", "repos": ["org/team-app"], "pending": []})
         self.assertNotIn("/users/me/events/public", self.world.requests)
+
+
+@unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
+class PostgresWatchApiTest(WatchApiTest):
+    url = test_db.URL
+
+    @classmethod
+    def setUpClass(cls):
+        test_db.setUpModule()
+        cls.addClassCleanup(test_db.tearDownModule)
 
 
 if __name__ == "__main__":

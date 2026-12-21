@@ -238,6 +238,24 @@ class GitHubWatch:
     def watching(self, session_id: str, user_id: str) -> Watch | None:
         return self._watches.get((session_id, user_id))
 
+    def stop(self, session_id: str, user_id: str, disconnect: bool = False) -> None:
+        """자동 확인을 끈다(#148). disconnect면 그 계정의 커밋 연결도 모두 해제한다. 
+
+        돌고 있는 확인은 끝에 확인 상태를 다시 저장하므로 끝나기를 기다린다. 근거를 먼저 지워, 도중에 실패해도
+        같은 요청을 다시 보내면 이어서 끝난다.
+        """
+        key = (session_id, user_id)
+        with self._watches.claim(key, wait=True) as claimed:
+            if not claimed:
+                raise GitHubError("새 작업을 확인하는 중이에요. 잠시 후 다시 시도해 주세요.")
+            watch = self._watches.get(key)
+            if watch is None:
+                raise NotWatching("자동 확인 중인 GitHub 계정이 없어요. 목록을 다시 열어 주세요.")
+            with self._guard(session_id, user_id):
+                if disconnect:
+                    self._profiles.remove_evidence(session_id, user_id, author_id=watch.author_id)
+                self._watches.delete(key)
+
     def check(self, session_id: str, user_id: str) -> Checked:
         key = (session_id, user_id)
         with self._watches.claim(key) as claimed:
@@ -267,12 +285,14 @@ class GitHubWatch:
 
     def _check(self, key: Key, watch: Watch, now: datetime) -> Checked:
         session_id, user_id = key
-        saved = {e.version for e in self._profiles.get(session_id, user_id).evidence
-                 if e.kind == EvidenceKind.COMMIT}
+        profile = self._profiles.get(session_id, user_id)
+        # 사용자가 연결을 해제한 커밋은 새 작업으로 다시 넣지 않는다(#148)
+        saved = {e.version for e in profile.evidence if e.kind == EvidenceKind.COMMIT} | set(profile.removed_commits)
+        excluded = {*watch.excluded, *profile.removed_repos}
         mine: dict[str, str] = {}  # 커밋 SHA → 저장소. 포크처럼 여러 저장소에 있으면 먼저 나온 곳 하나로 넣는다
 
         def keep(sha: str, repo: str) -> None:
-            if sha not in saved and repo.lower() not in watch.excluded:
+            if sha not in saved and repo.lower() not in excluded:
                 mine.setdefault(sha, repo)
 
         for item in watch.pending:  # 지난 확인이 남긴 커밋을 먼저 넣는다
@@ -285,7 +305,7 @@ class GitHubWatch:
         watch, pushes = self._pushes(key, watch, (watch.last_event_at or watch.checked_at) - LAG)
         # 받은 push는 목록이 끊겼어도 처리한다. 기여 목록은 기본 브랜치만 세서 기능 브랜치 커밋을 놓친다(#131 리뷰)
         for push in pushes:
-            if push.event_id in watch.seen or push.repo.lower() in watch.excluded:
+            if push.event_id in watch.seen or push.repo.lower() in excluded:
                 continue
             for commit in self._github.push_commits(push, watch.login, max(watch.floor, push.at - PUSH_WINDOW)):
                 if new_work(commit):
@@ -294,7 +314,7 @@ class GitHubWatch:
             # 활동 목록이 끊겼다. 기여 목록의 저장소에서 마지막 확인 이후 커밋을 다시 훑는다
             since = max(watch.checked_at - OVERLAP, watch.floor)
             for repo in self._github.profile(watch.login).repos:
-                if repo.repo.lower() in watch.excluded:
+                if repo.repo.lower() in excluded:
                     continue
                 for commit in self._github.commits_by(repo.repo, watch.login, since):
                     if new_work(commit):
