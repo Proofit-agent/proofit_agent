@@ -206,6 +206,13 @@ class WorksApiTest(unittest.TestCase):
         self.assertEqual(len(self.add_mine().json()["evidence_ids"]), 1)
         self.assertEqual(self.conversation()["response"]["decision"], "ACTION")
 
+    def test_coverage_drops_on_disconnect(self):
+        """#148: 해제한 커밋은 요건 충족률(#119)에서도 빠진다."""
+        evidence_id, _ = self.acted()
+        self.assertEqual(self.conversation()["coverage"], {"required": 50})
+        self.disconnect(evidence_id)
+        self.assertEqual(self.conversation()["coverage"], {"required": 0})
+
     def test_commit_link_connects_again(self):
         """#148: 사용자가 커밋 링크를 직접 넣으면 다시 연결되고, 이전과 같은 근거여도 다시 평가한다."""
         evidence_id, _ = self.acted()
