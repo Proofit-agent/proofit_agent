@@ -26,9 +26,11 @@ import {
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
+import { Coverage } from "../components/Coverage";
 import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
 import { DeepInterview } from "../components/DeepInterview";
+import { PortfolioReview } from "../components/PortfolioReview";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
@@ -702,6 +704,10 @@ export default function Home() {
                         <FileText aria-hidden="true" /> 이 공고로 이력서 진단
                       </button>
                     )}
+                    {m.data.posting && (
+                      <PortfolioReview key={m.data.posting.posting_id + ":" + m.data.posting.version}
+                        posting={m.data.posting} disabled={!online || previewOnly || !!busy} />
+                    )}
                   </Fragment>
                 ) : (
                   <Fragment key={i}>
@@ -1034,6 +1040,7 @@ function AlertChanges({ alert }) {
         {info.decision && <strong>{info.decision} · </strong>}
         {alert.reason}
       </p>
+      <Coverage values={alert.changes?.coverage} />
       {info.requirements.length > 0 && (
         <ul>
           {info.requirements.map((r) => (
@@ -1044,6 +1051,11 @@ function AlertChanges({ alert }) {
                 {r.postingChanged && " · 공고 문구가 바뀜"}
               </small>
               {r.note && <small className="note">{r.note}</small>}
+              {r.commits.map(c => (
+                <a key={c.url} href={c.url} target="_blank" rel="noopener noreferrer">
+                  커밋 원문 · {c.label} ↗
+                </a>
+              ))}
             </li>
           ))}
         </ul>
