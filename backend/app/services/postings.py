@@ -119,6 +119,8 @@ class SavedPostings:
             with self._turn(session_id, user_id, key) as state:
                 if state.get("done_posting"):
                     rows[key] = {k: state[k] for k in ("done_posting", "posting", "matches") if k in state}
+                    response = state.get("response")
+                    rows[key]["held"] = bool(state.get("held", response and response.decision == Decision.HOLD))
         return rows
 
     def list(self, session_id: str, user_id: str) -> list[Posting]:

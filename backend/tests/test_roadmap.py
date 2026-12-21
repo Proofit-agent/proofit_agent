@@ -27,6 +27,19 @@ class RoadmapTest(unittest.TestCase):
         states["p"]["posting"] = one.model_copy(update={"version": 2})
         self.assertEqual(roadmap.topics([one], states.get)["pending"], 1)
 
+    def test_incomplete_and_refresh_scope(self):
+        for job in (posting(), posting("React")):
+            state = {"done_posting": job, "matches": []}
+            self.assertEqual(roadmap.topics([job], lambda _: state)["incomplete"], 1)
+        job = posting("Python 경력 3년", "2026년 React")
+        state = {"done_posting": job, "matches": [match(r.requirement_id, "partial") for r in job.requirements]}
+        for held in (True, False):
+            state["held"] = held
+            groups = roadmap.topics([job], lambda _: state)["topics"]
+            self.assertEqual({g["title"] for g in groups if not g["credential"]}, {"Python", "React"})
+            self.assertEqual(sum(g["credential"] for g in groups), 1)
+            self.assertTrue(all(g["sources"][0]["auto_refresh"] == held for g in groups))
+
     def test_deep_agent_with_mock_model(self):
         from backend.tests.test_fit_search import FakeModel, call
 

@@ -25,7 +25,7 @@ CREDENTIAL = re.compile(r"학사|석사|박사|대졸|졸업|학위|자격증|�
 def topics(jobs, state_for):
     now = datetime.now(timezone.utc)
     groups = {}
-    active = pending = 0
+    active = pending = incomplete = 0
     for job in sorted(jobs, key=lambda j: j.posting_id):
         if job.deadline and job.deadline <= now:
             continue
@@ -35,29 +35,38 @@ def topics(jobs, state_for):
             pending += 1
             continue
         matches = {m.requirement_id: m.status for m in state.get("matches") or []}
-        for req in job.requirements:
+        eligible = [r for r in job.requirements if r.level != RequirementLevel.TECH and r.text.strip()]
+        if not eligible or any(r.requirement_id not in matches for r in eligible):
+            incomplete += 1
+        for req in eligible:
             status = matches.get(req.requirement_id)
-            if not status or status == MatchStatus.CONFIRMED or req.level == RequirementLevel.TECH:
+            if not status or status == MatchStatus.CONFIRMED:
                 continue
             text = " ".join(normalize("NFC", req.text).split())
             if not text:
                 continue
-            credential = bool(CREDENTIAL.search(text))
-            skills = [] if credential else [name for name, pattern in SKILLS.items()
+            credential = bool(CREDENTIAL.search(re.sub(r"20\d{2}년", "", text)))
+            skills = [name for name, pattern in SKILLS.items()
                        if re.search(rf"(?<![a-z0-9])(?:{pattern})(?![a-z0-9])", text, re.I)]
-            for title in skills or [text]:
+            # 연차 조건은 서류로 따로 확인하고 기술 실습도 놓치지 않는다.
+            if credential and not re.search(r"경력|\d+\s*년|years?\b", text, re.I):
+                skills = []
+            entries = [(skill, False) for skill in skills]
+            if credential or not entries:
+                entries.append((text, credential))
+            for title, credential in entries:
                 group = groups.setdefault((title.casefold(), credential), {
                     "title": title, "credential": credential, "sources": []})
                 group["sources"].append(dict(posting_id=job.posting_id, version=job.version,
                     company=job.company, position=job.position, requirement_id=req.requirement_id,
-                    text=req.text, status=status.value, level=req.level.value))
+                    auto_refresh=bool(state.get("held")), text=req.text, status=status.value, level=req.level.value))
     for group in groups.values():
         rows = group["sources"]
         group["count"] = len({r["posting_id"] for r in rows})
         group["required"] = len({r["posting_id"] for r in rows if r["level"] == "required"})
         group["id"] = hashlib.sha256(json.dumps(group, sort_keys=True).encode()).hexdigest()
     ranked = sorted(groups.values(), key=lambda g: (-g["required"], -g["count"], g["title"]))
-    return {"active": active, "pending": pending, "topics": ranked}
+    return {"active": active, "pending": pending, "incomplete": incomplete, "topics": ranked}
 
 
 class Plan(BaseModel):

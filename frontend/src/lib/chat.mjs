@@ -5,7 +5,7 @@ const MAX_TOTAL = 60000;
 
 export function roadmapRequest(value) {
   return value.length < 80 && !value.includes("\n") &&
-    /^(?:(?:내|저장한|지원할|공고|공고로|공고별|성장|학습|취업|준비)\s*)*로드맵(?:을|\s|$|[?!.]|보여|만들|짜)/.test(value);
+    /^(?:(?:내|저장한|지원할|공고|공고로|공고별|기준으로|성장|학습|취업|준비)\s*)*로드맵(?:을)?\s*(?:(?:보여|만들어|짜|작성해|추천해|알려)\s*(?:줘|주세요|줄래요?|줄 수 있나요)?|부탁해요?)?[?!.]*$/.test(value);
 }
 
 export const actionLabels = {
