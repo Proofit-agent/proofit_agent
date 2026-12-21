@@ -70,9 +70,11 @@ class Resumes:
 
     def pending_checks(self, limit):
         with self.pool.connection() as conn:
-            return conn.execute("select session_id, revision, check_requested_at from saved_resumes "
-                                "where check_requested_at is not null order by check_requested_at, session_id "
-                                "limit %s", (limit,)).fetchall()
+            # 만료된 세션은 재비교가 매번 SessionGone으로 끝나 대기열을 차지하므로 고르지 않는다(#137 리뷰)
+            return conn.execute("select r.session_id, r.revision, r.check_requested_at from saved_resumes r "
+                                "join sessions s using (session_id) "
+                                "where r.check_requested_at is not null and s.expires_at > now() "
+                                "order by r.check_requested_at, r.session_id limit %s", (limit,)).fetchall()
 
     def finish_check(self, row, complete):
         with self.pool.connection() as conn:

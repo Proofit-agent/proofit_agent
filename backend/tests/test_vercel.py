@@ -96,6 +96,20 @@ class CronTest(unittest.TestCase):
         self.cron()
         self.assertFalse(check.store.pending_checks(10))
 
+    def test_expired_session_leaves_document_backlog(self):
+        from fastapi.testclient import TestClient
+        check = self.app.state.document_check
+        other = TestClient(self.app)
+        other.post("/api/session")
+        sid = other.cookies["proofit_session"]
+        check.store.save(sid, "신입", None)
+        check.store.enqueue_checks([sid])
+        self.assertEqual([r["session_id"] for r in check.store.pending_checks(10)], [sid])
+        with test_db.POOL.connection() as conn:
+            conn.execute("update sessions set expires_at=now() where session_id=%s", (sid,))
+        # 만료된 세션은 고르지 않아 다른 세션의 자리를 차지하지 않는다
+        self.assertEqual(check.store.pending_checks(10), [])
+
     def test_needs_cron_secret(self):
         for token in (None, "wrong", "s3cret "):
             with self.subTest(token=token):
