@@ -43,6 +43,7 @@ export function Roadmap({ checking, posts, disabled, onSource, onAdd, onJobs }) 
         setNotice(e.message);
         refresh(n => n + 1);
       }
+      else if (e.status === 429) setError(e.message);
       else setError("계획을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       setRequest("");

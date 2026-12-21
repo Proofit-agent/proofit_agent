@@ -1,5 +1,6 @@
 """실제 API 연결 검증. 외부 모델 응답과 GitHub 네트워크만 대체한다."""
 import os
+import threading
 import unittest
 from importlib.util import find_spec
 from unittest.mock import patch
@@ -57,6 +58,41 @@ class LiveApiTest(unittest.TestCase):
             model.assert_called_once()
         self.client.put(JOB, json=BODY | {"expected_version": 1, "raw_text": "설문 분석 경험"})
         self.assertEqual(self.client.post(target).status_code, 409)
+
+    def test_roadmap_one_plan_at_a_time(self):
+        path = "/api/me/roadmap"
+        other = TestClient(self.app)
+        other.post("/api/session")
+        for client in (self.client, other):
+            client.put(JOB, json=BODY)
+        target, others = (path + "/" + c.get(path).json()["topics"][0]["id"] for c in (self.client, other))
+        entered, release, first = threading.Event(), threading.Event(), {}
+
+        def slow(topic):
+            entered.set()
+            release.wait(5)
+            return {"project": "설문 실습"}
+
+        with patch("backend.app.agents.roadmap.generate", side_effect=slow) as model:
+            worker = threading.Thread(target=lambda: first.update(r=self.client.post(target)))
+            worker.start()
+            try:
+                self.assertTrue(entered.wait(5))
+                second = TestClient(self.app)
+                second.cookies.set(COOKIE, self.sid)
+                self.assertEqual(second.post(target).status_code, 429)
+                self.assertEqual(model.call_count, 1)
+                release.set()
+                self.assertEqual(other.post(others).status_code, 200)  # 다른 세션은 막지 않는다
+            finally:
+                release.set()
+                worker.join(5)
+            self.assertEqual(first["r"].status_code, 200)
+            self.assertEqual(self.client.post(target).status_code, 200)  # 끝나면 다시 만들 수 있다
+        with patch("backend.app.agents.roadmap.plan", side_effect=RuntimeError):
+            with self.assertRaises(RuntimeError):
+                self.client.post(target)
+        self.assertEqual(self.client.post(path + "/none").status_code, 409)  # 오류 뒤에도 잠기지 않는다
 
     def test_input_and_session_scope(self):
         other = TestClient(self.app)

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Annotated
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from starlette.concurrency import run_in_threadpool
 
 from backend.app import db
 from backend.app.agents.base import Agents
@@ -209,9 +210,22 @@ def create_live_app(*, serverless=False) -> FastAPI:
         response.headers["Cache-Control"] = "no-store"
         return current_topics(session_id)
 
+    # 모델 호출이 길어 세션마다 한 번에 하나만 만든다(이 서버 인스턴스 기준)
+    planning: set[str] = set()
+
     @app.post("/api/me/roadmap/{topic_id}")
-    def practice(topic_id: str, session_id: Session, response: Response):
+    async def practice(topic_id: str, session_id: Session, response: Response):
         response.headers["Cache-Control"] = "no-store"
+        if session_id in planning:
+            raise HTTPException(429, "이미 실습 계획을 만들고 있어요. 끝난 뒤 다시 시도해 주세요.",
+                                headers={"Cache-Control": "no-store"})
+        planning.add(session_id)
+        try:
+            return await run_in_threadpool(make_plan, session_id, topic_id)
+        finally:
+            planning.discard(session_id)
+
+    def make_plan(session_id, topic_id):
         topic = next((t for t in current_topics(session_id)["topics"] if t["id"] == topic_id), None)
         if not topic:
             raise HTTPException(409, "요건이 달라졌어요. 로드맵을 새로 확인해 주세요.")
