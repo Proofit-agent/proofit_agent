@@ -39,6 +39,7 @@ from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field, ValidationError
 
 from backend.app.agents.base import AgentFailure
+from backend.app.agents.contribution import Part, coverage_limit
 from backend.app.agents.posting_extract import DEFAULT_MODEL, default_llm as openai_llm
 from backend.app.retrieval.index import Embeddings, Index, default_embeddings, matching_lines, terms
 from contracts import Evidence, EvidenceKind, MatchStatus, Requirement, RequirementMatch
@@ -68,6 +69,12 @@ INSTRUCTIONS = """너는 채용 공고의 요건마다 지원자가 직접 한 �
   모델 호출이나 답 생성). API 엔드포인트를 만들거나 고친 줄은 API 부분만 보여 준다.
   스크립트나 설정 파일을 작성만 했고 그것으로 실제로 배포·운영했다는 줄이 없으면 그 부분은 일부만 보인 것이다.
   지원자가 했다고 단정할 수 없거나 관련만 있는 줄은 쓰지 않는다. 없으면 없다고 답한다.
+- parts에 반드시 필요한 작업을 하나씩 적는다. 단일 요건도 한 항목을 쓴다. '또는', '중 하나', 예시는
+  대안들을 하나로 묶는다. '평가와 자동화 테스트 구축'은 평가 구축과 자동화 테스트 구축 두 작업이다.
+  작업마다 direct_quotes에는 그 자체로 본인이 그 작업을 했음을 보여 주는 quotes 번호(0부터)만 적는다.
+  관련 자료만 있으면 작업을 생략하지 말고 번호를 비운다. 팀 성과, 입력 데이터 추가, 기존 테스트 실행 결과는
+  평가기나 테스트 구축을 증명하지 않는다. 테스트를 작성했어도 평가기를 만든 것으로 보지 않는다.
+  배포용 파일 작성과 실제 배포도 구분한다. 같은 줄이 두 작업을 직접 보여 주면 번호를 재사용할 수 있다.
 - note에는 판단 이유를 한 문장으로 적는다.
 - search_documents와 read_document가 있으면, 근거를 찾은 요건마다 search_documents로 그 경험이 지원자가
   정리한 곳(제출용 포트폴리오 문서, TIL·블로그·노션 같은 본인 기록)에 이미 적혀 있는지 반드시 찾는다.
@@ -103,6 +110,7 @@ class _Item(BaseModel):
     requirement_id: str
     status: MatchStatus = Field(description="confirmed, partial, unverified 중 하나")
     quotes: list[_Quote] = []
+    parts: list[Part]
     documented: list[_Quote] = Field(default=[], description="정리한 곳(포트폴리오 문서, 본인 기록)에 이 요건의 경험을 적은 줄 그대로")
     note: str = ""
 
@@ -237,14 +245,18 @@ def _tools(evidence: list[Evidence], documents: list[Evidence], embeddings: Embe
     return [list_evidence, search_evidence, read_evidence, search_documents, read_document]
 
 
+def _quote_key(quote: _Quote) -> str:
+    # 도구 출력에서 옮긴 [ID] 접두어만 허용한다.
+    return _key(quote.text.strip().removeprefix(f"[{quote.evidence_id}]"))
+
+
 def _verified(quotes: list[_Quote], by_id: dict[str, Evidence]) -> tuple[list[Quote], int]:
     """원문의 한 줄과 같은 인용만 원문 그대로 돌려준다. 버린 개수도 센다."""
     found, dropped = [], 0
     for quote in quotes:
         source = by_id.get(quote.evidence_id)
-        # 도구 출력에서 줄을 옮기며 앞에 붙은 [ID]는 뗀다. 남은 글은 원문 줄과 같아야 한다
-        text = quote.text.strip().removeprefix(f"[{quote.evidence_id}]")
-        line = next((ln for ln in _lines(source) if _key(ln) == _key(text)), None) if source else None
+        text = _quote_key(quote)
+        line = next((ln for ln in _lines(source) if _key(ln) == text), None) if source else None
         if line is None:
             dropped += 1
         elif (kept := Quote(source.evidence_id, line)) not in found:
@@ -291,7 +303,27 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
             requirement_id=requirement.requirement_id, status=status, evidence_ids=ids,
             note=_note(item, kept, dropped),
             documented_ids=list(dict.fromkeys(q.evidence_id for q in documented))), kept))
-    return result
+    return [_contribution(req, items.get(req.requirement_id), support, by_id)
+            for req, support in zip(requirements, result, strict=True)]
+
+
+def _contribution(req: Requirement, item: _Item | None, support: Support,
+                  by_id: dict[str, Evidence]) -> Support:
+    """검토에서 살아남은 원래 커밋 인용만 직접 근거로 센다. 대체된 줄에 번호를 넘기지 않는다."""
+    match = support.match
+    if not item or item.status != MatchStatus.CONFIRMED or match.status not in (
+            MatchStatus.CONFIRMED, MatchStatus.PARTIAL):
+        return support
+    commits = {(q.evidence_id, _key(q.text)): q.text for q in support.quotes
+               if by_id[q.evidence_id].kind == EvidenceKind.COMMIT}
+    direct = {}
+    for index, quote in enumerate(item.quotes):
+        key = quote.evidence_id, _quote_key(quote)
+        if key in commits:
+            direct[index] = commits[key]
+    reason = coverage_limit(req.text, item.parts, direct)
+    status = MatchStatus.PARTIAL if reason else MatchStatus.CONFIRMED
+    return Support(match.model_copy(update={"status": status, "note": reason or match.note}), support.quotes)
 
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")

@@ -53,6 +53,7 @@ APPROVE_ALL = review(*range(20))
 
 def item(requirement_id, *quotes, status="confirmed", documented=()):
     return {"requirement_id": requirement_id, "status": status, "note": "이유",
+            "parts": [{"task": requirement_id, "direct_quotes": list(range(len(quotes)))}],
             "quotes": [{"evidence_id": e, "text": t} for e, t in quotes],
             "documented": [{"evidence_id": e, "text": t} for e, t in documented]}
 
@@ -128,6 +129,7 @@ class FitSearchTest(unittest.TestCase):
     def test_model_note_is_replaced_when_quotes_are_dropped(self):
         """#32 리뷰(P1): 인용을 버렸으면 모델이 쓴 성과 문구가 note에 남지 않는다. 다 확인되면 모델 note를 쓴다."""
         claim = {"requirement_id": "rag", "status": "confirmed", "note": "색인을 구현해 90% 개선했다",
+                 "parts": [{"task": "청킹", "direct_quotes": [0]}],
                  "quotes": [{"evidence_id": "chunk", "text": "벡터 색인을 구현했다"}]}
         found = self.run_model(call("_Answer", requirements=[claim]))[0]
         self.assertEqual(found.match.status, MatchStatus.UNVERIFIED)
@@ -143,6 +145,7 @@ class FitSearchTest(unittest.TestCase):
     def test_note_number_must_be_in_kept_quotes(self):
         """#32 Codex 리뷰(P1): 인용이 모두 확인돼도 note의 수치가 인용 줄에 없으면 서버 문구로 바꾼다."""
         made_up = {"requirement_id": "rag", "status": "confirmed", "note": "제목 기준 청킹으로 검색 품질을 90% 높였다",
+                   "parts": [{"task": "청킹", "direct_quotes": [0]}],
                    "quotes": [{"evidence_id": "chunk", "text": "feat: 제목 기준 청킹"}]}
         found = self.run_model(call("_Answer", requirements=[made_up]))[0]
         self.assertEqual((found.match.status, found.match.evidence_ids), (MatchStatus.CONFIRMED, ["chunk"]))
