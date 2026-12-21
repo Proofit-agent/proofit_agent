@@ -211,7 +211,7 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
         jobs.run(key, lambda: once(*key))
         # 새 근거로 판단이 바뀐 공고는 서류 비교 결과도 낡는다. 저장한 이력서가 없으면 아무것도 하지 않는다
         if key[1] == "guest" and hasattr(app.state, "document_check"):
-            app.state.document_check.refresh(key[0])
+            app.state.document_check.refresh(key[0], automatic=True)
 
     app.state.run_work_job = run_job
 
@@ -327,7 +327,7 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
         except ValueError as error:
             return _rejected(error)
         if changed and user_id == "guest" and hasattr(app.state, "document_check"):
-            tasks.add_task(app.state.document_check.refresh, session_id)
+            app.state.document_check.schedule(tasks, session_id)
         return PortfolioOut(changed=changed, portfolio=saved)
 
     @app.get("/api/users/{user_id}/works/portfolio")

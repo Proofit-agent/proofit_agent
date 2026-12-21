@@ -51,7 +51,7 @@ def install(app, store, postings):
             raise HTTPException(422, "이력서 내용을 확인해 주세요.", headers=NO_STORE)
         item, changed = await run_in_threadpool(update, session, data.body, data.previous)
         if changed:
-            tasks.add_task(checks.refresh, session)
+            await run_in_threadpool(checks.schedule, tasks, session)
         return {"revision": item.revision, "changed": changed}
 
     @app.get(path + "/checks")

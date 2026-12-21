@@ -41,26 +41,52 @@ class DocumentCheck:
         for key, (job, _, stamp) in jobs.items():
             report = item.reports.get(key, {})
             current = report.get("stamp") == stamp
+            paused = report.get("failed_stamp") == stamp and report.get("failures", 0) >= 3
             result.append({"posting_id": key, "company": job.company, "position": job.position,
-                           "assessment": report.get("assessment") if current else None,
+                           "assessment": report.get("assessment") if current else None, "paused": paused,
                            "previous": report.get("previous") if current else None})
         return result
 
-    def refresh(self, session, *, limit=None, deadline=None):
+    def schedule(self, tasks, session):
         try:
-            return self._refresh(session, limit, deadline)
+            rows = self.store.enqueue_checks([session])
+        except Exception as error:
+            log.warning("서류 비교 등록 실패 (%s)", type(error).__name__)
+            rows = []
+        tasks.add_task(self.run_saved, session, rows)
+
+    def run_saved(self, session, rows):
+        complete = self.refresh(session, limit=3 if rows else None, automatic=True)
+        if rows:
+            try:
+                self.store.finish_check(rows[0], complete)
+            except Exception as error:
+                log.warning("서류 비교 완료 기록 실패 (%s)", type(error).__name__)
+
+    def refresh(self, session, *, limit=None, deadline=None, automatic=False):
+        try:
+            return self._refresh(session, limit, deadline, automatic)
         except Exception as exc:
             # 저장은 이미 끝났다. 진단 창에서 미완료 공고만 다시 요청할 수 있다.
             log.warning("서류 재판정 중단 (%s)", type(exc).__name__)
             return False
 
-    def _refresh(self, session, limit, deadline):
+    def _refresh(self, session, limit, deadline, automatic):
         item = self.store.get(session)
         if not item:
             return True
         profile, portfolio, jobs = snapshot(self.app, self.postings, session)
         complete = True
-        for key, (job, matches, stamp) in jobs.items():
+        # 실패 횟수가 적은 공고부터 비교해 앞의 실패가 나머지를 막지 않게 한다.
+        def failures(key):
+            report = item.reports.get(key, {})
+            return report.get("failures", 0) if report.get("failed_stamp") == jobs[key][2] else 0
+
+        for key in sorted(jobs, key=failures):
+            job, matches, stamp = jobs[key]
+            attempts = failures(key)
+            if automatic and attempts >= 3:
+                continue
             if item.reports.get(key, {}).get("stamp") == stamp:
                 continue
             if limit == 0 or (deadline is not None and time.monotonic() >= deadline):
@@ -81,13 +107,23 @@ class DocumentCheck:
                     return False
                 if limit is not None:
                     limit -= 1
-                claim = {"pending": stamp, "until": int(time.time()) + 120, "id": str(uuid4()),
+                reqs = [r for r in job.requirements if r.level != RequirementLevel.TECH
+                        and qualifications.compare_value(r.text.strip().rstrip("."), []) is None]
+                # 추출 입력에 없는 커밋·판정 변화는 assess에서만 반영한다.
+                inputs = [item.revision, portfolio, [(r.requirement_id, r.text) for r in reqs]]
+                digest = hashlib.sha256(json.dumps(inputs).encode()).hexdigest()
+                cache = old.get("cache", {})
+                if cache.get("digest") != digest:
+                    cache = {}
+                claim = {"cache": cache, "pending": stamp, "until": int(time.time()) + 120, "id": str(uuid4()),
                          "previous": old.get("summary") or old.get("previous")}
                 self.store.publish(session, item.revision, latest.reports | {key: claim})
-            reqs = [r for r in job.requirements if r.level != RequirementLevel.TECH
-                    and qualifications.compare_value(r.text.strip().rstrip("."), []) is None]
             try:
-                claims = qualifications.extract(reqs, {"resume": item.body, "portfolio": portfolio}) if reqs else []
+                if cache:
+                    claims = [qualifications.Claim.model_validate(c) for c in cache["claims"]]
+                else:
+                    claims = qualifications.extract(reqs, {"resume": item.body, "portfolio": portfolio}) if reqs else []
+                    cache = {"digest": digest, "claims": [c.model_dump() for c in claims]}
                 assessment = qualifications.assess(job, profile, matches, item.body, claims)
             except Exception as exc:
                 log.warning("공고 서류 비교 미완료 (%s)", type(exc).__name__)
@@ -100,7 +136,7 @@ class DocumentCheck:
                     continue
                 if assessment is None:
                     complete = False
-                    retry = {"previous": claim["previous"]}
+                    retry = {"previous": claim["previous"], "failed_stamp": stamp, "failures": attempts + 1}
                     self.store.publish(session, item.revision, latest.reports | {key: retry})
                     continue
                 now = self.app.state.profiles.get(session, "guest")
@@ -110,7 +146,7 @@ class DocumentCheck:
                     return
                 previous = old.get("summary") or old.get("previous")
                 summary = assessment.model_dump(exclude={"findings"})
-                report = {"stamp": stamp, "assessment": assessment.model_dump(mode="json"), "summary": summary,
+                report = {"cache": cache, "stamp": stamp, "assessment": assessment.model_dump(mode="json"), "summary": summary,
                           "previous": previous if previous != summary else None}
                 self.store.publish(session, item.revision, latest.reports | {key: report})
         return complete

@@ -198,7 +198,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
         try:
             response = postings.receive_text(session_id, user_id, posting_id=posting_id, **body.model_dump())
             if user_id == "guest" and hasattr(app.state, "document_check"):
-                tasks.add_task(app.state.document_check.refresh, session_id)
+                app.state.document_check.schedule(tasks, session_id)
             return response
         except PermissionError:
             raise db.SessionGone() from None

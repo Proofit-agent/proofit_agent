@@ -46,7 +46,7 @@ KEY = SOURCE.posting_id
 
 
 def extract(text, previous):
-    return [Requirement(requirement_id="survey", text="설문 분석",
+    return [Requirement(requirement_id="survey", text="통계 보고서" if "보고서" in text else "설문 분석",
                         level="required" if "필수" in text else "preferred")]
 
 
@@ -284,7 +284,9 @@ class ApprovalHttpTest(unittest.TestCase):
             self.assertFalse(self.app.state.watch.stale(self.sid, "guest", KEY))
             [report] = self.client.get(path + "/checks").json()
             self.assertIsNotNone(report["assessment"])
-            self.assertEqual(model.call_count, 2)
+            # 같은 문구의 우대 → 필수 변경은 추출 없이 다시 계산한다.
+            self.assertEqual(report["assessment"]["required_total"], 1)
+            self.assertEqual(model.call_count, 1)
 
             if not self.serverless:
                 # 상시 서버도 새 버전에서 한 번만 비교하고 같은 공고를 다시 수집하면 건너뛴다.
@@ -304,7 +306,7 @@ class ApprovalHttpTest(unittest.TestCase):
                     asyncio.run(tick())
                     [report] = self.client.get(path + "/checks").json()
                     self.assertIsNotNone(report["assessment"])
-                    self.assertEqual(model.call_count, 3)
+                    self.assertEqual(model.call_count, 2)
 
     """#62 P1. 승인 요청과 새 버전 수집이 겹쳐도 바뀐 공고에 이전 버전 문장이 제출되지 않는다."""
 

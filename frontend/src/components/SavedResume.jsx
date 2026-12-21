@@ -10,7 +10,7 @@ const sources = { resume: "이력서 기재", portfolio: "포트폴리오 기재
 function Report({ row }) {
   const { assessment: a, previous } = row;
   return <details className={styles.report}>
-    <summary>{row.company} · {row.position}<strong>{a ? summary(a) : "비교 대기 중"}</strong></summary>
+    <summary>{row.company} · {row.position}<strong>{a ? summary(a) : row.paused ? "자동 비교 중단 · 다시 비교해 주세요" : "비교 대기 중"}</strong></summary>
     {a && <>
       {previous && <p>이전 · {summary(previous)}</p>}
       <p>{guidance(a, previous)}</p>
@@ -92,7 +92,7 @@ export function SavedResume({ text, setText, disabled, loading, setLoading }) {
         <button type="button" onClick={() => act("retry")}>미완료 공고 다시 비교</button>}
     </div>}
     {!!rows.length && <>
-      <small>저장본 기준 · 판단 불가는 자료가 부족하다는 뜻이에요. 우대는 충족 1점, 부분 충족 0.5점으로 계산하며 필수 판정에는 반영하지 않아요.</small>
+      <small>이력서·포트폴리오와 확인된 커밋 기준 · 판단 불가는 자료가 부족하다는 뜻이에요. 우대는 충족 1점, 부분 충족 0.5점으로 계산하며 필수 판정에는 반영하지 않아요.</small>
       {rows.map(row => <Report key={row.posting_id} row={row} />)}
     </>}
   </fieldset>;

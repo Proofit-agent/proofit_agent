@@ -64,6 +64,21 @@ class LiveApiTest(unittest.TestCase):
         with self.assertRaises(db.SessionGone):
             self.app.state.reassess(self.sid, "guest", None, None)
 
+    def test_failures_yield_to_new_jobs_and_stop_automatic_retry(self):
+        for i in range(5):
+            self.client.put(JOB + str(i), json=BODY)
+        check = self.app.state.document_check
+        check.store.save(self.sid, "신입", None)
+        with patch("backend.app.agents.qualifications.extract", side_effect=ValueError) as model:
+            for _ in range(8):
+                check.refresh(self.sid, limit=3, automatic=True)
+            self.assertEqual(model.call_count, 15)
+            self.assertTrue(all(row["paused"] for row in check.read(self.sid)))
+            self.assertEqual(len(check.store.get(self.sid).reports), 5)
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            check.refresh(self.sid, limit=3)
+            self.assertEqual(model.call_count, 3)
+
     def test_manual_retry_resumes_after_limit(self):
         for i in range(4):
             self.client.put(JOB + str(i), json=BODY)
@@ -135,12 +150,12 @@ class LiveApiTest(unittest.TestCase):
             self.app.state.profiles.add_evidence(self.sid, "guest", [commit_evidence], ["me"])
             client.post("/api/users/guest/works/reassess")
             self.assertIsNotNone(client.get(path + "/checks").json()[0]["assessment"])
-            self.assertEqual(model.call_count, 2)
+            self.assertEqual(model.call_count, 1)
             # 이력서를 저장한 뒤 새 공고를 넣어도 바로 비교한다
             client.put(LIST + "/second", json=BODY | {"position": "데이터 분석"})
             reports = {r["posting_id"]: r for r in client.get(path + "/checks").json()}
             self.assertIsNotNone(reports["second"]["assessment"])
-            self.assertEqual(model.call_count, 3)
+            self.assertEqual(model.call_count, 2)
 
     def test_check_dropped_for_new_evidence_can_run_again_at_once(self):
         client = self.client

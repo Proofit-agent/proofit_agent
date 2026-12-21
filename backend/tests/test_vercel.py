@@ -76,6 +76,31 @@ class CronTest(unittest.TestCase):
     def cron(self, token="s3cret"):
         return self.client.get(CRON, headers={"Authorization": f"Bearer {token}"} if token else {})
 
+    def test_queue_errors_do_not_block_recovery(self):
+        store = self.app.state.document_check.store
+        watch = self.app.state.watch
+        with patch.object(watch, "pending", side_effect=lambda keys: keys.add(("s", "guest")) or 0), \
+                patch.object(watch, "recover") as recover, \
+                patch.object(store, "enqueue_checks", side_effect=RuntimeError), \
+                patch.object(store, "pending_checks", side_effect=RuntimeError):
+            result = self.cron()
+        recover.assert_called_once()
+        self.assertEqual(result.status_code, 503)
+        self.assertEqual(result.json()["failures"], 2)
+
+    def test_saved_resume_survives_lost_background_task(self):
+        self.client.post("/api/session")
+        store = self.app.state.document_check.store
+        with patch.object(self.app.state.document_check, "run_saved"):
+            result = self.client.put("/api/me/resume", json={"body": "신입", "previous": None})
+        self.assertEqual(result.status_code, 200)
+        [old] = store.pending_checks(10)
+        store.enqueue_checks([old["session_id"]])
+        store.finish_check(old, True)
+        self.assertTrue(store.pending_checks(10))
+        self.assertEqual(self.cron().status_code, 200)
+        self.assertFalse(store.pending_checks(10))
+
     def test_document_backlog_and_time_budget(self):
         from fastapi.testclient import TestClient
         from backend.app.api import greenhouse

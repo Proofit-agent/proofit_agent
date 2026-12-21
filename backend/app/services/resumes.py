@@ -55,18 +55,22 @@ class Resumes:
             with self.pool.connection() as conn:
                 if item:
                     conn.execute("""
-                        insert into saved_resumes(session_id, revision, body, reports) values (%s,%s,%s,%s)
+                        insert into saved_resumes(session_id, revision, body, reports, check_requested_at) values (%s,%s,%s,%s,now())
                         on conflict(session_id) do update set revision=excluded.revision, body=excluded.body,
-                            reports=excluded.reports, refreshed_at=null
+                            reports=excluded.reports, refreshed_at=null, check_requested_at=now()
                     """, (session, item.revision, body, Jsonb(item.reports)))
                 else:
                     conn.execute("delete from saved_resumes where session_id=%s", (session,))
         return item, True
 
     def enqueue_checks(self, sessions):
+        if not self.pool:
+            return []
         with self.pool.connection() as conn:
-            conn.execute("update saved_resumes set check_requested_at=now() "
-                         "where session_id=any(%s) and check_requested_at is null", (sessions,))
+            # 나중에 들어온 요청을 이전 작업의 finish_check가 지우지 않게 한다.
+            return conn.execute("update saved_resumes set check_requested_at=clock_timestamp() "
+                                "where session_id=any(%s) returning session_id, revision, check_requested_at",
+                                (sessions,)).fetchall()
 
     def pending_checks(self, limit):
         with self.pool.connection() as conn:

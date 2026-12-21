@@ -46,7 +46,7 @@ def drain_documents(check):
     for row in check.store.pending_checks(DOCUMENT_SESSIONS):
         if time.monotonic() >= deadline:
             break
-        complete = check.refresh(row["session_id"], limit=3, deadline=deadline)
+        complete = check.refresh(row["session_id"], limit=3, deadline=deadline, automatic=True)
         check.store.finish_check(row, complete)
 
 
@@ -60,7 +60,7 @@ def refresh_documents(app, keys) -> None:
     if check is None:
         return
     for session_id in sorted({session for session, user in keys if user == "guest"}):
-        check.refresh(session_id)
+        check.refresh(session_id, automatic=True)
 
 
 async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval: int, stop: asyncio.Event,
@@ -78,7 +78,13 @@ async def periodic(watch: GreenhouseWatch, url: str, boards: list[str], interval
             except Exception as error:
                 log.warning("공고 재평가 실패 (%s)", type(error).__name__)
             if app is not None:
-                await asyncio.to_thread(refresh_documents, app, done)
+                try:
+                    await asyncio.to_thread(refresh_documents, app, done)
+                    check = getattr(app.state, "document_check", None)
+                    if check and check.store.pool:
+                        await asyncio.to_thread(drain_documents, check)
+                except Exception as error:
+                    log.warning("서류 비교 처리 실패 (%s)", type(error).__name__)
             # 맞춤 공고 추천은 승인 전 재평가 뒤에 한다
             await asyncio.to_thread(recommend_fresh, url, fresh)
             try:
@@ -172,7 +178,11 @@ def create_app(*, serverless=False) -> FastAPI:
                 failures += watch.pending(done)
                 check = getattr(app.state, "document_check", None)
                 if check and done:
-                    check.store.enqueue_checks([s for s, user in done if user == "guest"])
+                    try:
+                        check.store.enqueue_checks([s for s, user in done if user == "guest"])
+                    except Exception as error:
+                        log.warning("서류 비교 등록 실패 (%s)", type(error).__name__)
+                        failures += 1
                 try:
                     # 알림 기능 전에 저장한 대화 이어받기. 쓰는 중인 대화는 건너뛰고 다음 cron이 한다
                     watch.recover()
@@ -189,7 +199,11 @@ def create_app(*, serverless=False) -> FastAPI:
                 # 맞춤 공고 추천은 승인 전 재평가와 남은 재평가 뒤에, 정해 둔 시간 안에서만 한다(#86 리뷰)
                 failures += recommend_fresh(url, fresh)
                 if check:
-                    drain_documents(check)
+                    try:
+                        drain_documents(check)
+                    except Exception as error:
+                        log.warning("서류 비교 대기열 처리 실패 (%s)", type(error).__name__)
+                        failures += 1
                 # Vercel cron은 실패를 다시 부르지 않는다. 503은 로그에 남기는 표시이고, 재시도는 다음 cron이다
                 return JSONResponse({"failures": failures}, status_code=503 if failures else 200)
 
@@ -277,7 +291,7 @@ def create_app(*, serverless=False) -> FastAPI:
         try:
             response = app.state.watch.evaluate(session_id, user_id, posting_id, save=True)
             if user_id == "guest" and hasattr(app.state, "document_check"):
-                tasks.add_task(app.state.document_check.refresh, session_id)
+                app.state.document_check.schedule(tasks, session_id)
             return response
         except PermissionError:
             raise db.SessionGone() from None
