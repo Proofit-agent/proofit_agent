@@ -18,6 +18,7 @@ from backend.app.api.resume import NO_STORE, OWN_KINDS, SupportEvidence, Support
 from contracts import EvidenceKind, MatchStatus, SuggestionKind
 
 log = logging.getLogger(__name__)
+NOT_READY = "아직 이 공고의 요건별 판단이 끝나지 않았어요. 공고 분석이 끝난 뒤 다시 시도해 주세요."
 PROVEN = {MatchStatus.CONFIRMED, MatchStatus.PARTIAL}  # 자료로 확인된 판정
 
 
@@ -41,6 +42,10 @@ class PortfolioReviewOut(BaseModel):
 
 def review_for(state: dict, profile) -> PortfolioReviewOut:
     posting = state["posting"]
+    # 정정 공고를 분석하는 중이거나 도중에 멈췄으면 posting은 새 버전, matches는 이전 버전이다.
+    # 새 문구에 옛 판정을 붙이지 않는다(S03)
+    if state.get("done_posting") != posting:
+        raise HTTPException(409, NOT_READY, headers=NO_STORE)
     # 저장된 판정이 오래됐어도 지금 확인된 본인 작성자의 근거만 쓴다(S09)
     mine = set(profile.confirmed_author_ids)
     evidence = [e for e in state.get("evidence") or [] if e.kind in OWN_KINDS and e.author_id in mine]
@@ -58,7 +63,7 @@ def review_for(state: dict, profile) -> PortfolioReviewOut:
         if match.requirement_id in requirements and supported:
             matches.append(match.model_copy(update={"evidence_ids": kept}))
     if not matches:
-        raise HTTPException(409, "아직 요건별 판단이 없어요. 공고 분석이 끝난 뒤 다시 시도해 주세요.", headers=NO_STORE)
+        raise HTTPException(409, NOT_READY, headers=NO_STORE)
     document = next((e for e in reversed(profile.evidence) if e.kind == EvidenceKind.PORTFOLIO), None)
     review = write_review(posting, matches, evidence, document, review_id=uuid.uuid4().hex)
     status = {m.requirement_id: m.status for m in matches}

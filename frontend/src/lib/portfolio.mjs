@@ -23,4 +23,10 @@ export function basis(review) {
     : "내 작업물을 이 공고 요건에 맞춰 봤어요. 제출용 포트폴리오를 등록하면 빠뜨린 경험과 고칠 곳도 찾아 드려요.";
 }
 
+// 예전 버전 메시지에서 눌러도 서버는 지금 저장된 공고로 답한다
+export function versionNote(posting, review) {
+  return posting.version === review.posting_version ? ""
+    : `이 메시지는 공고 v${posting.version}이에요. 제안은 최신 공고 v${review.posting_version}을 기준으로 만들었어요.`;
+}
+
 export const safeUrl = (url) => (url?.startsWith("https://") ? url : null);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FolderKanban } from "lucide-react";
 import { api, conversation, gatewayTimeout } from "../lib/api.mjs";
-import { basis, evidenceKinds, grouped, levels, safeUrl } from "../lib/portfolio.mjs";
+import { basis, evidenceKinds, grouped, levels, safeUrl, versionNote } from "../lib/portfolio.mjs";
 import "./portfolio-review.css";
 
 // 저장한 공고 상세의 포트폴리오 제안(#142). 보여 주기만 하고 저장하거나 승인을 바꾸지 않는다.
@@ -46,6 +46,7 @@ export function PortfolioReview({ posting, disabled }) {
             <h2>포트폴리오 제안</h2>
           </header>
           <p>{basis(review)}</p>
+          {versionNote(posting, review) && <p><strong>{versionNote(posting, review)}</strong></p>}
           {grouped(review.suggestions).map((group) => (
             <section key={group.kind}>
               <h3>{group.label}</h3>

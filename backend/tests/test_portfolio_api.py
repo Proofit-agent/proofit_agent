@@ -29,11 +29,12 @@ def match(requirement_id, status, *evidence_ids, documented=()):
 
 
 def saved(matches, evidence):
-    return {"matches": matches, "evidence": evidence, "posting": Posting.model_validate({
+    posting = Posting.model_validate({
         "posting_id": "p1", "version": 2, "company": "회사", "position": "개발자", "raw_text": "RAG 구축 경험",
         "requirements": [{"requirement_id": "rag", "text": "RAG 구축 경험", "level": "required"},
                          {"requirement_id": "test", "text": "자동화 테스트 경험", "level": "preferred"},
-                         {"requirement_id": "db", "text": "벡터 DB 경험", "level": "required"}]})}
+                         {"requirement_id": "db", "text": "벡터 DB 경험", "level": "required"}]})
+    return {"matches": matches, "evidence": evidence, "posting": posting, "done_posting": posting}
 
 
 class PortfolioReviewApiTest(unittest.TestCase):
@@ -104,6 +105,17 @@ class PortfolioReviewApiTest(unittest.TestCase):
             self.assertEqual(self.client.post(PATH).status_code, 409)
             llm.assert_not_called()
         self.assertEqual(TestClient(self.client.app).post(PATH).status_code, 401)
+
+    def test_correction_in_progress_does_not_mix_new_text_with_old_judgment(self):
+        """S03: 정정 공고를 분석하는 중이면 새 문구에 이전 판정을 붙이지 않고 기다리게 한다."""
+        state = saved([match("rag", "confirmed", "RAG")], [work("RAG")])
+        old = state["posting"]
+        state["posting"] = old.model_copy(update={"version": 3, "requirements": [
+            old.requirements[0].model_copy(update={"text": "RAG 운영 경험 5년"}), *old.requirements[1:]]})
+        self.use(state)
+        with patch(LLM) as llm:
+            self.assertEqual(self.client.post(PATH).status_code, 409)
+            llm.assert_not_called()
 
     def test_model_failure_is_retryable_and_hides_details(self):
         self.use(saved([match("rag", "confirmed", "RAG")], [work("RAG")]))

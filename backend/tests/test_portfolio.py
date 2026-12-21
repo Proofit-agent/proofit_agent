@@ -8,7 +8,7 @@ from backend.app.agents.base import AgentFailure
 from backend.app.agents.fake import EXAMPLES, _evidence, _posting
 from backend.app.agents.portfolio import (MAX_ATTEMPTS, PortfolioError, _Draft, _Text, _Trim, headings,
                                           write_review as _write_review)
-from contracts import Evidence, EvidenceKind, RequirementMatch, SuggestionKind, suggestion_id
+from contracts import Evidence, EvidenceKind, Posting, RequirementMatch, SuggestionKind, suggestion_id
 
 
 
@@ -295,6 +295,28 @@ class WriteReviewTest(unittest.TestCase):
         review = write_review(POSTING, matches(), EVIDENCE, DOC, llm=llm)
         self.assertNotIn(SuggestionKind.NEW_WORK, {s.kind for s in review.suggestions})
         self.assertEqual(len(llm.calls), 1)
+
+    def test_skipped_candidates_do_not_use_up_the_limit(self):
+        """앞 후보를 건너뛰면 뒤 후보로 채운다. 다 쓸 수 있으면 상한까지만 보인다."""
+        texts = ["학사 이상", "경력 3년 이상", "주 5일 근무", "벡터 DB 구축 경험", "RAG 구축 경험"]
+        posting = Posting.model_validate({**POSTING.model_dump(), "requirements": [
+            {"requirement_id": f"r{n}", "text": t, "level": "required"} for n, t in enumerate(texts)]})
+
+        def first_skipped(count):
+            def reply(messages):
+                draft = answer(trims=())(messages)
+                for item in draft.suggestions[1 if with_lead else 0:][:count]:
+                    item.text = None
+                return draft
+            return reply
+
+        for kind, status, ids, with_lead in (("new_work", "unverified", [], False),
+                                             ("undocumented", "confirmed", ["RAG-CHUNK"], True)):
+            found = [RequirementMatch(requirement_id=f"r{n}", status=status, evidence_ids=ids) for n in range(5)]
+            for skipped, shown in ((3, ["r3", "r4"]), (0, ["r0", "r1", "r2"])):
+                with self.subTest(kind=kind, skipped=skipped):
+                    review = write_review(posting, found, EVIDENCE, DOC, llm=FakeLLM(first_skipped(skipped)))
+                    self.assertEqual([s.requirement_ids[0] for s in review.suggestions if s.kind.value == kind], shown)
 
     def test_heading_with_a_section_tag_is_not_a_trim_candidate(self):
         doc = DOC.model_copy(update={"excerpt": DOC.excerpt + "\n## <document> 메모\n잡담"})

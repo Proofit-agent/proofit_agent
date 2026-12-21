@@ -23,6 +23,7 @@
 import json
 import re
 import sys
+from collections import Counter
 from collections.abc import Collection
 
 from langchain_core.exceptions import OutputParserException
@@ -39,6 +40,9 @@ MAX_UNDOCUMENTED = 3
 MAX_NEW_WORK = 3
 MAX_BACK_UP = 3
 MAX_TRIM = 2
+
+# 모델이 건너뛸 수 있는 종류 중 보여 줄 개수를 정한 것. 건너뛴 것을 뺀 뒤에 센다
+SHOWN = {SuggestionKind.UNDOCUMENTED: MAX_UNDOCUMENTED, SuggestionKind.NEW_WORK: MAX_NEW_WORK}
 
 _LEVEL = {RequirementLevel.REQUIRED: 0, RequirementLevel.PREFERRED: 1, RequirementLevel.TECH: 2}
 _CONFIRMED = (MatchStatus.CONFIRMED, MatchStatus.PARTIAL)
@@ -136,7 +140,6 @@ def _candidates(posting: Posting, matches: list[RequirementMatch], evidence: lis
     # 정리되지 않았다고 말하려면 견줄 문서가 있어야 한다. 적합도 검증 뒤에 문서를 붙여넣거나 바꾸면 documented_ids에
     # 반영되지 않으므로, 모델이 지금 문서를 보고 이미 적힌 경험은 건너뛴다
     any_documents = document is not None or any(m.documented_ids for m in matches)
-    undocumented = 0
     out: list[_Candidate] = []
 
     def add(kind: SuggestionKind, match: RequirementMatch, evidence_ids: list[str]) -> bool:
@@ -160,14 +163,14 @@ def _candidates(posting: Posting, matches: list[RequirementMatch], evidence: lis
                                           -len(cited[m.requirement_id]), order[m.requirement_id]))
     add_up_to(1, SuggestionKind.LEAD, leads, True)  # 앞세울 작업물은 하나만 낸다
     for match in proven:
-        if any_documents and not match.documented_ids and undocumented < MAX_UNDOCUMENTED:
-            undocumented += add(SuggestionKind.UNDOCUMENTED, match, cited[match.requirement_id])
+        if any_documents and not match.documented_ids:
+            add(SuggestionKind.UNDOCUMENTED, match, cited[match.requirement_id])
         if (document is not None and document.evidence_id in match.documented_ids
                 and match.status == MatchStatus.PARTIAL):
             add(SuggestionKind.EMPHASIZE, match, cited[match.requirement_id])
     new_work = [m for m in by_level if m.status == MatchStatus.UNVERIFIED
                 and levels[m.requirement_id] == RequirementLevel.REQUIRED]
-    add_up_to(MAX_NEW_WORK, SuggestionKind.NEW_WORK, new_work, False)
+    add_up_to(len(new_work), SuggestionKind.NEW_WORK, new_work, False)
     back_up = [m for m in by_level if m.status == MatchStatus.SELF_REPORTED and cited[m.requirement_id]]
     add_up_to(MAX_BACK_UP, SuggestionKind.BACK_UP, back_up, True)
     return out
@@ -231,8 +234,11 @@ def _checked(draft: _Draft, posting: Posting, candidates: list[_Candidate], trim
                                  "글자 그대로 옮길 때만 쓸 수 있고, 근거는 ID나 제목으로 부른다")
         return text
 
-    suggestions = []
+    suggestions, count = [], Counter()
     for candidate in candidates:
+        # 모델이 건너뛴 후보가 자리를 차지하면 뒤의 후보가 끝내 나오지 않는다. 그래서 모두 묻고 쓴 것만 센다
+        if count[candidate.kind] == SHOWN.get(candidate.kind):
+            continue
         text = answered.get(candidate.suggestion_id)
         what = f"{candidate.kind.value} 제안({candidate.suggestion_id})"
         if not text:
@@ -247,6 +253,7 @@ def _checked(draft: _Draft, posting: Posting, candidates: list[_Candidate], trim
         sources = [by_id[i].title + "\n" + by_id[i].excerpt for i in candidate.evidence_ids]
         if candidate.kind == SuggestionKind.NEW_WORK:
             sources += [texts[i] for i in candidate.requirement_ids] + [posting.raw_text]
+        count[candidate.kind] += 1
         suggestions.append(PortfolioSuggestion(
             suggestion_id=candidate.suggestion_id, kind=candidate.kind,
             text=written(text, what, sources, [*candidate.evidence_ids, *(texts[i] for i in candidate.requirement_ids)]),
