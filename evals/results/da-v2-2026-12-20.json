@@ -1,4 +1,13 @@
 {
+  "source": {
+    "code_commit": "af84c5a5e17265dba9fc9b1351fed20493055088",
+    "date": "2026-12-20",
+    "langsmith_project": "proofit",
+    "fit_search_model": "claude-sonnet-5-5",
+    "other_models": "공고 추출 등 나머지 단계는 gpt-6-luna (docs/scenarios.md 기준, 이 파일에서 확인하지 않음)",
+    "trace_id": "LangSmith 최상위 trace. S05 연습 전후 2건은 한 trace 안의 두 fit_search 실행이다",
+    "extraction": "trace 안에서 fit_search 실행(fit_search_id)과 같은 부모의 step_fit(step_fit_id)을 찾아, step_fit 입력의 요건을 requirements, 모델 구조화 답의 상태를 proposed, 검토·후처리 뒤 최종 상태와 증빙 ID를 matches로 옮겼다. 추출 스크립트는 저장소에 없다"
+  },
   "posting": "learning-agent-junior-v2.md",
   "requirements": [
         {"level": "required", "requirement_id": "python", "text": "Python으로 기능이나 서비스를 구현한 경험"},
@@ -18,6 +27,7 @@
   "runs": [
     {
       "event": "S011",
+      "trace_id": "01a291e5-8634-77d6-98e5-165eee9685db",
       "user": "A",
       "fit_search_id": "01a291e5-95fe-74e2-9e51-6f1370ad05c2",
       "step_fit_id": "01a291e5-95a1-7128-8a36-a9e7c3a33e6f",
@@ -38,6 +48,7 @@
     },
     {
       "event": "S021",
+      "trace_id": "01a291e6-4ee2-7606-8200-4e3bfb0082c5",
       "user": "A",
       "fit_search_id": "01a291e6-5e40-7372-94f9-44e6e12b674a",
       "step_fit_id": "01a291e6-5ddc-7079-8749-292e8485a0bb",
@@ -58,6 +69,7 @@
     },
     {
       "event": "S031",
+      "trace_id": "01a291e4-2ede-7183-9650-c9b1c833d218",
       "user": "A",
       "fit_search_id": "01a291e4-5403-72eb-b8af-4cb0c4bc2f46",
       "step_fit_id": "01a291e4-4aa1-709c-b1d9-87ade2e8cb11",
@@ -78,6 +90,7 @@
     },
     {
       "event": "s05-1",
+      "trace_id": "01a291e4-aa80-74c4-999f-3251b37f2d15",
       "user": "A-docs",
       "fit_search_id": "01a291e4-c219-713f-91e4-a3d8f76736e6",
       "step_fit_id": "01a291e4-b981-7398-9113-adeedbd33ffa",
@@ -98,6 +111,7 @@
     },
     {
       "event": "s05-2",
+      "trace_id": "01a291e4-aa80-74c4-999f-3251b37f2d15",
       "user": "A-docs",
       "fit_search_id": "01a291e5-5f73-767d-9160-482f160161f0",
       "step_fit_id": "01a291e5-5a58-7417-a2f5-f21f3d919b93",
@@ -118,6 +132,7 @@
     },
     {
       "event": "S061",
+      "trace_id": "01a291e4-2ef5-7025-8b84-b8556cb57623",
       "user": "A",
       "fit_search_id": "01a291e4-5402-77e5-a45a-66f2ad46a913",
       "step_fit_id": "01a291e4-4c11-7252-ba53-3a79603d07af",
@@ -138,6 +153,7 @@
     },
     {
       "event": "S071",
+      "trace_id": "01a291e5-0ddb-7002-ba96-68199352a32d",
       "user": "A",
       "fit_search_id": "01a291e5-1d7d-72f4-877c-d45f5af9dd1a",
       "step_fit_id": "01a291e5-1d17-7353-b9b4-0a8c6bcc19c6",
@@ -158,6 +174,7 @@
     },
     {
       "event": "S101",
+      "trace_id": "01a291e5-d661-70c2-8b88-a7af23824f5c",
       "user": "A",
       "fit_search_id": "01a291e5-e44b-7294-a0bd-a9574b979a72",
       "step_fit_id": "01a291e5-e3e0-740b-918b-5dcfa364283b",
