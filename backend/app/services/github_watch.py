@@ -267,8 +267,9 @@ class GitHubWatch:
 
     def _check(self, key: Key, watch: Watch, now: datetime) -> Checked:
         session_id, user_id = key
-        saved = {e.version for e in self._profiles.get(session_id, user_id).evidence
-                 if e.kind == EvidenceKind.COMMIT}
+        profile = self._profiles.get(session_id, user_id)
+        # 사용자가 연결을 해제한 커밋은 새 작업으로 다시 넣지 않는다(#148)
+        saved = {e.version for e in profile.evidence if e.kind == EvidenceKind.COMMIT} | set(profile.removed_commits)
         mine: dict[str, str] = {}  # 커밋 SHA → 저장소. 포크처럼 여러 저장소에 있으면 먼저 나온 곳 하나로 넣는다
 
         def keep(sha: str, repo: str) -> None:

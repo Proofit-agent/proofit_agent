@@ -150,6 +150,21 @@ class WatchTest(unittest.TestCase):
         self.assertEqual((again.added, again.result), ([], None))
         self.assertEqual(len(self.ids()), 4)
 
+    def test_disconnected_commit_does_not_come_back(self):
+        """#148: 해제한 커밋은 다음 확인, 저장소 재등록, 받는 도중 해제한 경우에도 다시 들어오지 않는다."""
+        self.register()
+        self.world.push("org/team-app", mine("4"))
+        self.check()
+        gone = f"org/team-app@{'4' * 40}"
+        fetched = self.works.fetch_github(*USER, f"https://github.com/org/team-app/commit/{'4' * 40}", ["github:1"])
+        self.assertFalse(fetched.items)  # 이미 연결돼 있다
+        late = [e for e in self.profiles.get(*USER).evidence if e.evidence_id == gone]
+        self.assertTrue(self.profiles.remove_evidence(*USER, gone))
+        self.assertEqual(self.check().added, [])  # 늦게 나타날 수 있어 겹쳐 읽는 push다
+        self.assertEqual(self.works.add_profile(*USER, "me", ["org/team-app"]).evidence_ids, [])
+        self.assertEqual(self.profiles.add_evidence(*USER, late, ["github:1"]), [])
+        self.assertNotIn(gone, self.ids())
+
     def test_team_commits_in_the_same_push_stay_out(self):
         """S09: develop을 받아 push하면 팀원 커밋도 비교에 섞이지만 본인 커밋만 들어간다."""
         self.register()

@@ -34,7 +34,7 @@ from backend.app.tools.github import GitHub
 from backend.app.api.resume import install as install_resume_review
 from backend.app.api.interview import install as install_interview
 from backend.app.api.portfolio import install as install_portfolio
-from contracts import AgentResponse, AgentState, Event, EvidenceKind, Posting
+from contracts import AgentResponse, AgentState, Approval, ApprovalRequest, Event, EvidenceKind, Posting
 
 if TYPE_CHECKING:
     from backend.app.services.works import Added, Works
@@ -72,8 +72,18 @@ def live_agents(profiles: Profiles) -> Agents:
 class _Conversation(Orchestrator):
     """실제 서버에서 사건은 SavedPostings만 만든다. 브라우저는 원문과 작업물을 보낸다."""
 
+    def __init__(self, agents: Agents, outbox, saver, profiles: Profiles) -> None:
+        super().__init__(agents, outbox, saver)
+        self._profiles = profiles
+
     def handle(self, event: Event) -> AgentResponse:
         raise HTTPException(422, "공고 또는 작업물 등록 API를 사용해 주세요.")
+
+    def answer(self, session_id: str, user_id: str, posting_id: str, request: ApprovalRequest) -> Approval:
+        # 분석 중에 연결을 해제하면 해제한 근거로 만든 문장이 뒤늦게 저장될 수 있다. 제출 직전에 지금 근거로 확인한다(#148)
+        ids = {e.evidence_id for e in self._profiles.get(session_id, user_id).evidence}
+        self.withdraw(session_id, user_id, posting_id, ids)
+        return super().answer(session_id, user_id, posting_id, request)
 
 
 def create_live_app(*, serverless=False) -> FastAPI:
@@ -110,7 +120,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
         sessions = MemorySessions(outbox, profiles, saver)
 
     agents = live_agents(profiles)
-    inner = _Conversation(agents, outbox, saver)
+    inner = _Conversation(agents, outbox, saver, profiles)
     conversations = (db.LockedOrchestrator(inner, locks, check_session=True) if locks
                      else _Serial(inner, sessions))
     app = create_app(conversations, outbox, sessions, secure_cookie=os.getenv("COOKIE_SECURE") != "0",
@@ -129,6 +139,14 @@ def create_live_app(*, serverless=False) -> FastAPI:
                                      after_event=getattr(app.state, "on_reassessed", None))
         except PermissionError:
             raise db.SessionGone() from None
+
+    def withdraw(session_id: str, user_id: str) -> list[str]:
+        try:
+            return postings.withdraw(session_id, user_id)
+        except PermissionError:
+            raise db.SessionGone() from None
+
+    app.state.withdraw = withdraw
 
     @contextmanager
     def session_guard(session_id: str, user_id: str):

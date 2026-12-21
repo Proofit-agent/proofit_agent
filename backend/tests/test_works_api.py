@@ -2,6 +2,7 @@
 import os
 import unittest
 from contextlib import contextmanager
+from datetime import timedelta
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -162,6 +163,102 @@ class WorksApiTest(unittest.TestCase):
         self.assertEqual(conversation["response"]["decision"], "ACTION")
         self.assertEqual(len(conversation["pack"]["questions"]), 3)
 
+    def conversation(self):
+        return self.client.get("/api/conversations/guest/survey").json()
+
+    def disconnect(self, evidence_id):
+        return self.client.post(WORKS + "/disconnect", json={"evidence_id": evidence_id})
+
+    def approve(self, approval):
+        return self.client.post("/api/conversations/guest/survey/approval", json={
+            "approval_id": approval["approval_id"], "document_hash": approval["document_hash"], "approve": True})
+
+    def acted(self):
+        """본인 커밋으로 ACTION과 승인 대기를 만든다."""
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        evidence_id = self.add_mine().json()["evidence_ids"][0]
+        self.assertEqual(self.conversation()["approval"]["status"], "pending")
+        return evidence_id, self.conversation()["approval"]
+
+    def test_disconnect_withdraws_result_and_approval(self):
+        """#148: 해제한 근거의 승인은 무효가 되고 제출은 0건이다. 저장소를 다시 넣어도 돌아오지 않는다."""
+        evidence_id, approval = self.acted()
+        response = self.disconnect(evidence_id)
+        self.assertEqual((response.status_code, response.json()), (200, {"withdrawn": ["survey"]}))
+        self.assertEqual(self.client.get(WORKS).json(), [])
+        now = self.conversation()
+        self.assertEqual((now["response"]["decision"], now["response"]["citations"], now["pack"], now["approval"]),
+                         ("HOLD", [], None, None))
+        self.assertEqual(self.approve(approval).json()["status"], "invalidated")
+        self.assertEqual(self.client.get("/api/outbox").json(), [])
+        self.assertEqual(self.disconnect(evidence_id).status_code, 404)
+        self.assertEqual(self.add_mine().json()["evidence_ids"], [])
+        self.assertEqual(self.client.get(WORKS).json(), [])
+
+    def test_commit_link_connects_again(self):
+        """#148: 사용자가 커밋 링크를 직접 넣으면 다시 연결되고, 이전과 같은 근거여도 다시 평가한다."""
+        evidence_id, _ = self.acted()
+        self.disconnect(evidence_id)
+        url = REPO + "/commit/" + evidence_id.split("@")[1]
+        added = self.client.post(WORKS + "/github", json={"url": url, "author_ids": [self.me()]}).json()
+        self.assertEqual(added["evidence_ids"], [evidence_id])
+        self.assertEqual(self.conversation()["response"]["decision"], "ACTION")
+
+    def test_disconnect_reviews_again_with_what_is_left(self):
+        """#148: 남은 커밋이 요건을 보여주면 그 커밋만 인용한 새 문장과 새 승인을 만든다."""
+        other = commit("c", QUOTE, account=ME)
+        evidence_id, approval = self.acted()
+        profile = self.app.state.profiles
+        session = self.client.cookies["proofit_session"]
+        mine = profile.get(session, "guest").evidence[0]
+        left = mine.model_copy(update={"evidence_id": "team/app@" + other["sha"], "version": other["sha"]})
+        profile.add_evidence(session, "guest", [left], [mine.author_id])
+        self.disconnect(evidence_id)
+        now = self.conversation()
+        self.assertEqual(now["response"]["decision"], "ACTION")
+        self.assertEqual(now["pack"]["sentence"]["evidence_ids"], [left.evidence_id])
+        self.assertNotEqual(now["approval"]["approval_id"], approval["approval_id"])
+        self.assertNotIn(evidence_id, str(now))
+        self.assertEqual(self.approve(approval).json()["status"], "invalidated")
+        self.assertEqual(self.approve(now["approval"]).json()["status"], "approved")
+
+    def test_disconnect_unused_work_keeps_approval(self):
+        """#148: 결과에 쓰지 않은 작업물을 해제하면 승인 대기가 남고 모델을 다시 부르지 않는다."""
+        _, approval = self.acted()
+        til = self.client.post(WORKS + "/til", json={"title": "일지", "text": "메모"}).json()["evidence_ids"][0]
+        # ACTION 공고는 새 작업물로 다시 보지 않으므로 기업명 정정으로 근거 목록만 새로 읽힌다
+        self.client.put(JOB, json={**POSTING, "expected_version": 1, "company": "다른 기업"})
+        with patch("backend.app.graph.reassessment.find_support") as find:
+            self.assertEqual(self.disconnect(til).json(), {"withdrawn": []})
+            find.assert_not_called()
+        self.assertEqual(self.conversation()["approval"], approval)
+        self.assertEqual(self.approve(approval).json()["status"], "approved")
+        self.assertEqual(len(self.client.get("/api/outbox").json()), 1)
+
+    def test_approval_is_checked_against_current_works(self):
+        """#148: 분석 중에 해제해 대화가 아직 정리되지 않았어도, 승인하면 제출하지 않고 무효로 한다."""
+        evidence_id, approval = self.acted()
+        self.assertTrue(self.app.state.profiles.remove_evidence(self.client.cookies["proofit_session"], "guest", evidence_id))
+        self.assertEqual(self.conversation()["approval"]["status"], "pending")
+        self.assertEqual(self.approve(approval).json()["status"], "invalidated")
+        self.assertEqual(self.client.get("/api/outbox").json(), [])
+
+    def test_disconnect_after_approval_keeps_the_record(self):
+        evidence_id, approval = self.acted()
+        self.approve(approval)
+        self.disconnect(evidence_id)
+        self.assertEqual(self.approve(approval).json()["status"], "approved")
+        self.assertEqual(len(self.client.get("/api/outbox").json()), 1)
+
+    def test_disconnect_only_own_session(self):
+        evidence_id = self.add_mine().json()["evidence_ids"][0]
+        stranger = TestClient(self.app)
+        self.assertEqual(stranger.post(WORKS + "/disconnect", json={"evidence_id": evidence_id}).status_code, 401)
+        stranger.post("/api/session")
+        self.assertEqual(stranger.post(WORKS + "/disconnect", json={"evidence_id": evidence_id}).status_code, 404)
+        self.assertEqual(len(self.client.get(WORKS).json()), 1)
+
     def test_retry_after_failed_reassess(self):
         """재평가가 실패해도 근거는 남고 상태에 failed가 남는다. 재시도로 이어서 본다."""
         self.client.put(JOB, json=POSTING)
@@ -252,6 +349,22 @@ class PostgresWorksApiTest(WorksApiTest):
     def setUp(self):
         test_db.clear()
         super().setUp()
+
+    def test_disconnect_does_not_wait_for_a_running_review(self):
+        """#148: 다른 요청이 대화를 쥐고 있으면 기다리지 않고 해제만 끝낸다. 정리되기 전에 승인해도 제출하지 않는다."""
+        import psycopg
+
+        evidence_id, approval = self.acted()
+        session = self.client.cookies["proofit_session"]
+        with psycopg.connect(self.url) as conn, conn.transaction(), \
+                patch("backend.app.services.postings.WITHDRAW_WAIT", timedelta(milliseconds=200)), \
+                patch("backend.app.db.LOCK_WAIT", timedelta(milliseconds=200)):
+            conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))",
+                         (db.thread_id(session, "guest", "survey"),))
+            self.assertEqual(self.disconnect(evidence_id).json(), {"withdrawn": []})
+        self.assertEqual(self.client.get(WORKS).json(), [])
+        self.assertEqual(self.approve(approval).json()["status"], "invalidated")
+        self.assertEqual(self.client.get("/api/outbox").json(), [])
 
 
 @unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")

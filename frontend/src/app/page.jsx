@@ -250,10 +250,10 @@ export default function Home() {
         if (ids.length) void syncAlerts();
         if (results.length)
           append(
-            { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
+            { note: "지금 연결된 작업물로 공고를 다시 검토했어요." },
             ...results.map((data) => ({ data })),
           );
-        else if (!state.failed) append({ note: "지금 다시 검토할 보류 공고가 없어요." });
+        else if (!state.failed) append({ note: "지금 연결된 작업물로 다시 검토할 공고가 없어요." });
       } catch (error) {
         if (n !== runId.current) return;
         // Vercel에서는 상태 조회가 남은 재평가를 이어서 돌린다. 함수 시간 한도에 걸린 응답(502~504)은
@@ -289,6 +289,24 @@ export default function Home() {
     } finally {
       setBusy("");
     }
+  }
+  function disconnect(work) {
+    return task("연결을 해제하는 중", async () => {
+      const { withdrawn } = await api(works + "/disconnect", "POST", { evidence_id: work.evidence_id });
+      setItems((old) => old.filter((i) => i.evidence_id !== work.evidence_id));
+      append({
+        note: withdrawn.length
+          ? `작업물 연결을 해제하고, 이 작업물을 쓴 공고 ${withdrawn.length}개의 결과를 거뒀어요.`
+          : "작업물 연결을 해제했어요.",
+      });
+      setRetry(false);
+      setChecking(true);
+      // 대화에 남은 이전 결과에서 승인 버튼과 해제한 원문을 없앤다
+      const fresh = await Promise.all(withdrawn.map((id) => api(conversation(id))));
+      const latest = new Map(fresh.map((data) => [data.posting?.posting_id, data]));
+      setChat((old) => old.map((m) => (latest.has(m.data?.posting?.posting_id)
+        ? { ...m, data: latest.get(m.data.posting.posting_id) } : m)));
+    });
   }
   function choose(id) {
     const key = ["web", "file"].includes(id) ? "til" : id;
@@ -962,7 +980,7 @@ export default function Home() {
               )}
               {visible.map((i) =>
                 panel === "library" && i.proof ? (
-                  <ExperienceCard key={i.evidence_id} work={i} />
+                  <ExperienceCard key={i.evidence_id} work={i} busy={!!busy} disconnect={disconnect} />
                 ) : panel === "library" ? (
                   <details key={i.evidence_id}>
                     <summary>

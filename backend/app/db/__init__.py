@@ -68,7 +68,8 @@ def thread_id(session_id: str, user_id: str, posting_id: str) -> str:
 
 
 @contextmanager
-def _locked(locks: ConnectionPool, session_id: str, conversation: str | None, check_session: bool = False) -> Iterator[None]:
+def _locked(locks: ConnectionPool, session_id: str, conversation: str | None, check_session: bool = False,
+            wait: timedelta | None = None) -> Iterator[None]:
     """세션 잠금과 대화 잠금을 쥔다. 트랜잭션이 끝나면 풀린다.
 
     conversation이 있으면 요청이다. 세션 잠금을 함께(shared) 쥐고 그 대화만 혼자 쥔다.
@@ -81,7 +82,7 @@ def _locked(locks: ConnectionPool, session_id: str, conversation: str | None, ch
             with conn.transaction():
                 conn.execute("select set_config('lock_timeout', %s, true), "
                              "set_config('idle_in_transaction_session_timeout', %s, true)",
-                             (f"{int(LOCK_WAIT.total_seconds() * 1000)}ms", f"{int(LOCK_HOLD.total_seconds() * 1000)}ms"))
+                             (f"{int((wait or LOCK_WAIT).total_seconds() * 1000)}ms", f"{int(LOCK_HOLD.total_seconds() * 1000)}ms"))
                 session = json.dumps(["session", session_id])
                 if conversation is None:
                     conn.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))", (session,))
