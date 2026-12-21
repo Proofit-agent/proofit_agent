@@ -76,6 +76,65 @@ class CronTest(unittest.TestCase):
     def cron(self, token="s3cret"):
         return self.client.get(CRON, headers={"Authorization": f"Bearer {token}"} if token else {})
 
+    def test_queue_errors_do_not_block_recovery(self):
+        store = self.app.state.document_check.store
+        watch = self.app.state.watch
+        with patch.object(watch, "pending", side_effect=lambda keys: keys.add(("s", "guest")) or 0), \
+                patch.object(watch, "recover") as recover, \
+                patch.object(store, "enqueue_checks", side_effect=RuntimeError), \
+                patch.object(store, "pending_checks", side_effect=RuntimeError):
+            result = self.cron()
+        recover.assert_called_once()
+        self.assertEqual(result.status_code, 503)
+        self.assertEqual(result.json()["failures"], 2)
+
+    def test_saved_resume_survives_lost_background_task(self):
+        self.client.post("/api/session")
+        store = self.app.state.document_check.store
+        with patch.object(self.app.state.document_check, "run_saved"):
+            result = self.client.put("/api/me/resume", json={"body": "신입", "previous": None})
+        self.assertEqual(result.status_code, 200)
+        [old] = store.pending_checks(10)
+        store.enqueue_checks([old["session_id"]])
+        store.finish_check(old, True)
+        self.assertTrue(store.pending_checks(10))
+        self.assertEqual(self.cron().status_code, 200)
+        self.assertFalse(store.pending_checks(10))
+
+    def test_document_backlog_and_time_budget(self):
+        from fastapi.testclient import TestClient
+        from backend.app.api import greenhouse
+        check = self.app.state.document_check
+        sessions = []
+        for _ in range(4):
+            other = TestClient(self.app)
+            other.post("/api/session")
+            sid = other.cookies["proofit_session"]
+            sessions.append(sid)
+            check.store.save(sid, "신입", None)
+        done = {(s, "guest") for s in sessions}
+        with patch.object(self.app.state.watch, "pending", side_effect=lambda keys: keys.update(done) or 0), patch.object(greenhouse, "DOCUMENT_SECONDS", 0):
+            self.assertEqual(self.cron().status_code, 200)
+        self.assertEqual(len(check.store.pending_checks(10)), 4)
+        self.cron()
+        self.assertEqual(len(check.store.pending_checks(10)), 1)
+        self.cron()
+        self.assertFalse(check.store.pending_checks(10))
+
+    def test_expired_session_leaves_document_backlog(self):
+        from fastapi.testclient import TestClient
+        check = self.app.state.document_check
+        other = TestClient(self.app)
+        other.post("/api/session")
+        sid = other.cookies["proofit_session"]
+        check.store.save(sid, "신입", None)
+        check.store.enqueue_checks([sid])
+        self.assertEqual([r["session_id"] for r in check.store.pending_checks(10)], [sid])
+        with test_db.POOL.connection() as conn:
+            conn.execute("update sessions set expires_at=now() where session_id=%s", (sid,))
+        # 만료된 세션은 고르지 않아 다른 세션의 자리를 차지하지 않는다
+        self.assertEqual(check.store.pending_checks(10), [])
+
     def test_needs_cron_secret(self):
         for token in (None, "wrong", "s3cret "):
             with self.subTest(token=token):
@@ -133,6 +192,7 @@ class CronTest(unittest.TestCase):
             jobs.start((other.cookies["proofit_session"], "guest"))
         self.collect.side_effect = lambda *_: order.append("collect") or 0
         self.recommend.side_effect = lambda *_: order.append("recommend") or 0
+        self.enterContext(patch.object(greenhouse, "drain_documents", side_effect=lambda _: order.append("documents")))
         pending = self.app.state.watch.pending
 
         def run(key):
@@ -141,10 +201,10 @@ class CronTest(unittest.TestCase):
                 raise RuntimeError("잠금 연결 실패")  # 하나가 실패해도 나머지는 돈다
 
         with patch.object(self.app.state, "run_work_job", side_effect=run), \
-                patch.object(self.app.state.watch, "pending", side_effect=lambda: order.append("pending") or pending()):
+                patch.object(self.app.state.watch, "pending", side_effect=lambda *args: order.append("pending") or pending(*args)):
             response = self.cron()
         # 맞춤 공고 추천은 승인 전 재평가(pending)와 남은 재평가 뒤에 한다(#86 리뷰)
-        self.assertEqual(order, ["collect", "pending"] + ["job"] * greenhouse.CRON_JOBS + ["recommend"])
+        self.assertEqual(order, ["collect", "pending"] + ["job"] * greenhouse.CRON_JOBS + ["recommend", "documents"])
         self.assertEqual((response.status_code, response.json()), (503, {"failures": 1}))
         self.assertEqual(len(jobs.pending()), greenhouse.CRON_JOBS + 2)  # 나머지는 다음 cron이나 상태 조회가 한다
 

@@ -46,7 +46,7 @@ KEY = SOURCE.posting_id
 
 
 def extract(text, previous):
-    return [Requirement(requirement_id="survey", text="설문 분석",
+    return [Requirement(requirement_id="survey", text="통계 보고서" if "보고서" in text else "설문 분석",
                         level="required" if "필수" in text else "preferred")]
 
 
@@ -261,6 +261,65 @@ class WatchTest(unittest.TestCase):
 
 @unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
 class ApprovalHttpTest(unittest.TestCase):
+    def test_saved_resume_checks_new_greenhouse_posting_once(self):
+        path = "/api/me/resume"
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            revision = self.client.put(path, json={"body": "신입", "previous": None}).json()["revision"]
+            self.assertEqual(self.client.get(path + "/revision").json(), {"revision": revision})
+            self.assertEqual(self.client.get(path + "/checks").json(), [])
+            for _ in range(2):
+                self.assertEqual(self.client.put(f"/api/users/guest/greenhouse/{KEY}").status_code, 200)
+                [report] = self.client.get(path + "/checks").json()
+                self.assertEqual(report["posting_id"], KEY)
+                self.assertIsNotNone(report["assessment"])
+            self.assertEqual(model.call_count, 1)
+
+    def test_background_reevaluation_refreshes_saved_resume_check(self):
+        """#137 리뷰 P2. 정기 수집(cron)이나 승인 전 재평가로 공고가 바뀌어도 서류 비교를 다시 해 대기에 머물지 않는다."""
+        import asyncio
+        import os
+        from backend.app.api import greenhouse
+
+        path = "/api/me/resume"
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            self.client.put(path, json={"body": "신입", "previous": None})
+            self.assertEqual(self.client.put(f"/api/users/guest/greenhouse/{KEY}").status_code, 200)
+            self.assertEqual(model.call_count, 1)
+            WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석과 통계"))  # 정기 수집이 새 버전을 저장
+            # 재평가가 끝나면 이전 비교는 새 버전에서 무효가 된다. 아래 경로가 비교를 다시 해야 한다
+            if self.serverless:
+                greenhouse.collect.return_value = 0
+                with patch.dict(os.environ, CRON_SECRET="s3cret"):
+                    self.client.get("/api/cron/greenhouse", headers={"authorization": "Bearer s3cret"})
+            else:
+                asyncio.run(greenhouse._evaluate(self.app.state.watch, self.sid, "guest", KEY, self.app))
+            self.assertFalse(self.app.state.watch.stale(self.sid, "guest", KEY))
+            [report] = self.client.get(path + "/checks").json()
+            self.assertIsNotNone(report["assessment"])
+            # 같은 문구의 우대 → 필수 변경은 추출 없이 다시 계산한다.
+            self.assertEqual(report["assessment"]["required_total"], 1)
+            self.assertEqual(model.call_count, 1)
+
+            if not self.serverless:
+                # 상시 서버도 새 버전에서 한 번만 비교하고 같은 공고를 다시 수집하면 건너뛴다.
+                async def tick():
+                    stop = asyncio.Event()
+                    loop = asyncio.get_running_loop()
+
+                    def collect_once(*args):
+                        loop.call_soon_threadsafe(stop.set)
+                        WatchTest.sync(self, replace(SOURCE, raw_text="필수 설문 분석과 통계 보고서"))
+                        return 0
+
+                    with patch.object(greenhouse, "collect", side_effect=collect_once):
+                        await greenhouse.periodic(self.app.state.watch, test_db.URL, [], 3600, stop, self.app)
+
+                for _ in range(2):
+                    asyncio.run(tick())
+                    [report] = self.client.get(path + "/checks").json()
+                    self.assertIsNotNone(report["assessment"])
+                    self.assertEqual(model.call_count, 2)
+
     """#62 P1. 승인 요청과 새 버전 수집이 겹쳐도 바뀐 공고에 이전 버전 문장이 제출되지 않는다."""
 
     serverless = False

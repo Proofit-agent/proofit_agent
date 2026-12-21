@@ -64,6 +64,121 @@ class LiveApiTest(unittest.TestCase):
         with self.assertRaises(db.SessionGone):
             self.app.state.reassess(self.sid, "guest", None, None)
 
+    def test_failures_yield_to_new_jobs_and_stop_automatic_retry(self):
+        for i in range(5):
+            self.client.put(JOB + str(i), json=BODY)
+        check = self.app.state.document_check
+        check.store.save(self.sid, "신입", None)
+        with patch("backend.app.agents.qualifications.extract", side_effect=ValueError) as model:
+            for _ in range(8):
+                check.refresh(self.sid, limit=3, automatic=True)
+            self.assertEqual(model.call_count, 15)
+            self.assertTrue(all(row["paused"] for row in check.read(self.sid)))
+            self.assertEqual(len(check.store.get(self.sid).reports), 5)
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            check.refresh(self.sid, limit=3)
+            self.assertEqual(model.call_count, 3)
+
+    def test_manual_retry_resumes_after_limit(self):
+        for i in range(4):
+            self.client.put(JOB + str(i), json=BODY)
+        self.app.state.document_check.store.save(self.sid, "신입", None)
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            for expected in (3, 4):
+                rows = self.client.post("/api/me/resume/checks").json()
+                self.assertEqual(sum(r["assessment"] is not None for r in rows), expected)
+                self.assertEqual(model.call_count, expected)
+
+    def test_failed_check_can_retry_and_does_not_duplicate_during_refresh(self):
+        client = self.client
+        client.put(JOB, json=BODY)
+        path = "/api/me/resume"
+        with patch("backend.app.agents.qualifications.extract", side_effect=ValueError("private")):
+            client.put(path, json={"body": "신입", "previous": None})
+        self.assertIsNone(client.get(path + "/checks").json()[0]["assessment"])
+
+        def overlap(*args):
+            self.app.state.document_check.refresh(self.sid)
+            return []
+
+        with patch("backend.app.agents.qualifications.extract", side_effect=overlap) as model:
+            result = client.post(path + "/checks").json()
+            self.assertEqual(result[0]["assessment"]["gate"], "check")
+            self.assertEqual(model.call_count, 1)
+
+    def test_document_changes_recheck_without_mutating_original_decision(self):
+        from backend.app.agents.qualifications import Claim
+
+        client = self.client
+        client.put(JOB, json=BODY)
+        path = "/api/me/resume"
+        data = {"body": "신입", "previous": None}
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            rev = client.put(path, json=data).json()["revision"]
+            first = client.get(path + "/checks").json()[0]
+            self.assertEqual(first["assessment"]["gate"], "check")
+            client.put(path, json=data | {"previous": rev})
+            client.post(path + "/checks")
+            self.assertEqual(model.call_count, 1)
+            model.return_value = [Claim(requirement_id="survey", kind="skill", source="portfolio",
+                                        quote="설문 분석을 담당했습니다", extent="full")]
+            client.post("/api/users/guest/works/portfolio", json={"title": "자료", "text": "설문 분석을 담당했습니다"})
+            report = client.get(path + "/checks").json()[0]
+            self.assertEqual(report["assessment"]["gate"], "met")
+            self.assertEqual(report["previous"]["gate"], "check")
+            self.assertEqual(report["assessment"]["findings"][0]["source"], "portfolio")
+            self.assertEqual(model.call_count, 2)
+            self.assertEqual(client.get(CONVERSATION).json()["response"]["decision"], "HOLD")
+            model.return_value = []
+            second = client.put(path, json={"body": "이력 수정", "previous": rev}).json()
+            self.assertEqual(client.get(path + "/checks").json()[0]["assessment"]["gate"], "check")
+            self.assertEqual(model.call_count, 3)
+            client.delete(path, params={"previous": second["revision"]})
+            self.assertEqual(client.get(path + "/checks").json(), [])
+
+    def test_new_work_and_new_posting_recheck_saved_resume(self):
+        client = self.client
+        path = "/api/me/resume"
+        client.put(JOB, json=BODY)
+        commit_evidence = Evidence(evidence_id="c1", version="a" * 40, kind=EvidenceKind.COMMIT, author_id="me",
+                                   title="설문 분석", excerpt="응답 집계", location="survey.py")
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model, \
+                patch("backend.app.graph.reassessment.find_support", return_value=[]):
+            client.put(path, json={"body": "신입", "previous": None})
+            self.assertEqual(model.call_count, 1)
+            # 작업물이 늘어 재평가가 끝나면 서류 비교도 다시 돈다(비교 대기 중으로 남지 않는다)
+            self.app.state.profiles.add_evidence(self.sid, "guest", [commit_evidence], ["me"])
+            client.post("/api/users/guest/works/reassess")
+            self.assertIsNotNone(client.get(path + "/checks").json()[0]["assessment"])
+            self.assertEqual(model.call_count, 1)
+            # 이력서를 저장한 뒤 새 공고를 넣어도 바로 비교한다
+            client.put(LIST + "/second", json=BODY | {"position": "데이터 분석"})
+            reports = {r["posting_id"]: r for r in client.get(path + "/checks").json()}
+            self.assertIsNotNone(reports["second"]["assessment"])
+            self.assertEqual(model.call_count, 2)
+
+    def test_check_dropped_for_new_evidence_can_run_again_at_once(self):
+        client = self.client
+        path = "/api/me/resume"
+        client.put(JOB, json=BODY)
+        with patch("backend.app.agents.qualifications.extract", side_effect=ValueError("private")):
+            client.put(path, json={"body": "신입", "previous": None})
+
+        def evidence_arrives(*args):
+            self.app.state.profiles.add_evidence(self.sid, "guest", [Evidence(
+                evidence_id="c1", version="a" * 40, kind=EvidenceKind.COMMIT, author_id="me", title="t",
+                excerpt="x", location="f.py")], ["me"])
+            return []
+
+        with patch("backend.app.agents.qualifications.extract", side_effect=evidence_arrives):
+            self.app.state.document_check.refresh(self.sid)
+        self.assertNotIn("pending", self.app.state.document_check.store.get(self.sid).reports["survey"])
+        # 낡은 결과를 버린 뒤 2분을 기다리지 않고 바로 다시 비교할 수 있다
+        with patch("backend.app.agents.qualifications.extract", return_value=[]) as model:
+            result = client.post(path + "/checks").json()
+            self.assertEqual(model.call_count, 1)
+            self.assertIsNotNone(result[0]["assessment"])
+
     def test_work_to_pack_and_approval(self):
         self._work_to_pack()
 
@@ -122,6 +237,15 @@ class PostgresLiveApiTest(LiveApiTest):
     def setUpClass(cls):
         test_db.setUpModule()
         cls.addClassCleanup(test_db.tearDownModule)
+
+    def test_resume_restart_and_guest_reset(self):
+        path = "/api/me/resume"
+        self.client.put(path, json={"body": "재시작 검증", "previous": None})
+        with TestClient(create_live_app()) as second:
+            second.cookies.set(COOKIE, self.sid)
+            self.assertEqual(second.get(path).json()["body"], "재시작 검증")
+            self.assertEqual(second.delete("/api/session").status_code, 204)
+            self.assertEqual(test_db.count("saved_resumes", "session_id=%s", (self.sid,)), 0)
 
     def test_new_server_recovers_posting(self):
         self.client.put(JOB, json=BODY)
