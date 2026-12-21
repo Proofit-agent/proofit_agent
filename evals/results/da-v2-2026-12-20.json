@@ -1,0 +1,180 @@
+{
+  "posting": "learning-agent-junior-v2.md",
+  "requirements": [
+        {"level": "required", "requirement_id": "python", "text": "Python으로 기능이나 서비스를 구현한 경험"},
+        {"level": "required", "requirement_id": "genai-project", "text": "LLM API 또는 생성형 AI 프로젝트 경험"},
+        {"level": "required", "requirement_id": "backend-basics", "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해"},
+        {"level": "required", "requirement_id": "edu-interest", "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심"},
+        {"level": "required", "requirement_id": "llm-eval", "text": "LLM 평가와 자동화 테스트를 구축한 경험"},
+        {"level": "preferred", "requirement_id": "fastapi", "text": "FastAPI 서버 개발 경험"},
+        {"level": "preferred", "requirement_id": "agent-framework", "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험"},
+        {"level": "preferred", "requirement_id": "rag-components", "text": "RAG, 벡터 DB, 재정렬 구현 경험"},
+        {"level": "preferred", "requirement_id": "docker-deploy", "text": "Docker 또는 클라우드 배포 경험"},
+        {"level": "preferred", "requirement_id": "edu-ai-project", "text": "교육 또는 AI 관련 프로젝트 경험"},
+        {"level": "required", "requirement_id": "submission-materials", "text": "이력서, 프로젝트 자료 (필수)"},
+        {"level": "required", "requirement_id": "resume-project-materials", "text": "이력서, 프로젝트 자료 (필수)"},
+        {"level": "required", "requirement_id": "application-materials", "text": "이력서, 프로젝트 자료 (필수)"}
+  ],
+  "runs": [
+    {
+      "event": "S011",
+      "user": "A",
+      "fit_search_id": "01a291e5-95fe-74e2-9e51-6f1370ad05c2",
+      "step_fit_id": "01a291e5-95a1-7128-8a36-a9e7c3a33e6f",
+      "proposed": {"python": "confirmed", "genai-project": "confirmed", "backend-basics": "partial", "edu-interest": "self_reported", "llm-eval": "confirmed", "fastapi": "confirmed", "agent-framework": "unverified", "rag-components": "partial", "docker-deploy": "confirmed", "edu-ai-project": "confirmed", "resume-project-materials": "unverified"},
+      "matches": [
+        {"requirement_id": "python", "status": "confirmed", "evidence_ids": ["RAG-CHUNK", "MOA-AUTH"]},
+        {"requirement_id": "genai-project", "status": "partial", "evidence_ids": ["RAG-CALC"]},
+        {"requirement_id": "backend-basics", "status": "partial", "evidence_ids": ["RAG-HOLD", "MOA-AUTH"]},
+        {"requirement_id": "edu-interest", "status": "self_reported", "evidence_ids": ["SELF-MAJOR"]},
+        {"requirement_id": "llm-eval", "status": "confirmed", "evidence_ids": ["RAG-CALC", "RAG-DEVSET", "RAG-COST"]},
+        {"requirement_id": "fastapi", "status": "confirmed", "evidence_ids": ["MOA-AUTH"]},
+        {"requirement_id": "agent-framework", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "rag-components", "status": "partial", "evidence_ids": ["RAG-CHUNK", "RAG-TABLE", "RAG-COST"]},
+        {"requirement_id": "docker-deploy", "status": "confirmed", "evidence_ids": ["RAG-DEPLOY", "EDU-DEPLOY"]},
+        {"requirement_id": "edu-ai-project", "status": "partial", "evidence_ids": ["EDU-NOTICE"]},
+        {"requirement_id": "resume-project-materials", "status": "unverified", "evidence_ids": []}
+      ]
+    },
+    {
+      "event": "S021",
+      "user": "A",
+      "fit_search_id": "01a291e6-5e40-7372-94f9-44e6e12b674a",
+      "step_fit_id": "01a291e6-5ddc-7079-8749-292e8485a0bb",
+      "proposed": {"python": "confirmed", "genai-project": "confirmed", "backend-basics": "confirmed", "edu-interest": "self_reported", "llm-eval": "confirmed", "fastapi": "confirmed", "agent-framework": "unverified", "rag-components": "partial", "docker-deploy": "confirmed", "edu-ai-project": "confirmed", "submission-materials": "unverified"},
+      "matches": [
+        {"requirement_id": "python", "status": "confirmed", "evidence_ids": ["RAG-CHUNK", "RAG-CALC"]},
+        {"requirement_id": "genai-project", "status": "partial", "evidence_ids": ["RAG-HOLD"]},
+        {"requirement_id": "backend-basics", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "RAG-LOG", "MOA-AUTH"]},
+        {"requirement_id": "edu-interest", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "llm-eval", "status": "confirmed", "evidence_ids": ["RAG-CALC", "RAG-DEVSET", "RAG-COST"]},
+        {"requirement_id": "fastapi", "status": "confirmed", "evidence_ids": ["MOA-AUTH"]},
+        {"requirement_id": "agent-framework", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "rag-components", "status": "partial", "evidence_ids": ["RAG-CHUNK", "RAG-TABLE"]},
+        {"requirement_id": "docker-deploy", "status": "confirmed", "evidence_ids": ["RAG-DEPLOY", "EDU-DEPLOY"]},
+        {"requirement_id": "edu-ai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "EDU-NOTICE"]},
+        {"requirement_id": "submission-materials", "status": "unverified", "evidence_ids": []}
+      ]
+    },
+    {
+      "event": "S031",
+      "user": "A",
+      "fit_search_id": "01a291e4-5403-72eb-b8af-4cb0c4bc2f46",
+      "step_fit_id": "01a291e4-4aa1-709c-b1d9-87ade2e8cb11",
+      "proposed": {"python": "confirmed", "genai-project": "confirmed", "backend-basics": "partial", "edu-interest": "self_reported", "llm-eval": "confirmed", "fastapi": "confirmed", "agent-framework": "unverified", "rag-components": "partial", "docker-deploy": "confirmed", "edu-ai-project": "confirmed", "application-materials": "unverified"},
+      "matches": [
+        {"requirement_id": "python", "status": "confirmed", "evidence_ids": ["RAG-CHUNK", "RAG-TABLE", "RAG-CALC"]},
+        {"requirement_id": "genai-project", "status": "partial", "evidence_ids": ["RAG-CALC"]},
+        {"requirement_id": "backend-basics", "status": "partial", "evidence_ids": ["RAG-HOLD", "MOA-AUTH"]},
+        {"requirement_id": "edu-interest", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "llm-eval", "status": "partial", "evidence_ids": ["RAG-CALC", "RAG-DEVSET", "RAG-COST"]},
+        {"requirement_id": "fastapi", "status": "confirmed", "evidence_ids": ["MOA-AUTH"]},
+        {"requirement_id": "agent-framework", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "rag-components", "status": "partial", "evidence_ids": ["RAG-CHUNK", "RAG-TABLE"]},
+        {"requirement_id": "docker-deploy", "status": "confirmed", "evidence_ids": ["RAG-DEPLOY", "EDU-DEPLOY"]},
+        {"requirement_id": "edu-ai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "EDU-NOTICE"]},
+        {"requirement_id": "application-materials", "status": "unverified", "evidence_ids": []}
+      ]
+    },
+    {
+      "event": "s05-1",
+      "user": "A-docs",
+      "fit_search_id": "01a291e4-c219-713f-91e4-a3d8f76736e6",
+      "step_fit_id": "01a291e4-b981-7398-9113-adeedbd33ffa",
+      "proposed": {"python": "confirmed", "genai-project": "confirmed", "backend-basics": "confirmed", "edu-interest": "partial", "llm-eval": "confirmed", "fastapi": "confirmed", "agent-framework": "unverified", "rag-components": "partial", "docker-deploy": "partial", "edu-ai-project": "confirmed", "resume-project-materials": "unverified"},
+      "matches": [
+        {"requirement_id": "python", "status": "confirmed", "evidence_ids": ["RAG-CHUNK"]},
+        {"requirement_id": "genai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "RAG-CALC"]},
+        {"requirement_id": "backend-basics", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "MOA-AUTH"]},
+        {"requirement_id": "edu-interest", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "llm-eval", "status": "confirmed", "evidence_ids": ["RAG-CALC", "RAG-DEVSET", "RAG-COST"]},
+        {"requirement_id": "fastapi", "status": "confirmed", "evidence_ids": ["MOA-AUTH"]},
+        {"requirement_id": "agent-framework", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "rag-components", "status": "partial", "evidence_ids": ["RAG-CHUNK", "RAG-TABLE", "RAG-COST"]},
+        {"requirement_id": "docker-deploy", "status": "partial", "evidence_ids": ["RAG-DEPLOY", "EDU-DEPLOY"]},
+        {"requirement_id": "edu-ai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "EDU-NOTICE"]},
+        {"requirement_id": "resume-project-materials", "status": "unverified", "evidence_ids": []}
+      ]
+    },
+    {
+      "event": "s05-2",
+      "user": "A-docs",
+      "fit_search_id": "01a291e5-5f73-767d-9160-482f160161f0",
+      "step_fit_id": "01a291e5-5a58-7417-a2f5-f21f3d919b93",
+      "proposed": {"python": "confirmed", "genai-project": "confirmed", "backend-basics": "partial", "edu-interest": "unverified", "llm-eval": "confirmed", "fastapi": "confirmed", "agent-framework": "unverified", "rag-components": "partial", "docker-deploy": "partial", "edu-ai-project": "partial", "resume-project-materials": "unverified"},
+      "matches": [
+        {"requirement_id": "python", "status": "confirmed", "evidence_ids": ["RAG-CHUNK"]},
+        {"requirement_id": "genai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD"]},
+        {"requirement_id": "backend-basics", "status": "partial", "evidence_ids": ["RAG-LOG", "MOA-AUTH"]},
+        {"requirement_id": "edu-interest", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "llm-eval", "status": "confirmed", "evidence_ids": ["RAG-CALC", "RAG-DEVSET", "RAG-COST"]},
+        {"requirement_id": "fastapi", "status": "confirmed", "evidence_ids": ["MOA-AUTH"]},
+        {"requirement_id": "agent-framework", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "rag-components", "status": "partial", "evidence_ids": ["RAG-CHUNK", "RAG-TABLE", "RAG-COST"]},
+        {"requirement_id": "docker-deploy", "status": "partial", "evidence_ids": ["RAG-DEPLOY", "EDU-DEPLOY"]},
+        {"requirement_id": "edu-ai-project", "status": "partial", "evidence_ids": ["RAG-HOLD", "EDU-NOTICE"]},
+        {"requirement_id": "resume-project-materials", "status": "unverified", "evidence_ids": []}
+      ]
+    },
+    {
+      "event": "S061",
+      "user": "A",
+      "fit_search_id": "01a291e4-5402-77e5-a45a-66f2ad46a913",
+      "step_fit_id": "01a291e4-4c11-7252-ba53-3a79603d07af",
+      "proposed": {"python": "confirmed", "genai-project": "confirmed", "backend-basics": "partial", "edu-interest": "self_reported", "llm-eval": "confirmed", "fastapi": "confirmed", "agent-framework": "unverified", "rag-components": "partial", "docker-deploy": "confirmed", "edu-ai-project": "confirmed", "resume-project-materials": "unverified"},
+      "matches": [
+        {"requirement_id": "python", "status": "confirmed", "evidence_ids": ["RAG-TABLE", "RAG-CALC"]},
+        {"requirement_id": "genai-project", "status": "partial", "evidence_ids": ["RAG-CALC"]},
+        {"requirement_id": "backend-basics", "status": "partial", "evidence_ids": ["RAG-LOG", "MOA-AUTH"]},
+        {"requirement_id": "edu-interest", "status": "self_reported", "evidence_ids": ["SELF-MAJOR"]},
+        {"requirement_id": "llm-eval", "status": "confirmed", "evidence_ids": ["RAG-CALC", "RAG-DEVSET", "RAG-COST"]},
+        {"requirement_id": "fastapi", "status": "confirmed", "evidence_ids": ["MOA-AUTH"]},
+        {"requirement_id": "agent-framework", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "rag-components", "status": "partial", "evidence_ids": ["RAG-CHUNK", "RAG-TABLE", "RAG-COST"]},
+        {"requirement_id": "docker-deploy", "status": "confirmed", "evidence_ids": ["RAG-DEPLOY", "EDU-DEPLOY"]},
+        {"requirement_id": "edu-ai-project", "status": "partial", "evidence_ids": ["EDU-NOTICE"]},
+        {"requirement_id": "resume-project-materials", "status": "unverified", "evidence_ids": []}
+      ]
+    },
+    {
+      "event": "S071",
+      "user": "A",
+      "fit_search_id": "01a291e5-1d7d-72f4-877c-d45f5af9dd1a",
+      "step_fit_id": "01a291e5-1d17-7353-b9b4-0a8c6bcc19c6",
+      "proposed": {"python": "confirmed", "genai-project": "confirmed", "backend-basics": "partial", "edu-interest": "self_reported", "llm-eval": "confirmed", "fastapi": "confirmed", "agent-framework": "unverified", "rag-components": "partial", "docker-deploy": "partial", "edu-ai-project": "confirmed", "resume-project-materials": "unverified"},
+      "matches": [
+        {"requirement_id": "python", "status": "confirmed", "evidence_ids": ["RAG-CHUNK", "RAG-CALC"]},
+        {"requirement_id": "genai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "RAG-CALC"]},
+        {"requirement_id": "backend-basics", "status": "partial", "evidence_ids": ["RAG-HOLD", "MOA-AUTH"]},
+        {"requirement_id": "edu-interest", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "llm-eval", "status": "confirmed", "evidence_ids": ["RAG-CALC", "RAG-DEVSET", "RAG-COST"]},
+        {"requirement_id": "fastapi", "status": "confirmed", "evidence_ids": ["MOA-AUTH"]},
+        {"requirement_id": "agent-framework", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "rag-components", "status": "partial", "evidence_ids": ["RAG-CHUNK", "RAG-COST"]},
+        {"requirement_id": "docker-deploy", "status": "partial", "evidence_ids": ["RAG-DEPLOY", "EDU-DEPLOY"]},
+        {"requirement_id": "edu-ai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "EDU-NOTICE"]},
+        {"requirement_id": "resume-project-materials", "status": "unverified", "evidence_ids": []}
+      ]
+    },
+    {
+      "event": "S101",
+      "user": "A",
+      "fit_search_id": "01a291e5-e44b-7294-a0bd-a9574b979a72",
+      "step_fit_id": "01a291e5-e3e0-740b-918b-5dcfa364283b",
+      "proposed": {"python": "confirmed", "genai-project": "confirmed", "backend-basics": "partial", "edu-interest": "self_reported", "llm-eval": "confirmed", "fastapi": "confirmed", "agent-framework": "unverified", "rag-components": "partial", "docker-deploy": "confirmed", "edu-ai-project": "confirmed", "resume-project-materials": "unverified"},
+      "matches": [
+        {"requirement_id": "python", "status": "confirmed", "evidence_ids": ["RAG-CHUNK", "RAG-CALC"]},
+        {"requirement_id": "genai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "RAG-CALC"]},
+        {"requirement_id": "backend-basics", "status": "partial", "evidence_ids": ["RAG-HOLD", "MOA-AUTH"]},
+        {"requirement_id": "edu-interest", "status": "self_reported", "evidence_ids": ["SELF-MAJOR"]},
+        {"requirement_id": "llm-eval", "status": "confirmed", "evidence_ids": ["RAG-CALC", "RAG-DEVSET", "RAG-COST"]},
+        {"requirement_id": "fastapi", "status": "confirmed", "evidence_ids": ["MOA-AUTH"]},
+        {"requirement_id": "agent-framework", "status": "unverified", "evidence_ids": []},
+        {"requirement_id": "rag-components", "status": "partial", "evidence_ids": ["RAG-CHUNK", "RAG-TABLE"]},
+        {"requirement_id": "docker-deploy", "status": "confirmed", "evidence_ids": ["EDU-DEPLOY"]},
+        {"requirement_id": "edu-ai-project", "status": "confirmed", "evidence_ids": ["RAG-HOLD", "EDU-NOTICE"]},
+        {"requirement_id": "resume-project-materials", "status": "unverified", "evidence_ids": []}
+      ]
+    }
+  ]
+}
