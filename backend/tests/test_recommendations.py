@@ -14,6 +14,7 @@ from backend.app.api import COOKIE, greenhouse
 from backend.app.api.discovery import install
 from backend.app.agents.experience import experience_agent
 from backend.app.agents.fake import FAKE_AGENTS
+from backend.app.agents.fit_search import FitSearchError
 from backend.app.graph.reassessment import fit_agent, reassessment_agent
 from backend.app.services.greenhouse_watch import collect, recommend_fresh
 from backend.app.services.preferences import Preferences
@@ -23,7 +24,7 @@ from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Prof
 from backend.app.services.recommendations import BatchStats, Filters, _Pick, _Picks, recommend, recommend_all
 from backend.app.tools.greenhouse import list_postings
 from backend.tests import test_db
-from backend.tests.test_fit_search import FakeModel, answer, evidence, item, review
+from backend.tests.test_fit_search import FakeModel, answer, evidence, full_answer, item, review
 from backend.tests.test_github import commit
 from backend.tests.test_works import ME, REPO, github
 from contracts import Decision, MatchStatus, Posting, Requirement
@@ -147,7 +148,7 @@ class RecommendationTest(unittest.TestCase):
         sql = Requirement(requirement_id="sql", text="SQL", level="required")
         job = self.job.model_copy(update={"requirements": [*self.job.requirements, sql],
                                           "raw_text": self.job.raw_text + " SQL"})
-        model = FakeModel(responses=[answer(item("sql", ("work", work.excerpt))), review(0)])
+        model = FakeModel(responses=[full_answer(job.requirements, item("sql", ("work", work.excerpt))), review(0)])
         result, = self.run_for(catalog=[(replace(self.source, raw_text=job.raw_text), job)], fit_llm=model)
         self.assertEqual(result.requirement_id, "survey")
         self.assertEqual(result.interest_status, MatchStatus.UNVERIFIED)
@@ -443,6 +444,45 @@ class BatchTest(unittest.TestCase):
             sync_posting(conn, self.source, lambda _, reqs: reqs)
         self.assertEqual(self.batch(), [])
         self.invoke.return_value = self.picks
+        self.assertEqual(len(self.batch()), 2)
+
+    def test_missing_requirements_only_retry_the_incomplete_posting(self):
+        work = evidence("work", "설문 분석 결과를 집계했습니다.")
+        PostgresProfiles(self.pool).add_evidence("s", "guest", [work], ["me"])
+        before, after = [replace(self.source, job_id=i) for i in (41, 43)]
+        with test_db.psycopg.connect(test_db.URL) as conn:
+            for source in (before, after):
+                sync_posting(conn, source, lambda *_: [
+                    Requirement(requirement_id="survey", text="설문 분석", level="required")])
+        sources = [before, self.source, after]
+        pick = self.picks.items[0]
+        self.invoke.return_value = _Picks(items=[pick.model_copy(update={"posting_id": s.posting_id})
+                                                 for s in sources])
+        good = [answer(item("survey", ("work", work.excerpt))), review(0)]
+
+        def run(responses):
+            return [c.posting.posting_id for _, _, c in recommend_all(
+                self.pool, sources, checked_at=NOW, target=("s", "guest"), llm=self.model,
+                fit_llm=FakeModel(responses=responses))]
+
+        self.assertEqual(run([*good, answer(), answer(), *good]), [before.posting_id, after.posting_id])
+        self.invoke.return_value = self.picks
+        for calls in (2, 3, 3):
+            self.assertEqual(run([answer(), answer()]), [])
+            self.assertEqual(self.invoke.call_count, calls)
+        self.source = replace(self.source, raw_text=self.source.raw_text + " updated")
+        sources[1] = self.source
+        with test_db.psycopg.connect(test_db.URL) as conn:
+            sync_posting(conn, self.source, lambda _, reqs: reqs)
+        self.assertEqual(run(good), [self.source.posting_id])
+
+    def test_model_outage_does_not_exhaust_posting_retries(self):
+        with patch("backend.app.services.recommendations.fit_agent") as factory:
+            factory.return_value.side_effect = FitSearchError("timeout")
+            for _ in range(3):
+                stats = BatchStats()
+                self.assertEqual(self.batch(stats), [])
+                self.assertEqual((stats.failed_users, stats.dropped_picks), (2, 0))
         self.assertEqual(len(self.batch()), 2)
 
     def test_scan_budget_resumes_unprocessed_jobs_next_cycle(self):
