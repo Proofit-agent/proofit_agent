@@ -299,6 +299,23 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
             alt = alternatives.get((number, key))
             if key in missing and alt is not None and grades[alt].useful:
                 kept.append(Quote(key, lines[alt].text))
+        # 모델이 확인됨으로 본 요건도 작업마다 직접 한 커밋이 있을 때만 확인됨이다(#146). 보조 인용이 빠진 것만으로는
+        # 내리지 않는다. 본인 기록과 대체된 첫 줄은 직접 근거로 세지 않는다. 모델이 낮게 본 판정은 올리지 않는다.
+        full = False
+        if item and item.status == MatchStatus.CONFIRMED:
+            tasks, lost = asks[number].tasks, incomplete.get(number, False)
+            commits = [grade for q, grade in graded if by_id[q.evidence_id].kind == EvidenceKind.COMMIT]
+            full = covered(tasks, commits, lost)
+            # 검토는 코드 한 줄만으로는 작업을 해냈다고 보지 않을 때가 많다. 인용이 남은 커밋의 첫 줄을 검토가 직접으로 봤고
+            # 그 줄이 있어야 모든 작업이 채워지면, 그 줄을 인용에 더하고 확인됨으로 둔다
+            firsts = [] if full else [alternatives[number, key] for key in dict.fromkeys(
+                q.evidence_id for q, grade in graded if grade.useful) if (number, key) in alternatives]
+            if firsts and covered(tasks, [*commits, *(grades[n] for n in firsts)], lost):
+                full, held = True, {n for grade in commits for n in grade.direct}
+                for n in firsts:
+                    if grades[n].direct - held:
+                        held |= grades[n].direct
+                        kept.append(Quote(lines[n].source.evidence_id, lines[n].text))
         ids = list(dict.fromkeys(q.evidence_id for q in kept))
         note = _note(item, kept, dropped)
         if not ids:
@@ -306,11 +323,6 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
         elif all(by_id[i].kind == EvidenceKind.TIL for i in ids):
             status = MatchStatus.SELF_REPORTED
         else:
-            # 모델이 확인됨으로 본 요건도 작업마다 직접 한 커밋이 있을 때만 확인됨이다(#146). 보조 인용이 빠진 것만으로는
-            # 내리지 않는다. 본인 기록과 대체된 첫 줄은 직접 근거로 세지 않는다. 모델이 낮게 본 판정은 올리지 않는다.
-            commits = [grade for q, grade in graded if by_id[q.evidence_id].kind == EvidenceKind.COMMIT]
-            full = item.status == MatchStatus.CONFIRMED and covered(
-                asks[number].tasks, commits, incomplete.get(number, False))
             status = MatchStatus.CONFIRMED if full else MatchStatus.PARTIAL
             if item.status == MatchStatus.CONFIRMED and not full:
                 note = NOT_COVERED  # 모델의 note는 모두 확인했다는 말이라 쓰지 않는다

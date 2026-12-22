@@ -100,6 +100,38 @@ class StatusTest(unittest.TestCase):
                       quotes=[("score", SCORE.excerpt.splitlines()[1]), ("tests", TEST.excerpt)])
         self.assertEqual((found.status, found.evidence_ids), (PARTIAL, ["tests", "score"]))
 
+    def test_first_line_of_a_quoted_commit_can_be_the_direct_evidence(self):
+        """코드 줄만 인용하면 검토가 준비·일부로 보기 쉽다. 같은 커밋의 첫 줄이 직접이면 그 줄을 인용에 더하고 확인됨이다."""
+        req = Requirement(requirement_id="req", text="채점기 구현", level="required")
+        work = evidence("work", "feat: 채점기 구현\ndef score(a, b):")
+        code = [("work", "def score(a, b):")]
+
+        def judged(*grades, status="confirmed", tasks=("채점기",), sources=(work,), quotes=code):
+            claim = {**item("req", *quotes, status=status), "tasks": list(tasks)}
+            model = FakeModel(responses=[answer(claim), call("_Review", **graded(*grades))], seen=[])
+            found = find_support([req], list(sources), llm=model)[0]
+            return found.match.status, [q.text for q in found.quotes]
+
+        both = ["def score(a, b):", "feat: 채점기 구현"]
+        self.assertEqual(judged({0: "supporting"}, {0: "direct"}), (CONFIRMED, both))
+        # 첫 줄도 직접이 아니면 그대로 일부이고, 필요 없는 줄은 인용에 더하지 않는다
+        self.assertEqual(judged({0: "supporting"}, {0: "supporting"}), (PARTIAL, both[:1]))
+        self.assertEqual(judged({0: "direct"}, {0: "direct"}), (CONFIRMED, both[:1]))
+        # 인용이 모두 빠져 첫 줄로 바뀐 커밋은 확인됨의 근거가 아니다(#141)
+        self.assertEqual(judged({}, {0: "direct"}), (PARTIAL, both[1:]))
+        # 모델이 낮게 본 판정은 올리지 않고, 빠진 작업이 있으면 일부다
+        self.assertEqual(judged({0: "supporting"}, {0: "direct"}, status="partial"), (PARTIAL, both[:1]))
+        self.assertEqual(judged({0: "supporting"}, {0: "direct"}, tasks=("채점기", "테스트")), (PARTIAL, both[:1]))
+        # 두 커밋의 첫 줄이 같은 작업을 보여 주면 하나만 더한다
+        other = evidence("other", "feat: 채점기 확장\ndef weigh(a):")
+        self.assertEqual(judged({0: "supporting"}, {0: "supporting"}, {0: "direct"}, {0: "direct"}, sources=(work, other),
+                                quotes=[*code, ("other", "def weigh(a):")]), (CONFIRMED, [both[0], "def weigh(a):", both[1]]))
+        # 같은 커밋이 취소했다고 말하면 첫 줄도 세지 않는다
+        self.assertEqual(judged({0: "contradicted"}, {0: "direct"}), (UNVERIFIED, []))
+        # 본인 기록에는 첫 줄 후보가 없다
+        note = evidence("note", "채점기를 만들었다\n점수를 계산", "til")
+        self.assertEqual(judged({0: "supporting"}, sources=(note,), quotes=[("note", "점수를 계산")])[0], SELF)
+
     def test_til_never_counts_as_direct_work(self):
         tasks = ["평가 구축", "테스트"]
         self.assertEqual(check(BUILD, [NOTE, TEST], tasks, {0: "direct"}, {1: "direct"}).status, PARTIAL)
