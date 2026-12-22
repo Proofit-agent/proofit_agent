@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { category, matching, notionLink } from "../src/lib/career.mjs";
+import { category, loadFilters, matching, notionLink, saveFilters } from "../src/lib/career.mjs";
 
 const jobs = [
   { company: "A", position: "Senior Back-end Engineer", location: "Seoul", employment: "Full-time" },
@@ -32,6 +32,29 @@ test("고용 형태의 Intern·Internship·인턴은 한 값으로 묶고 경력
   assert.equal(category(interns[0], "seniority"), "Intern");
   assert.equal(category(interns[0], "company"), "Intern");
   assert.deepEqual(matching(interns, "", { seniority: ["인턴"] }), []);
+});
+
+test("체크한 필터는 다시 불러오고 초기화하면 지운다", () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  const store = new Map();
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k),
+  } });
+  try {
+    assert.deepEqual(loadFilters(), {});
+    saveFilters({ role: ["AI·데이터"], location: ["서울"] });
+    assert.deepEqual(loadFilters(), { role: ["AI·데이터"], location: ["서울"] });
+    const [key] = store.keys();
+    saveFilters({ role: [] });
+    assert.equal(store.size, 0);
+    for (const broken of ["{", '{"role":"서울","other":["x"]}']) {
+      store.set(key, broken);
+      assert.deepEqual(loadFilters(), {});
+    }
+  } finally {
+    if (original) Object.defineProperty(globalThis, "localStorage", original);
+    else delete globalThis.localStorage;
+  }
 });
 
 test("Notion은 HTTPS 페이지 주소만 등록", () => {

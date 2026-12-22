@@ -10,7 +10,7 @@ export function JobFilters({ jobs, query, search, selected, change }) {
     <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색" value={query} onChange={e => search(e.target.value)} />
     {Object.entries(facets).map(([key, label]) => {
       const values = selected[key] || [];
-      const options = [...new Set(jobs.map(j => category(j, key)))].sort();
+      const options = [...new Set([...jobs.map(j => category(j, key)), ...values])].sort();
       return <details key={key}>
         <summary>{label}{values.length > 0 && " · " + values.length}<ChevronDown size={14} /></summary>
         <div>{options.map(o => <label key={o}>

@@ -48,7 +48,7 @@ import { Roadmap } from "../components/Roadmap";
 import { Discovery } from "../components/Discovery";
 
 import { Library, Importer, JobFilters } from "../components/Career";
-import { matching } from "../lib/career.mjs";
+import { loadFilters, matching, saveFilters } from "../lib/career.mjs";
 
 const modes = {
   chat: ["대화", MessageSquareText, "취업 준비에 관해 무엇이든 물어보세요."],
@@ -170,6 +170,8 @@ export default function Home() {
   function clear() {
     setAccount(null);
     setPicks([]);
+    change({});
+    saveFilters({});
     setAlertId(null);
     setReviewed(null);
     setBrowsing(false);
@@ -418,7 +420,7 @@ export default function Home() {
       setPanel("review");
       return;
     }
-    change({});
+    change(key === "jobs" ? loadFilters() : {});
     setItems([]);
     setFilter("");
     setProblem("");
@@ -953,6 +955,7 @@ export default function Home() {
                   <p>로그아웃해도 계정에 저장한 공고와 작업물은 유지돼요. 이 브라우저의 게스트 기록으로 돌아갑니다.</p>
                   <button className="primary" disabled={!!busy} onClick={() => task("로그아웃 중", async () => {
                     await api("/auth/logout", "POST");
+                    saveFilters({});
                     window.location.replace("/?login=logout");
                   })}>이 기기에서 로그아웃</button>
                 </>
@@ -1104,7 +1107,8 @@ export default function Home() {
           )}
           {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy}
             login={watching} disconnect={disconnect} stopWatching={stopWatching} />}
-          {panel === "jobs" && <JobFilters jobs={items} query={filter} search={setFilter} selected={selected} change={change} />}
+          {panel === "jobs" && <JobFilters jobs={items} query={filter} search={setFilter} selected={selected}
+            change={(next) => { change(next); saveFilters(next); }} />}
           {panel === "saved" && <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색"
             value={filter} onChange={e => setFilter(e.target.value)} />}
           {panel === "jobs" && tip}

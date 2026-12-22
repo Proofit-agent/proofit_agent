@@ -31,6 +31,27 @@ export function matching(jobs, query, selected) {
     && Object.entries(selected).every(([key, values]) => !values.length || values.includes(category(job, key))));
 }
 
+// 공고 찾기에서 체크한 조건은 패널을 닫거나 새로고침해도 남도록 브라우저에 저장한다.
+const FILTERS = "proofit-job-filters";
+
+export function loadFilters() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FILTERS)) || {};
+    return Object.fromEntries(Object.keys(facets)
+      .filter(key => Array.isArray(saved[key]))
+      .map(key => [key, saved[key].filter(v => typeof v === "string")]));
+  } catch {
+    return {}; // 저장소를 쓸 수 없거나 값이 깨진 경우
+  }
+}
+
+export function saveFilters(selected) {
+  try {
+    if (Object.values(selected).some(values => values.length)) localStorage.setItem(FILTERS, JSON.stringify(selected));
+    else localStorage.removeItem(FILTERS);
+  } catch { /* 저장소를 쓸 수 없으면 이번 화면에서만 유지 */ }
+}
+
 export function notionLink(input) {
   try {
     const url = new URL(input.trim());
