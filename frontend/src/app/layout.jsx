@@ -1,5 +1,6 @@
 import "pretendard/dist/web/variable/pretendardvariable.css";
 import "./globals.css";
+import "./home.css";
 
 export const metadata = {
   title: "Proofit · 나의 취업 준비",
