@@ -245,24 +245,31 @@ class GreenhouseWatch:
     @staticmethod
     def _alert(conn, key: tuple[str, str, str], posting: Posting, response: AgentResponse, changes: dict | None,
                *, cause: str) -> None:
-        """저장한(구독 중인) 공고에만 사건마다 한 번 남긴다. 끝난 세션과 마감된 공고는 건너뛴다."""
+        """직접 등록한 공고와 구독 중인 공고에 사건마다 한 번 남긴다. 끝난 세션과 마감된 공고는 건너뛴다."""
+        session, user, posting_id = key
+        direct = cause == "work" and not posting_id.startswith("greenhouse-")
         conn.execute("""
             insert into proofit_private.greenhouse_alerts
                 (session_id,user_id,posting_id,version,event_id,cause,company,position,reason,decision,changes)
-            select w.session_id,w.user_id,w.posting_id,%s,%s,%s,%s,%s,%s,%s,%s
-            from proofit_private.greenhouse_watches w join proofit_private.sessions s using (session_id)
-            where w.session_id=%s and w.user_id=%s and w.posting_id=%s and s.expires_at > now()
+            select s.session_id,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+            from proofit_private.sessions s
+            where s.session_id=%s and s.expires_at > now()
               and coalesce(%s::timestamptz,'infinity') > now()
+              and (%s or exists (
+                  select 1 from proofit_private.greenhouse_watches w
+                  where w.session_id=s.session_id and w.user_id=%s and w.posting_id=%s
+              ))
             on conflict do nothing
-        """, (posting.version, response.event_id, cause, posting.company, posting.position, response.reason,
-              response.decision.value, Jsonb(changes or {}), *key, posting.deadline))
+        """, (user, posting_id, posting.version, response.event_id, cause, posting.company, posting.position,
+              response.reason, response.decision.value, Jsonb(changes or {}), session, posting.deadline,
+              direct, user, posting_id))
 
     def reassessed(self, event: Event, before: AgentState, after: AgentState, response: AgentResponse) -> None:
         """작업물 추가로 다시 본 보류 공고(SavedPostings.reassess)에서 충족률이 달라지거나 지원 판단이 ACTION 또는 HOLD로 바뀌면 알린다.
 
-        저장하지 않은 공고나 붙여넣은 공고는 구독이 없어 남지 않는다. 대화 잠금 안에서 부른다.
+        직접 등록한 공고는 구독 없이도 알린다. 대화 잠금 안에서 부른다.
         """
-        if not event.posting_id.startswith("greenhouse-") or not (changes := judgment_changes(before, after)):
+        if not (changes := judgment_changes(before, after)):
             return
         decided = (changes["decision_after"] in (Decision.ACTION.value, Decision.HOLD.value)
                    and changes["decision_before"] != changes["decision_after"])

@@ -191,8 +191,8 @@ class WatchTest(unittest.TestCase):
         self.watch.recover()
         self.assertEqual(test_db.count("greenhouse_watches"), 1)
 
-    def test_work_added_alerts_only_saved_greenhouse_posting_once(self):
-        """#111·S08: 저장한 Greenhouse 공고가 작업물로 판단이 바뀌면 요건별 변화를 알린다. 붙여넣은 공고는 알림이 없다."""
+    def test_work_added_alerts_both_sources_once(self):
+        """#111·S08: 직접 등록과 Greenhouse 공고 모두 작업물로 판단이 바뀌면 알린다."""
         import threading
         from types import SimpleNamespace
 
@@ -230,8 +230,15 @@ class WatchTest(unittest.TestCase):
         result = service.reassess("second", "A", works, added, after_event=self.watch.reassessed)
         self.assertEqual(result[KEY].decision, Decision.ACTION)
         self.assertEqual(result["manual-job"].decision, Decision.ACTION)
-        [alert] = self.watch.alerts("second", "A")
-        self.assertEqual((alert["posting_id"], alert["cause"], alert["version"]), (KEY, "work", 2))
+        alerts = {a["posting_id"]: a for a in self.watch.alerts("second", "A")}
+        self.assertEqual(set(alerts), {KEY, "manual-job"})
+        alert, direct = alerts[KEY], alerts["manual-job"]
+        self.assertEqual((alert["cause"], alert["version"]), ("work", 2))
+        self.assertEqual((direct["cause"], direct["version"]), ("work", 1))
+        self.assertEqual(direct["decision"], "ACTION")
+        self.assertEqual(direct["changes"]["decision_before"], "HOLD")
+        self.assertEqual(direct["changes"]["coverage"], alert["changes"]["coverage"])
+        self.assertEqual(test_db.count("greenhouse_watches"), 1)
         [row] = alert["changes"]["requirements"]
         self.assertEqual((row["requirement_id"], row["text"], row["before"]), ("survey", "설문 분석", "unverified"))
         self.assertIn(row["after"], ("confirmed", "partial"))
@@ -241,11 +248,53 @@ class WatchTest(unittest.TestCase):
         self.assertEqual([c["url"] for c in row["commits"]], ["https://github.com/org/team/commit/" + "a" * 40])
         # 같은 사건을 다시 기록해도 하나다. 다른 세션·사용자에게는 보이지 않는다
         graph = Orchestrator(self.agents, self.watch.outbox, self.watch.saver)
-        state = graph.state("second", "A", KEY)
-        self.watch.reassessed(state["event"], {}, state, state["response"])
-        self.assertEqual(len(self.watch.alerts("second", "A")), 1)
+        for key in (KEY, "manual-job"):
+            state = graph.state("second", "A", key)
+            self.watch.reassessed(state["event"], {}, state, state["response"])
+        self.assertEqual(len(self.watch.alerts("second", "A")), 2)
         self.assertEqual(self.watch.alerts("first", "A"), [])
-        self.assertEqual(test_db.count("greenhouse_alerts"), 1)
+        self.assertEqual(self.watch.alerts("second", "B"), [])
+        self.assertFalse(self.watch.read("first", "A", direct["id"]))
+        self.assertFalse(self.watch.read("second", "B", direct["id"]))
+        self.assertTrue(self.watch.read("second", "A", direct["id"]))
+        with test_db.POOL.connection() as conn:
+            conn.execute("delete from greenhouse_watches")
+        [remaining] = self.watch.alerts("second", "A")
+        self.assertEqual(remaining["id"], direct["id"])
+        self.assertIsNotNone(remaining["read_at"])
+        with test_db.POOL.connection() as conn:
+            conn.execute("delete from sessions where session_id='second'")
+        self.assertEqual(test_db.count("greenhouse_alerts"), 0)
+
+    def test_manual_coverage_change_while_held_respects_expiry_and_source(self):
+        from contracts import AgentResponse, Event, EventType, Posting, RequirementMatch
+
+        now = datetime.now(timezone.utc)
+        match = RequirementMatch(requirement_id="survey", status="unverified")
+        response = AgentResponse(run_id="run", event_id="work-1", decision=Decision.HOLD,
+                                 reason="추가 근거 필요", ask_user="분석을 직접 맡은 기록이 있나요?")
+
+        def notify(key, deadline=None):
+            event = Event(event_id=response.event_id, type=EventType.EVIDENCE_ADDED, session_id="first",
+                          user_id="A", posting_id=key, posting_version=1, evidence_ids=["own"],
+                          evidence_hash="abc", received_at=now)
+            job = Posting(posting_id=key, version=1, company="c", position="p", raw_text="설문 분석",
+                          deadline=deadline, requirements=[Requirement(requirement_id="survey",
+                                                                       text="설문 분석", level="required")])
+            before = dict(done_posting=job, decision=Decision.HOLD, matches=[match])
+            after = dict(before, matches=[RequirementMatch(requirement_id="survey", status="partial",
+                                                            evidence_ids=["own"])])
+            self.watch.reassessed(event, before, after, response)
+
+        notify(KEY)  # 구독하지 않은 Greenhouse 공고에는 직접 등록 예외를 적용하지 않는다
+        notify("closed", now - timedelta(seconds=1))
+        notify("open")
+        with test_db.POOL.connection() as conn:
+            conn.execute("update sessions set expires_at=now() where session_id='first'")
+        notify("expired")
+        [alert] = self.watch.alerts("first", "A")
+        self.assertEqual((alert["posting_id"], alert["decision"]), ("open", "HOLD"))
+        self.assertEqual(alert["changes"]["coverage"]["required"], {"before": 0, "after": 50})
 
     def test_expired_and_closed(self):
         self.save()
