@@ -1,12 +1,14 @@
 "use client";
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
+  House,
   ArrowUp,
   Bell,
   BookOpen,
   BriefcaseBusiness,
   ChevronDown,
   ChevronRight,
+  CircleCheck,
   CircleHelp,
   FileText,
   FolderOpen,
@@ -24,7 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
-import { Flight } from "../components/Flight";
+import { CareerHome } from "../components/CareerHome";
 import { openSession } from "../lib/api.mjs";
 import { Coverage } from "../components/Coverage";
 import { alertInfo } from "../lib/alerts.mjs";
@@ -84,7 +86,7 @@ function Dialog({ title, close, children }) {
   }, []);
   return (
     <dialog
-      ref={ref}
+      className="careerSheet" ref={ref}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
@@ -110,6 +112,9 @@ function Dialog({ title, close, children }) {
 const previewOnly = process.env.PROOFIT_PREVIEW_ONLY === "1";
 
 export default function Home() {
+  const [browsing, setBrowsing] = useState(false);
+  const [picks, setPicks] = useState([]);
+  const [alertId, setAlertId] = useState(null);
   const [side, setSide] = useState(false);
   const [mode, setMode] = useState("chat");
   const [drafts, setDrafts] = useState({});
@@ -152,9 +157,14 @@ export default function Home() {
   const [modeLabel, , placeholder] = modes[mode];
 
   function append(...messages) {
+    setBrowsing(false);
     setChat((old) => [...old, ...messages]);
   }
   function clear() {
+    setAccount(null);
+    setPicks([]);
+    setAlertId(null);
+    setBrowsing(false);
     setNotionLinks([]);
     remember("");
     setResumeOpen(false);
@@ -233,6 +243,23 @@ export default function Home() {
       window.removeEventListener("pageshow", restore);
     };
   }, []);
+  // 주기 수집으로 버전이 바뀐 경우에만 마감일과 공고 정보를 갱신한다.
+  useEffect(() => {
+    const versions = new Map(posts.map(p => [p.posting_id, p.version]));
+    if (!alerts.some(a => versions.get(a.posting_id) < a.version)) return;
+    let active = true;
+    api(user + "/postings").then(fresh => {
+      if (!active) return;
+      const updates = new Map(fresh.map(p => [p.posting_id, p]));
+      if (fresh.some(p => versions.get(p.posting_id) < p.version)) {
+        setPosts(old => old.map(p => {
+          const next = updates.get(p.posting_id);
+          return next?.version > p.version ? next : p;
+        }));
+      }
+    }).catch(() => {}); // 다음 알림 조회 때 재시도
+    return () => { active = false; };
+  }, [alerts, posts]);
   useEffect(() => {
     if (!checking) return;
     const n = runId.current;
@@ -315,6 +342,7 @@ export default function Home() {
   // target은 { evidence_id }, { repo }, { account: true } 중 하나다
   function disconnect(target) {
     return task("연결을 해제하는 중", async () => {
+      setPicks([]);
       const { withdrawn } = await api(works + "/disconnect", "POST", target);
       append({
         note: withdrawn.length
@@ -346,6 +374,7 @@ export default function Home() {
   function home() {
     fromDiscovery.current = false;
     pendingPosting.current = null;
+    setBrowsing(false);
     setChat([]);
     setResumeOpen(false);
     setDrafts({});
@@ -359,6 +388,7 @@ export default function Home() {
   function showRoadmap(question) {
     setSide(false);
     setPanel("");
+    setBrowsing(false);
     setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
   }
   function open(key) {
@@ -396,6 +426,7 @@ export default function Home() {
       ? old : [data.posting, ...old.filter((p) => p.posting_id !== id)]);
     setPanel("");
     setSide(false);
+    setBrowsing(false);
     setChat((old) => (keep ? withPosting(old, data) : [{ data }]));
   }
   function selectPosting(item, keep) {
@@ -521,6 +552,7 @@ export default function Home() {
         const company = fields.get("company").trim(),
           position = fields.get("position").trim();
         const data = await submitPosting(pendingPosting, { company, position, raw_text: value });
+        setBrowsing(false);
         setChat((old) => [
           ...old.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id),
           { mine: company + " · " + position + " 공고를 분석해 주세요." },
@@ -555,6 +587,7 @@ export default function Home() {
           }
         }
       }
+      setPicks([]);
       setPanel(mode === "portfolio" && fromDiscovery.current ? "discover" : "");
       fromDiscovery.current = false;
       setText("");
@@ -580,7 +613,7 @@ export default function Home() {
             : m,
         ),
       );
-      append({ note: statuses[result.status] || "최신 공고를 확인해 주세요." });
+      append({ approved: result.status === "approved", note: statuses[result.status] || "최신 공고를 확인해 주세요." });
     });
   }
   function close() {
@@ -623,6 +656,27 @@ export default function Home() {
     });
   }
 
+  const dashboard = !chat.length || browsing;
+  const selectedAlert = alerts.find(a => a.id === alertId);
+  const blocked = !!busy || !online || previewOnly;
+  function goHome() {
+    setBrowsing(true);
+    setSide(false);
+    document.querySelector(".shell main")?.scrollTo(0, 0);
+  }
+  function focusChat() {
+    setBrowsing(false);
+    setSide(false);
+    input.current?.focus();
+  }
+  function inspect(alert) {
+    setAlertId(alert.id);
+    open("changes");
+  }
+  function openUpdate(item) {
+    if (!item.id) return selectPosting(item);
+    return task("공고를 확인하고 있어요.", () => view(item.posting_id, item.read_at ? null : item.id));
+  }
   const recent = posts.slice(0, 5);
   const nav = (key) => {
     const [name, Icon] = sections[key];
@@ -644,6 +698,8 @@ export default function Home() {
             <PanelLeft />
           </button>
         </div>
+        <button className="homeNav" aria-current={dashboard ? "page" : undefined} onClick={goHome} disabled={!!busy}><House/> 홈</button>
+        {browsing && !!chat.length && <button className="homeNav" onClick={focusChat}><MessageSquareText/> 대화 이어보기</button>}
         <button className="new" onClick={home} disabled={!!busy}>
           <SquarePen />새 대화
           <Plus />
@@ -692,8 +748,10 @@ export default function Home() {
             <Menu />
           </button>
           <div className="mainTitle">
-            <span>Proofit</span> 커리어 코치
+            <span>Proofit</span> {dashboard ? "홈" : "커리어 코치"}
           </div>
+          <button className="findJob" aria-label="공고 찾기 열기" disabled={blocked} onClick={() => open("jobs")}><Search/><span>공고 검색</span></button>
+
           <button className="account" disabled={!!busy} onClick={() => open("account")}>
             {account?.label ? "내 계정" : "로그인"}
           </button>
@@ -707,23 +765,11 @@ export default function Home() {
             {count > 0 && <b>{count}</b>}
           </button>
         </header>
-        <div className={chat.length ? "stage active" : "stage"}>
-          {!chat.length ? (
-            <div className="welcome">
-              <Flight />
-              <h1>
-                오늘은 어떤 <em>준비</em>를 해볼까요?
-              </h1>
-              <p>
-                {previewOnly ? (
-                  <>화면 미리보기 중이에요. <span>입력한 내용은 전송되거나 저장되지 않아요.</span></>
-                ) : (
-                  <>채용 공고와 내 경험을 비교하고, <span>다음에 할 일을 함께 찾아봐요.</span></>
-                )}
-              </p>
-            </div>
-          ) : (
-            <div className="thread" aria-live="polite">
+        <div className={dashboard ? "stage landing" : "stage active"}>
+          {dashboard && <CareerHome posts={posts} alerts={alerts} account={account} picks={picks}
+            open={open} select={openUpdate} inspect={inspect} disabled={blocked} preview={previewOnly} online={online} />}
+          {!!chat.length && (
+            <div className="thread" hidden={dashboard} aria-live="polite">
               {chat.map((m, i) =>
                 m.resume ? (
                   <ResumeReviewResult key={i} review={m.resume}
@@ -747,7 +793,9 @@ export default function Home() {
                   </Fragment>
                 ) : (
                   <Fragment key={i}>
-                    <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>{m.mine || m.note}</div>
+                    <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>
+                      {m.approved && <CircleCheck className="approvedMark" aria-hidden="true"/>}{m.mine || m.note}
+                    </div>
                     {m.jump && <button className="plain" disabled={!!busy} onClick={() => open(m.jump)}>{sections[m.jump][0]} 열기</button>}
                     {m.interview && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview}
                       disabled={!online || previewOnly || !!busy} />}
@@ -767,6 +815,7 @@ export default function Home() {
             </div>
           )}
           <div className="composeWrap">
+            {dashboard && checking && <p className="pending" role="status">새 작업물로 공고를 다시 검토하고 있어요.</p>}
             {!panel && (
               <>
                 {pending}
@@ -826,16 +875,28 @@ export default function Home() {
           </div>
         </div>
         <footer>Proofit은 지원 준비를 도와드려요. 실제 지원은 직접 진행해 주세요.</footer>
+        <nav className="mobileNav" aria-label="주요 메뉴">
+          <button disabled={!!busy} aria-current={dashboard ? "page" : undefined} onClick={goHome}><House/>홈</button>
+          <button disabled={blocked} onClick={() => open("jobs")}><Compass/>공고</button>
+          <button disabled={blocked} aria-current={!dashboard ? "page" : undefined} onClick={focusChat}><MessageSquareText/>AI 채팅</button>
+          <button disabled={blocked} onClick={() => open("library")}><FolderOpen/>커리어</button>
+          <button disabled={blocked} onClick={() => open("alerts")}><Bell/>소식 {count || ""}</button>
+        </nav>
       </main>
       {panel && (
         <Dialog
           title={
             (panel === "account" || panel === "loginFailed" ? (account?.label ? "내 계정" : "Proofit 로그인") : null) ||
-            sections[panel]?.[0] ||
+            (panel === "changes" && "변경 근거") || sections[panel]?.[0] ||
             modeLabel
           }
           close={close}
         >
+          {panel === "changes" && (selectedAlert ? <>
+            <h3>{selectedAlert.company} · {selectedAlert.position}</h3>
+            <AlertChanges alert={selectedAlert}/>
+            <button className="primary" disabled={blocked} onClick={() => openUpdate(selectedAlert)}>최신 공고와 판단 확인</button>
+          </> : <p>새 소식에서 최신 내용을 확인해 주세요.</p>)}
           {(panel === "account" || panel === "loginFailed") && (
             <div className="accountSheet">
               {panel === "loginFailed" && <p role="alert">로그인을 완료하지 못했어요. 같은 브라우저에서 다시 시도해 주세요.</p>}
@@ -958,7 +1019,7 @@ export default function Home() {
             </form>
           )}
           {panel === "discover" && (
-            <Discovery busy={!!busy} save={selectPosting} portfolio={() => choose("portfolio")} browse={() => open("jobs")} />
+            <Discovery onResults={setPicks} busy={!!busy} save={selectPosting} portfolio={() => choose("portfolio")} browse={() => open("jobs")} />
           )}
           {panel === "guide" && (
             <>
