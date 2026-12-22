@@ -11,6 +11,11 @@ export function homeRows(posts, alerts) {
   }).sort((a, b) => (b.alert?.id ?? 0) - (a.alert?.id ?? 0));
 }
 
+// 홈을 보는 동안 재평가가 끝났을 때의 안내
+export function reviewNotice(count) {
+  return count ? `지금 연결된 작업물로 공고 ${count}개를 다시 검토했어요.` : "지금 연결된 작업물로 다시 검토할 공고가 없어요.";
+}
+
 export function weekOf(now) {
   const monday = now.getDate() - (now.getDay() + 6) % 7;
   return Array.from({ length: 7 }, (_, n) =>

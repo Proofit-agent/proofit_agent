@@ -28,6 +28,7 @@ import {
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { CareerHome } from "../components/CareerHome";
 import { openSession } from "../lib/api.mjs";
+import { reviewNotice } from "../lib/home.mjs";
 import { Coverage } from "../components/Coverage";
 import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
@@ -115,6 +116,8 @@ export default function Home() {
   const [browsing, setBrowsing] = useState(false);
   const [picks, setPicks] = useState([]);
   const [alertId, setAlertId] = useState(null);
+  const [reviewed, setReviewed] = useState(null); // 홈을 보는 동안 다시 검토를 마친 공고 수
+  const onHome = useRef(true);
   const [side, setSide] = useState(false);
   const [mode, setMode] = useState("chat");
   const [drafts, setDrafts] = useState({});
@@ -157,6 +160,7 @@ export default function Home() {
   const [modeLabel, , placeholder] = modes[mode];
 
   function append(...messages) {
+    setReviewed(null);
     setBrowsing(false);
     setChat((old) => [...old, ...messages]);
   }
@@ -164,6 +168,7 @@ export default function Home() {
     setAccount(null);
     setPicks([]);
     setAlertId(null);
+    setReviewed(null);
     setBrowsing(false);
     setNotionLinks([]);
     remember("");
@@ -262,6 +267,7 @@ export default function Home() {
   }, [alerts, posts]);
   useEffect(() => {
     if (!checking) return;
+    setReviewed(null);
     const n = runId.current;
     let timer;
     let lost = 0;
@@ -279,12 +285,18 @@ export default function Home() {
         setChecking(false);
         setRetry(state.failed);
         if (ids.length) void syncAlerts();
-        if (results.length)
-          append(
-            { note: "지금 연결된 작업물로 공고를 다시 검토했어요." },
-            ...results.map((data) => ({ data })),
-          );
-        else if (!state.failed) append({ note: "지금 연결된 작업물로 다시 검토할 공고가 없어요." });
+        const messages = results.length
+          ? [{ note: "지금 연결된 작업물로 공고를 다시 검토했어요." }, ...results.map((data) => ({ data }))]
+          : state.failed ? [] : [{ note: reviewNotice(0) }];
+        if (!messages.length) return;
+        // 홈을 보고 있으면 채팅으로 옮기지 않고 홈에서 알린다. 결과는 대화에 남겨 두고 사용자가 열게 한다
+        if (onHome.current) {
+          if (results.length) {
+            setBrowsing(true);
+            setChat((old) => [...old, ...messages]);
+          }
+          setReviewed(results.length);
+        } else append(...messages);
       } catch (error) {
         if (n !== runId.current) return;
         // Vercel에서는 상태 조회가 남은 재평가를 이어서 돌린다. 함수 시간 한도에 걸린 응답(502~504)은
@@ -303,7 +315,7 @@ export default function Home() {
   useEffect(() => {
     if (chat.at(-1)?.resume) resumeAnchor.current?.scrollIntoView({ block: "start" });
     else bottom.current?.scrollIntoView({ block: "end" });
-  }, [chat, checking]);
+  }, [chat, checking, browsing]);
 
   async function task(label, fn) {
     if (busy || previewOnly) return;
@@ -657,6 +669,7 @@ export default function Home() {
   }
 
   const dashboard = !chat.length || browsing;
+  onHome.current = dashboard;
   const selectedAlert = alerts.find(a => a.id === alertId);
   const blocked = !!busy || !online || previewOnly;
   function goHome() {
@@ -665,6 +678,7 @@ export default function Home() {
     document.querySelector(".shell main")?.scrollTo(0, 0);
   }
   function focusChat() {
+    setReviewed(null);
     setBrowsing(false);
     setSide(false);
     input.current?.focus();
@@ -816,6 +830,8 @@ export default function Home() {
           )}
           <div className="composeWrap">
             {dashboard && checking && <p className="pending" role="status">새 작업물로 공고를 다시 검토하고 있어요.</p>}
+            {dashboard && !checking && reviewed !== null && <p className="pending reviewed" role="status">{reviewNotice(reviewed)}
+              {reviewed > 0 && <button className="plain" disabled={!!busy} onClick={focusChat}>결과 보기</button>}</p>}
             {!panel && (
               <>
                 {pending}

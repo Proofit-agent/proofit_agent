@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deadlines, homeRows, weekOf } from "../src/lib/home.mjs";
+import { deadlines, homeRows, reviewNotice, weekOf } from "../src/lib/home.mjs";
 
 test("같은 공고의 최신 알림만 해당 버전에 표시한다", () => {
   const a = { posting_id: "a", version: 2 };
@@ -11,6 +11,11 @@ test("같은 공고의 최신 알림만 해당 버전에 표시한다", () => {
   assert.deepEqual(rows, [{post:a, alert:update}, {post:b, alert:null}]);
   assert.deepEqual(posts, [b, a]);
   assert.deepEqual(homeRows([], [update]), []);
+});
+
+test("재평가 결과가 있을 때와 없을 때 안내가 다르다", () => {
+  assert.match(reviewNotice(2), /공고 2개를 다시 검토했어요/);
+  assert.match(reviewNotice(0), /다시 검토할 공고가 없어요/);
 });
 
 test("이번 주는 연도가 달라져도 월요일부터 일요일까지다", () => {
