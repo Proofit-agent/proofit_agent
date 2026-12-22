@@ -1,0 +1,3436 @@
+{
+ "source": {
+  "code_commit": "e91254878960ffb81b47e12e611cbd475512d125",
+  "changed_files": [],
+  "created_at": "2026-12-22T02:40:57+00:00",
+  "langsmith_project": "proofit",
+  "fit_search_model": "gpt-6-luna",
+  "review_model": "gpt-6-luna"
+ },
+ "posting": "learning-agent-junior-v2.md",
+ "requirements": [
+  {
+   "requirement_id": "python",
+   "text": "Python으로 기능이나 서비스를 구현한 경험",
+   "level": "required"
+  },
+  {
+   "requirement_id": "genai-project",
+   "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+   "level": "required"
+  },
+  {
+   "requirement_id": "backend-basics",
+   "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+   "level": "required"
+  },
+  {
+   "requirement_id": "edu-interest",
+   "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+   "level": "required"
+  },
+  {
+   "requirement_id": "llm-eval",
+   "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+   "level": "required"
+  },
+  {
+   "requirement_id": "project-docs",
+   "text": "이력서, 프로젝트 자료 (필수)",
+   "level": "required"
+  },
+  {
+   "requirement_id": "fastapi",
+   "text": "FastAPI 서버 개발 경험",
+   "level": "preferred"
+  },
+  {
+   "requirement_id": "agent-framework",
+   "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+   "level": "preferred"
+  },
+  {
+   "requirement_id": "rag-components",
+   "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+   "level": "preferred"
+  },
+  {
+   "requirement_id": "docker-deploy",
+   "text": "Docker 또는 클라우드 배포 경험",
+   "level": "preferred"
+  },
+  {
+   "requirement_id": "edu-ai-project",
+   "text": "교육 또는 AI 관련 프로젝트 경험",
+   "level": "preferred"
+  }
+ ],
+ "runs": [
+  {
+   "event": "run-1",
+   "user": "A",
+   "fit_search_id": "01a29b9d-9a82-7076-8371-c88602872f69",
+   "step_fit_id": "01a29b9d-9a82-7076-8371-c88602872f69",
+   "proposed": {
+    "python": "confirmed",
+    "genai-project": "partial",
+    "backend-basics": "partial",
+    "edu-interest": "partial",
+    "llm-eval": "confirmed",
+    "project-docs": "unverified",
+    "fastapi": "confirmed",
+    "agent-framework": "unverified",
+    "rag-components": "partial",
+    "docker-deploy": "partial",
+    "edu-ai-project": "confirmed"
+   },
+   "tasks": {
+    "python": [],
+    "genai-project": [],
+    "backend-basics": [],
+    "edu-interest": [],
+    "llm-eval": [],
+    "project-docs": [],
+    "fastapi": [],
+    "agent-framework": [],
+    "rag-components": [],
+    "docker-deploy": [],
+    "edu-ai-project": []
+   },
+   "given": {
+    "python": [
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ],
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ],
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def decode_access_token(token: str) -> TokenClaims:"
+     ]
+    ],
+    "edu-interest": [
+     [
+      "SELF-MAJOR",
+      "교육공학 전공"
+     ],
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "feat: P1 일반 인증 및 관리자 권한 구현"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ]
+   },
+   "review": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11,
+    14,
+    15,
+    16,
+    18,
+    19,
+    20,
+    21,
+    22,
+    25,
+    26
+   ],
+   "matches": [
+    {
+     "requirement_id": "python",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH",
+      "RAG-CHUNK"
+     ],
+     "note": "Python 함수 구현이 커밋에 직접 나타납니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "genai-project",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CALC"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "backend-basics",
+     "status": "partial",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "API와 백엔드 인증 구조를 구현한 근거는 있으나 데이터베이스 관련 작업은 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-interest",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "llm-eval",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-DEVSET",
+      "RAG-CALC",
+      "RAG-COST"
+     ],
+     "note": "자동 채점용 평가 문항, 테스트 실행 결과와 회귀 평가 기록이 확인됩니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "project-docs",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "이력서나 프로젝트 자료를 작성·제출했다는 근거를 확인하지 못했습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "fastapi",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "agent-framework",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LangGraph, LangChain 등 에이전트 프레임워크를 사용한 줄은 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "rag-components",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CHUNK",
+      "RAG-TABLE"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "docker-deploy",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-DEPLOY",
+      "EDU-DEPLOY"
+     ],
+     "note": "클라우드 배포 스크립트와 Docker 운영 설정 변경은 확인되지만 실제 배포·운영을 완료했다는 근거는 부족합니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-ai-project",
+     "status": "confirmed",
+     "evidence_ids": [
+      "EDU-NOTICE",
+      "RAG-CHUNK"
+     ],
+     "note": "교육생 평가 시스템 기능과 RAG 관련 AI 프로젝트 작업이 각각 확인됩니다.",
+     "documented_ids": []
+    }
+   ],
+   "quotes": {
+    "python": [
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ],
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def decode_access_token(token: str) -> TokenClaims:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ]
+   },
+   "trace_id": "01a29b9d-9a82-7076-8371-c88602872f69",
+   "seconds": 55.2,
+   "calls": [
+    {
+     "model": "gpt-6-luna",
+     "input": 3852,
+     "output": 15,
+     "seconds": 2.9,
+     "cost": 4.629e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4632,
+     "output": 260,
+     "seconds": 2.9,
+     "cost": 0.00017659000000000002
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7729,
+     "output": 309,
+     "seconds": 3.4,
+     "cost": 0.0005882149999999999
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 9386,
+     "output": 475,
+     "seconds": 3.7,
+     "cost": 0.000522185
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 12282,
+     "output": 3607,
+     "seconds": 17.2,
+     "cost": 0.0022596300000000003
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 1785,
+     "output": 2694,
+     "seconds": 16.2,
+     "cost": 0.00157005
+    }
+   ]
+  },
+  {
+   "event": "run-2",
+   "user": "A",
+   "fit_search_id": "01a29b9d-9a83-7127-9a5b-97ca2efe3aa4",
+   "step_fit_id": "01a29b9d-9a83-7127-9a5b-97ca2efe3aa4",
+   "proposed": {
+    "python": "confirmed",
+    "genai-project": "partial",
+    "backend-basics": "partial",
+    "edu-interest": "partial",
+    "llm-eval": "confirmed",
+    "project-docs": "unverified",
+    "fastapi": "confirmed",
+    "agent-framework": "unverified",
+    "rag-components": "partial",
+    "docker-deploy": "partial",
+    "edu-ai-project": "confirmed"
+   },
+   "tasks": {
+    "python": [],
+    "genai-project": [],
+    "backend-basics": [],
+    "edu-interest": [],
+    "llm-eval": [],
+    "project-docs": [],
+    "fastapi": [],
+    "agent-framework": [],
+    "rag-components": [],
+    "docker-deploy": [],
+    "edu-ai-project": []
+   },
+   "given": {
+    "python": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def decode_access_token(token: str) -> TokenClaims:"
+     ]
+    ],
+    "edu-interest": [
+     [
+      "SELF-MAJOR",
+      "교육공학 전공"
+     ],
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-DEVSET",
+      "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "feat: P1 일반 인증 및 관리자 권한 구현"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ]
+   },
+   "review": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    10,
+    11,
+    12,
+    13,
+    15,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    24,
+    26
+   ],
+   "matches": [
+    {
+     "requirement_id": "python",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "genai-project",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CHUNK",
+      "RAG-TABLE"
+     ],
+     "note": "RAG 프로젝트의 자료 청킹·표 처리 작업은 확인되지만, LLM 모델 호출이나 답변 생성 구현은 근거에 직접 나타나지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "backend-basics",
+     "status": "partial",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "API 라우트와 인증 로직 구현은 확인되지만, 데이터베이스 사용 근거는 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-interest",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "llm-eval",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-DEVSET",
+      "RAG-CALC",
+      "RAG-COST"
+     ],
+     "note": "평가 문항 자동 채점 데이터, 회귀 평가, pytest 검증을 구축·실행한 기록이 확인됩니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "project-docs",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "이력서나 제출용 프로젝트 자료를 작성했다는 근거를 확인하지 못했습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "fastapi",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "agent-framework",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LangGraph, LangChain 등 에이전트 프레임워크를 사용한 근거를 확인하지 못했습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "rag-components",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CHUNK",
+      "RAG-TABLE"
+     ],
+     "note": "RAG 자료 청킹과 표 처리 작업은 확인되지만, 벡터 DB와 재정렬을 직접 구현한 근거는 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "docker-deploy",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-DEPLOY",
+      "EDU-DEPLOY"
+     ],
+     "note": "클라우드 VM 배포 스크립트와 Docker 환경 설정은 확인되지만, 이를 실제 배포·운영했다는 근거는 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-ai-project",
+     "status": "confirmed",
+     "evidence_ids": [
+      "EDU-NOTICE",
+      "RAG-CHUNK"
+     ],
+     "note": "교육생 평가 시스템 기능을 구현한 교육 프로젝트와 RAG 관련 AI 프로젝트 작업이 각각 확인됩니다.",
+     "documented_ids": []
+    }
+   ],
+   "quotes": {
+    "python": [
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def decode_access_token(token: str) -> TokenClaims:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-DEVSET",
+      "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ]
+   },
+   "trace_id": "01a29b9d-9a83-7127-9a5b-97ca2efe3aa4",
+   "seconds": 49.2,
+   "calls": [
+    {
+     "model": "gpt-6-luna",
+     "input": 3852,
+     "output": 15,
+     "seconds": 2.8,
+     "cost": 8.677e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4632,
+     "output": 254,
+     "seconds": 2.9,
+     "cost": 0.00017359
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7575,
+     "output": 338,
+     "seconds": 3.0,
+     "cost": 0.0005834649999999999
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 9261,
+     "output": 460,
+     "seconds": 4.2,
+     "cost": 0.00051677
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 12377,
+     "output": 342,
+     "seconds": 3.9,
+     "cost": 0.00065338
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 13351,
+     "output": 3084,
+     "seconds": 14.5,
+     "cost": 0.00178779
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 1717,
+     "output": 1425,
+     "seconds": 8.7,
+     "cost": 0.0009270499999999999
+    }
+   ]
+  },
+  {
+   "event": "run-3",
+   "user": "A",
+   "fit_search_id": "01a29b9d-9a83-7127-9a5b-97cb4788d3df",
+   "step_fit_id": "01a29b9d-9a83-7127-9a5b-97cb4788d3df",
+   "proposed": {
+    "python": "confirmed",
+    "genai-project": "partial",
+    "backend-basics": "partial",
+    "edu-interest": "unverified",
+    "llm-eval": "confirmed",
+    "project-docs": "unverified",
+    "fastapi": "confirmed",
+    "agent-framework": "unverified",
+    "rag-components": "partial",
+    "docker-deploy": "partial",
+    "edu-ai-project": "confirmed"
+   },
+   "tasks": {
+    "python": [],
+    "genai-project": [],
+    "backend-basics": [],
+    "edu-interest": [],
+    "llm-eval": [],
+    "project-docs": [],
+    "fastapi": [],
+    "agent-framework": [],
+    "rag-components": [],
+    "docker-deploy": [],
+    "edu-ai-project": []
+   },
+   "given": {
+    "python": [
+     [
+      "MOA-AUTH",
+      "feat: P1 일반 인증 및 관리자 권한 구현"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ],
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "RAG-LOG",
+      "feat: /agent/invoke 요청별 서버 기록(logs/agent.jsonl)과 요약 명령"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-DEVSET",
+      "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def decode_access_token(token: str) -> TokenClaims:"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ]
+   },
+   "review": [
+    1,
+    2,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    13,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    25
+   ],
+   "matches": [
+    {
+     "requirement_id": "python",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "genai-project",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 3개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "backend-basics",
+     "status": "partial",
+     "evidence_ids": [
+      "MOA-AUTH",
+      "RAG-LOG"
+     ],
+     "note": "API 라우트와 서버 기능 구현은 확인되지만 데이터베이스를 다룬 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-interest",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "교육 관련 전공과 프로젝트 근거는 있으나 교육·학습 문제를 AI로 해결하려는 관심을 직접 보여 주는 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "llm-eval",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-DEVSET",
+      "RAG-CALC"
+     ],
+     "note": "자동 채점용 평가 문항과 채점 결과, pytest 검증을 구축한 근거가 있다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "project-docs",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "이력서나 제출용 프로젝트 자료를 작성했다는 근거가 확인되지 않는다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "fastapi",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "agent-framework",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LangGraph, LangChain 등 에이전트 프레임워크를 활용한 근거가 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "rag-components",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CHUNK",
+      "RAG-TABLE",
+      "RAG-COST"
+     ],
+     "note": "RAG 자료 전처리와 하이브리드 검색 설정은 확인되지만 벡터 DB와 재정렬 구현 근거는 확인되지 않는다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "docker-deploy",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-DEPLOY",
+      "EDU-DEPLOY"
+     ],
+     "note": "클라우드 배포 스크립트와 Docker 운영 환경 설정은 확인되지만 실제 배포·운영을 수행했다는 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-ai-project",
+     "status": "confirmed",
+     "evidence_ids": [
+      "EDU-NOTICE"
+     ],
+     "note": "교육생 평가 시스템에 튜터 공지 포털과 대시보드 기능을 구현한 교육 프로젝트 근거가 있다.",
+     "documented_ids": []
+    }
+   ],
+   "quotes": {
+    "python": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "genai-project": [],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "RAG-LOG",
+      "feat: /agent/invoke 요청별 서버 기록(logs/agent.jsonl)과 요약 명령"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-DEVSET",
+      "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ]
+   },
+   "trace_id": "01a29b9d-9a83-7127-9a5b-97cb4788d3df",
+   "seconds": 46.6,
+   "calls": [
+    {
+     "model": "gpt-6-luna",
+     "input": 3852,
+     "output": 15,
+     "seconds": 2.8,
+     "cost": 8.677e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4632,
+     "output": 285,
+     "seconds": 2.6,
+     "cost": 0.00027878999999999995
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 6265,
+     "output": 311,
+     "seconds": 3.8,
+     "cost": 0.000406215
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7282,
+     "output": 315,
+     "seconds": 3.2,
+     "cost": 0.000347545
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 9993,
+     "output": 3310,
+     "seconds": 16.7,
+     "cost": 0.002066965
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 1685,
+     "output": 1759,
+     "seconds": 10.0,
+     "cost": 0.00109005
+    }
+   ]
+  },
+  {
+   "event": "run-4",
+   "user": "A",
+   "fit_search_id": "01a29b9d-9a84-749f-8340-cfa6456415e6",
+   "step_fit_id": "01a29b9d-9a84-749f-8340-cfa6456415e6",
+   "proposed": {
+    "python": "confirmed",
+    "genai-project": "partial",
+    "backend-basics": "partial",
+    "edu-interest": "unverified",
+    "llm-eval": "confirmed",
+    "project-docs": "unverified",
+    "fastapi": "confirmed",
+    "agent-framework": "unverified",
+    "rag-components": "partial",
+    "docker-deploy": "partial",
+    "edu-ai-project": "confirmed"
+   },
+   "tasks": {
+    "python": [],
+    "genai-project": [],
+    "backend-basics": [],
+    "edu-interest": [],
+    "llm-eval": [],
+    "project-docs": [],
+    "fastapi": [],
+    "agent-framework": [],
+    "rag-components": [],
+    "docker-deploy": [],
+    "edu-ai-project": []
+   },
+   "given": {
+    "python": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-HOLD",
+      "- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로"
+     ],
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-DEVSET",
+      "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "feat: P1 일반 인증 및 관리자 권한 구현"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ],
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ]
+   },
+   "review": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    14,
+    16,
+    18,
+    19,
+    20,
+    21,
+    22,
+    24,
+    25
+   ],
+   "matches": [
+    {
+     "requirement_id": "python",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-CHUNK",
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "genai-project",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-HOLD",
+      "RAG-CALC",
+      "RAG-CHUNK"
+     ],
+     "note": "생성 검증 및 RAG 전처리 작업은 보이지만, 모델 호출이나 답 생성 자체를 구현한 줄은 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "backend-basics",
+     "status": "partial",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "API 라우팅과 백엔드 인증 처리는 확인되지만 데이터베이스를 다룬 근거는 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-interest",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "교육공학 전공 기록은 있으나 교육·학습 문제를 AI로 해결하려는 관심을 직접 밝히거나 실행한 근거는 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "llm-eval",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-DEVSET",
+      "RAG-COST",
+      "RAG-CALC"
+     ],
+     "note": "자동 채점용 평가 문항과 반복 회귀 평가, 테스트 결과가 확인됩니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "project-docs",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "이력서나 프로젝트 자료가 있다는 근거를 확인하지 못했습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "fastapi",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "agent-framework",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LangGraph, LangChain 등 에이전트 프레임워크를 사용한 근거는 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "rag-components",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CHUNK",
+      "RAG-COST"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "docker-deploy",
+     "status": "partial",
+     "evidence_ids": [
+      "EDU-DEPLOY",
+      "RAG-DEPLOY"
+     ],
+     "note": "Docker 설정 수정과 클라우드 배포 스크립트 작성은 확인되지만 실제 배포·운영을 수행했다는 근거는 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-ai-project",
+     "status": "confirmed",
+     "evidence_ids": [
+      "EDU-NOTICE"
+     ],
+     "note": "튜터 공지 포털과 대시보드 기능을 추가한 교육 관련 프로젝트 작업이 확인됩니다.",
+     "documented_ids": []
+    }
+   ],
+   "quotes": {
+    "python": [
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-HOLD",
+      "- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로"
+     ],
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-DEVSET",
+      "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ],
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ]
+   },
+   "trace_id": "01a29b9d-9a84-749f-8340-cfa6456415e6",
+   "seconds": 60.7,
+   "calls": [
+    {
+     "model": "gpt-6-luna",
+     "input": 3852,
+     "output": 15,
+     "seconds": 3.2,
+     "cost": 4.629e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4632,
+     "output": 179,
+     "seconds": 2.4,
+     "cost": 0.00013609
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7223,
+     "output": 351,
+     "seconds": 3.8,
+     "cost": 0.0005459649999999999
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 8845,
+     "output": 208,
+     "seconds": 2.5,
+     "cost": 0.00037925
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 11575,
+     "output": 525,
+     "seconds": 4.5,
+     "cost": 0.00069247
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 13448,
+     "output": 275,
+     "seconds": 3.3,
+     "cost": 0.000487645
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 15799,
+     "output": 3839,
+     "seconds": 18.5,
+     "cost": 0.002348125
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 1802,
+     "output": 2226,
+     "seconds": 13.7,
+     "cost": 0.001338175
+    }
+   ]
+  },
+  {
+   "event": "run-5",
+   "user": "A",
+   "fit_search_id": "01a29b9e-508c-732f-a077-bceafd75783f",
+   "step_fit_id": "01a29b9e-508c-732f-a077-bceafd75783f",
+   "proposed": {
+    "python": "confirmed",
+    "genai-project": "partial",
+    "backend-basics": "partial",
+    "edu-interest": "unverified",
+    "llm-eval": "confirmed",
+    "project-docs": "unverified",
+    "fastapi": "confirmed",
+    "agent-framework": "unverified",
+    "rag-components": "partial",
+    "docker-deploy": "partial",
+    "edu-ai-project": "confirmed"
+   },
+   "tasks": {
+    "python": [],
+    "genai-project": [],
+    "backend-basics": [],
+    "edu-interest": [],
+    "llm-eval": [],
+    "project-docs": [],
+    "fastapi": [],
+    "agent-framework": [],
+    "rag-components": [],
+    "docker-deploy": [],
+    "edu-ai-project": []
+   },
+   "given": {
+    "python": [
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-HOLD",
+      "- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로"
+     ],
+     [
+      "RAG-CALC",
+      "def _calculation_conditions_are_consistent(claim: str, question, cited_texts: list[str]) -> bool:"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def decode_access_token(token: str) -> TokenClaims:"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ]
+   },
+   "review": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    7,
+    8,
+    10,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    23
+   ],
+   "matches": [
+    {
+     "requirement_id": "python",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-CHUNK"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "genai-project",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-HOLD",
+      "RAG-CALC"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "backend-basics",
+     "status": "partial",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "API 엔드포인트와 백엔드 인증 로직은 확인되지만 데이터베이스를 다룬 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-interest",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "교육 관련 전공 기록은 있으나 교육·학습 문제를 AI로 해결하려는 관심을 직접 보여 주는 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "llm-eval",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-DEVSET",
+      "RAG-COST",
+      "RAG-CALC"
+     ],
+     "note": "자동 채점용 평가 문항과 회귀 평가, 테스트 추가 및 실행 결과가 확인된다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "project-docs",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "이력서나 프로젝트 자료를 작성한 근거를 확인하지 못했다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "fastapi",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "agent-framework",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LangGraph, LangChain 등 에이전트 프레임워크를 사용한 근거를 확인하지 못했다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "rag-components",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-COST"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "docker-deploy",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-DEPLOY",
+      "EDU-DEPLOY"
+     ],
+     "note": "클라우드 VM 배포 스크립트와 Docker 환경 설정은 확인되지만 실제 배포·운영을 완료했다는 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-ai-project",
+     "status": "confirmed",
+     "evidence_ids": [
+      "EDU-NOTICE"
+     ],
+     "note": "교육생 평가 시스템에 튜터 공지 기능을 구현한 교육 관련 프로젝트 근거가 확인된다.",
+     "documented_ids": []
+    }
+   ],
+   "quotes": {
+    "python": [
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-HOLD",
+      "- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로"
+     ],
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ]
+   },
+   "trace_id": "01a29b9e-508c-732f-a077-bceafd75783f",
+   "seconds": 83.5,
+   "calls": [
+    {
+     "model": "gpt-6-luna",
+     "input": 3852,
+     "output": 15,
+     "seconds": 1.4,
+     "cost": 4.629e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4632,
+     "output": 28,
+     "seconds": 2.4,
+     "cost": 6.0589999999999994e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4895,
+     "output": 32,
+     "seconds": 2.0,
+     "cost": 9.546500000000001e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 5155,
+     "output": 38,
+     "seconds": 2.0,
+     "cost": 0.00010072
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 5411,
+     "output": 29,
+     "seconds": 1.8,
+     "cost": 9.832e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 5614,
+     "output": 32,
+     "seconds": 3.9,
+     "cost": 9.5755e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 5926,
+     "output": 30,
+     "seconds": 1.8,
+     "cost": 0.00011041
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 6217,
+     "output": 30,
+     "seconds": 1.7,
+     "cost": 0.000110905
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 6496,
+     "output": 30,
+     "seconds": 2.2,
+     "cost": 0.000112315
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 6749,
+     "output": 25,
+     "seconds": 2.1,
+     "cost": 0.000109355
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 6886,
+     "output": 24,
+     "seconds": 2.0,
+     "cost": 9.6885e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 6997,
+     "output": 24,
+     "seconds": 2.3,
+     "cost": 9.500499999999999e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7171,
+     "output": 25,
+     "seconds": 2.0,
+     "cost": 0.00010449
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7318,
+     "output": 25,
+     "seconds": 1.9,
+     "cost": 0.000102855
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7455,
+     "output": 24,
+     "seconds": 2.0,
+     "cost": 0.000102575
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7628,
+     "output": 24,
+     "seconds": 2.2,
+     "cost": 0.000108445
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7786,
+     "output": 25,
+     "seconds": 2.9,
+     "cost": 0.0001088
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7899,
+     "output": 24,
+     "seconds": 2.2,
+     "cost": 0.000104255
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 8041,
+     "output": 25,
+     "seconds": 2.0,
+     "cost": 0.00010951
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 8165,
+     "output": 25,
+     "seconds": 2.0,
+     "cost": 0.00010868
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 8273,
+     "output": 24,
+     "seconds": 2.1,
+     "cost": 0.00010742
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 8376,
+     "output": 23,
+     "seconds": 2.1,
+     "cost": 0.000107375
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 8438,
+     "output": 392,
+     "seconds": 3.6,
+     "cost": 0.00028777999999999996
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 10175,
+     "output": 3547,
+     "seconds": 17.7,
+     "cost": 0.002075275
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 1610,
+     "output": 1611,
+     "seconds": 10.8,
+     "cost": 0.001006675
+    }
+   ]
+  },
+  {
+   "event": "run-6",
+   "user": "A",
+   "fit_search_id": "01a29b9e-5a84-772c-b473-443c7db819c6",
+   "step_fit_id": "01a29b9e-5a84-772c-b473-443c7db819c6",
+   "proposed": {
+    "python": "confirmed",
+    "genai-project": "partial",
+    "backend-basics": "partial",
+    "edu-interest": "unverified",
+    "llm-eval": "confirmed",
+    "project-docs": "unverified",
+    "fastapi": "confirmed",
+    "agent-framework": "unverified",
+    "rag-components": "partial",
+    "docker-deploy": "partial",
+    "edu-ai-project": "confirmed"
+   },
+   "tasks": {
+    "python": [],
+    "genai-project": [],
+    "backend-basics": [],
+    "edu-interest": [],
+    "llm-eval": [],
+    "project-docs": [],
+    "fastapi": [],
+    "agent-framework": [],
+    "rag-components": [],
+    "docker-deploy": [],
+    "edu-ai-project": []
+   },
+   "given": {
+    "python": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ],
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-HOLD",
+      "- 검색·LLM 호출 장애(500)와 시간 초과(504)는 그대로"
+     ],
+     [
+      "RAG-LOG",
+      "feat: /agent/invoke 요청별 서버 기록(logs/agent.jsonl)과 요약 명령"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ],
+     [
+      "RAG-COST",
+      "기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1."
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ],
+     [
+      "EDU-NOTICE",
+      "def active_notices():"
+     ],
+     [
+      "EDU-NOTICE",
+      "def save_notice(*, form, actor):"
+     ]
+    ]
+   },
+   "review": [
+    1,
+    2,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    13,
+    14,
+    15,
+    17,
+    18,
+    19,
+    20,
+    26
+   ],
+   "matches": [
+    {
+     "requirement_id": "python",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH",
+      "RAG-CHUNK"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "genai-project",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "원문에서 요건의 일을 보여 주는 인용을 확인하지 못했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "backend-basics",
+     "status": "partial",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "API와 백엔드 인증 기능은 확인되지만 데이터베이스를 다룬 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-interest",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "교육공학 전공 기록은 있으나 교육·학습 문제를 AI로 해결하려는 관심을 직접 보여 주는 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "llm-eval",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-DEVSET",
+      "RAG-COST",
+      "RAG-CALC"
+     ],
+     "note": "자동 채점용 평가 문항과 반복 회귀 측정, pytest 검증 결과가 모두 확인된다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "project-docs",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "이력서나 프로젝트 자료를 작성했다는 근거를 찾지 못했다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "fastapi",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "agent-framework",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LangGraph, LangChain 등 에이전트 프레임워크를 사용한 근거가 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "rag-components",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CHUNK"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "docker-deploy",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-DEPLOY",
+      "EDU-DEPLOY"
+     ],
+     "note": "VM 배포 스크립트와 Docker 운영 설정은 작성했지만 실제 배포·운영을 확인할 근거는 없다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-ai-project",
+     "status": "confirmed",
+     "evidence_ids": [
+      "EDU-NOTICE"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    }
+   ],
+   "quotes": {
+    "python": [
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ],
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ],
+     [
+      "RAG-COST",
+      "기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1."
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ]
+   },
+   "trace_id": "01a29b9e-5a84-772c-b473-443c7db819c6",
+   "seconds": 40.7,
+   "calls": [
+    {
+     "model": "gpt-6-luna",
+     "input": 3852,
+     "output": 15,
+     "seconds": 1.3,
+     "cost": 4.629e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4632,
+     "output": 239,
+     "seconds": 2.6,
+     "cost": 0.00016609
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7490,
+     "output": 340,
+     "seconds": 3.1,
+     "cost": 0.0005738399999999999
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 9178,
+     "output": 262,
+     "seconds": 3.0,
+     "cost": 0.00041717
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 9924,
+     "output": 1048,
+     "seconds": 6.9,
+     "cost": 0.0007093
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 12200,
+     "output": 2558,
+     "seconds": 12.3,
+     "cost": 0.00166301
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 1782,
+     "output": 1562,
+     "seconds": 9.1,
+     "cost": 0.0010036749999999999
+    }
+   ]
+  },
+  {
+   "event": "run-7",
+   "user": "A",
+   "fit_search_id": "01a29b9e-71f8-72b3-a7c0-627bfec64e95",
+   "step_fit_id": "01a29b9e-71f8-72b3-a7c0-627bfec64e95",
+   "proposed": {
+    "python": "confirmed",
+    "genai-project": "unverified",
+    "backend-basics": "partial",
+    "edu-interest": "partial",
+    "llm-eval": "confirmed",
+    "project-docs": "unverified",
+    "fastapi": "confirmed",
+    "agent-framework": "unverified",
+    "rag-components": "partial",
+    "docker-deploy": "partial",
+    "edu-ai-project": "confirmed"
+   },
+   "tasks": {
+    "python": [],
+    "genai-project": [],
+    "backend-basics": [],
+    "edu-interest": [],
+    "llm-eval": [],
+    "project-docs": [],
+    "fastapi": [],
+    "agent-framework": [],
+    "rag-components": [],
+    "docker-deploy": [],
+    "edu-ai-project": []
+   },
+   "given": {
+    "python": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ],
+     [
+      "MOA-AUTH",
+      "def decode_access_token(token: str) -> TokenClaims:"
+     ]
+    ],
+    "edu-interest": [
+     [
+      "SELF-MAJOR",
+      "교육공학 전공"
+     ],
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ],
+     [
+      "EDU-NOTICE",
+      "def save_notice(*, form, actor):"
+     ]
+    ]
+   },
+   "review": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    19,
+    22
+   ],
+   "matches": [
+    {
+     "requirement_id": "python",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-CHUNK"
+     ],
+     "note": "Python 코드로 청킹 기능을 구현한 커밋이 확인됩니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "genai-project",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LLM 호출 장애 처리와 에이전트 API 기록은 확인되지만, 모델 호출이나 답 생성 기능을 직접 구현한 줄은 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "backend-basics",
+     "status": "partial",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "API 라우트와 백엔드 인증 로직은 확인되지만 데이터베이스를 다룬 근거는 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-interest",
+     "status": "self_reported",
+     "evidence_ids": [
+      "SELF-MAJOR"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": [
+      "SELF-MAJOR"
+     ]
+    },
+    {
+     "requirement_id": "llm-eval",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-DEVSET",
+      "RAG-CALC"
+     ],
+     "note": "평가 문항의 자동 채점용 정답 요소를 추가하고 계산 검증 및 전체 자동 테스트를 수행한 근거가 있습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "project-docs",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "이력서나 제출용 프로젝트 자료가 있다는 근거를 확인하지 못했습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "fastapi",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "agent-framework",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LangGraph, LangChain 등 에이전트 프레임워크 사용 근거가 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "rag-components",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CHUNK",
+      "RAG-COST"
+     ],
+     "note": "청킹과 하이브리드 검색 설정은 확인되지만 벡터 DB와 재정렬 구현 근거는 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "docker-deploy",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-DEPLOY",
+      "EDU-DEPLOY"
+     ],
+     "note": "클라우드 배포 스크립트와 Docker 환경 설정은 확인되지만 실제 배포·운영을 완료했다는 근거는 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-ai-project",
+     "status": "confirmed",
+     "evidence_ids": [
+      "EDU-NOTICE"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    }
+   ],
+   "quotes": {
+    "python": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ],
+     [
+      "MOA-AUTH",
+      "def decode_access_token(token: str) -> TokenClaims:"
+     ]
+    ],
+    "edu-interest": [
+     [
+      "SELF-MAJOR",
+      "교육공학 전공"
+     ]
+    ],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "router = APIRouter(prefix=\"/auth\", tags=[\"auth\"])"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "EDU-NOTICE",
+      "feat(notices): 튜터 공지 포털과 대시보드 공지 바를 추가한다"
+     ]
+    ]
+   },
+   "trace_id": "01a29b9e-71f8-72b3-a7c0-627bfec64e95",
+   "seconds": 42.8,
+   "calls": [
+    {
+     "model": "gpt-6-luna",
+     "input": 3852,
+     "output": 15,
+     "seconds": 1.3,
+     "cost": 4.629e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4632,
+     "output": 285,
+     "seconds": 2.6,
+     "cost": 0.00018909
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 6265,
+     "output": 359,
+     "seconds": 3.2,
+     "cost": 0.00024242000000000003
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 9167,
+     "output": 324,
+     "seconds": 3.2,
+     "cost": 0.0005876700000000001
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 10197,
+     "output": 1015,
+     "seconds": 7.3,
+     "cost": 0.0007281900000000001
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 12636,
+     "output": 3009,
+     "seconds": 15.3,
+     "cost": 0.001911615
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 1519,
+     "output": 1079,
+     "seconds": 7.3,
+     "cost": 0.0007293
+    }
+   ]
+  },
+  {
+   "event": "run-8",
+   "user": "A",
+   "fit_search_id": "01a29b9e-87bf-77cb-b1b4-8ffed748679c",
+   "step_fit_id": "01a29b9e-87bf-77cb-b1b4-8ffed748679c",
+   "proposed": {
+    "python": "confirmed",
+    "genai-project": "partial",
+    "backend-basics": "partial",
+    "edu-interest": "unverified",
+    "llm-eval": "confirmed",
+    "project-docs": "unverified",
+    "fastapi": "confirmed",
+    "agent-framework": "unverified",
+    "rag-components": "partial",
+    "docker-deploy": "partial",
+    "edu-ai-project": "confirmed"
+   },
+   "tasks": {
+    "python": [],
+    "genai-project": [],
+    "backend-basics": [],
+    "edu-interest": [],
+    "llm-eval": [],
+    "project-docs": [],
+    "fastapi": [],
+    "agent-framework": [],
+    "rag-components": [],
+    "docker-deploy": [],
+    "edu-ai-project": []
+   },
+   "given": {
+    "python": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ],
+     [
+      "RAG-CALC",
+      "def _calculation_conditions_are_consistent(claim: str, question, cited_texts: list[str]) -> bool:"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "feat: P1 일반 인증 및 관리자 권한 구현"
+     ],
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-DEVSET",
+      "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
+     ],
+     [
+      "RAG-COST",
+      "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+     ],
+     [
+      "RAG-COST",
+      "기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1."
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "feat: P1 일반 인증 및 관리자 권한 구현"
+     ],
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ]
+   },
+   "review": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    13,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "matches": [
+    {
+     "requirement_id": "python",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-CHUNK"
+     ],
+     "note": "원문에서 확인한 인용 1개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "genai-project",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CALC",
+      "RAG-CHUNK"
+     ],
+     "note": "생성 답변 검증과 RAG 전처리 작업은 확인되지만, 모델 호출이나 답 생성 핵심 구현을 직접 보여 주는 줄은 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "backend-basics",
+     "status": "partial",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "인증 API와 백엔드 토큰 처리는 확인되지만 데이터베이스를 다룬 근거는 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-interest",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "교육공학 전공 기록은 있으나 교육·학습 문제를 AI로 해결하려는 관심을 직접 보여 주는 근거는 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "llm-eval",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-DEVSET",
+      "RAG-CALC"
+     ],
+     "note": "원문에서 확인한 인용 3개로 판단했다. 확인하지 못한 인용 2개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "project-docs",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "제출용 이력서나 프로젝트 자료를 확인할 수 있는 기록이 검색되지 않았습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "fastapi",
+     "status": "confirmed",
+     "evidence_ids": [
+      "MOA-AUTH"
+     ],
+     "note": "원문에서 확인한 인용 2개로 판단했다. 확인하지 못한 인용 1개는 뺐다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "agent-framework",
+     "status": "unverified",
+     "evidence_ids": [],
+     "note": "LangGraph, LangChain 등 에이전트 프레임워크를 사용한 근거가 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "rag-components",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-CHUNK",
+      "RAG-TABLE",
+      "RAG-COST"
+     ],
+     "note": "문서 청킹과 검색 설정은 확인되지만 벡터 DB 및 재정렬 구현 근거는 확인되지 않습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "docker-deploy",
+     "status": "partial",
+     "evidence_ids": [
+      "RAG-DEPLOY",
+      "EDU-DEPLOY"
+     ],
+     "note": "클라우드 배포 스크립트와 Docker 운영 설정 수정은 확인되지만 실제 배포·운영을 완료한 근거는 없습니다.",
+     "documented_ids": []
+    },
+    {
+     "requirement_id": "edu-ai-project",
+     "status": "confirmed",
+     "evidence_ids": [
+      "RAG-CALC",
+      "RAG-CHUNK"
+     ],
+     "note": "생성 결과 검증과 RAG 문서 처리 등 AI 관련 프로젝트 작업은 확인되지만 교육 분야 프로젝트 근거는 없습니다.",
+     "documented_ids": []
+    }
+   ],
+   "quotes": {
+    "python": [
+     [
+      "RAG-CHUNK",
+      "def split_long(lines: list[dict]) -> list[list[dict]]:"
+     ]
+    ],
+    "genai-project": [
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ],
+     [
+      "RAG-CALC",
+      "def _calculation_conditions_are_consistent(claim: str, question, cited_texts: list[str]) -> bool:"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ],
+    "backend-basics": [
+     [
+      "MOA-AUTH",
+      "feat: P1 일반 인증 및 관리자 권한 구현"
+     ],
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ],
+     [
+      "MOA-AUTH",
+      "def create_access_token(user_id: UUID) -> AccessToken:"
+     ]
+    ],
+    "edu-interest": [],
+    "llm-eval": [
+     [
+      "RAG-DEVSET",
+      "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+     ],
+     [
+      "RAG-DEVSET",
+      "- 8문항 모두 정답 청크 원문으로 채점하면 1.0, 정보 부족형 DEV-09·10은 key_facts 없음"
+     ],
+     [
+      "RAG-CALC",
+      "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+     ]
+    ],
+    "project-docs": [],
+    "fastapi": [
+     [
+      "MOA-AUTH",
+      "from fastapi import APIRouter, Depends, Response"
+     ],
+     [
+      "MOA-AUTH",
+      "@router.post(\"/login\", response_model=TokenResponse)"
+     ]
+    ],
+    "agent-framework": [],
+    "rag-components": [
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ],
+     [
+      "RAG-TABLE",
+      "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+     ],
+     [
+      "RAG-COST",
+      "AGENT_RETRIEVAL_CONFIG = \"B_hybrid\""
+     ]
+    ],
+    "docker-deploy": [
+     [
+      "RAG-DEPLOY",
+      "feat: 오라클 VM 설치·배포 스크립트와 systemd 템플릿 추가"
+     ],
+     [
+      "EDU-DEPLOY",
+      "fix(deploy): 프로필 사진 업로드용 media 디렉터리를 영구 볼륨에 연결한다"
+     ],
+     [
+      "EDU-DEPLOY",
+      "RUN mkdir -p /app/media && chown app:app /app/media"
+     ]
+    ],
+    "edu-ai-project": [
+     [
+      "RAG-CALC",
+      "fix(generation): 계산 검증에 단위·조건 확인 추가 (#129 리뷰 반례 4종)"
+     ],
+     [
+      "RAG-CHUNK",
+      "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+     ]
+    ]
+   },
+   "trace_id": "01a29b9e-87bf-77cb-b1b4-8ffed748679c",
+   "seconds": 64.4,
+   "calls": [
+    {
+     "model": "gpt-6-luna",
+     "input": 3852,
+     "output": 15,
+     "seconds": 4.9,
+     "cost": 4.629e-05
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 4632,
+     "output": 177,
+     "seconds": 2.5,
+     "cost": 0.00013509
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 7178,
+     "output": 222,
+     "seconds": 2.7,
+     "cost": 0.00047584
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 8254,
+     "output": 157,
+     "seconds": 2.5,
+     "cost": 0.00028505
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 8907,
+     "output": 388,
+     "seconds": 3.4,
+     "cost": 0.000358435
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 11947,
+     "output": 712,
+     "seconds": 5.2,
+     "cost": 0.00082534
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 13439,
+     "output": 125,
+     "seconds": 2.8,
+     "cost": 0.00036874
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 13602,
+     "output": 1583,
+     "seconds": 9.3,
+     "cost": 0.0009465350000000001
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 17277,
+     "output": 2816,
+     "seconds": 13.6,
+     "cost": 0.002003665
+    },
+    {
+     "model": "gpt-6-luna",
+     "input": 1785,
+     "output": 2114,
+     "seconds": 13.1,
+     "cost": 0.00128005
+    }
+   ]
+  }
+ ],
+ "failed": []
+}
