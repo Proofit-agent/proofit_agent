@@ -26,16 +26,19 @@ import {
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
+import { Coverage } from "../components/Coverage";
 import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
 import { DeepInterview } from "../components/DeepInterview";
+import { PortfolioReview } from "../components/PortfolioReview";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
-import { MAX_CHARS, interviewRequest, outgoing, withSource } from "../lib/chat.mjs";
+import { MAX_CHARS, roadmapRequest, interviewRequest, outgoing, withPosting, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
+import { Roadmap } from "../components/Roadmap";
 import { Discovery } from "../components/Discovery";
 
 import { Library, Importer, JobFilters } from "../components/Career";
@@ -49,6 +52,7 @@ const modes = {
   github: ["GitHub", GitBranch, "공개 GitHub 저장소·커밋 주소나 프로필 주소(github.com/계정)를 입력하세요."],
 };
 const sections = {
+  roadmap: ["성장 로드맵", GitBranch],
   discover: ["맞춤 공고", Compass],
   jobs: ["공고 찾기", Search],
   saved: ["저장한 공고", BookOpen],
@@ -64,7 +68,7 @@ const sections = {
 const groups = [
   ["채용 공고", ["jobs", "discover", "saved", "job"]],
   ["내 커리어", ["library", "manage"]],
-  ["지원 준비", ["review", "outbox"]],
+  ["지원 준비", ["roadmap", "review", "outbox"]],
 ];
 const limits = { chat: MAX_CHARS, til: 20000, portfolio: 30000, github: 500 };
 // 대화가 고른 행동을 실행할 입력 모드
@@ -132,6 +136,7 @@ export default function Home() {
   const [notionLinks, setNotionLinks] = useState([]);
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
+  const [watching, setWatching] = useState(null); // 새 커밋을 자동 확인 중인 GitHub 계정
   // false: 닫힘, true: 공고도 붙여넣는 진단, 공고 객체: 저장 공고 상세에서 연 진단(#113)
   const [resumeOpen, setResumeOpen] = useState(false);
   const resumeSaved = typeof resumeOpen === "object" ? resumeOpen : null;
@@ -249,10 +254,10 @@ export default function Home() {
         if (ids.length) void syncAlerts();
         if (results.length)
           append(
-            { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
+            { note: "지금 연결된 작업물로 공고를 다시 검토했어요." },
             ...results.map((data) => ({ data })),
           );
-        else if (!state.failed) append({ note: "지금 다시 검토할 보류 공고가 없어요." });
+        else if (!state.failed) append({ note: "지금 연결된 작업물로 다시 검토할 공고가 없어요." });
       } catch (error) {
         if (n !== runId.current) return;
         // Vercel에서는 상태 조회가 남은 재평가를 이어서 돌린다. 함수 시간 한도에 걸린 응답(502~504)은
@@ -289,6 +294,43 @@ export default function Home() {
       setBusy("");
     }
   }
+  async function loadLibrary() {
+    const [list, doc, watch] = await Promise.all([
+      api(works),
+      api(works + "/portfolio"),
+      api(works + "/github/watch").catch(() => null), // 확인하지 못해도 자료 목록은 보여준다
+    ]);
+    // S08: 같은 근거는 카드 한 장만 보인다
+    const cards = uniqueWorks(list);
+    setItems(doc ? [doc, ...cards] : cards);
+    setWatching(watch?.login || null);
+  }
+  function stopWatching() {
+    return task("자동 확인을 끄는 중", async () => {
+      await api(works + "/github/watch", "DELETE");
+      setWatching(null);
+      append({ note: "GitHub 자동 확인을 껐어요. 이미 연결한 작업물은 그대로예요." });
+    });
+  }
+  // target은 { evidence_id }, { repo }, { account: true } 중 하나다
+  function disconnect(target) {
+    return task("연결을 해제하는 중", async () => {
+      const { withdrawn } = await api(works + "/disconnect", "POST", target);
+      append({
+        note: withdrawn.length
+          ? `작업물 연결을 해제하고, 이 작업물을 쓴 공고 ${withdrawn.length}개의 결과를 거뒀어요.`
+          : "작업물 연결을 해제했어요.",
+      });
+      setRetry(false);
+      setChecking(true);
+      await loadLibrary();
+      // 대화에 남은 이전 결과에서 승인 버튼과 해제한 원문을 없앤다
+      const fresh = await Promise.all(withdrawn.map((id) => api(conversation(id))));
+      const latest = new Map(fresh.map((data) => [data.posting?.posting_id, data]));
+      setChat((old) => old.map((m) => (latest.has(m.data?.posting?.posting_id)
+        ? { ...m, data: latest.get(m.data.posting.posting_id) } : m)));
+    });
+  }
   function choose(id) {
     const key = ["web", "file"].includes(id) ? "til" : id;
     if (key === "til") setDrafts(old => ({...old, til: ""}));
@@ -314,7 +356,13 @@ export default function Home() {
     setProblem("");
     input.current?.focus();
   }
+  function showRoadmap(question) {
+    setSide(false);
+    setPanel("");
+    setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
+  }
   function open(key) {
+    if (key === "roadmap") return showRoadmap("저장한 공고로 성장 로드맵 보여줘");
     if (key === "job") return choose("job");
     if (key === "review") {
       setSide(false);
@@ -334,31 +382,29 @@ export default function Home() {
     if (key === "jobs") task("공고를 불러오는 중", async () => setItems(await api(user + "/greenhouse")));
     if (key === "outbox") task("지원함 확인 중", async () => setItems(await api("/outbox")));
     if (key === "library")
-      task("작업물 확인 중", async () => {
-        const [list, doc] = await Promise.all([api(works), api(works + "/portfolio")]);
-        // S08: 같은 근거는 카드 한 장만 보인다
-        const cards = uniqueWorks(list);
-        setItems(doc ? [doc, ...cards] : cards);
-      });
+      task("작업물 확인 중", loadLibrary);
   }
-  async function view(id, alertId) {
+  // keep: 로드맵과 만든 계획이 남도록 대화를 지우지 않고 공고를 덧붙인다
+  async function view(id, alertId, keep) {
     const data = await api(conversation(id));
     if (alertId) {
       await api(user + "/alerts/" + alertId + "/read", "PUT");
       await syncAlerts();
     }
-    setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== id)]);
+    // 덧붙일 때 목록이 그대로면 바꾸지 않는다. 바꾸면 로드맵을 다시 불러온다
+    setPosts((old) => keep && old.some((p) => p.posting_id === id && p.version === data.posting.version)
+      ? old : [data.posting, ...old.filter((p) => p.posting_id !== id)]);
     setPanel("");
     setSide(false);
-    setChat([{ data }]);
+    setChat((old) => (keep ? withPosting(old, data) : [{ data }]));
   }
-  function selectPosting(item) {
+  function selectPosting(item, keep) {
     task("공고를 확인하고 있어요.", async () => {
       if (["jobs", "discover"].includes(panel) && !item.saved) {
         await api(user + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
         setPosts(await api(user + "/postings"));
       }
-      await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null);
+      await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null, keep);
     });
   }
   function interviewNote(posting, note) {
@@ -382,6 +428,11 @@ export default function Home() {
     setProblem("");
     if (mode === "chat") {
       const value = text.trim();
+      if (roadmapRequest(value)) {
+        setText("");
+        showRoadmap(value);
+        return;
+      }
       if (interviewRequest(value)) {
         setText("");
         const posting = chat.findLast((m) => m.data?.posting)?.data.posting;
@@ -519,7 +570,7 @@ export default function Home() {
       try {
         result = await api(path + "/approval", "POST", approvalBody(data.approval, approve));
       } catch (e) {
-        if (e.status === 409) await view(data.posting.posting_id);
+        if (e.status === 409) await view(data.posting.posting_id, null, chat.some((m) => m.roadmap));
         throw e;
       }
       setChat((old) =>
@@ -677,6 +728,9 @@ export default function Home() {
                 m.resume ? (
                   <ResumeReviewResult key={i} review={m.resume}
                     anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
+                ) : m.roadmap ? (
+                  <Roadmap key="roadmap" checking={checking} posts={posts} disabled={!online || !!busy || previewOnly}
+                    onSource={(source) => selectPosting(source, true)} onAdd={() => open("library")} onJobs={() => open("jobs")} />
                 ) : m.data ? (
                   <Fragment key={i}>
                     <Result data={m.data} online={!!online && !previewOnly} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
@@ -685,6 +739,10 @@ export default function Home() {
                         onClick={() => { setResumeOpen(m.data.posting); setPanel("review"); }}>
                         <FileText aria-hidden="true" /> 이 공고로 이력서 진단
                       </button>
+                    )}
+                    {m.data.posting && (
+                      <PortfolioReview key={m.data.posting.posting_id + ":" + m.data.posting.version}
+                        posting={m.data.posting} disabled={!online || previewOnly || !!busy} />
                     )}
                   </Fragment>
                 ) : (
@@ -936,7 +994,8 @@ export default function Home() {
               </button>
             </>
           )}
-          {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy} />}
+          {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy}
+            login={watching} disconnect={disconnect} stopWatching={stopWatching} />}
           {panel === "jobs" && <JobFilters jobs={items} query={filter} search={setFilter} selected={selected} change={change} />}
           {panel === "saved" && <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색"
             value={filter} onChange={e => setFilter(e.target.value)} />}
@@ -957,7 +1016,7 @@ export default function Home() {
               )}
               {visible.map((i) =>
                 panel === "library" && i.proof ? (
-                  <ExperienceCard key={i.evidence_id} work={i} />
+                  <ExperienceCard key={i.evidence_id} work={i} busy={!!busy} disconnect={(work) => disconnect({ evidence_id: work.evidence_id })} />
                 ) : panel === "library" ? (
                   <details key={i.evidence_id}>
                     <summary>
@@ -1018,6 +1077,7 @@ function AlertChanges({ alert }) {
         {info.decision && <strong>{info.decision} · </strong>}
         {alert.reason}
       </p>
+      <Coverage values={alert.changes?.coverage} />
       {info.requirements.length > 0 && (
         <ul>
           {info.requirements.map((r) => (
@@ -1028,6 +1088,11 @@ function AlertChanges({ alert }) {
                 {r.postingChanged && " · 공고 문구가 바뀜"}
               </small>
               {r.note && <small className="note">{r.note}</small>}
+              {r.commits.map(c => (
+                <a key={c.url} href={c.url} target="_blank" rel="noopener noreferrer">
+                  커밋 원문 · {c.label} ↗
+                </a>
+              ))}
             </li>
           ))}
         </ul>

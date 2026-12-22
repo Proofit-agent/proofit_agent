@@ -51,6 +51,19 @@ export async function addAll(send, request, onStep = () => {}) {
   return total;
 }
 
+// 연결한 커밋을 저장소별로 센다. 근거 ID는 소문자 저장소@SHA다(#148)
+export function connectedRepos(items) {
+  const repos = new Map();
+  for (const item of items) {
+    if (item.kind !== "commit") continue;
+    const at = item.evidence_id.lastIndexOf("@");
+    if (at < 1) continue;
+    const repo = item.evidence_id.slice(0, at);
+    repos.set(repo, (repos.get(repo) || 0) + 1);
+  }
+  return [...repos].map(([repo, commits]) => ({ repo, commits }));
+}
+
 // 등록을 마친 뒤 대화에 남길 문장
 export function addedNote(total) {
   const n = total.evidence_ids.length;

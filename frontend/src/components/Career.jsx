@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, FileText, GitBranch, Link2, Plus, Upload } from "lucide-react";
 import { api, conversation, works } from "../lib/api.mjs";
+import { connectedRepos } from "../lib/github.mjs";
 import { category, facets, matching, notionLink } from "../lib/career.mjs";
 import "./career.css";
 
@@ -41,7 +42,43 @@ const sources = [
   ["portfolio", "제출용 포트폴리오", "추천과 문장 검토에 쓰는 대표 문서 1개", FileText],
 ];
 
-export function Library({ choose, items, busy, links, setLinks }) {
+function Disconnect({ label, note, busy, run }) {
+  const [asking, ask] = useState(false);
+  if (!asking) return <button type="button" className="plain" disabled={busy} onClick={() => ask(true)}>{label}</button>;
+  return <div role="group" aria-label={label + " 확인"}>
+    <p>{note}</p>
+    <div className="row">
+      <button type="button" className="plain" disabled={busy} onClick={() => { ask(false); run(); }}>해제하기</button>
+      <button type="button" className="plain" disabled={busy} onClick={() => ask(false)}>취소</button>
+    </div>
+  </div>;
+}
+
+const kept = "이미 모의 지원함에 저장한 문장은 남아요.";
+
+// 연결한 계정과 저장소(#148). 계정은 자동 확인을 등록한 프로필이다
+function Connected({ login, items, busy, disconnect, stopWatching }) {
+  const repos = connectedRepos(items);
+  if (!login && !repos.length) return null;
+  return <section aria-label="연결된 GitHub">
+    <h3>연결된 GitHub</h3>
+    {login && <div className="connected">
+      <strong>@{login}</strong> <small>새 커밋 자동 확인 중</small>
+      <div className="row">
+        <button type="button" className="plain" disabled={busy} onClick={stopWatching}>자동 확인 끄기</button>
+        <Disconnect label="계정 연결 해제" busy={busy} run={() => disconnect({ account: true })}
+          note={"자동 확인을 끄고 @" + login + " 계정의 커밋을 모두 해제해요. 이 커밋을 쓴 결과와 승인 대기도 거둬요. " + kept} />
+      </div>
+    </div>}
+    {repos.map(({ repo, commits }) => <div className="connected" key={repo}>
+      <strong>{repo}</strong> <small>커밋 {commits}개</small>
+      <Disconnect label="저장소 연결 해제" busy={busy} run={() => disconnect({ repo })}
+        note={"이 저장소의 커밋 " + commits + "개를 해제하고, 새 커밋도 자동으로 넣지 않아요. 이 커밋을 쓴 결과와 승인 대기도 거둬요. " + kept} />
+    </div>)}
+  </section>;
+}
+
+export function Library({ choose, items, busy, links, setLinks, login, disconnect, stopWatching }) {
   const [editing, edit] = useState(false);
   const [url, setUrl] = useState("");
   const link = notionLink(url);
@@ -76,6 +113,7 @@ export function Library({ choose, items, busy, links, setLinks }) {
         <button className="plain" onClick={() => setLinks(links.filter(v => v !== item))}>삭제</button>
       </div>)}
     </>}
+    {tab !== "제출용" && <Connected {...{ login, items, busy, disconnect, stopWatching }} />}
     <h3>분석용 자료 · {items.length}</h3>
   </section>;
 }

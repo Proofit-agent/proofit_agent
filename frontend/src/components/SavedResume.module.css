@@ -1,0 +1,20 @@
+.box {
+  min-width: 0;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.box legend { font-weight: 650; padding: 0 6px; }
+.box small { display: block; color: var(--muted); font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.actions button { padding: 8px 12px; background: #f3efff; color: #473190; border-radius: 10px; }
+.report { border-top: 1px solid var(--line); padding: 10px 0; }
+.report summary { cursor: pointer; display: block; }
+.report strong { display: block; color: var(--accent); }
+.report div { padding: 6px 0; }
+.report p { margin: 4px 0; }
+.report b[data-result="met"] { color: #087353; }
+.report b[data-result="unmet"] { color: #ab3232; }

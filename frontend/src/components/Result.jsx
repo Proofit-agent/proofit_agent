@@ -2,6 +2,8 @@ import { ChevronDown, Check, Sparkles } from "lucide-react";
 import { DeepInterview } from "./DeepInterview";
 import { reviewable, statuses } from "../lib/api.mjs";
 
+import { Coverage } from "./Coverage";
+
 export function Result({ data, onAnswer, busy, online }) {
   const { posting, response, approval } = data;
   const current = data.pack?.posting_version === posting?.version;
@@ -18,6 +20,7 @@ export function Result({ data, onAnswer, busy, online }) {
       <h2>
         {posting.company} · {posting.position}
       </h2>
+      <Coverage values={data.coverage} />
       <p>{response?.reason}</p>
       <DeepInterview key={JSON.stringify([posting.posting_id, posting.version])} posting={posting} disabled={!online || busy} />
       {response?.ask_user && <p className="ask">{response.ask_user}</p>}
