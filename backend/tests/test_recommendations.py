@@ -24,7 +24,7 @@ from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Prof
 from backend.app.services.recommendations import BatchStats, Filters, _Pick, _Picks, recommend, recommend_all
 from backend.app.tools.greenhouse import list_postings
 from backend.tests import test_db
-from backend.tests.test_fit_search import FakeModel, answer, evidence, full_answer, item, review
+from backend.tests.test_fit_search import FakeModel, answer, call, evidence, full_answer, item, review
 from backend.tests.test_github import commit
 from backend.tests.test_works import ME, REPO, github
 from contracts import Decision, MatchStatus, Posting, Requirement
@@ -121,6 +121,21 @@ class RecommendationTest(unittest.TestCase):
         dropped = []
         result, = self.run_for(dropped=dropped)
         self.assertEqual((result.portfolio_line, dropped), (LINE, [self.job.posting_id]))
+
+    def test_unanswered_review_drops_only_that_posting(self):
+        """#147 리뷰: 인용 검토가 다시 물어도 답을 빠뜨리면 그 공고만 빼고, 형식이 틀린 답은 모델 장애로 알린다."""
+        work = evidence("work", "설문 분석 결과를 집계했습니다.")
+        self.profiles.put("s", "a", Profile(evidence=[DOC, work], confirmed_author_ids=["me"]))
+        other = replace(self.source, job_id=43)
+        catalog = [(self.source, self.job), (other, self.job.model_copy(update={"posting_id": other.posting_id}))]
+        self.invoke.return_value = _Picks(items=[self.pick.model_copy(update={"posting_id": s.posting_id}) for s, _ in catalog])
+        found, silent = answer(item("survey", ("work", work.excerpt))), call("_Review", scopes=[], verdicts=[])
+        dropped = []
+        result = self.run_for(catalog=catalog, dropped=dropped,
+                              fit_llm=FakeModel(responses=[found, silent, silent, found, review(0)]))
+        self.assertEqual(([c.posting.posting_id for c in result], dropped), ([other.posting_id], [self.job.posting_id]))
+        with self.assertRaises(FitSearchError):
+            self.run_for(catalog=catalog, dropped=dropped, fit_llm=FakeModel(responses=[found, call("_Review", scopes="x")]))
 
     def test_repeat_pick_of_judged_posting_is_not_dropped(self):
         """같은 공고를 두 번 고르고 첫 판단이 SILENT여도 두 번째 답을 버린 답으로 세지 않는다(그래야 SILENT가 기록된다)."""

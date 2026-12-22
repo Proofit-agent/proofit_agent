@@ -92,7 +92,7 @@ class FitSearchError(AgentFailure):
 
 
 class MissingRequirementsError(FitSearchError):
-    """누락된 요건만 다시 물어도 답이 빠졌다. 모델 장애와 달리 공고별로 재시도한다."""
+    """빠진 요건이나 인용 검토만 다시 물어도 답이 빠졌다. 모델 장애와 달리 공고별로 재시도한다."""
 
 
 class ModelConfigError(RuntimeError):
@@ -383,7 +383,7 @@ def _reviewer(llm) -> Review:
                 raise FitSearchError("인용 확인 답이 비어 있음")
             read_review(answer, asks, lines, left, scopes, reviewed)
         if left := len(lines) - len(reviewed.grades) + len(asked - reviewed.incomplete.keys()):
-            raise FitSearchError(f"인용 확인에서 {left}개에 답하지 않음")
+            raise MissingRequirementsError(f"인용 확인에서 {left}개에 답하지 않음")
         return reviewed
 
     return review

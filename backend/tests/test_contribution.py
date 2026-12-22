@@ -8,7 +8,7 @@ import unittest
 from pydantic import ValidationError
 
 from backend.app.agents.contribution import Ask, Grade, Line, Reviewed, _Review, read_review, review_payload, settled, tasks_of
-from backend.app.agents.fit_search import NOT_COVERED, FitSearchError, _Answer, checked, find_support
+from backend.app.agents.fit_search import NOT_COVERED, FitSearchError, MissingRequirementsError, _Answer, checked, find_support
 from backend.tests.test_fit_search import FakeModel, answer, call, evidence, item
 from contracts import MatchStatus, Requirement
 
@@ -287,7 +287,7 @@ class ReviewCallTest(unittest.TestCase):
         for part in ({**full, "verdicts": full["verdicts"][:1]}, {**full, "scopes": []}):
             with self.subTest(part=list(map(len, part.values()))):
                 found, seen = self.run_review(part, part)
-                self.assertIsInstance(found, FitSearchError)
+                self.assertIsInstance(found, MissingRequirementsError)  # 추천에서는 이 공고만 빠진다
                 self.assertEqual(len(seen), 3)
 
 
