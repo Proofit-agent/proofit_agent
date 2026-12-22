@@ -91,6 +91,10 @@ class FitSearchError(AgentFailure):
     """모델이 정해진 횟수 안에 형식에 맞는 답을 주지 않았다. 총괄이 HOLD로 알리고 다시 보내게 한다."""
 
 
+class MissingRequirementsError(FitSearchError):
+    """누락된 요건만 다시 물어도 답이 빠졌다. 모델 장애와 달리 공고별로 재시도한다."""
+
+
 class ModelConfigError(RuntimeError):
     """LLM_PROVIDER나 키 설정이 잘못됐다. 다시 보내도 낫지 않아서 AgentFailure(HOLD)로 내지 않는다.
 
@@ -437,6 +441,23 @@ def _fit_models():
     return search, openai_llm()
 
 
+MISSED = "앞의 답에서 아래 요건이 빠졌다. 이미 읽은 근거를 쓰고 필요하면 더 찾아, 아래 요건만 하나도 빠뜨리지 말고 답한다.\n"
+
+
+def _ask(agent, messages: list) -> dict:
+    """에이전트를 한 번 돌린다. 답이 없거나 모델이 응답하지 않으면 FitSearchError다."""
+    try:
+        state = agent.invoke({"messages": messages}, config={"recursion_limit": RECURSION_LIMIT, "run_name": "fit_search"})
+    except GraphRecursionError as error:
+        raise FitSearchError(f"모델과 도구를 {RECURSION_LIMIT}번 오가도 답을 내지 않았다") from error
+    except TRANSIENT as error:
+        raise FitSearchError(f"근거 탐색 모델이 일시적으로 응답하지 않았다 ({type(error).__name__})") from error
+    if state.get("structured_response") is None:
+        # 빈 답을 모두 미확인으로 바꾸면 "자료가 부족하다"는 잘못된 HOLD가 된다
+        raise FitSearchError("구조화된 답이 비어 있음")
+    return state
+
+
 def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=None,
                  documents: list[Evidence] = (), embeddings: Embeddings | None = None) -> list[Support]:
     """요건마다 본인 근거의 인용 줄을 찾는다. evidence에는 본인이 작성했다고 확인된 근거만 넘긴다.
@@ -463,19 +484,21 @@ def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=
         embeddings = embeddings or default_embeddings()
     agent = create_deep_agent(llm, _tools(usable, docs, embeddings), system_prompt=INSTRUCTIONS,
                               response_format=_Answer, name="fit_search")
-    asked = json.dumps([{"requirement_id": r.requirement_id, "text": r.text, "level": r.level.value}
-                        for r in requirements], ensure_ascii=False)
-    try:
-        state = agent.invoke({"messages": [("user", f"<requirements>\n{asked}\n</requirements>")]},
-                             config={"recursion_limit": RECURSION_LIMIT, "run_name": "fit_search"})
-    except GraphRecursionError as error:
-        raise FitSearchError(f"모델과 도구를 {RECURSION_LIMIT}번 오가도 답을 내지 않았다") from error
-    except TRANSIENT as error:
-        raise FitSearchError(f"근거 탐색 모델이 일시적으로 응답하지 않았다 ({type(error).__name__})") from error
-    if (answer := state.get("structured_response")) is None:
-        # 빈 답을 모두 미확인으로 바꾸면 "자료가 부족하다"는 잘못된 HOLD가 된다
-        raise FitSearchError("구조화된 답이 비어 있음")
-    return checked(answer, requirements, usable, docs, _reviewer(reviewer))
+    # 모델이 형식은 맞지만 요건 일부만 담은 답을 내기도 한다. 빠진 요건을 미확인으로 두면 근거가 있어도 "자료가 부족하다"는
+    # 잘못된 HOLD가 되므로, 읽은 근거를 그대로 둔 채 빠진 요건만 한 번 더 묻고 그래도 빠지면 실패로 알린다(#152)
+    messages, found, missing = [], {}, requirements
+    for _ in range(2):
+        asked = json.dumps([{"requirement_id": r.requirement_id, "text": r.text, "level": r.level.value}
+                            for r in missing], ensure_ascii=False)
+        again = MISSED if messages else ""
+        state = _ask(agent, [*messages, ("user", f"{again}<requirements>\n{asked}\n</requirements>")])
+        wanted = {r.requirement_id for r in missing}
+        # 다시 물은 답이 이미 받은 요건까지 담아도 앞의 답을 바꾸지 않는다
+        found |= {i.requirement_id: i for i in state["structured_response"].requirements if i.requirement_id in wanted}
+        messages, missing = state["messages"], [r for r in requirements if r.requirement_id not in found]
+        if not missing:
+            return checked(_Answer(requirements=list(found.values())), requirements, usable, docs, _reviewer(reviewer))
+    raise MissingRequirementsError(f"요건 {len(requirements)}개 중 {len(missing)}개에 답하지 않음")
 
 
 # --- 예제로 실제 모델 확인 ---

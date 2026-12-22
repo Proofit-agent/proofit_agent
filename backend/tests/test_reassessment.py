@@ -470,11 +470,13 @@ class FitAgentTest(TestCase):
                                                           confirmed_author_ids=["author-01"]))
 
     def test_s08_model_found_commit_changes_hold_to_action(self):
-        from backend.tests.test_fit_search import APPROVE_ALL, FakeModel, answer, item
+        from backend.app.agents.fake import _posting
+        from backend.tests.test_fit_search import APPROVE_ALL, FakeModel, full_answer, item
 
         line = "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
-        model = FakeModel(responses=[answer(item("rag-pipeline", ("RAG-CHUNK", line), status="partial",
-                                                 documented=[("resume-1", "설명서를 제목 기준으로 청킹했다")])),
+        model = FakeModel(responses=[full_answer(_posting("edu-ai-service", 1).requirements,
+                                                 item("rag-pipeline", ("RAG-CHUNK", line), status="partial",
+                                                      documented=[("resume-1", "설명서를 제목 기준으로 청킹했다")])),
                                      APPROVE_ALL],
                           seen=[])
         app = Orchestrator(replace(FAKE_AGENTS, experience=experience_agent(self.profiles),
@@ -670,14 +672,16 @@ class DocumentOnlyFitAgentTest(TestCase):
         return self.app(practice_done).handle(example_event("v2", "A-docs", "learning-agent-junior", 2))
 
     def app(self, practice_done, posting=FAKE_AGENTS.posting):
-        from backend.tests.test_fit_search import APPROVE_ALL, FakeModel, answer, item
+        from backend.app.agents.fake import _posting
+        from backend.tests.test_fit_search import APPROVE_ALL, FakeModel, full_answer, item
 
         profiles = MemoryProfiles()
         profiles.put("session-1", "A-docs", Profile(
             evidence=self.items, confirmed_author_ids=self.user["confirmed_author_ids"],
             preparation=Preparation(practice_done=practice_done, document_done=self.user["document_done"])))
         line = next(i for i in self.items if i.evidence_id == "RAG-CALC").excerpt.splitlines()[0]
-        model = FakeModel(responses=[answer(item("llm-eval", ("RAG-CALC", line), status="partial")), APPROVE_ALL],
+        model = FakeModel(responses=[full_answer(_posting("learning-agent-junior", 2).requirements,
+                                                 item("llm-eval", ("RAG-CALC", line), status="partial")), APPROVE_ALL],
                           seen=[])
         # 테스트가 self.classify를 중간에 바꿀 수 있게 부를 때마다 읽는다
         return Orchestrator(replace(FAKE_AGENTS, posting=posting, experience=experience_agent(profiles),
