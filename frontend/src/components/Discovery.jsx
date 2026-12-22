@@ -33,7 +33,7 @@ function Candidate({ job, save, busy }) {
   );
 }
 
-export function Discovery({ portfolio, save, browse, busy }) {
+export function Discovery({ onResults, portfolio, save, browse, busy }) {
   const [data, setData] = useState(null);
   const [edit, setEdit] = useState(false);
   const [message, setMessage] = useState("");
@@ -45,12 +45,14 @@ export function Discovery({ portfolio, save, browse, busy }) {
       setLoading("추천 설정을 확인하고 있어요.");
       const state = await api(path, method, body);
       if (!active()) return;
+      onResults([]);
       setData(state);
       setEdit(!state.preferences);
       if (state.preferences && state.portfolio) {
         setLoading("희망 조건을 확인하고 포트폴리오를 공고 요건과 대조하고 있어요.");
         const results = await api(user + "/recommendations", "POST");
         if (active()) {
+          onResults(results.items || []);
           setData(results);
           setEdit(!results.preferences);
         }
