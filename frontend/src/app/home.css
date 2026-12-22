@@ -28,7 +28,7 @@
 .shell .composer { background: white; border: 1px solid #c7deda; box-shadow: 0 3px 12px #10313908; border-radius: 16px; }
 .shell .composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px #00816d12; }
 .shell .send { border-radius: 10px; width: 38px; height: 38px; }
-.shell .landing { width: min(1110px, 93%); margin: 0 auto; padding: 27px 0 0; flex: none; }
+.shell .landing { width: min(740px, 93%); margin: 0 auto; padding: clamp(28px, 7vh, 82px) 0 0; flex: none; }
 .landing .composeWrap { margin-top: 17px; }
 .landing .composer { display: flex; align-items: center; padding: 10px 13px 10px 18px; gap: 10px; }
 .landing .composer textarea { flex: 1; height: 42px; min-height: 0; font-size: 16px; padding-block: 9px; }
@@ -44,11 +44,16 @@
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
 }
 .homeTitle { margin-bottom: 22px; }
+.homeTitle p:empty { display:none; }
 .homeTitle p { color: var(--muted); margin-top: 4px; }
 .homeTitle button, .homeActions button { font-size: 14px; border-radius: 10px; min-height: 42px;
   padding: 9px 15px; border: 1px solid var(--line); font-weight: 620; flex: none; gap: 6px; }
-.homeGrid { display: grid; grid-template-columns: minmax(0,1.95fr) minmax(290px,1fr); gap: 21px; }
-.homeStack { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.homeShortcuts { display:flex; justify-content:space-evenly; margin-top:10px; }
+.homeShortcuts button { flex:1; gap:5px; min-height:44px; border-radius:10px; color:#445e69; font-size:14px; }
+.homeShortcuts button:hover, .homeShortcuts [aria-expanded=true] { background:#e4f5ef; color:var(--accent); }
+.homeShortcuts svg { width:15px; }
+.homeShortcuts [aria-expanded=true] svg { transform:rotate(180deg); }
+.homeShortcuts + .homeCard { margin-top:10px; }
 .homeCard { border-radius: 17px; border: 1px solid var(--line); background: white; overflow: hidden; box-shadow: 0 2px 5px #082a3904; }
 .sunrise { position: relative; isolation: isolate; padding: 22px 24px; background: #eaf8f3; }
 .sunrise::before { content: ""; z-index: -1; position: absolute; inset: 0;
@@ -66,8 +71,6 @@
 .homeMeter b { color: var(--accent); }
 .track { margin-top: 6px; height: 7px; background: #e4efec; border-radius: 8px; overflow: hidden; }
 .track span { background: #0d9780; height: 100%; border-radius: inherit; }
-.reasonLink { width: 100%; color: #324d59; background: #f4f8f8; padding: 13px; text-align: left; border-radius: 10px; font-size: 14px; }
-.reasonLink span { flex: 1; }
 .homeActions { justify-content: end; margin-top: 18px; }
 .homeHead { padding: 18px 21px 12px; }
 .homeHead button, .homeBrowse { font-size: 13px; gap: 3px; color: #506879; }
@@ -94,10 +97,6 @@ button.jobLine { padding: 14px 21px; border-top: 1px solid #edf2f3; }
 .dayList time { color: var(--accent); }
 .shell .careerSheet { inset: 0 0 0 auto; margin: 0; height: 100dvh; max-height: 100dvh; width: min(620px,100%); border-radius: 0; }
 .careerSheet .sheetTitle { position: sticky; background: white; top: -24px; z-index: 2; padding-block: 8px; }
-@media(max-width:1060px) {
-  .homeGrid { grid-template-columns: 1fr; }
-  .homeStack:last-child { display: grid; grid-template-columns: 1fr 1fr; }
-}
 @media(max-width:760px) {
   .shell .landing { width: min(620px, 100% - 30px); padding-top: 19px; }
   .shell.switched aside { width: min(285px,86vw); }
@@ -116,8 +115,7 @@ button.jobLine { padding: 14px 21px; border-top: 1px solid #edf2f3; }
   .sunrise h2 { font-size: 19px; max-width: 67%; }
   .sunrise::before { left: -52%; mask-image:linear-gradient(90deg,transparent 59%,black 87%); }
   .featureBody { padding: 16px; }
-  .homeGrid,.homeStack { gap: 13px; }
-  .homeStack:last-child { display: flex; }
+  .homeShortcuts button { font-size:13px; gap:2px; padding:0; }
   .homeHead { padding: 15px 16px 11px; }
   .homeTabs { padding: 0 16px; }
   button.jobLine { padding: 13px 16px; }
@@ -142,10 +140,9 @@ button.jobLine { padding: 14px 21px; border-top: 1px solid #edf2f3; }
   @keyframes homeUp { from { transform:translateY(100%); } }
   @keyframes homeFade { from { opacity:0; } }
   .homeCard, .homeList, .dayList, .thread > :last-child, .thread > :nth-last-child(2) { animation: homeRise .26s var(--ease) backwards; }
-  .homeCard:nth-child(2) { animation-delay:60ms; }
   .track span { animation: homeFill .5s .15s var(--ease) backwards; transform-origin:left; }
-  .homeTabs button::after,.homeActions svg,.homeBrowse svg,.reasonLink svg:last-child { transition:transform .18s var(--ease); }
-  .homeActions button:hover svg,.homeBrowse:hover svg,.reasonLink:hover svg:last-child { transform:translateX(3px); }
+  .homeTabs button::after,.homeActions svg,.homeBrowse svg,.homeShortcuts svg { transition:transform .18s var(--ease); }
+  .homeActions button:hover svg,.homeBrowse:hover svg { transform:translateX(3px); }
   .shell button:active:not(:disabled) { scale:.98; }
   .careerSheet[open] { animation:homeSlide .25s var(--ease); }
   .careerSheet[open]::backdrop { animation:homeFade .21s ease; }
