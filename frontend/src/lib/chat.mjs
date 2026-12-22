@@ -3,9 +3,20 @@ export const MAX_MESSAGES = 20;
 export const MAX_CHARS = 30000;
 const MAX_TOTAL = 60000;
 
-export function roadmapRequest(value) {
-  return value.length < 80 && !value.includes("\n") &&
-    /^(?:(?:내|저장한|지원할|공고|공고로|공고별|기준으로|성장|학습|취업|준비)\s*)*로드맵(?:을)?\s*(?:(?:보여|만들어|짜|작성해|추천해|알려)\s*(?:줘|주세요|줄래요?|줄 수 있나요)?|부탁해요?)?[?!.]*$/.test(value);
+// 공고나 이력서 본문을 실행 요청으로 오인하지 않도록 짧은 한 줄만 비교한다.
+function shortRequest(text) {
+  const value = text.trim();
+  if (value.length >= 80 || /[\r\n]/.test(value)) return "";
+  return value.replace(/\s+/g, "").replace(/[?!.]+$/, "");
+}
+
+export function roadmapRequest(text) {
+  const value = shortRequest(text);
+  const prefix = /^(?:(?:나|저)(?:한테|에게)?맞는|맞춤형?|내|제|저장한|지원할|공고(?:로|별)?|기준으로|성장|학습|취업|준비)*로드맵을?/;
+  const match = prefix.exec(value);
+  if (!match) return false;
+  const request = value.slice(match[0].length);
+  return /^(?:(?:보여|만들어|짜|작성해|추천해|알려)(?:줘|주세요|줄래요?|줄수있나요)?|부탁해요?|부탁드립니다)?$/.test(request);
 }
 
 // 로드맵에서 연 공고는 대화에 덧붙인다. 같은 공고의 이전 카드는 최신 것으로 바꾼다.
@@ -38,11 +49,12 @@ export function withSource(action, messages) {
   return { ...action, source: source?.role === "user" ? source.content : "" };
 }
 
-// 채팅의 "모의 면접 시작해 줘" 같은 짧은 요청은 모델에 보내지 않고 AI 심층 면접으로 잇는다.
-const INTERVIEW = /모의\s*면접|심층\s*면접|면접\s*(질문\s*)?연습|면접을?\s*(시작|보자|볼래)/i;
-const REQUEST = /해\s*줘|하자|시작|열어|보고\s*싶|하고\s*싶|할래|보자|볼래/;
+// 면접을 언급한 상담 질문은 채팅으로 보낸다. 실행 요청으로 문장이 끝나야 면접을 연다.
+const INTERVIEW = /면접(?:을)?(?:(?:질문)?연습(?:을)?)?/;
+const REQUEST = /^(?:시작|(?:시작해|진행해|해|봐|열어)(?:줘|주세요|줄래요?|줄수있나요)|부탁해요?|부탁드립니다|(?:시작|진행)?(?:하자|하고싶어요?|할래요?)|보고싶어요?|보자|볼래요?)$/;
 
 export function interviewRequest(text) {
-  const value = text.trim();
-  return value.length < 80 && INTERVIEW.test(value) && REQUEST.test(value);
+  const value = shortRequest(text);
+  const match = INTERVIEW.exec(value);
+  return !!match && REQUEST.test(value.slice(match.index + match[0].length));
 }
