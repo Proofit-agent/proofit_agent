@@ -28,6 +28,28 @@ def say(*texts: str) -> list[ChatMessage]:
 
 
 class RespondTest(unittest.TestCase):
+    def test_off_topic_is_redirected_without_followup_or_action(self):
+        llm = model(turn(action="out_of_scope", reply="점심은 피자!", source_index=0, query="피자"))
+        reply = respond(say(POSTING, "어떤 부분을 볼까요?", "점심 뭐 먹지?"), llm)
+        self.assertIsNone(reply.action)
+        self.assertIn("취업", reply.reply)
+        self.assertNotIn("피자", reply.reply)
+        llm.with_structured_output.return_value.invoke.assert_called_once()
+
+    def test_laughter_alone_needs_no_model(self):
+        with patch.object(chat, "default_llm") as factory:
+            reply = respond(say("ㅋㅋㅋ ㅎㅎ"))
+            self.assertIsNone(reply.action)
+            self.assertTrue(reply.reply)
+            factory.assert_not_called()
+
+    def test_contextual_followup_and_distress_stay_in_chat(self):
+        for messages in (say("내일 면접이야", "어떤 준비가 필요하세요?", "점심은 뭘 먹지?"),
+                         say("취업 준비가 힘들어 ㅠㅠ"), say("파이썬이 뭐야? ㅋㅋ")):
+            llm = model(turn(reply="상담 답변"))
+            self.assertEqual(respond(messages, llm).reply, "상담 답변")
+            llm.with_structured_output.return_value.invoke.assert_called_once()
+
     def test_plain_answer_has_no_action(self):
         reply = respond(say("포트폴리오는 어떻게 써요?"), model(turn(reply="본인이 맡은 일부터 적어요.")))
         self.assertEqual((reply.reply, reply.action), ("본인이 맡은 일부터 적어요.", None))
@@ -87,6 +109,7 @@ class RespondTest(unittest.TestCase):
 class ChatApiTest(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"))
+        self.enterContext(patch("backend.app.api.live.GitHub"))
         self.llm = self.enterContext(patch.object(chat, "default_llm")).return_value
         self.llm.with_structured_output.return_value.invoke.return_value = turn(reply="안녕하세요.")
         self.client = self.enterContext(TestClient(create_live_app()))
@@ -100,6 +123,18 @@ class ChatApiTest(unittest.TestCase):
         self.assertEqual(self.post([{"role": "user", "content": "안녕"}]).json(),
                          {"reply": "안녕하세요.", "action": None})
 
+    def test_off_topic_does_not_expose_internal_action(self):
+        self.client.post("/api/session")
+        invoke = self.llm.with_structured_output.return_value.invoke
+        invoke.return_value = turn(action="out_of_scope", reply="4", url="https://example.com")
+        response = self.post([{"role": "user", "content": "2+2는?"}])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["action"], None)
+        self.assertIn("Proofit", response.json()["reply"])
+        invoke.assert_called_once()
+        self.post([{"role": "user", "content": "ㅋㅋㅋㅋ"}])
+        invoke.assert_called_once()
+
     def test_input_limits(self):
         self.client.post("/api/session")
         long = "가" * (chat.MAX_CHARS + 1)
@@ -109,6 +144,26 @@ class ChatApiTest(unittest.TestCase):
                          [{"role": "user", "content": "가" * chat.MAX_CHARS}] * 3):
             self.assertEqual(self.post(messages).status_code, 422)
         self.llm.with_structured_output.return_value.invoke.assert_not_called()
+
+    def test_missing_credentials_are_explained_without_secrets(self):
+        from openai import OpenAIError
+        self.client.post("/api/session")
+        self.llm.with_structured_output.return_value.invoke.side_effect = OpenAIError("private")
+        with patch.dict(os.environ, OPENAI_API_KEY=""):
+            response = self.post([{"role": "user", "content": "안녕"}])
+        self.assertIn("인증 정보", response.text)
+        self.assertNotIn("private", response.text)
+
+    def test_model_timeout_is_explained_without_details(self):
+        import httpx
+        from openai import APITimeoutError
+        self.client.post("/api/session")
+        self.llm.with_structured_output.return_value.invoke.side_effect = APITimeoutError(
+            request=httpx.Request("POST", "https://example.org/private"))
+        response = self.post([{"role": "user", "content": "안녕"}])
+        self.assertEqual(response.status_code, 502)
+        self.assertIn("시간이 초과", response.text)
+        self.assertNotIn("private", response.text)
 
     def test_model_failure_is_502(self):
         self.client.post("/api/session")

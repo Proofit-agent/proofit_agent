@@ -40,6 +40,14 @@ test("모든 행동에 버튼 이름이 있다", () => {
     assert.ok(actionLabels[type], type);
 });
 
+test("공고나 작업물을 가리키는 면접 준비 요청과 정보 질문을 구분한다", () => {
+  for (const text of ["이거에 맞는 면접준비해줘", "이거에 맞는 면접 준비해줘", "이 공고로 면접을 준비해 주세요!",
+    "이걸로 면접 준비 도와줘", "면접 준비하고 싶어", "면접 준비해줄 수 있어?"])
+    assert.equal(interviewRequest(text), true, text);
+  for (const text of ["면접 준비 방법 알려줘", "면접 준비 체크리스트 만들어줘", "면접 준비는 어떻게 해?", "면접 준비해줘\n자격요건"])
+    assert.equal(interviewRequest(text), false, text);
+});
+
 test("짧은 모의 면접 요청만 AI 심층 면접으로 잇는다", () => {
   for (const text of ["모의 면접 시작", "모의면접 해줘", "AI 심층 면접 하고 싶어", "면접 연습하자", "면접 질문 연습 시작", "면접 볼래"])
     assert.equal(interviewRequest(text), true, text);

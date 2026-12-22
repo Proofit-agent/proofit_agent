@@ -21,9 +21,11 @@ import httpx
 import psycopg
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
+from openai import OpenAIError
 from psycopg_pool import PoolTimeout
 
 from backend.app import db
+from backend.app.api.chat import model_error
 from backend.app.services.developer_jobs import BOARDS
 from backend.app.api.live import create_live_app, live_agents
 from backend.app.api.work_jobs import hold
@@ -297,6 +299,9 @@ def create_app(*, serverless=False) -> FastAPI:
             raise db.SessionGone() from None
         except EvaluationPending as error:
             raise HTTPException(503, str(error)) from None
+        except OpenAIError as error:
+            log.warning("공고 분석 실패 (%s)", type(error).__name__)
+            raise HTTPException(503, "공고 분석을 마치지 못했어요. " + model_error(error)) from None
         except LookupError:
             raise HTTPException(404, "저장할 수 있는 공고를 찾지 못했어요.") from None
 

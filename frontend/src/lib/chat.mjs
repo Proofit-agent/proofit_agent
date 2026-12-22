@@ -3,9 +3,20 @@ export const MAX_MESSAGES = 20;
 export const MAX_CHARS = 30000;
 const MAX_TOTAL = 60000;
 
-export function roadmapRequest(value) {
-  return value.length < 80 && !value.includes("\n") &&
-    /^(?:(?:내|저장한|지원할|공고|공고로|공고별|기준으로|성장|학습|취업|준비)\s*)*로드맵(?:을)?\s*(?:(?:보여|만들어|짜|작성해|추천해|알려)\s*(?:줘|주세요|줄래요?|줄 수 있나요)?|부탁해요?)?[?!.]*$/.test(value);
+// 공고나 이력서 본문을 실행 요청으로 오인하지 않도록 짧은 한 줄만 비교한다.
+function shortRequest(text) {
+  const value = text.trim();
+  if (value.length >= 80 || /[\r\n]/.test(value)) return "";
+  return value.replace(/\s+/g, "").replace(/[?!.~。？！]+$/, "");
+}
+
+export function roadmapRequest(text) {
+  const value = shortRequest(text);
+  const prefix = /^(?:(?:나|저)(?:한테|에게)?맞는|맞춤형?|내|제|저장한|지원할|공고(?:로|별)?|기준으로|성장|학습|취업|준비)*로드맵을?/;
+  const match = prefix.exec(value);
+  if (!match) return false;
+  const request = value.slice(match[0].length);
+  return /^(?:(?:보여|만들어|짜|작성해|추천해|알려)(?:줘|주세요|줄래요?|줄수있나요)?|부탁해요?|부탁드립니다)?$/.test(request);
 }
 
 // 로드맵에서 연 공고는 대화에 덧붙인다. 같은 공고의 이전 카드는 최신 것으로 바꾼다.
@@ -38,11 +49,53 @@ export function withSource(action, messages) {
   return { ...action, source: source?.role === "user" ? source.content : "" };
 }
 
-// 채팅의 "모의 면접 시작해 줘" 같은 짧은 요청은 모델에 보내지 않고 AI 심층 면접으로 잇는다.
-const INTERVIEW = /모의\s*면접|심층\s*면접|면접\s*(질문\s*)?연습|면접을?\s*(시작|보자|볼래)/i;
-const REQUEST = /해\s*줘|하자|시작|열어|보고\s*싶|하고\s*싶|할래|보자|볼래/;
+// 면접을 언급한 상담 질문은 채팅으로 보낸다. 실행 요청으로 문장이 끝나야 면접을 연다.
+const INTERVIEW_PREFIX = /^면접을?(?:좀)?(?:같이)?(?:(?:질문)?연습을?|준비를?|대비를?)?(?:좀)?/;
+const COMMAND = /^(?:시작해?|열어|(?:시작해|진행해|도와|해|봐|열어)(?:줘요?|주라|주세요|줄래요?|줄수있(?:어|어요|나요|을까|을까요))|부탁해요?|부탁할게요?|부탁드립니다)$/;
+const INTENT = /^(?:(?:시작|진행)?(?:하자|할래요?|할게요?)|(?:해)?(?:보자|볼래요?)|(?:시작하|진행하|하|해보|보)고싶(?:어요?|은데요?|다|습니다))$/;
 
 export function interviewRequest(text) {
-  const value = text.trim();
-  return value.length < 80 && INTERVIEW.test(value) && REQUEST.test(value);
+  const value = shortRequest(text);
+  const start = value.lastIndexOf("면접");
+  if (start < 0 || /어떻게|하지마|하지말|안할래/.test(value)) return false;
+  // "면접 대비로 모의 면접 시작해 줘"처럼 마지막 면접 뒤의 요청만 본다.
+  const request = value.slice(start).replace(INTERVIEW_PREFIX, "");
+  return COMMAND.test(request) || INTENT.test(request);
+}
+
+// 응답은 바로 앞에서 제안한 면접에만 연결한다. 저장·승인 버튼에는 적용하지 않는다.
+export function interviewReply(last, text) {
+  if (!last?.choose) return null;
+  const value = shortRequest(text);
+  if (/^(?:아니(?:요|에요)?|됐어(?:요)?|괜찮아(?:요)?|(?:다음에|나중에)(?:할게요?)?|취소(?:해줘|해주세요)?)$/.test(value)) return "cancel";
+  if (last.practice && /^(?:내|제)?(?:작업물|깃허브|github|포트폴리오)(?:로|으로)(?:할게요?|해줘|시작해줘|해주세요)?$/i.test(value))
+    return "works";
+  if (!last.practice || !last.offeredPractice) return null;
+  if (/^(?:응응?|네네?|좋아(?:요)?|그래(?:요)?|ㅇㅇ|예)[,]*(?:부탁해요?|해줘|해주세요|시작해줘)?$/.test(value)) return "works";
+  return null;
+}
+
+export function interviewPosting(chat, text) {
+  const value = shortRequest(text);
+  if (/(?:다른공고|공고없이|공고말고|(?:작업물|깃허브|github|포트폴리오)(?:로|으로|기반|만으로))/i.test(value))
+    return null;
+  const explicitJob = /(?:이|그|방금|직전|분석한)공고/.test(value);
+  const last = chat.findLast(m => m.data?.posting || m.interview || (!explicitJob && (m.workInterview || m.workAdded)));
+  return last?.data?.posting || last?.interview || null;
+}
+
+// 전체 문장이 특정 화면을 열어 달라는 요청일 때만 바로가기를 제시한다.
+// 기업명, 직무, 붙여넣은 본문이나 사용법 질문은 일반 대화에 남긴다.
+export function menuRequest(text) {
+  const value = shortRequest(text);
+  const match = /^(?:내|제|나한테맞는|저한테맞는|나에게맞는|저에게맞는)?(맞춤형?(?:채용)?공고|저장한공고|공고직접분석|공고찾기|이력서관리|이력서|포트폴리오연동|모의지원함|새소식|사용가이드)(?:을|를)?(?:좀)?(.*)$/.exec(value);
+  if (!match) return null;
+  const [, target, request] = match;
+  if (target === "이력서" && /^(?:(?:진단|검토|분석|첨삭)을?(?:좀)?(?:해|열어)?|봐)(?:줘요?|주라|주세요|줄래요?|줄수있(?:어|어요|나요|을까|을까요)|부탁해요?|시작|하자|하고싶어(?:요)?)?$/.test(request))
+    return "review";
+  if (target.startsWith("맞춤") && /^(?:찾아|추천해)(?:줘요?|주세요|줄래요?)$/.test(request)) return "discover";
+  if (!/^(?:(?:보여|열어|확인해)(?:줘요?|주세요|줄래요?)?|보고싶(?:어|어요)|보고싶다|보기|열기)?$/.test(request)) return null;
+  if (target.startsWith("맞춤")) return "discover";
+  return ({ 저장한공고: "saved", 공고직접분석: "job", 공고찾기: "jobs", 이력서관리: "manage", 이력서: "manage", 포트폴리오연동: "library",
+    모의지원함: "outbox", 새소식: "alerts", 사용가이드: "guide" })[target] || null;
 }
