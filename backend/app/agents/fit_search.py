@@ -85,6 +85,10 @@ class FitSearchError(AgentFailure):
     """모델이 정해진 횟수 안에 형식에 맞는 답을 주지 않았다. 총괄이 HOLD로 알리고 다시 보내게 한다."""
 
 
+class MissingRequirementsError(FitSearchError):
+    """누락된 요건만 다시 물어도 답이 빠졌다. 모델 장애와 달리 공고별로 재시도한다."""
+
+
 class ModelConfigError(RuntimeError):
     """LLM_PROVIDER나 키 설정이 잘못됐다. 다시 보내도 낫지 않아서 AgentFailure(HOLD)로 내지 않는다.
 
@@ -486,7 +490,7 @@ def find_support(requirements: list[Requirement], evidence: list[Evidence], llm=
         messages, missing = state["messages"], [r for r in requirements if r.requirement_id not in found]
         if not missing:
             return checked(_Answer(requirements=list(found.values())), requirements, usable, docs, _reviewer(reviewer))
-    raise FitSearchError(f"요건 {len(requirements)}개 중 {len(missing)}개에 답하지 않음")
+    raise MissingRequirementsError(f"요건 {len(requirements)}개 중 {len(missing)}개에 답하지 않음")
 
 
 # --- 예제로 실제 모델 확인 ---
