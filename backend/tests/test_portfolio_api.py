@@ -79,6 +79,20 @@ class PortfolioReviewApiTest(unittest.TestCase):
         self.assertFalse(data["has_document"])
         self.assertEqual([s["kind"] for s in data["suggestions"]], ["lead"])
 
+    def test_order_uses_registered_links_and_files(self):
+        """링크·파일이 문서 역할을 한다. 문서에 적힌 일부 확인 요건은 강조로 이어지고, 순서에는 파일도 들어간다."""
+        material = work("til-1", kind="til", excerpt="# 소개\n테스트를 자동화했어요.")
+        state = saved([match("rag", "confirmed", "me/rag@1", documented=["til-1"]),
+                       match("test", "partial", "me/test@1", "til-1", documented=["til-1"])],
+                      [work("me/rag@1"), work("me/test@1"), material])
+        self.use(state, profile_evidence=[material, work("me/etc@1")])
+        data = self.post(answer(trims=())).json()
+        self.assertTrue(data["has_document"])
+        self.assertEqual([(w["title"], [r["status"] for r in w["requirements"]]) for w in data["order"]],
+                         [("me/rag", ["confirmed"]), ("me/test", ["partial"]), ("til-1 작업", ["self_reported"]),
+                          ("me/etc", [])])
+        self.assertEqual([s["kind"] for s in data["suggestions"]], ["lead", "emphasize"])
+
     def test_only_currently_confirmed_own_work_is_used(self):
         """S09: 팀원 커밋, 팀 문서, 작성자를 모르는 근거는 모델에도 화면에도 가지 않는다."""
         evidence = [work("RAG"), work("MATE", author_id="mate", excerpt="동료의 결제 화면"),

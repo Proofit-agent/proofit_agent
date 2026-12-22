@@ -7,15 +7,14 @@ from fastapi import Depends, FastAPI, HTTPException
 from psycopg.types.json import Jsonb
 
 from backend.app.services.preferences import Preferences
-from backend.app.services.profiles import Profile
+from backend.app.services.profiles import Profile, portfolio_document
 from backend.app.services.recommendations import BatchStats, current_results, recommend_all
 from backend.app.tools.greenhouse import list_postings
-from contracts import EvidenceKind
 
 
 def setup(profile):
     return {"preferences": profile.preferences,
-            "portfolio": any(e.kind == EvidenceKind.PORTFOLIO and e.excerpt.strip() for e in profile.evidence)}
+            "portfolio": portfolio_document(profile) is not None}
 
 
 def fresh_sources(pool):

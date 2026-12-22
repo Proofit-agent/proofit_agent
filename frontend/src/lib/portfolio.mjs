@@ -19,9 +19,19 @@ export function grouped(suggestions) {
 
 export function basis(review) {
   return review.has_document
-    ? "등록한 제출용 포트폴리오와 내 작업물을 이 공고 요건에 맞춰 봤어요."
-    : "내 작업물을 이 공고 요건에 맞춰 봤어요. 제출용 포트폴리오를 등록하면 빠뜨린 경험과 고칠 곳도 찾아 드려요.";
+    ? "등록한 GitHub, 링크, 파일을 이 공고 요건에 맞춰 봤어요."
+    : "등록한 GitHub를 이 공고 요건에 맞춰 봤어요. 링크나 파일도 등록하면 빠뜨린 경험과 고칠 곳도 찾아 드려요.";
 }
+
+const proof = { confirmed: "자료 확인", partial: "일부 확인", self_reported: "본인 진술" };
+
+// 추천 순서. 이 공고의 요건을 보여 주는 작업물만 번호를 매기고, 나머지는 뒤로 둘 것으로 모은다
+export function ordered(order = []) {
+  return { front: order.filter((w) => w.requirements.length), back: order.filter((w) => !w.requirements.length) };
+}
+
+export const shows = (work) =>
+  work.requirements.map((r) => `${r.text} (${levels[r.level]} · ${proof[r.status]})`);
 
 // 예전 버전 메시지에서 눌러도 서버는 지금 저장된 공고로 답한다
 export function versionNote(posting, review) {

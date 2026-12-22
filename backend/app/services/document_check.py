@@ -6,6 +6,7 @@ import time
 from uuid import uuid4
 
 from backend.app.agents import qualifications
+from backend.app.services.profiles import portfolio_document
 from contracts import EvidenceKind, RequirementLevel
 
 log = logging.getLogger(__name__)
@@ -13,7 +14,7 @@ log = logging.getLogger(__name__)
 
 def snapshot(app, postings, session):
     profile = app.state.profiles.get(session, "guest")
-    portfolio = next((e.excerpt for e in reversed(profile.evidence) if e.kind == EvidenceKind.PORTFOLIO), "")
+    portfolio = document.excerpt if (document := portfolio_document(profile)) else ""
     jobs = {}
     for job in postings.list(session, "guest"):
         state = app.state.conversation_state(session, "guest", job.posting_id)

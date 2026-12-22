@@ -52,6 +52,13 @@ export function saveFilters(selected) {
   } catch { /* 저장소를 쓸 수 없으면 이번 화면에서만 유지 */ }
 }
 
+// 본문을 읽을 수 없거나 다른 곳에서 등록해야 하는 링크면 안내 문구를, 아니면 빈 값을 돌려준다
+export function linkProblem(input) {
+  if (notionLink(input)) return "Notion은 아직 링크로 본문을 읽지 못해요. PDF로 내보내 파일로 등록해 주세요.";
+  if (/^(https?:\/\/)?(www\.)?github\.com(\/|$)/i.test(input.trim())) return "GitHub 주소는 포트폴리오 연동의 GitHub에서 등록해 주세요.";
+  return "";
+}
+
 export function notionLink(input) {
   try {
     const url = new URL(input.trim());

@@ -18,7 +18,7 @@ from backend.app.agents.experience import experience_agent
 from backend.app.agents.fit_search import MissingRequirementsError
 from backend.app.agents.posting_extract import default_llm
 from backend.app.graph.reassessment import fit_agent
-from backend.app.services.profiles import MemoryProfiles, Profile, Profiles
+from backend.app.services.profiles import MemoryProfiles, Profile, Profiles, portfolio_document
 from backend.app.services.preferences import LEVELS, REGIONS, ROLES, TYPES, expand
 from backend.app.tools.greenhouse import GreenhousePosting
 from contracts import (AgentState, Decision, Event, EventType, EvidenceKind, MatchStatus,
@@ -154,7 +154,7 @@ def recommend(profiles: Profiles, session_id: str, user_id: str,
     if checked_at.utcoffset() is None or checked_at > now:
         raise ValueError("수집 확인 시각이 올바르지 않습니다.")
     profile = profiles.get(session_id, user_id)
-    document = next((e for e in reversed(profile.evidence) if e.kind == EvidenceKind.PORTFOLIO), None)
+    document = portfolio_document(profile)
     if not document or not document.excerpt.strip():
         return []
     saved, shown = set(saved_ids), set(seen)
@@ -347,7 +347,8 @@ def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
     with pool.connection() as conn:
         users = conn.execute("""
             select p.session_id, p.user_id from profiles p join sessions s using (session_id)
-            where s.expires_at > now() and p.profile->'evidence' @> '[{"kind":"portfolio"}]'::jsonb
+            where s.expires_at > now() and (p.profile->'evidence' @> '[{"kind":"portfolio"}]'::jsonb
+                or p.profile->'evidence' @> '[{"kind":"til"}]'::jsonb)
               and (not %s or p.profile->>'preferences' is not null)
               and (not %s or (p.session_id=%s and p.user_id=%s))
         """, (onboarded, target is not None, *(target or ("", "")))).fetchall()
@@ -415,7 +416,7 @@ def current_results(pool, session, uid, sources):
     if not row:
         raise db.SessionGone()
     profile = Profile.model_validate(row["profile"])
-    doc = next((e for e in reversed(profile.evidence) if e.kind == EvidenceKind.PORTFOLIO), None)
+    doc = portfolio_document(profile)
     if not profile.preferences or not doc:
         return [], False
     lines = {hashlib.sha256(line.strip().encode()).hexdigest(): line.strip()

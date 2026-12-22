@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { basis, grouped, kinds, safeUrl, versionNote } from "../src/lib/portfolio.mjs";
+import { basis, grouped, kinds, ordered, safeUrl, shows, versionNote } from "../src/lib/portfolio.mjs";
 
 test("제안은 종류별로 정한 순서대로 묶고 빈 종류와 모르는 종류는 뺀다", () => {
   const groups = grouped([{ kind: "new_work" }, { kind: "lead" }, { kind: "new_work" }, { kind: "later" }]);
@@ -8,7 +8,7 @@ test("제안은 종류별로 정한 순서대로 묶고 빈 종류와 모르는 
   assert.equal(Object.keys(kinds).length, 6);
 });
 
-test("제출용 포트폴리오가 없으면 등록하면 무엇이 더 보이는지 알린다", () => {
+test("링크나 파일이 없으면 등록하면 무엇이 더 보이는지 알린다", () => {
   assert.match(basis({ has_document: false }), /등록하면 빠뜨린 경험/);
   assert.doesNotMatch(basis({ has_document: true }), /등록하면/);
 });
@@ -22,4 +22,13 @@ test("근거 링크는 https만 연다", () => {
   assert.equal(safeUrl("javascript:alert(1)"), null);
   assert.equal(safeUrl(null), null);
   assert.equal(safeUrl("https://github.com/a/b"), "https://github.com/a/b");
+});
+
+test("맞는 요건이 있는 작업물만 받은 순서대로 앞에 두고 나머지는 뒤로 모은다", () => {
+  const work = (title, ...requirements) => ({ title, requirements });
+  const rag = { text: "RAG 구축", level: "required", status: "confirmed" };
+  const { front, back } = ordered([work("b", rag), work("a", rag), work("c")]);
+  assert.deepEqual([front.map((w) => w.title), back.map((w) => w.title)], [["b", "a"], ["c"]]);
+  assert.deepEqual(shows(front[0]), ["RAG 구축 (필수 · 자료 확인)"]);
+  assert.deepEqual(ordered(undefined), { front: [], back: [] });
 });
