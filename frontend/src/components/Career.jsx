@@ -5,14 +5,15 @@ import { connectedRepos } from "../lib/github.mjs";
 import { category, facets, matching, notionLink } from "../lib/career.mjs";
 import "./career.css";
 
-export function JobFilters({ jobs, query, search, selected, change }) {
+// loading: 선택지는 공고에서 만들므로 목록이 오기 전에는 항목을 열지 못하게 한다
+export function JobFilters({ jobs, query, search, selected, change, loading = false }) {
   return <div className="jobFilters">
     <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색" value={query} onChange={e => search(e.target.value)} />
     {Object.entries(facets).map(([key, label]) => {
       const values = selected[key] || [];
       const options = [...new Set([...jobs.map(j => category(j, key)), ...values])].sort();
       return <details key={key}>
-        <summary>{label}{values.length > 0 && " · " + values.length}<ChevronDown size={14} /></summary>
+        <summary aria-disabled={loading || undefined} onClick={e => loading && e.preventDefault()}>{label}{values.length > 0 && " · " + values.length}<ChevronDown size={14} /></summary>
         <div>{options.map(o => <label key={o}>
           <input type="checkbox" checked={values.includes(o)} onChange={e => change({ ...selected,
             [key]: e.target.checked ? [...values, o] : values.filter(v => v !== o) })} />{o}
@@ -20,7 +21,7 @@ export function JobFilters({ jobs, query, search, selected, change }) {
       </details>;
     })}
     <button type="button" className="plain" onClick={() => { search(""); change({}); }}>초기화</button>
-    <small role="status">{matching(jobs, query, selected).length}건</small>
+    <small role="status">{loading ? "불러오는 중…" : matching(jobs, query, selected).length + "건"}</small>
   </div>;
 }
 

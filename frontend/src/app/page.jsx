@@ -1107,7 +1107,7 @@ export default function Home() {
           )}
           {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy}
             login={watching} disconnect={disconnect} stopWatching={stopWatching} />}
-          {panel === "jobs" && <JobFilters jobs={items} query={filter} search={setFilter} selected={selected}
+          {panel === "jobs" && <JobFilters loading={!!busy && !items.length} jobs={items} query={filter} search={setFilter} selected={selected}
             change={(next) => { change(next); saveFilters(next); }} />}
           {panel === "saved" && <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색"
             value={filter} onChange={e => setFilter(e.target.value)} />}
