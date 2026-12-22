@@ -39,7 +39,7 @@ from langgraph.errors import GraphRecursionError
 from pydantic import BaseModel, Field, ValidationError
 
 from backend.app.agents.base import AgentFailure
-from backend.app.agents.contribution import Part, coverage_limit
+from backend.app.agents.contribution import Part, covered
 from backend.app.agents.posting_extract import DEFAULT_MODEL, default_llm as openai_llm
 from backend.app.retrieval.index import Embeddings, Index, default_embeddings, matching_lines, terms
 from contracts import Evidence, EvidenceKind, MatchStatus, Requirement, RequirementMatch
@@ -74,11 +74,11 @@ INSTRUCTIONS = """너는 채용 공고의 요건마다 지원자가 직접 한 �
   스크립트나 설정 파일을 작성만 했고 그것으로 실제로 배포·운영했다는 줄이 없으면 그 부분은 일부만 보인 것이다.
   지원자가 했다고 단정할 수 없거나 관련만 있는 줄은 쓰지 않는다. 없으면 없다고 답한다.
 - parts에 반드시 필요한 작업을 하나씩 적는다. 단일 요건도 한 항목을 쓴다. '또는', '중 하나', 예시는
-  대안들을 하나로 묶는다. '평가와 자동화 테스트 구축'은 평가 구축과 자동화 테스트 구축 두 작업이다.
+  대안들을 하나로 묶는다. '데이터 수집과 시각화'는 수집과 시각화 두 작업이다.
   작업마다 direct_quotes에는 그 자체로 본인이 그 작업을 했음을 보여 주는 quotes 번호(0부터)만 적는다.
-  관련 자료만 있으면 작업을 생략하지 말고 번호를 비운다. 팀 성과, 입력 데이터 추가, 기존 테스트 실행 결과는
-  평가기나 테스트 구축을 증명하지 않는다. 테스트를 작성했어도 평가기를 만든 것으로 보지 않는다.
-  배포용 파일 작성과 실제 배포도 구분한다. 같은 줄이 두 작업을 직접 보여 주면 번호를 재사용할 수 있다.
+  관련 자료만 있으면 작업을 생략하지 말고 번호를 비운다. 어떤 것에 넣을 자료를 만들었거나 그것을 실행한
+  결과만 적은 줄은 그것을 직접 만들었다는 근거가 아니다. 준비만 한 줄과 실제로 수행한 줄도 구분한다.
+  같은 줄이 두 작업을 직접 보여 주면 번호를 재사용할 수 있다.
 - note에는 판단 이유를 한 문장으로 적는다.
 - search_documents와 read_document가 있으면, 근거를 찾은 요건마다 search_documents로 그 경험이 지원자가
   정리한 곳(제출용 포트폴리오 문서, TIL·블로그·노션 같은 본인 기록)에 이미 적혀 있는지 반드시 찾는다.
@@ -316,41 +316,33 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
             if key in missing and alt is not None and alt in approved:
                 kept.append(pairs[alt][1])
         ids = list(dict.fromkeys(q.evidence_id for q in kept))
+        note = _note(item, kept, dropped)
         if not ids:
             status = MatchStatus.UNVERIFIED
         elif all(by_id[i].kind == EvidenceKind.TIL for i in ids):
             status = MatchStatus.SELF_REPORTED
         else:
-            # 출처 하나가 통째로 빠지거나 다른 줄로 대체되면 복합 요건 전체를 확인했다고 단정하지 않는다.
-            # 대체가 없는 단일 요건도 같다. 모델이 함께 고른 커밋이 검토에서 빠지면 남은 커밋만으로 요건 전체를
-            # 덮는지 알 수 없어서다. 인용이 많을수록 불리해지는 한계가 있어, 실제로 대체된 출처로 좁히는 일은
-            # 제출 이후에 한다(#141 리뷰). V2 평가 기록(#145)이 이 동작으로 만든 결과라 그 전에는 바꾸지 않는다.
-            status = MatchStatus.CONFIRMED if not missing and item.status == MatchStatus.CONFIRMED else MatchStatus.PARTIAL
+            # 모델이 확인됨으로 본 요건도 검토에서 남은 인용이 필수 작업을 모두 덮을 때만 확인됨이다(#146).
+            # 보조 인용이 빠진 것만으로는 내리지 않고, 어느 작업의 직접 근거가 빠지거나 다른 줄로 대체되면 일부로 둔다.
+            full = item.status == MatchStatus.CONFIRMED and covered(item.parts, _direct(item, quotes, kept, by_id))
+            status = MatchStatus.CONFIRMED if full else MatchStatus.PARTIAL
+            if item.status == MatchStatus.CONFIRMED and not full:
+                note = NOT_COVERED  # 모델의 note는 모두 확인했다는 말이라 쓰지 않는다
         result.append(Support(RequirementMatch(
             requirement_id=requirement.requirement_id, status=status, evidence_ids=ids,
-            note=_note(item, kept, dropped),
+            note=note,
             documented_ids=list(dict.fromkeys(q.evidence_id for q in documented))), kept))
-    return [_contribution(req, items.get(req.requirement_id), support, by_id)
-            for req, support in zip(requirements, result, strict=True)]
+    return result
 
 
-def _contribution(req: Requirement, item: _Item | None, support: Support,
-                  by_id: dict[str, Evidence]) -> Support:
-    """검토에서 살아남은 원래 커밋 인용만 직접 근거로 센다. 대체된 줄에 번호를 넘기지 않는다."""
-    match = support.match
-    if not item or item.status != MatchStatus.CONFIRMED or match.status not in (
-            MatchStatus.CONFIRMED, MatchStatus.PARTIAL):
-        return support
-    commits = {(q.evidence_id, _key(q.text)): q.text for q in support.quotes
-               if by_id[q.evidence_id].kind == EvidenceKind.COMMIT}
-    direct = {}
-    for index, quote in enumerate(item.quotes):
-        key = quote.evidence_id, _quote_key(quote)
-        if key in commits:
-            direct[index] = commits[key]
-    reason = coverage_limit(req.text, item.parts, direct)
-    status = MatchStatus.PARTIAL if reason else MatchStatus.CONFIRMED
-    return Support(match.model_copy(update={"status": status, "note": reason or match.note}), support.quotes)
+NOT_COVERED = "요건에 필요한 작업 중 직접 수행한 근거가 확인되지 않은 부분이 있다."
+
+
+def _direct(item: _Item, quotes: list[Quote], kept: list[Quote], by_id: dict[str, Evidence]) -> set[int]:
+    """검토를 통과한 본인 커밋 인용의 번호(item.quotes 기준). 본인 기록과 대체된 첫 줄은 직접 근거로 세지 않는다."""
+    commits = {(q.evidence_id, _key(q.text)) for q in quotes
+               if q in kept and by_id[q.evidence_id].kind == EvidenceKind.COMMIT}
+    return {n for n, q in enumerate(item.quotes) if (q.evidence_id, _quote_key(q)) in commits}
 
 
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)*")

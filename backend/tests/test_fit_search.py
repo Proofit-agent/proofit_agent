@@ -142,15 +142,18 @@ class FitSearchTest(unittest.TestCase):
         self.assertEqual(other.match.status, MatchStatus.UNVERIFIED)
         self.assertEqual(other.quotes, [])
 
-    def test_dropped_source_without_replacement_lowers_confirmed_to_partial(self):
-        """#141 리뷰: confirmed로 고른 커밋 하나가 검토에서 통째로 빠지면 대체가 없어도 일부로 둔다(의도한 보수적 동작)."""
+    def test_dropped_source_lowers_confirmed_only_when_a_task_loses_its_evidence(self):
+        """#146: 커밋 하나가 검토에서 빠져도 필수 작업의 직접 근거가 남으면 확인됨이다. 작업 하나가 근거를 잃으면 일부다."""
         table = evidence("table", "feat: 표 행 복원\n헤더가 누락됨")
         quotes = (("chunk", "feat: 제목 기준 청킹"), ("table", "feat: 표 행 복원"))
-        found = self.run_model(answer(item("rag", *quotes)), items=(CHUNK, table), reviewed=review(0))[0]
-        self.assertEqual(found.quotes, [Quote("chunk", "feat: 제목 기준 청킹")])
-        self.assertEqual((found.match.status, found.match.evidence_ids), (MatchStatus.PARTIAL, ["chunk"]))
-        both = self.run_model(answer(item("rag", *quotes)), items=(CHUNK, table), reviewed=review(0, 1))[0]
-        self.assertEqual(both.match.status, MatchStatus.CONFIRMED)
+        one = item("rag", *quotes)
+        two = {**one, "parts": [{"task": "청킹", "direct_quotes": [0]}, {"task": "표 복원", "direct_quotes": [1]}]}
+        for claim, reviewed, status in ((one, (0,), MatchStatus.CONFIRMED), (two, (0,), MatchStatus.PARTIAL),
+                                        (two, (0, 1), MatchStatus.CONFIRMED)):
+            with self.subTest(parts=len(claim["parts"]), reviewed=reviewed):
+                found = self.run_model(answer(claim), items=(CHUNK, table), reviewed=review(*reviewed))[0]
+                self.assertEqual(found.match.status, status)
+                self.assertEqual(found.match.evidence_ids, ["chunk", "table"][:len(reviewed)])
 
     def test_no_fallback_from_fabricated_quote_or_til(self):
         note = evidence("til", "청킹 구현\n학습 중", kind="til")

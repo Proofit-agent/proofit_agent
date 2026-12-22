@@ -1,7 +1,7 @@
 """인터넷 없이 DA 구조화 답과 인용별 검토 결과를 재생한다."""
 import unittest
 
-from backend.app.agents.fit_search import _Answer, checked, find_support
+from backend.app.agents.fit_search import NOT_COVERED, _Answer, checked, find_support
 from backend.tests.test_fit_search import FakeModel, answer, evidence, item, review
 from contracts import MatchStatus, Requirement
 
@@ -65,17 +65,18 @@ class ContributionTest(unittest.TestCase):
         for status in ("partial", "unverified"):
             self.assertEqual(check("채점기 구현", [SCORE], [("채점기", [0])], status=status).status, status)
 
-    def test_preparation_and_execution(self):
-        prep = evidence("prep", "배포 스크립트 작성")
-        self.assertEqual(check(DEPLOY, [prep], [("배포", [0])]).status, MatchStatus.PARTIAL)
-        self.assertEqual(check("배포 스크립트 작성 경험", [prep]).status, MatchStatus.CONFIRMED)
-        done = evidence("release", "스크립트로 운영 배포 완료")
-        self.assertEqual(check(DEPLOY, [prep, done]).status, MatchStatus.CONFIRMED)
+    def test_code_does_not_second_guess_real_work_by_words(self):
+        """#147 리뷰: 준비나 결과 낱말이 있어도 모델과 검토가 직접 근거로 본 커밋을 낮추지 않는다."""
+        for text, line in ((DEPLOY, "feat: Docker Compose로 AWS EC2에 배포, 볼륨 설정 포함"),
+                           (DEPLOY, "fix: 운영 서버 배포 후 볼륨 권한 오류 해결"),
+                           (BUILD, "feat: 정답형 문항 자동 채점기 추가, 정확도 82%"),
+                           (BUILD, "feat: add evaluation runner (12 passed)")):
+            with self.subTest(line=line):
+                self.assertEqual(check(text, [evidence("work", line)]).status, MatchStatus.CONFIRMED)
 
-    def test_test_results_do_not_prove_implementation(self):
-        data = evidence("data", "자동 채점용 데이터 추가")
-        report = evidence("report", "테스트 75개 passed")
-        self.assertEqual(check(BUILD, [data, report]).status, MatchStatus.PARTIAL)
-        self.assertEqual(check(BUILD, [data, TEST], [("평가 구축", [0]), ("테스트", [1])]).status,
-                         MatchStatus.PARTIAL)
-        self.assertEqual(check("평가 데이터 작성 경험", [data]).status, MatchStatus.CONFIRMED)
+    def test_task_without_direct_quote_is_partial(self):
+        """준비나 결과만 보이는 줄은 모델이 번호를 비운다. 확인됨이라고 답했어도 일부로 두고 이유를 바꾼다."""
+        for text, line in ((DEPLOY, "배포 스크립트를 준비했으나 배포 완료하지 못함"), (BUILD, "테스트 75개 passed")):
+            with self.subTest(line=line):
+                found = check(text, [evidence("work", line)], [("작업", [])], approved=[0], agent=True)
+                self.assertEqual((found.status, found.note), (MatchStatus.PARTIAL, NOT_COVERED))
