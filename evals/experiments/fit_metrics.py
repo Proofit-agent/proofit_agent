@@ -29,11 +29,14 @@ def rows_of(record: dict) -> list[dict]:
 
 
 def quotes_of(record: dict) -> tuple[int, int]:
-    """(원문의 한 줄과 같은 인용, 전체 인용). 기록에 인용이 없으면 (0, 0)이다."""
+    """(원문의 한 줄과 같은 인용, 모델이 쓴 전체 인용). 최종 결과의 인용은 이미 원문으로 바꾼 것이라 세지 않는다."""
+    from backend.app.agents.fit_search import _key
+
     source = {e["evidence_id"]: e["excerpt"].splitlines() for e in load(EXAMPLES / "portfolios/evidence.json")["items"]}
     source |= record.get("evidence", {})
-    given = [q for run in record.get("runs", []) for quotes in run.get("quotes", {}).values() for q in quotes]
-    return sum(text in source.get(key, ()) for key, text in given), len(given)
+    given = [q for run in record.get("runs", []) for quotes in run.get("given", {}).values() for q in quotes]
+    return sum(_key(text.strip().removeprefix(f"[{key}]")) in {_key(line) for line in source.get(key, ())}
+               for key, text in given), len(given)
 
 
 def metrics(record: dict) -> dict:
@@ -48,7 +51,8 @@ def metrics(record: dict) -> dict:
     calls = [c for run in [*record.get("runs", []), *record.get("failed", [])] for c in run.get("calls", [])]
     seconds = sorted(run["seconds"] for run in record.get("runs", []) if "seconds" in run)
     exact, total = quotes_of(record)
-    grades = record.get("grades", [])
+    grades = [g for g in record.get("grades", []) if g["expected"]]
+    beyond = [g for g in record.get("grades", []) if not g["expected"] and g["got"] == "direct"]
     return {
         "판정": len(scored), "정답 미정": len(rows) - len(scored), "정답 일치": len(right),
         "정확도": _rate(len(right), len(scored)),
@@ -56,8 +60,9 @@ def metrics(record: dict) -> dict:
         "confirmed 재현율": _rate(len(gold) - len(under), len(gold)),
         "과대 확인": f"{len(over)} ({_rate(len(over), len(scored))})", "과소 확인": f"{len(under)} ({_rate(len(under), len(scored))})",
         "모델이 맞혔는데 후처리에서 틀림": len(broken), "답이 빠진 요건": sum(None in (r.get("proposed", ""), r["final"]) for r in rows),
-        "실패한 실행": len(record.get("failed", [])), "원문과 같은 인용": f"{exact}/{total}" if total else "-",
+        "실패한 실행": len(record.get("failed", [])), "모델이 쓴 인용 중 원문과 같은 것": f"{exact}/{total}" if total else "-",
         "줄별 직접 기여 판정": _rate(sum(g["right"] for g in grades), len(grades)) if grades else "-",
+        "정답에 없는 작업까지 직접으로 봄": len(beyond) if grades else "-",
         "모델 호출": len(calls) or "-", "응답 시간 중앙값(초)": seconds[len(seconds) // 2] if seconds else "-",
         "비용(USD)": round(sum(c["cost"] or 0 for c in calls), 4) if calls else "-",
     }

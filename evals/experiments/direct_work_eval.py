@@ -7,7 +7,7 @@
     python -m evals.experiments.fit_metrics evals/results/<파일>.json
 
 - review: 근거 찾기가 모든 요건을 confirmed라고 답했다고 두고 인용 검토와 그 뒤 코드만 잰다. 검토 모델만 부른다.
-  실제 답이 아니므로 근거 찾기의 정확도는 알 수 없다.
+  작업 분해도 정답을 넘기므로 근거 찾기와 분해의 정확도는 알 수 없다. 작업을 쓰지 않는 옛 코드와 비교하면 그만큼 유리하다.
 - full: 공고마다 근거 찾기부터 끝까지 돌린다. 맞섬 사례(edge_cases)는 넣지 않는다.
 """
 import argparse
@@ -69,14 +69,14 @@ def grade_rows(batch: list[dict], lines: list, reviewed) -> list[dict]:
             grade = reviewed.grades[n]
             got = next((k for k in ("contradicted", "direct", "supporting") if task in getattr(grade, k)), "unrelated")
             want = levels.get(str(task))
-            # 정답을 적지 않은 작업은 직접 했다고 하지만 않으면 된다
+            # 정답을 적지 않은 작업(expected null)은 맞힌 것으로 세지 않는다. 직접으로 본 경우만 따로 센다
             rows.append({"id": case["id"], "evidence": line.source.evidence_id, "task": task, "expected": want, "got": got,
-                         "right": got in want.split("|") if want else got != "direct"})
+                         "right": got in want.split("|") if want else None})
     return rows
 
 
 def main() -> None:
-    from evals.experiments.da_v2_run import recorded, setup, source
+    from evals.experiments.da_v2_run import given_quotes, recorded, setup, source
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=("review", "full"), required=True)
@@ -112,7 +112,9 @@ def main() -> None:
             asked = [Requirement(requirement_id=c["id"], text=c["text"], level=c["level"]) for c in batch]
             supports = fit_search.find_support(asked, evidence_of(batch[0]["evidence"]))
             proposed = {i.requirement_id: i.status.value for i in captured["answer"].requirements}
-            return {"rows": [{"id": c["id"], "expected": c["expected"]["status"], "proposed": proposed.get(c["id"]),
+            return {"given": given_quotes(captured["answer"]),
+                    "tasks": {i.requirement_id: getattr(i, "tasks", []) for i in captured["answer"].requirements},
+                    "rows": [{"id": c["id"], "expected": c["expected"]["status"], "proposed": proposed.get(c["id"]),
                               "final": s.match.status.value} for c, s in zip(batch, supports, strict=True)],
                     "quotes": {s.match.requirement_id: [[q.evidence_id, q.text] for q in s.quotes] for s in supports}}
 

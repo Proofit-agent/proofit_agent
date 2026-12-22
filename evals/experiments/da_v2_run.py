@@ -52,10 +52,9 @@ def setup() -> None:
 
 
 def recorded(name: str, work) -> dict:
-    """work(captured)를 추적과 사용량 측정 안에서 돌린다. 모델 실패는 error로 남긴다."""
+    """work(captured)를 추적과 사용량 측정 안에서 돌린다. 한 실행이 실패해도 다른 실행의 결과를 잃지 않게 error로 남긴다."""
     from langsmith import trace
 
-    from backend.app.agents.base import AgentFailure
     from backend.app.llm.usage import metered
 
     _captured.value = {}
@@ -63,7 +62,7 @@ def recorded(name: str, work) -> dict:
     with metered() as meter, trace(name) as root:
         try:
             result = work(_captured.value)
-        except AgentFailure as error:
+        except Exception as error:
             result = {"error": f"{type(error).__name__}: {error}"}
     print(f"{name} {root.trace_id} {result.get('error', '')}", file=sys.stderr)
     return {**result, "trace_id": str(root.trace_id), "seconds": round(time.perf_counter() - started, 1),
@@ -81,6 +80,11 @@ def source() -> dict:
             "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "langsmith_project": os.environ.get("LANGSMITH_PROJECT"),
             "fit_search_model": fit_search.SONNET if fit_search._hybrid() else model, "review_model": model}
+
+
+def given_quotes(answer) -> dict:
+    """모델이 쓴 그대로의 인용. 원문과 대조하기 전이라 틀린 인용도 들어 있다."""
+    return {i.requirement_id: [[q.evidence_id, q.text] for q in i.quotes] for i in answer.requirements}
 
 
 def plain(value):
@@ -114,7 +118,7 @@ def main() -> None:
             given = captured["answer"].requirements
             return {"proposed": {i.requirement_id: i.status.value for i in given},
                     "tasks": {i.requirement_id: getattr(i, "tasks", []) for i in given},
-                    "review": plain(captured.get("review")),
+                    "given": given_quotes(captured["answer"]), "review": plain(captured.get("review")),
                     "matches": [s.match.model_dump(mode="json") for s in supports],
                     "quotes": {s.match.requirement_id: [[q.evidence_id, q.text] for q in s.quotes] for s in supports}}
         result = recorded(f"da_v2_run {n}", work)

@@ -137,7 +137,7 @@ class ReviewTest(unittest.TestCase):
         reviewed = Reviewed()
         read_review(_Review(scopes=[dict(requirement=r, missing=m) for r, m in scopes], verdicts=[
             dict(index=n, direct=d, supporting=s, contradicted=c) for n, d, s, c in verdicts]),
-            self.ASKS, self.LINES, reviewed)
+            self.ASKS, self.LINES, [0, 1, 2], [0, 1], reviewed)
         return reviewed
 
     def test_unknown_numbers_are_ignored(self):
@@ -167,10 +167,18 @@ class ReviewTest(unittest.TestCase):
         lines = [Line(0, long, "줄 20"), Line(1, long, "줄 20")]
         sent = json.loads(review_payload(self.ASKS, lines, [0, 1], [0, 1]))
         self.assertEqual(sent["sources"], [{"source": 0, "kind": "커밋", "context": [
-            *(f"줄 {n}" for n in range(6)), "줄 19", "줄 20", "줄 21"]}])
+            *(f"줄 {n}" for n in range(12)), "줄 19", "줄 20", "줄 21"]}])
         self.assertEqual([(x["index"], x["requirement"], x["source"]) for x in sent["lines"]], [(0, 0, 0), (1, 1, 0)])
         self.assertEqual({key for part in sent.values() for row in part for key in row},
                          {"requirement", "text", "tasks", "source", "kind", "context", "index", "line"})
+
+    def test_late_coauthor_and_revert_lines_reach_the_reviewer(self):
+        """꼬리말은 메시지 끝에 있다. 앞부분만 보내면 남과 함께 한 일을 혼자 한 일로 본다."""
+        tail = ["Co-Authored-By: 팀원 B", "Signed-off-by: 팀원 C", "This reverts commit 1a2b3c4."]
+        item = evidence("shared", "\n".join(["feat: 결제 구현", *(f"- 항목 {n}" for n in range(20)), *tail, "code()"]))
+        context = json.loads(review_payload(self.ASKS, [Line(0, item, "feat: 결제 구현")], [0], [0]))["sources"][0]["context"]
+        self.assertEqual(context[-3:], tail)
+        self.assertNotIn("code()", context)
 
     def test_instructions_in_evidence_stay_data(self):
         """근거에 적힌 지시문은 JSON 문자열로만 들어간다. 자료 구획을 닫거나 새 항목을 만들지 못한다."""
@@ -203,6 +211,10 @@ class ReviewCallTest(unittest.TestCase):
         again = {"scopes": [], "verdicts": [full["verdicts"][1]]}
         found, seen = self.run_review(first, again)
         self.assertEqual((found.status, len(seen)), (CONFIRMED, 3))
+        # 묻지 않은 줄에 대한 답은 이미 받은 답을 바꾸지 못한다
+        stray = {"scopes": [{"requirement": 0, "missing": ["새 작업"]}], "verdicts": [
+            dict(index=0, direct=[], supporting=[], contradicted=[0]), full["verdicts"][1]]}
+        self.assertEqual(self.run_review(first, stray)[0].status, CONFIRMED)
         asked = json.loads(seen[2][-1].content.split("<review>")[1].split("</review>")[0])
         self.assertEqual([x["index"] for x in asked["lines"]], [1])
 

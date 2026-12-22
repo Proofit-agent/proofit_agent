@@ -67,7 +67,7 @@ class DatasetTest(unittest.TestCase):
                 rows, _ = judge([case], review)
                 if case["expected"]["status"]:
                     self.assertIn(rows[0]["final"], case["expected"]["status"].split("|"))
-                self.assertTrue(all(g["right"] for g in grade_rows([case], review.lines, review.reviewed)))
+                self.assertTrue(all(g["right"] is not False for g in grade_rows([case], review.lines, review.reviewed)))
 
     def test_careless_review_is_caught(self):
         """관련된 줄을 모두 직접 한 일로 보면 과대 확인으로 잡혀야 한다."""
@@ -90,6 +90,17 @@ class MetricsTest(unittest.TestCase):
         result = metrics(failed)
         self.assertEqual((result["판정"], result["정답 일치"], result["실패한 실행"], result["비용(USD)"]), (99, 50, 1, 0.5))
         self.assertEqual(sum(n for (_, final), n in confusion(failed).items() if final == "없음"), 11)
+
+    def test_quotes_are_checked_before_they_are_replaced(self):
+        run = {"given": {"r": [["a", "[a] 원문  줄"], ["a", "지어낸 줄"], ["b", "원문 줄"]]}, "quotes": {"r": [["a", "원문 줄"]]}}
+        result = metrics({"rows": [], "evidence": {"a": ["원문 줄"]}, "runs": [run]})
+        self.assertEqual(result["모델이 쓴 인용 중 원문과 같은 것"], "1/3")
+
+    def test_silent_reviewer_gets_no_credit_for_unlabelled_tasks(self):
+        grades = [{"expected": "direct", "got": "unrelated", "right": False}, {"expected": None, "got": "unrelated", "right": None},
+                  {"expected": None, "got": "direct", "right": None}]
+        result = metrics({"rows": [], "grades": grades})
+        self.assertEqual((result["줄별 직접 기여 판정"], result["정답에 없는 작업까지 직접으로 봄"]), ("0.0%", 1))
 
     def test_several_right_answers_and_unsettled_rows(self):
         rows = [{"id": "a", "expected": "partial|unverified", "final": "unverified"},

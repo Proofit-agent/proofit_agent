@@ -363,7 +363,7 @@ def _reviewer(llm) -> Review:
                 raise FitSearchError(f"인용 확인 답의 형식이 맞지 않음: {error}") from error
             if answer is None:
                 raise FitSearchError("인용 확인 답이 비어 있음")
-            read_review(answer, asks, lines, reviewed)
+            read_review(answer, asks, lines, left, scopes, reviewed)
         if left := len(lines) - len(reviewed.grades) + len(asked - reviewed.incomplete.keys()):
             raise FitSearchError(f"인용 확인에서 {left}개에 답하지 않음")
         return reviewed

@@ -5,14 +5,17 @@
 보지 않는 검토 모델이 원문 줄마다 정한다. 상태는 아래 코드가 정한다. 낱말로 다시 거르지 않는다.
 """
 import json
+import re
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel, Field, StrictInt
 
 from contracts import Evidence, EvidenceKind
 
-CONTEXT_LINES = 6  # 취소나 담당자가 적혀 있을 수 있는 원문 앞부분. 커밋은 메시지가 먼저 나온다
+CONTEXT_LINES = 12  # 취소나 담당자가 적혀 있을 수 있는 원문 앞부분. 커밋은 메시지가 먼저 나온다
 CONTEXT_CHARS = 200
+# git이 메시지 끝에 붙이는 정해진 형식. 공동 작성자와 되돌린 커밋은 앞부분에서 잘려도 검토가 봐야 한다
+_TRAILER = re.compile(r"\s*(?:[A-Za-z]+(?:-[A-Za-z]+)*-by:|This reverts commit )", re.I)
 
 REVIEW_INSTRUCTIONS = """너는 채용 요건의 필수 작업마다, 원문 한 줄이 지원자가 그 작업을 직접 했다는 근거인지 판단한다.
 다른 사람의 판정은 주지 않는다. 받은 원문만 보고 스스로 판단한다.
@@ -36,6 +39,7 @@ REVIEW_INSTRUCTIONS = """너는 채용 요건의 필수 작업마다, 원문 한
 
 판단 기준
 - 줄에 드러난 행동을 본다. 준비나 결과를 함께 적었어도 그 작업을 해냈다는 말이 있으면 direct다.
+- 작업 하나에 함께 필요한 일이 여럿 묶여 있으면 이 줄이 그 일을 모두 보여 줄 때만 direct이고, 일부만 보여 주면 supporting이다.
 - 요건이 한 단계만 요구하면 그 단계를 한 줄이 direct다. 넓은 작업을 요구하면 한 단계만으로는 supporting이다.
 - 어떤 언어나 기술로 만든 경험이나 그에 대한 이해는 그것으로 기능을 만든 줄이나 코드가 direct다. 프로젝트에 참여한
   경험은 그 프로젝트의 기능을 만든 줄이 direct다.
@@ -120,20 +124,25 @@ def review_payload(asks: list[Ask], lines: list[Line], indexes: list[int], scope
 
 
 def _context(item: Evidence, quoted: set[str]) -> list[str]:
-    """원문 앞부분과 인용한 줄의 바로 앞뒤 줄. 원문 전체를 보내지 않는다."""
+    """원문 앞부분, 공동 작성자 같은 꼬리말, 인용한 줄의 바로 앞뒤 줄. 원문 전체를 보내지 않는다."""
     lines = [line for line in item.excerpt.splitlines() if line.strip()]
     near = {n + d for n, line in enumerate(lines) if line in quoted for d in (-1, 0, 1)}
-    return [line.strip()[:CONTEXT_CHARS] for n, line in enumerate(lines) if n < CONTEXT_LINES or n in near]
+    return [line.strip()[:CONTEXT_CHARS] for n, line in enumerate(lines)
+            if n < CONTEXT_LINES or n in near or _TRAILER.match(line)]
 
 
-def read_review(answer: _Review, asks: list[Ask], lines: list[Line], into: Reviewed) -> None:
-    """답을 합친다. 모르는 번호는 버린다. 한 줄을 여러 번 답했거나 한 작업을 두 칸에 넣었으면 약한 쪽을 쓴다."""
+def read_review(answer: _Review, asks: list[Ask], lines: list[Line], indexes: list[int], scopes: list[int],
+                into: Reviewed) -> None:
+    """물어본 번호(indexes, scopes)의 답만 합친다. 다시 물었을 때 이미 받은 답은 바꾸지 않는다.
+
+    한 줄을 여러 번 답했거나 한 작업을 두 칸에 넣었으면 약한 쪽을 쓴다.
+    """
     for scope in answer.scopes:
-        if 0 <= scope.requirement < len(asks):
+        if scope.requirement in scopes:
             missing = any(task.strip() for task in scope.missing)
             into.incomplete[scope.requirement] = into.incomplete.get(scope.requirement, False) or missing
     for v in answer.verdicts:
-        if not 0 <= v.index < len(lines):
+        if v.index not in indexes:
             continue
         valid = set(range(len(asks[lines[v.index].requirement].tasks)))
         against = valid & set(v.contradicted)

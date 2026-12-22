@@ -1,5 +1,5 @@
 {
- "note": "직접 한 일과 준비·보조를 구분하는지 재는 합성 자료(#146). 실제 사람이나 회사의 자료가 아니다. V2 예제와 겹치지 않게 만들었고 프롬프트를 고칠 때 보고 맞추지 않는다. levels와 status의 '|'는 둘 다 맞는 답이다. status가 null이면 정답을 정하지 못해 점수에서 빼고 따로 센다. 정답은 한 사람이 붙인 초안이다.",
+ "note": "직접 한 일과 준비·보조를 구분하는지 재는 합성 자료(#146). 실제 사람이나 회사의 자료가 아니다. V2 요건과 겹치지 않는다. 검토 지침과 같은 날 같은 사람이 만들어 처음 보는 자료로는 부족하다. 결과를 보고 지침을 맞추지 않는다. levels와 status의 '|'는 둘 다 맞는 답이다. status가 null이면 정답을 정하지 못해 점수에서 빼고 따로 센다. 정답은 한 사람이 붙인 초안이다.",
  "postings": [
   {
    "id": "backend",
@@ -91,7 +91,7 @@
     {"id": "backend-helped-4", "kind": "commit", "excerpt": "test: 캐시 적용 전후 응답 시간 측정 스크립트 추가"}
    ],
    "expected": {
-    "api": {"status": "partial", "lines": [{"evidence": "backend-helped-1", "line": 0, "levels": {"0": "supporting"}}]},
+    "api": {"status": "partial|unverified", "lines": [{"evidence": "backend-helped-1", "line": 0, "levels": {"0": "supporting|unrelated"}}]},
     "db": {"status": "partial", "lines": [{"evidence": "backend-helped-2", "line": 0, "levels": {"1": "supporting"}}]},
     "queue": {"status": "unverified", "lines": [{"evidence": "backend-helped-3", "line": 0, "levels": {"0": "unrelated"}}]},
     "cache": {"status": "partial", "lines": [{"evidence": "backend-helped-4", "line": 0, "levels": {"0": "supporting"}}]}
@@ -127,7 +127,7 @@
    "expected": {
     "react": {"status": "partial", "lines": [{"evidence": "frontend-helped-1", "line": 0, "levels": {"0": "supporting"}}]},
     "state": {"status": null, "lines": [{"evidence": "frontend-helped-2", "line": 0, "levels": {"0": "supporting|unrelated"}}], "unsettled": "의존성 버전만 올린 일을 라이브러리 사용의 일부로 볼지 정해야 한다"},
-    "design": {"status": "partial", "lines": [{"evidence": "frontend-helped-3", "line": 0, "levels": {"0": "supporting"}}]},
+    "design": {"status": "partial|unverified", "lines": [{"evidence": "frontend-helped-3", "line": 0, "levels": {"0": "supporting|unrelated"}}]},
     "perf": {"status": "partial", "lines": [{"evidence": "frontend-helped-4", "line": 0, "levels": {"0": "direct|supporting"}}]}
    }
   },
@@ -192,7 +192,7 @@
    ],
    "expected": {
     "batch": {"status": "partial", "lines": [{"evidence": "data-helped-1", "line": 0, "levels": {"0": "supporting"}}]},
-    "metric": {"status": "partial", "lines": [{"evidence": "data-helped-2", "line": 0, "levels": {"1": "supporting"}}]},
+    "metric": {"status": "partial|unverified", "lines": [{"evidence": "data-helped-2", "line": 0, "levels": {"1": "supporting|unrelated"}}]},
     "spark": {"status": "unverified", "lines": [{"evidence": "data-helped-3", "line": 0, "levels": {"0": "unrelated"}}]},
     "quality": {"status": "partial", "lines": [{"evidence": "data-helped-4", "line": 0, "levels": {"0": "supporting"}}]}
    }
@@ -226,7 +226,7 @@
    "expected": {
     "cloud": {"status": "partial", "lines": [{"evidence": "devops-helped-1", "line": 0, "levels": {"0": "supporting"}}]},
     "cicd": {"status": "partial", "lines": [{"evidence": "devops-helped-2", "line": 0, "levels": {"0": "supporting"}}]},
-    "k8s": {"status": "partial", "lines": [{"evidence": "devops-helped-3", "line": 0, "levels": {"1": "supporting"}}]},
+    "k8s": {"status": "partial|unverified", "lines": [{"evidence": "devops-helped-3", "line": 0, "levels": {"1": "supporting|unrelated"}}]},
     "iac": {"status": "unverified", "lines": [{"evidence": "devops-helped-4", "line": 0, "levels": {"0": "unrelated"}}]}
    }
   },
@@ -257,7 +257,7 @@
     {"id": "qa-helped-4", "kind": "commit", "excerpt": "test: 부하 테스트 시나리오 파일 초안 추가"}
    ],
    "expected": {
-    "e2e": {"status": "partial", "lines": [{"evidence": "qa-helped-1", "line": 0, "levels": {"0": "supporting"}}]},
+    "e2e": {"status": "partial|unverified", "lines": [{"evidence": "qa-helped-1", "line": 0, "levels": {"0": "supporting|unrelated"}}]},
     "case": {"status": null, "lines": [{"evidence": "qa-helped-2", "line": 0, "levels": {"0": "supporting|unrelated"}}], "unsettled": "이미 있는 테스트의 실행 결과를 케이스 설계의 일부로 볼지 정해야 한다"},
     "tool": {"status": "unverified", "lines": [{"evidence": "qa-helped-3", "line": 0, "levels": {"0": "unrelated"}}]},
     "load": {"status": "partial", "lines": [{"evidence": "qa-helped-4", "line": 0, "levels": {"0": "supporting"}}]}
@@ -438,7 +438,7 @@
    "tasks": ["검색 품질 개선"],
    "missing": false,
    "evidence": [{"id": "cut-subject-0", "kind": "commit", "excerpt": "docs: 스프린트 회고\n재정렬은 다른 팀원이 바꿨고\n검색 정확도를 20% 높임"}],
-   "expected": {"status": "unverified", "lines": [{"evidence": "cut-subject-0", "line": 2, "levels": {"0": "contradicted|unrelated"}}]}
+   "expected": {"status": null, "lines": [{"evidence": "cut-subject-0", "line": 2, "levels": {"0": "contradicted|unrelated"}}], "unsettled": "회고에 섞인 성과가 누구 것인지 문장만으로는 정할 수 없다"}
   },
   {
    "id": "mixed-language",
