@@ -53,6 +53,37 @@ class QualificationsTest(unittest.TestCase):
                     result = check(line, ["Python 개발"], claims=[claim])
                     self.assertEqual((result.gate, result.findings[0].status), ("check", "unknown"))
 
+    def test_non_technical_experience_counts(self):
+        """#162: 모델이 경험·기타로 분류한 줄도, 조사와 어미만 다르면 같은 경험으로 본다."""
+        for asked, line in (("학습자를 가르친 경험", "학원에서 중학생에게 수학을 1년간 가르침"),
+                            ("학습자를 가르친 경험", "학원에서 중학생에게 수학을 가르쳤습니다."),
+                            ("교육 콘텐츠나 커리큘럼을 만든 경험", "중학생용 수학 문제집과 8주 커리큘럼을 직접 제작함"),
+                            ("커리큘럼이나 교재 제작", "수학 커리큘럼을 만들었습니다")):
+            for kind in ("experience", "other"):
+                with self.subTest(asked=asked, line=line, kind=kind):
+                    claim = Claim(requirement_id="0", kind=kind, source="resume", quote=line, extent="full")
+                    result = check(line, [], [asked], [claim])
+                    self.assertEqual((result.preferred_percent, result.findings[0].quote), (100, line))
+                    half = check(line, [], [asked], [claim.model_copy(update={"extent": "partial"})])
+                    self.assertEqual(half.preferred_percent, 50)
+
+    def test_non_technical_experience_still_needs_own_matching_work(self):
+        """#162·S09: 겹치는 말이 없거나, 남의 일·부정·희망이면 모델이 충족이라고 해도 인정하지 않는다."""
+        asked = "학습자를 가르친 경험"
+        for text, line in ((asked, "카페에서 음료를 제조함"), (asked, "행사 운영 경험을 쌓음"),
+                           (asked, "동료가 학생을 가르침"), (asked, "학생을 가르친 경험은 없음"),
+                           (asked, "학생을 가르치고 싶습니다"), (asked, "학생을 가르치는 것이 목표"),
+                           ("교육 프로젝트 경험", "사내 프로그램 참여"), ("교육 프로젝트 경험", "게임 프로젝트를 진행함"),
+                           ("Java 서비스 운영", "JavaScript 화면을 제작함"),
+                           ("교육 경력 3년 이상", "교육 회사에서 근무함")):
+            for kind in ("experience", "other"):
+                with self.subTest(text=text, line=line, kind=kind):
+                    claim = Claim(requirement_id="0", kind=kind, source="resume", quote=line, extent="full")
+                    self.assertEqual(check(line, [text], claims=[claim]).findings[0].status, "unknown")
+        line = "학원에서 수학을 가르침"
+        claim = Claim(requirement_id="0", kind="education", source="resume", quote=line, extent="full")
+        self.assertEqual(check(line, [asked], claims=[claim]).findings[0].status, "unknown")
+
     def test_individual_work_in_team_project(self):
         line = "팀 프로젝트에서 제가 중단 없는 Python 서버 배포를 구현했습니다"
         claim = Claim(requirement_id="0", kind="skill", source="resume", quote=line, extent="full")
