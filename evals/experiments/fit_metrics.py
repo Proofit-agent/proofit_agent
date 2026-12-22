@@ -9,6 +9,7 @@ da_v2_run과 direct_work_eval이 남긴 파일을 모두 읽는다. 여러 파�
 import argparse
 from collections import Counter
 from pathlib import Path
+from statistics import median
 
 from evals.experiments.da_v2 import EXAMPLES, evaluate, load, references
 
@@ -49,7 +50,7 @@ def metrics(record: dict) -> dict:
     under = [r for r in gold if r["final"] != CONFIRMED]
     broken = [r for r in scored if r.get("proposed") in r["expected"].split("|") and r not in right]
     calls = [c for run in [*record.get("runs", []), *record.get("failed", [])] for c in run.get("calls", [])]
-    seconds = sorted(run["seconds"] for run in record.get("runs", []) if "seconds" in run)
+    seconds = [run["seconds"] for run in record.get("runs", []) if "seconds" in run]
     exact, total = quotes_of(record)
     grades = [g for g in record.get("grades", []) if g["expected"]]
     beyond = [g for g in record.get("grades", []) if not g["expected"] and g["got"] == "direct"]
@@ -63,7 +64,7 @@ def metrics(record: dict) -> dict:
         "실패한 실행": len(record.get("failed", [])), "모델이 쓴 인용 중 원문과 같은 것": f"{exact}/{total}" if total else "-",
         "줄별 직접 기여 판정": _rate(sum(g["right"] for g in grades), len(grades)) if grades else "-",
         "정답에 없는 작업까지 직접으로 봄": len(beyond) if grades else "-",
-        "모델 호출": len(calls) or "-", "응답 시간 중앙값(초)": seconds[len(seconds) // 2] if seconds else "-",
+        "모델 호출": len(calls) or "-", "응답 시간 중앙값(초)": round(median(seconds), 1) if seconds else "-",
         "비용(USD)": round(sum(c["cost"] or 0 for c in calls), 4) if calls else "-",
     }
 

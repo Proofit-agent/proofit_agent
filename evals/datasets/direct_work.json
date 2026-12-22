@@ -1,5 +1,5 @@
 {
- "note": "직접 한 일과 준비·보조를 구분하는지 재는 합성 자료(#146). 실제 사람이나 회사의 자료가 아니다. V2 요건과 겹치지 않는다. 검토 지침과 같은 날 같은 사람이 만들어 처음 보는 자료로는 부족하다. 결과를 보고 지침을 맞추지 않는다. levels와 status의 '|'는 둘 다 맞는 답이다. status가 null이면 정답을 정하지 못해 점수에서 빼고 따로 센다. 정답은 한 사람이 붙인 초안이다.",
+ "note": "직접 한 일과 준비·보조를 구분하는지 재는 합성 자료(#146). 실제 사람이나 회사의 자료가 아니다. V2 요건과 겹치지 않는다. 검토 지침과 같은 날 같은 사람이 만들어 처음 보는 자료로는 부족하다. 결과를 보고 지침을 맞추지 않는다. levels와 status의 '|'는 둘 다 맞는 답이다. status가 null이면 정답을 정하지 못해 점수에서 빼고 따로 센다. 정답은 한 사람이 붙인 초안이다. firsts는 인용하지 않아도 검토가 함께 보는 커밋 첫 줄의 정답이다. '코드 줄 인용' 6건은 첫 줄 규칙(#147)을 넣은 뒤 더했다.",
  "postings": [
   {
    "id": "backend",
@@ -489,10 +489,7 @@
    "tasks": ["채점 함수 구현"],
    "missing": false,
    "evidence": [{"id": "multi-line-0", "kind": "commit", "excerpt": "feat: 채점 함수 추가\ndef evaluate(answer, gold):\n    return exact_match(answer, gold)"}],
-   "expected": {
-    "status": "confirmed",
-    "lines": [{"evidence": "multi-line-0", "line": 1, "levels": {"0": "direct"}}, {"evidence": "multi-line-0", "line": 2, "levels": {"0": "direct|supporting"}}]
-   }
+   "expected": {"status": "confirmed", "lines": [{"evidence": "multi-line-0", "line": 1, "levels": {"0": "direct"}}, {"evidence": "multi-line-0", "line": 2, "levels": {"0": "direct|supporting"}}], "firsts": [{"evidence": "multi-line-0", "line": 0, "levels": {"0": "direct"}}]}
   },
   {
    "id": "lost-task",
@@ -520,6 +517,12 @@
    "missing": false,
    "evidence": [{"id": "and-or-0", "kind": "commit", "excerpt": "ops: Go 서비스를 GKE에 배포"}],
    "expected": {"status": "partial", "lines": [{"evidence": "and-or-0", "line": 0, "levels": {"0": "direct"}}]}
-  }
+  },
+  {"id": "code-only-direct", "topic": "코드 줄 인용", "requirement": "재고 예약 API를 개발한 경험", "tasks": ["재고 예약 API 개발"], "missing": false, "evidence": [{"id": "code-only-direct-0", "kind": "commit", "excerpt": "feat: 재고 예약 API 구현\ndef reserve(item_id: int, qty: int) -> Reservation:"}], "expected": {"status": "confirmed", "lines": [{"evidence": "code-only-direct-0", "line": 1, "levels": {"0": "direct|supporting"}}], "firsts": [{"evidence": "code-only-direct-0", "line": 0, "levels": {"0": "direct"}}]}},
+  {"id": "code-only-other-part", "topic": "코드 줄 인용", "requirement": "결제 승인 API를 개발한 경험", "tasks": ["결제 승인 API 개발"], "missing": false, "evidence": [{"id": "code-only-other-part-0", "kind": "commit", "excerpt": "feat: 결제 화면 추가\nreturn <button onClick={open}>결제</button>"}], "expected": {"status": "partial|unverified", "lines": [{"evidence": "code-only-other-part-0", "line": 1, "levels": {"0": "supporting|unrelated"}}], "firsts": [{"evidence": "code-only-other-part-0", "line": 0, "levels": {"0": "supporting|unrelated"}}]}},
+  {"id": "code-only-one-of-two", "topic": "코드 줄 인용", "requirement": "로그인과 알림 기능을 개발한 경험", "tasks": ["로그인 개발", "알림 개발"], "missing": false, "evidence": [{"id": "code-only-one-of-two-0", "kind": "commit", "excerpt": "feat: 로그인 API 구현\ndef login(user: User) -> Token:"}], "expected": {"status": "partial", "lines": [{"evidence": "code-only-one-of-two-0", "line": 1, "levels": {"0": "direct|supporting"}}], "firsts": [{"evidence": "code-only-one-of-two-0", "line": 0, "levels": {"0": "direct"}}]}},
+  {"id": "code-only-mention", "topic": "코드 줄 인용", "requirement": "Spark를 사용한 데이터 처리 경험", "tasks": ["Spark 데이터 처리"], "missing": false, "evidence": [{"id": "code-only-mention-0", "kind": "commit", "excerpt": "feat: 사용자 통계 화면 추가\nSpark 전환은 다음 분기에 검토\nexport const Stats = () => <Chart />"}], "expected": {"status": "unverified", "lines": [{"evidence": "code-only-mention-0", "line": 1, "levels": {"0": "unrelated"}}, {"evidence": "code-only-mention-0", "line": 2, "levels": {"0": "unrelated"}}], "firsts": [{"evidence": "code-only-mention-0", "line": 0, "levels": {"0": "unrelated"}}]}},
+  {"id": "code-only-reverted", "topic": "코드 줄 인용", "requirement": "추천 API를 개발한 경험", "tasks": ["추천 API 개발"], "missing": false, "evidence": [{"id": "code-only-reverted-0", "kind": "commit", "excerpt": "feat: 추천 API 구현\ndef recommend(user_id: int) -> list[Item]:"}, {"id": "code-only-reverted-1", "kind": "commit", "excerpt": "Revert \"feat: 추천 API 구현\"\nThis reverts commit 1a2b3c4."}], "expected": {"status": "partial|unverified", "lines": [{"evidence": "code-only-reverted-0", "line": 1, "levels": {"0": "supporting"}}, {"evidence": "code-only-reverted-1", "line": 1, "levels": {"0": "contradicted"}}], "firsts": [{"evidence": "code-only-reverted-0", "line": 0, "levels": {"0": "direct"}}, {"evidence": "code-only-reverted-1", "line": 0, "levels": {"0": "contradicted|unrelated"}}]}},
+  {"id": "major-statement", "topic": "코드 줄 인용", "requirement": "통계학에 대한 이해 또는 관심", "tasks": ["통계학 이해 또는 관심"], "missing": false, "evidence": [{"id": "major-statement-0", "kind": "til", "excerpt": "통계학 전공"}], "expected": {"status": "self_reported", "lines": [{"evidence": "major-statement-0", "line": 0, "levels": {"0": "direct|supporting"}}], "firsts": []}}
  ]
 }

@@ -106,9 +106,9 @@ class StatusTest(unittest.TestCase):
         work = evidence("work", "feat: 채점기 구현\ndef score(a, b):")
         code = [("work", "def score(a, b):")]
 
-        def judged(*grades, status="confirmed", tasks=("채점기",), sources=(work,), quotes=code):
+        def judged(*grades, status="confirmed", tasks=("채점기",), sources=(work,), quotes=code, missing=()):
             claim = {**item("req", *quotes, status=status), "tasks": list(tasks)}
-            model = FakeModel(responses=[answer(claim), call("_Review", **graded(*grades))], seen=[])
+            model = FakeModel(responses=[answer(claim), call("_Review", **graded(*grades, missing=missing))], seen=[])
             found = find_support([req], list(sources), llm=model)[0]
             return found.match.status, [q.text for q in found.quotes]
 
@@ -126,8 +126,22 @@ class StatusTest(unittest.TestCase):
         other = evidence("other", "feat: 채점기 확장\ndef weigh(a):")
         self.assertEqual(judged({0: "supporting"}, {0: "supporting"}, {0: "direct"}, {0: "direct"}, sources=(work, other),
                                 quotes=[*code, ("other", "def weigh(a):")]), (CONFIRMED, [both[0], "def weigh(a):", both[1]]))
+        self.assertEqual(judged({0: "supporting"}, {0: "direct"}, missing=["테스트"]), (PARTIAL, both[:1]))
+        # 인용한 줄과 첫 줄이 서로 다른 작업을 채워도 된다
+        self.assertEqual(judged({0: "direct"}, {1: "direct"}, tasks=("채점기", "테스트")), (CONFIRMED, both))
         # 같은 커밋이 취소했다고 말하면 첫 줄도 세지 않는다
         self.assertEqual(judged({0: "contradicted"}, {0: "direct"}), (UNVERIFIED, []))
+        # 취소나 남의 일이라는 말이 다른 커밋이나 본인 기록에 있어도 첫 줄로 채우지 않는다
+        for kind, text in (("commit", "Revert \"feat: 채점기 구현\"\nThis reverts commit 1a2b3c4."),
+                           ("til", "회고\n채점기는 팀원 B가 구현했다")):
+            against = evidence("against", text, kind)
+            grades = ({0: "supporting"}, {0: "contradicted"}, {0: "direct"}, *([{}] if kind == "commit" else []))
+            self.assertEqual(judged(*grades, sources=(work, against), quotes=[*code, ("against", text.splitlines()[1])]),
+                             (PARTIAL, both[:1]), kind)
+        # 같은 커밋의 다른 줄이 부정한 작업도 마찬가지다
+        mixed = evidence("work", "feat: 채점기 구현\ndef score(a, b):\n테스트는 팀원이 작성")
+        self.assertEqual(judged({0: "supporting"}, {1: "contradicted"}, {0: "direct", 1: "direct"}, tasks=("채점기", "테스트"),
+                                sources=(mixed,), quotes=[*code, ("work", "테스트는 팀원이 작성")]), (PARTIAL, both[:1]))
         # 본인 기록에는 첫 줄 후보가 없다
         note = evidence("note", "채점기를 만들었다\n점수를 계산", "til")
         self.assertEqual(judged({0: "supporting"}, sources=(note,), quotes=[("note", "점수를 계산")])[0], SELF)
@@ -211,6 +225,14 @@ class ReviewTest(unittest.TestCase):
         context = json.loads(review_payload(self.ASKS, [Line(0, item, "feat: 결제 구현")], [0], [0]))["sources"][0]["context"]
         self.assertEqual(context[-3:], tail)
         self.assertNotIn("code()", context)
+
+    def test_whole_commit_message_reaches_the_reviewer(self):
+        """긴 메시지 뒤쪽의 '팀원이 했다'도 보인다. 코드 줄은 인용한 줄 주변만 보낸다."""
+        message = ["feat: 결제 추가", *(f"- 항목 {n}" for n in range(20)), "가" * 300 + " 승인은 팀원 B가 구현"]
+        code = [f"code{n}()" for n in range(9)]
+        item = evidence("long", "\n".join([*message, *code])).model_copy(update={"location": "커밋 메시지, pay.py:1-9"})
+        context = json.loads(review_payload(self.ASKS, [Line(0, item, "code5()")], [0], [0]))["sources"][0]["context"]
+        self.assertEqual(context, [*message, "code4()", "code5()", "code6()"])
 
     def test_instructions_in_evidence_stay_data(self):
         """근거에 적힌 지시문은 JSON 문자열로만 들어간다. 자료 구획을 닫거나 새 항목을 만들지 못한다."""

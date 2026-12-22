@@ -10,10 +10,12 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel, Field, StrictInt
 
+from backend.app.retrieval.chunks import split
 from contracts import Evidence, EvidenceKind
 
 CONTEXT_LINES = 12  # 취소나 담당자가 적혀 있을 수 있는 원문 앞부분. 커밋은 메시지가 먼저 나온다
-CONTEXT_CHARS = 200
+MESSAGE_LINES = 40  # 커밋 메시지가 더 길면 여기까지 보낸다
+CONTEXT_CHARS = 400
 # git이 메시지 끝에 붙이는 정해진 형식. 공동 작성자와 되돌린 커밋은 앞부분에서 잘려도 검토가 봐야 한다
 _TRAILER = re.compile(r"\s*(?:[A-Za-z]+(?:-[A-Za-z]+)*-by:|This reverts commit )", re.I)
 
@@ -44,6 +46,7 @@ REVIEW_INSTRUCTIONS = """너는 채용 요건의 필수 작업마다, 원문 한
 - 어떤 언어나 기술로 만든 경험이나 그에 대한 이해는 그것으로 기능을 만든 줄이나 코드가 direct다. 프로젝트에 참여한
   경험은 그 프로젝트의 기능을 만든 줄이 direct다.
 - 같은 줄도 작업마다 따로 판단한다. 한 작업을 했다고 다른 작업까지 했다고 보지 않는다.
+- 관심이나 전공처럼 작업이 아닌 조건은 그것을 적은 본인 기록이 근거다. 이 줄이 그 조건을 말하면 direct다.
 - AI 도구와 공동 작성한 커밋은 지원자가 한 일로 본다. AI 코딩 도구를 쓰는 작업에는 그 표시가 direct다.
   다른 사람과 공동 작성했으면 지원자가 맡은 부분이 드러날 때만 direct다.
 - context는 줄의 뜻을 확인하는 데만 쓴다. context에만 적힌 일을 그 줄의 근거로 세지 않는다.
@@ -124,11 +127,14 @@ def review_payload(asks: list[Ask], lines: list[Line], indexes: list[int], scope
 
 
 def _context(item: Evidence, quoted: set[str]) -> list[str]:
-    """원문 앞부분, 공동 작성자 같은 꼬리말, 인용한 줄의 바로 앞뒤 줄. 원문 전체를 보내지 않는다."""
+    """커밋 메시지(글은 앞부분), 공동 작성자 같은 꼬리말, 인용한 줄의 바로 앞뒤 줄. 코드 전체를 보내지 않는다."""
     lines = [line for line in item.excerpt.splitlines() if line.strip()]
+    first = next(iter(split(item)), None)
+    message = len(first.lines) if first and first.location == "커밋 메시지" else 0
+    head = max(CONTEXT_LINES, min(message, MESSAGE_LINES))
     near = {n + d for n, line in enumerate(lines) if line in quoted for d in (-1, 0, 1)}
     return [line.strip()[:CONTEXT_CHARS] for n, line in enumerate(lines)
-            if n < CONTEXT_LINES or n in near or _TRAILER.match(line)]
+            if n < head or n in near or _TRAILER.match(line)]
 
 
 def read_review(answer: _Review, asks: list[Ask], lines: list[Line], indexes: list[int], scopes: list[int],

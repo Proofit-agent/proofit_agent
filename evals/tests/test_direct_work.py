@@ -4,7 +4,7 @@ import unittest
 
 from backend.app.agents.contribution import Grade, Reviewed
 from evals.experiments.da_v2 import EXAMPLES, ROOT, load
-from evals.experiments.direct_work_eval import DATASET, cases, grade_rows, judge
+from evals.experiments.direct_work_eval import DATASET, cases, grade_rows, judge, labelled
 from evals.experiments.fit_metrics import confusion, metrics, report
 
 LEVELS = {"direct", "supporting", "contradicted", "unrelated"}
@@ -18,7 +18,7 @@ def oracle(batch, pick=lambda want: want.split("|")[0]):
         for n, line in enumerate(lines):
             case = batch[line.requirement]
             text = {e["id"]: e["excerpt"].splitlines() for e in case["evidence"]}
-            gold = next((q["levels"] for q in case["expected"]["lines"] if q["evidence"] == line.source.evidence_id
+            gold = next((q["levels"] for q in labelled(case) if q["evidence"] == line.source.evidence_id
                          and text[q["evidence"]][q["line"]] == line.text), {})
             levels = {int(k): pick(v) for k, v in gold.items()}
             reviewed.grades[n] = Grade(*(frozenset(k for k, v in levels.items() if v == name)
@@ -40,7 +40,7 @@ class DatasetTest(unittest.TestCase):
             with self.subTest(case["id"]):
                 text = {e["id"]: e["excerpt"].splitlines() for e in case["evidence"]}
                 self.assertTrue(case["expected"]["lines"] and case["tasks"])
-                for q in case["expected"]["lines"]:
+                for q in labelled(case):
                     self.assertTrue(text[q["evidence"]][q["line"]].strip())
                     self.assertLessEqual({int(k) for k in q["levels"]}, set(range(len(case["tasks"]))))
                     self.assertLessEqual({v for level in q["levels"].values() for v in level.split("|")}, LEVELS)
@@ -68,6 +68,18 @@ class DatasetTest(unittest.TestCase):
                 if case["expected"]["status"]:
                     self.assertIn(rows[0]["final"], case["expected"]["status"].split("|"))
                 self.assertTrue(all(g["right"] is not False for g in grade_rows([case], review.lines, review.reviewed)))
+
+    def test_code_only_quotes_reach_the_first_line_rule(self):
+        """코드 줄만 인용한 사례에서 첫 줄 규칙이 실제로 쓰이고, 첫 줄을 느슨하게 보면 과대 확인으로 잡힌다."""
+        coded = [c for c in self.cases if c["id"].startswith("code-only-")]
+        right = {c["id"] for c in coded if c["expected"]["status"] == "confirmed"}
+
+        def confirmed(pick):
+            return {r["id"] for r in judge(coded, oracle(coded, pick))[0] if r["final"] == "confirmed"}
+        # 인용한 코드 줄은 모두 일부로 보고 첫 줄만 정답대로 본다. 첫 줄 규칙이 없으면 하나도 확인됨이 되지 않는다
+        self.assertEqual(right, {"code-only-direct"})
+        self.assertEqual(confirmed(lambda want: "supporting" if "supporting" in want else want.split("|")[0]), right)
+        self.assertGreater(len(confirmed(lambda want: "direct") - right), 1)
 
     def test_careless_review_is_caught(self):
         """관련된 줄을 모두 직접 한 일로 보면 과대 확인으로 잡혀야 한다."""

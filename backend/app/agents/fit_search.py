@@ -307,14 +307,18 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
             commits = [grade for q, grade in graded if by_id[q.evidence_id].kind == EvidenceKind.COMMIT]
             full = covered(tasks, commits, lost)
             # 검토는 코드 한 줄만으로는 작업을 해냈다고 보지 않을 때가 많다. 인용이 남은 커밋의 첫 줄을 검토가 직접으로 봤고
-            # 그 줄이 있어야 모든 작업이 채워지면, 그 줄을 인용에 더하고 확인됨으로 둔다
-            firsts = [] if full else [alternatives[number, key] for key in dict.fromkeys(
-                q.evidence_id for q, grade in graded if grade.useful) if (number, key) in alternatives]
-            if firsts and covered(tasks, [*commits, *(grades[n] for n in firsts)], lost):
-                full, held = True, {n for grade in commits for n in grade.direct}
-                for n in firsts:
-                    if grades[n].direct - held:
-                        held |= grades[n].direct
+            # 그 줄이 있어야 모든 작업이 채워지면, 그 줄을 인용에 더하고 확인됨으로 둔다. 다른 커밋이나 본인 기록이라도
+            # 이 요건에서 취소했거나 남이 했다고 말한 작업은 첫 줄로 채우지 않는다
+            if not full:
+                denied = {t for n, line in enumerate(lines) if line.requirement == number for t in grades[n].contradicted}
+                firsts = [(alternatives[number, key], grades[alternatives[number, key]].direct - denied)
+                          for key in dict.fromkeys(q.evidence_id for q, grade in graded if grade.useful)
+                          if (number, key) in alternatives]
+                full = covered(tasks, [*commits, *(Grade(direct) for _, direct in firsts)], lost)
+                held = {t for grade in commits for t in grade.direct}
+                for n, direct in firsts if full else ():
+                    if direct - held:
+                        held |= direct
                         kept.append(Quote(lines[n].source.evidence_id, lines[n].text))
         ids = list(dict.fromkeys(q.evidence_id for q in kept))
         note = _note(item, kept, dropped)

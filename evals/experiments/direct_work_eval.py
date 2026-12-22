@@ -14,6 +14,7 @@ import argparse
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 from evals.experiments.da_v2 import ROOT, load
@@ -30,6 +31,11 @@ def cases(data: dict) -> list[dict]:
     return result + [{"id": e["id"], "level": "required", "text": e["requirement"], "tasks": e["tasks"],
                       "evidence": e["evidence"], "expected": e["expected"], "missing": e["missing"]}
                      for e in data["edge_cases"]]
+
+
+def labelled(case: dict) -> list[dict]:
+    """정답이 있는 줄. 인용할 줄(lines)과, 인용하지 않아도 검토가 함께 보는 커밋 첫 줄(firsts)이다."""
+    return case["expected"]["lines"] + case["expected"].get("firsts", [])
 
 
 def evidence_of(rows: list[dict]) -> list:
@@ -60,7 +66,7 @@ def grade_rows(batch: list[dict], lines: list, reviewed) -> list[dict]:
     if not hasattr(reviewed, "grades"):
         return []
     gold = {(c["id"], q["evidence"], next(e for e in c["evidence"] if e["id"] == q["evidence"])["excerpt"]
-             .splitlines()[q["line"]]): q["levels"] for c in batch for q in c["expected"]["lines"]}
+             .splitlines()[q["line"]]): q["levels"] for c in batch for q in labelled(c)}
     rows = []
     for n, line in enumerate(lines):
         case = batch[line.requirement]
@@ -76,7 +82,7 @@ def grade_rows(batch: list[dict], lines: list, reviewed) -> list[dict]:
 
 
 def main() -> None:
-    from evals.experiments.da_v2_run import given_quotes, recorded, setup, source
+    from evals.experiments.da_v2_run import recorded, setup, source
 
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=("review", "full"), required=True)
@@ -109,11 +115,17 @@ def main() -> None:
                     return result
                 rows, quotes = judge(batch, review)
                 return {"rows": rows, "quotes": quotes, "grades": captured.get("grades", [])}
-            asked = [Requirement(requirement_id=c["id"], text=c["text"], level=c["level"]) for c in batch]
-            supports = fit_search.find_support(asked, evidence_of(batch[0]["evidence"]))
-            proposed = {i.requirement_id: i.status.value for i in captured["answer"].requirements}
-            return {"given": given_quotes(captured["answer"]),
-                    "tasks": {i.requirement_id: getattr(i, "tasks", []) for i in captured["answer"].requirements},
+            # 자료의 ID에는 built·helped처럼 정답을 짐작할 말이 있다. 모델에는 뜻 없는 번호만 보인다
+            real = {f"e{n}": e["id"] for n, e in enumerate(batch[0]["evidence"])}
+            asked = [Requirement(requirement_id=f"r{n}", text=c["text"], level=c["level"]) for n, c in enumerate(batch)]
+            shown = evidence_of([{**e, "id": key} for key, e in zip(real, batch[0]["evidence"], strict=True)])
+            supports = [replace(s, match=s.match.model_copy(update={"requirement_id": c["id"]}),
+                                quotes=[replace(q, evidence_id=real[q.evidence_id]) for q in s.quotes])
+                        for c, s in zip(batch, fit_search.find_support(asked, shown), strict=True)]
+            answers = {batch[int(i.requirement_id[1:])]["id"]: i for i in captured["answer"].requirements}
+            proposed = {key: i.status.value for key, i in answers.items()}
+            return {"given": {key: [[real.get(q.evidence_id, q.evidence_id), q.text] for q in i.quotes] for key, i in answers.items()},
+                    "tasks": {key: getattr(i, "tasks", []) for key, i in answers.items()},
                     "rows": [{"id": c["id"], "expected": c["expected"]["status"], "proposed": proposed.get(c["id"]),
                               "final": s.match.status.value} for c, s in zip(batch, supports, strict=True)],
                     "quotes": {s.match.requirement_id: [[q.evidence_id, q.text] for q in s.quotes] for s in supports}}
