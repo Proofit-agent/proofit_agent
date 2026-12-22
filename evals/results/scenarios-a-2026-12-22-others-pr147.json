@@ -1,0 +1,968 @@
+{
+ "note": "시나리오 S02·S04·S05·S07·S08·S09 1번씩과 S06 3번. 취소와 남의 일을 나눈 코드(35a6513)의 기록.",
+ "pr147": [
+  {
+   "code_commit": "35a6513",
+   "date": "2026-12-22",
+   "provider": "openai",
+   "model": null,
+   "langsmith_project": "proofit",
+   "scenarios": {
+    "S02": {
+     "steps": [
+      {
+       "name": "V2 수신",
+       "decision": "ACTION",
+       "reason": "필수 요건에서 직접 맡은 작업을 확인했습니다. 확인된 범위의 대비 자료를 검토할 수 있습니다.",
+       "ask_user": null,
+       "run_id": "ed52f81f7af94a8e8190018dc9e963ce",
+       "retry_count": 0,
+       "citations": [
+        {
+         "source_type": "posting",
+         "source_id": "learning-agent-junior",
+         "location": "llm-eval",
+         "quote": "LLM 평가와 자동화 테스트를 구축한 경험"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-CALC",
+         "location": "커밋 메시지",
+         "quote": "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-DEVSET",
+         "location": "커밋 메시지",
+         "quote": "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+        }
+       ],
+       "sentence_ids": [
+        "RAG-DEVSET",
+        "RAG-CALC"
+       ],
+       "sentence": "공개 DEV 정답형 8문항에 자동 채점용 key_facts를 추가하고, 단위·조건 검증을 포함한 계산 테스트 13개와 전체 pytest(2,460 passed / 10 skipped)로 검증했습니다.",
+       "questions": [
+        "공개 DEV 정답형 8문항에 자동 채점용 key_facts를 추가할 때, 채점 기준과 정보 부족형 문항은 어떻게 처리했는지 설명해 주세요.",
+        "계산 검증에서 답의 단위와 조건을 확인하도록 어떤 방식으로 구현했고, 테스트 반례는 어떻게 구성했는지 설명해 주세요.",
+        "이 경험을 교육 AI 기업 G의 LLM 에이전트 평가와 자동화 테스트에 어떻게 적용할 수 있을지 설명해 주세요."
+       ],
+       "approval": "pending"
+      },
+      {
+       "name": "V2 재수신",
+       "decision": "SILENT",
+       "reason": "이미 처리한 내용이에요.",
+       "ask_user": null,
+       "run_id": "67a9f8020ef44999b8a3301cfc45df53",
+       "retry_count": 0,
+       "citations": [],
+       "sentence_ids": [],
+       "sentence": null,
+       "questions": [],
+       "approval": null
+      }
+     ],
+     "checks": {
+      "new_notifications": 0,
+      "new_packs": 0,
+      "pending_approval_kept": true
+     },
+     "outbox_count": 0,
+     "trace_id": "01a29cc8-bb88-7548-9818-fdd093ac0350",
+     "seconds": 106.1,
+     "problems": []
+    },
+    "S04": {
+     "steps": [
+      {
+       "name": "V2 누락본 수신",
+       "decision": "HOLD",
+       "reason": "공고 원문에서 자격 요건을 확인할 수 없습니다.",
+       "ask_user": "변경된 자격 요건과 제출 자료가 적힌 공고 원문을 붙여넣어 주시겠어요?",
+       "run_id": "68053707660843b3bd6b35613ecfdd91",
+       "retry_count": 0,
+       "citations": [],
+       "sentence_ids": [],
+       "sentence": null,
+       "questions": [],
+       "approval": null
+      }
+     ],
+     "checks": {},
+     "outbox_count": 0,
+     "trace_id": "01a29cca-59fa-74e5-993f-4b256026537a",
+     "seconds": 1.2,
+     "problems": []
+    }
+   },
+   "extracted_requirements": {
+    "learning-agent-junior-v2.md": [
+     {
+      "requirement_id": "python",
+      "text": "Python으로 기능이나 서비스를 구현한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "genai-project",
+      "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "backend-basics",
+      "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+      "level": "required"
+     },
+     {
+      "requirement_id": "edu-interest",
+      "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+      "level": "required"
+     },
+     {
+      "requirement_id": "llm-eval",
+      "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "fastapi",
+      "text": "FastAPI 서버 개발 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "agent-framework",
+      "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "rag-components",
+      "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "docker-deploy",
+      "text": "Docker 또는 클라우드 배포 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "edu-ai-project",
+      "text": "교육 또는 AI 관련 프로젝트 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "application-materials",
+      "text": "이력서, 프로젝트 자료 (필수)",
+      "level": "required"
+     }
+    ],
+    "learning-agent-junior-v2-missing.md": []
+   }
+  },
+  {
+   "code_commit": "35a6513",
+   "date": "2026-12-22",
+   "provider": "openai",
+   "model": null,
+   "langsmith_project": "proofit",
+   "scenarios": {
+    "S05": {
+     "steps": [
+      {
+       "name": "V2 수신",
+       "decision": "ACTION",
+       "reason": "필수 요건에서 직접 맡은 작업을 확인했습니다. 확인된 범위의 대비 자료를 검토할 수 있습니다.",
+       "ask_user": null,
+       "run_id": "8d51825b3d4344e082c39177a0b95626",
+       "retry_count": 0,
+       "citations": [
+        {
+         "source_type": "posting",
+         "source_id": "learning-agent-junior",
+         "location": "llm-eval",
+         "quote": "LLM 평가와 자동화 테스트를 구축한 경험"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-CALC",
+         "location": "커밋 메시지",
+         "quote": "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-DEVSET",
+         "location": "커밋 메시지",
+         "quote": "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-COST",
+         "location": "커밋 메시지",
+         "quote": "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-COST",
+         "location": "커밋 메시지",
+         "quote": "기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1."
+        }
+       ],
+       "sentence_ids": [],
+       "sentence": null,
+       "questions": [
+        "계산 검증에 단위와 조건을 추가할 때 어떤 반례를 고려했고, 검증 로직에서 이를 어떻게 확인했나요?",
+        "DEV 정답형 문항에 key_facts를 추가해 자동 채점할 때, 정답 청크 원문과 정보 부족형 문항을 어떻게 구분했나요?",
+        "재정렬 설정에 따른 평가 결과와 토큰 사용량을 어떻게 비교했나요? 이 경험을 교육 AI 기업 G의 LLM 에이전트 평가·테스트에 어떻게 적용할 수 있나요?"
+       ],
+       "approval": null
+      },
+      {
+       "name": "연습 완료 후 V2 수신",
+       "decision": "SILENT",
+       "reason": "새로 검토할 개인 증빙이 없습니다.",
+       "ask_user": null,
+       "run_id": "14b269c9597b4832adc914ac6c6fec05",
+       "retry_count": 0,
+       "citations": [],
+       "sentence_ids": [],
+       "sentence": null,
+       "questions": [],
+       "approval": null
+      }
+     ],
+     "checks": {},
+     "outbox_count": 0,
+     "trace_id": "01a29cc8-bb88-7600-b256-5500d90fa17e",
+     "seconds": 178.1,
+     "problems": []
+    },
+    "S07": {
+     "steps": [
+      {
+       "name": "V2 수신",
+       "decision": "ACTION",
+       "reason": "필수 요건에서 직접 맡은 작업을 확인했습니다. 확인된 범위의 대비 자료를 검토할 수 있습니다.",
+       "ask_user": null,
+       "run_id": "2627b95b84e642db82f005af83e0f076",
+       "retry_count": 0,
+       "citations": [
+        {
+         "source_type": "posting",
+         "source_id": "learning-agent-junior",
+         "location": "llm-eval",
+         "quote": "LLM 평가와 자동화 테스트를 구축한 경험"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-CALC",
+         "location": "커밋 메시지",
+         "quote": "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-DEVSET",
+         "location": "커밋 메시지",
+         "quote": "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+        }
+       ],
+       "sentence_ids": [
+        "RAG-CALC",
+        "RAG-DEVSET"
+       ],
+       "sentence": "공개 DEV 정답형 8문항에 자동 채점용 key_facts를 추가하고, 계산 답변은 단위·조건 검증 로직을 보완해 계산 테스트 13개와 전체 pytest 2,460 passed / 10 skipped로 확인했습니다.",
+       "questions": [
+        "계산 답변의 단위와 조건이 일치하는지 확인하도록 검증 로직을 어떻게 구현했고, 어떤 반례를 테스트했어요?",
+        "공개 DEV 정답형 문항에 key_facts를 추가해 자동 채점하도록 한 방식과, DEV-09·10에 key_facts를 두지 않은 이유를 설명해 주세요.",
+        "계산 검증 테스트와 자동 채점용 정답 요소를 교육 AI 기업 G의 LLM 에이전트 평가에 어떻게 적용하고 싶어요?"
+       ],
+       "approval": "pending"
+      }
+     ],
+     "checks": {
+      "approval": "rejected"
+     },
+     "outbox_count": 0,
+     "trace_id": "01a29ccb-735d-71bf-8d12-60949c0bc515",
+     "seconds": 91.8,
+     "problems": []
+    }
+   },
+   "extracted_requirements": {
+    "learning-agent-junior-v2.md": [
+     {
+      "requirement_id": "python",
+      "text": "Python으로 기능이나 서비스를 구현한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "genai-project",
+      "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "backend-basics",
+      "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+      "level": "required"
+     },
+     {
+      "requirement_id": "edu-interest",
+      "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+      "level": "required"
+     },
+     {
+      "requirement_id": "llm-eval",
+      "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "fastapi",
+      "text": "FastAPI 서버 개발 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "agent-framework",
+      "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "rag-components",
+      "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "docker-deploy",
+      "text": "Docker 또는 클라우드 배포 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "edu-ai-project",
+      "text": "교육 또는 AI 관련 프로젝트 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "resume-project-materials",
+      "text": "이력서, 프로젝트 자료 (필수)",
+      "level": "required"
+     }
+    ]
+   }
+  },
+  {
+   "code_commit": "35a6513",
+   "date": "2026-12-22",
+   "provider": "openai",
+   "model": null,
+   "langsmith_project": "proofit",
+   "scenarios": {
+    "S08": {
+     "steps": [
+      {
+       "name": "edu-ai-service V1 수신",
+       "decision": "HOLD",
+       "reason": "필수 요건 또는 본인 작업을 확인할 자료가 부족합니다.",
+       "ask_user": "공고의 필수 요건과 직접 구현한 범위를 확인할 수 있는 커밋을 연결해 주세요.",
+       "run_id": "0aef9e8447334c69a72c362eb5c5c4a6",
+       "retry_count": 0,
+       "citations": [],
+       "sentence_ids": [],
+       "sentence": null,
+       "questions": [],
+       "approval": null
+      },
+      {
+       "name": "RAG-CHUNK·RAG-TABLE 등록",
+       "decision": "ACTION",
+       "reason": "필수 요건에서 직접 맡은 작업을 확인했습니다. 확인된 범위의 대비 자료를 검토할 수 있습니다.",
+       "ask_user": null,
+       "run_id": "6ae535fbdc574e14887efd3323f99280",
+       "retry_count": 0,
+       "citations": [
+        {
+         "source_type": "posting",
+         "source_id": "edu-ai-service",
+         "location": "rag-understanding-implementation",
+         "quote": "RAG 구조를 이해하고 자료 전처리부터 검색까지 구축할 수 있는 역량"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-CHUNK",
+         "location": "커밋 메시지",
+         "quote": "feat: 관련 모델·모델군 제목 기준 청킹과 적용 모델 태깅"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-TABLE",
+         "location": "커밋 메시지",
+         "quote": "feat: 선 없는 사양표를 행 단위로 복원하고 칸별 모델 범위 적용"
+        }
+       ],
+       "sentence_ids": [
+        "RAG-CHUNK",
+        "RAG-TABLE"
+       ],
+       "sentence": "설명서의 관련 모델·모델군 제목을 기준으로 청킹하고 적용 모델을 태깅했으며, 선 없는 사양표를 행 단위로 복원해 칸별 모델 범위를 적용했습니다.",
+       "questions": [
+        "모델군 제목을 기준으로 청킹 구간을 나누고 적용 모델을 태깅한 방식을 설명해 주세요.",
+        "선이 없는 사양표를 행 단위로 복원하고 칸별 모델 범위를 적용한 방법을 설명해 주세요.",
+        "이 경험에서 적용한 문서 전처리 방식을 교육 AI 서비스의 RAG 자료 처리와 검색에 어떻게 적용할 수 있을까요?"
+       ],
+       "approval": "pending"
+      },
+      {
+       "name": "같은 자료 다시 등록 (새 근거 0건)",
+       "decision": "SILENT",
+       "reason": "이미 처리한 내용이에요.",
+       "ask_user": null,
+       "run_id": "fcc1ad6b04844fc69ce657a42c49b153",
+       "retry_count": 0,
+       "citations": [],
+       "sentence_ids": [],
+       "sentence": null,
+       "questions": [],
+       "approval": null
+      }
+     ],
+     "checks": {},
+     "outbox_count": 0,
+     "trace_id": "01a29cc8-bb8a-73b0-9455-0a5f5b564cc2",
+     "seconds": 59.0,
+     "problems": []
+    },
+    "S09": {
+     "steps": [
+      {
+       "name": "V2 수신",
+       "decision": "HOLD",
+       "reason": "등록한 작업물 중 본인이 작성한 커밋을 확인할 수 없습니다.",
+       "ask_user": "작업 목록에서 직접 하신 부분은 어느 것인가요?",
+       "run_id": "cc2be745618f418fb45fc679aca7a013",
+       "retry_count": 0,
+       "citations": [],
+       "sentence_ids": [],
+       "sentence": null,
+       "questions": [],
+       "approval": null
+      }
+     ],
+     "checks": {},
+     "outbox_count": 0,
+     "trace_id": "01a29cc9-a1e7-7625-af89-845d535721d2",
+     "seconds": 4.1,
+     "problems": []
+    }
+   },
+   "extracted_requirements": {
+    "edu-ai-service-v1.md": [
+     {
+      "requirement_id": "education-service-experience-interest",
+      "text": "교육 서비스를 개발한 경험 또는 깊은 관심",
+      "level": "required"
+     },
+     {
+      "requirement_id": "python-llm-api-development",
+      "text": "Python으로 LLM 서비스와 API를 개발할 수 있는 기초 역량",
+      "level": "required"
+     },
+     {
+      "requirement_id": "rag-understanding-implementation",
+      "text": "RAG 구조를 이해하고 자료 전처리부터 검색까지 구축할 수 있는 역량",
+      "level": "required"
+     },
+     {
+      "requirement_id": "vector-db-experience",
+      "text": "벡터 DB에 자료를 넣고 검색하는 기능을 구축한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "langchain-langgraph",
+      "text": "LangChain, LangGraph",
+      "level": "tech"
+     },
+     {
+      "requirement_id": "fastapi",
+      "text": "FastAPI",
+      "level": "tech"
+     },
+     {
+      "requirement_id": "docker",
+      "text": "Docker",
+      "level": "tech"
+     },
+     {
+      "requirement_id": "cloud",
+      "text": "클라우드",
+      "level": "tech"
+     },
+     {
+      "requirement_id": "ai-coding-tools",
+      "text": "AI 코딩 도구",
+      "level": "tech"
+     },
+     {
+      "requirement_id": "learning-science-understanding-interest",
+      "text": "교육학이나 학습과학에 대한 이해 또는 관심",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "learner-teaching-experience",
+      "text": "학습자를 가르친 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "education-content-curriculum-experience",
+      "text": "교육 콘텐츠나 커리큘럼을 만든 경험",
+      "level": "preferred"
+     }
+    ],
+    "learning-agent-junior-v2.md": [
+     {
+      "requirement_id": "python",
+      "text": "Python으로 기능이나 서비스를 구현한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "genai-project",
+      "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "backend-basics",
+      "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+      "level": "required"
+     },
+     {
+      "requirement_id": "edu-interest",
+      "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+      "level": "required"
+     },
+     {
+      "requirement_id": "llm-eval",
+      "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "fastapi",
+      "text": "FastAPI 서버 개발 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "agent-framework",
+      "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "rag-components",
+      "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "docker-deploy",
+      "text": "Docker 또는 클라우드 배포 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "edu-ai-project",
+      "text": "교육 또는 AI 관련 프로젝트 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "resume-project-materials",
+      "text": "이력서, 프로젝트 자료 (필수)",
+      "level": "required"
+     }
+    ]
+   }
+  },
+  {
+   "code_commit": "35a6513",
+   "date": "2026-12-22",
+   "provider": "openai",
+   "model": null,
+   "langsmith_project": "proofit",
+   "scenarios": {
+    "S06": {
+     "steps": [
+      {
+       "name": "V2 수신",
+       "decision": "ACTION",
+       "reason": "필수 요건에서 직접 맡은 작업을 확인했습니다. 확인된 범위의 대비 자료를 검토할 수 있습니다.",
+       "ask_user": null,
+       "run_id": "7a9eb758e1044a2a841bf6956265a878",
+       "retry_count": 0,
+       "citations": [
+        {
+         "source_type": "posting",
+         "source_id": "learning-agent-junior",
+         "location": "llm-eval",
+         "quote": "LLM 평가와 자동화 테스트를 구축한 경험"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-CALC",
+         "location": "커밋 메시지",
+         "quote": "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-DEVSET",
+         "location": "커밋 메시지",
+         "quote": "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-COST",
+         "location": "커밋 메시지",
+         "quote": "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+        }
+       ],
+       "sentence_ids": [
+        "RAG-CALC",
+        "RAG-DEVSET"
+       ],
+       "sentence": "계산 답변의 단위·조건 검증을 추가하고, 계산 테스트 13개와 DEV 정답형 문항의 자동 채점용 정답 요소를 구성해 LLM 평가와 회귀 검증을 보완했습니다.",
+       "questions": [
+        "계산 답변의 단위와 조건이 일치하는지 어떤 기준으로 검증하도록 구현했으며, 테스트 반례는 어떻게 구성했어요?",
+        "DEV 문항에 자동 채점용 정답 요소를 추가할 때, 정답 청크 원문과 정보가 부족한 문항을 어떻게 구분했어요?",
+        "토큰 사용량과 점수, 재현성을 비교한 경험을 교육 AI 기업 G의 LLM 에이전트 평가·테스트에 어떻게 적용할 수 있을까요?"
+       ],
+       "approval": "pending"
+      }
+     ],
+     "checks": {
+      "clicks": [
+       "approved",
+       "approved"
+      ]
+     },
+     "outbox_count": 1,
+     "trace_id": "01a29cc8-bb91-7658-8139-9907bb20af9e",
+     "seconds": 110.2,
+     "problems": []
+    }
+   },
+   "extracted_requirements": {
+    "learning-agent-junior-v2.md": [
+     {
+      "requirement_id": "python",
+      "text": "Python으로 기능이나 서비스를 구현한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "genai-project",
+      "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "backend-basics",
+      "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+      "level": "required"
+     },
+     {
+      "requirement_id": "edu-interest",
+      "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+      "level": "required"
+     },
+     {
+      "requirement_id": "llm-eval",
+      "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "fastapi",
+      "text": "FastAPI 서버 개발 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "agent-framework",
+      "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "rag-components",
+      "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "docker-deploy",
+      "text": "Docker 또는 클라우드 배포 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "edu-ai-project",
+      "text": "교육 또는 AI 관련 프로젝트 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "submission-materials",
+      "text": "이력서, 프로젝트 자료 (필수)",
+      "level": "required"
+     }
+    ]
+   }
+  },
+  {
+   "code_commit": "35a6513",
+   "date": "2026-12-22",
+   "provider": "openai",
+   "model": null,
+   "langsmith_project": "proofit",
+   "scenarios": {
+    "S06": {
+     "steps": [
+      {
+       "name": "V2 수신",
+       "decision": "ACTION",
+       "reason": "필수 요건에서 직접 맡은 작업을 확인했습니다. 확인된 범위의 대비 자료를 검토할 수 있습니다.",
+       "ask_user": null,
+       "run_id": "37f5e08622a04963b6777540cc4a0021",
+       "retry_count": 0,
+       "citations": [
+        {
+         "source_type": "posting",
+         "source_id": "learning-agent-junior",
+         "location": "llm-eval",
+         "quote": "LLM 평가와 자동화 테스트를 구축한 경험"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-CALC",
+         "location": "커밋 메시지",
+         "quote": "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-DEVSET",
+         "location": "커밋 메시지",
+         "quote": "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-COST",
+         "location": "커밋 메시지",
+         "quote": "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-COST",
+         "location": "커밋 메시지",
+         "quote": "기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1."
+        }
+       ],
+       "sentence_ids": [
+        "RAG-CALC",
+        "RAG-DEVSET"
+       ],
+       "sentence": "계산 검증 로직에 단위·조건 확인을 추가하고 계산 테스트 13개를 검증했으며, 공개 DEV 정답형 8문항에 자동 채점용 key_facts를 추가했습니다.",
+       "questions": [
+        "계산 답변을 검증할 때 단위와 조건의 일관성을 어떤 방식으로 확인했어요?",
+        "DEV 문항에 추가한 key_facts는 자동 채점에 어떻게 쓰이며, 정보 부족형 문항에는 왜 넣지 않았어요?",
+        "계산 검증과 DEV 자동 채점 경험을 교육 AI 기업 G의 LLM 에이전트 평가·테스트에 어떻게 적용할 수 있어요?"
+       ],
+       "approval": "pending"
+      }
+     ],
+     "checks": {
+      "clicks": [
+       "approved",
+       "approved"
+      ]
+     },
+     "outbox_count": 1,
+     "trace_id": "01a29cc8-bbb5-70da-a2c1-d4501db50a56",
+     "seconds": 104.5,
+     "problems": []
+    }
+   },
+   "extracted_requirements": {
+    "learning-agent-junior-v2.md": [
+     {
+      "requirement_id": "python",
+      "text": "Python으로 기능이나 서비스를 구현한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "genai-project",
+      "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "backend-basics",
+      "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+      "level": "required"
+     },
+     {
+      "requirement_id": "edu-interest",
+      "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+      "level": "required"
+     },
+     {
+      "requirement_id": "llm-eval",
+      "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "fastapi",
+      "text": "FastAPI 서버 개발 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "agent-framework",
+      "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "rag-components",
+      "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "docker-deploy",
+      "text": "Docker 또는 클라우드 배포 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "edu-ai-project",
+      "text": "교육 또는 AI 관련 프로젝트 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "application-materials",
+      "text": "이력서, 프로젝트 자료 (필수)",
+      "level": "required"
+     }
+    ]
+   }
+  },
+  {
+   "code_commit": "35a6513",
+   "date": "2026-12-22",
+   "provider": "openai",
+   "model": null,
+   "langsmith_project": "proofit",
+   "scenarios": {
+    "S06": {
+     "steps": [
+      {
+       "name": "V2 수신",
+       "decision": "ACTION",
+       "reason": "필수 요건에서 직접 맡은 작업을 확인했습니다. 확인된 범위의 대비 자료를 검토할 수 있습니다.",
+       "ask_user": null,
+       "run_id": "ab97f4f8131d474e9155513c4af14b64",
+       "retry_count": 0,
+       "citations": [
+        {
+         "source_type": "posting",
+         "source_id": "learning-agent-junior",
+         "location": "llm-eval",
+         "quote": "LLM 평가와 자동화 테스트를 구축한 경험"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-CALC",
+         "location": "커밋 메시지",
+         "quote": "검증: 계산 테스트 13개(반례 5개 추가), 전체 pytest 2,460 passed / 10 skipped."
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-DEVSET",
+         "location": "커밋 메시지",
+         "quote": "data: 공개 DEV 정답형 8문항에 key_facts 추가 (평가기 자동 채점용)"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-COST",
+         "location": "커밋 메시지",
+         "quote": "Day-3 v2 100문항 2회 회귀(1,824 c1e096e): 토큰/문항 5,667 → 2,236,"
+        },
+        {
+         "source_type": "evidence",
+         "source_id": "RAG-COST",
+         "location": "커밋 메시지",
+         "quote": "기본(문항별 낮은 점수) 81.5 → 81.2, 재현성 94.4 → 97.1."
+        }
+       ],
+       "sentence_ids": [
+        "RAG-CALC",
+        "RAG-DEVSET"
+       ],
+       "sentence": "계산 답변의 단위·조건 검증 로직을 보완하고 계산 테스트 13개와 전체 pytest(2,460 passed/10 skipped)로 확인했으며, DEV 정답형 8문항에 자동 채점용 key_facts를 추가했습니다.",
+       "questions": [
+        "계산 답변의 단위와 조건이 일치하는지 어떤 방식으로 검증했고, 테스트에 어떤 반례를 추가했어요?",
+        "DEV 문항에 자동 채점용 key_facts를 어떻게 추가했고, 정보 부족형 문항은 어떻게 처리했어요?",
+        "이런 평가와 자동화 테스트 경험을 교육 AI 기업 G의 LLM 에이전트 개발에 어떻게 적용하겠어요?"
+       ],
+       "approval": "pending"
+      }
+     ],
+     "checks": {
+      "clicks": [
+       "approved",
+       "approved"
+      ]
+     },
+     "outbox_count": 1,
+     "trace_id": "01a29cc8-bbba-74c3-806f-5d803a743877",
+     "seconds": 107.7,
+     "problems": []
+    }
+   },
+   "extracted_requirements": {
+    "learning-agent-junior-v2.md": [
+     {
+      "requirement_id": "python",
+      "text": "Python으로 기능이나 서비스를 구현한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "genai-project",
+      "text": "LLM API 또는 생성형 AI 프로젝트 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "backend-basics",
+      "text": "API, 데이터베이스, 백엔드 구조에 대한 기본 이해",
+      "level": "required"
+     },
+     {
+      "requirement_id": "edu-interest",
+      "text": "교육과 학습 문제를 AI로 푸는 일에 대한 관심",
+      "level": "required"
+     },
+     {
+      "requirement_id": "llm-eval",
+      "text": "LLM 평가와 자동화 테스트를 구축한 경험",
+      "level": "required"
+     },
+     {
+      "requirement_id": "fastapi",
+      "text": "FastAPI 서버 개발 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "agent-framework",
+      "text": "LangGraph, LangChain 등 에이전트 프레임워크 활용 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "rag-components",
+      "text": "RAG, 벡터 DB, 재정렬 구현 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "docker-deploy",
+      "text": "Docker 또는 클라우드 배포 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "edu-ai-project",
+      "text": "교육 또는 AI 관련 프로젝트 경험",
+      "level": "preferred"
+     },
+     {
+      "requirement_id": "submission-materials",
+      "text": "이력서, 프로젝트 자료 (필수)",
+      "level": "required"
+     }
+    ]
+   }
+  }
+ ]
+}
