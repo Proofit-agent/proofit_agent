@@ -23,7 +23,7 @@ from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Prof
 from backend.app.services.recommendations import BatchStats, Filters, _Pick, _Picks, recommend, recommend_all
 from backend.app.tools.greenhouse import list_postings
 from backend.tests import test_db
-from backend.tests.test_fit_search import FakeModel, answer, evidence, item, review
+from backend.tests.test_fit_search import FakeModel, answer, evidence, full_answer, item, review
 from backend.tests.test_github import commit
 from backend.tests.test_works import ME, REPO, github
 from contracts import Decision, MatchStatus, Posting, Requirement
@@ -147,7 +147,7 @@ class RecommendationTest(unittest.TestCase):
         sql = Requirement(requirement_id="sql", text="SQL", level="required")
         job = self.job.model_copy(update={"requirements": [*self.job.requirements, sql],
                                           "raw_text": self.job.raw_text + " SQL"})
-        model = FakeModel(responses=[answer(item("sql", ("work", work.excerpt))), review(0)])
+        model = FakeModel(responses=[full_answer(job.requirements, item("sql", ("work", work.excerpt))), review(0)])
         result, = self.run_for(catalog=[(replace(self.source, raw_text=job.raw_text), job)], fit_llm=model)
         self.assertEqual(result.requirement_id, "survey")
         self.assertEqual(result.interest_status, MatchStatus.UNVERIFIED)

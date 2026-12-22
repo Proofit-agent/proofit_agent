@@ -57,6 +57,13 @@ def item(requirement_id, *quotes, status="confirmed", documented=()):
             "documented": [{"evidence_id": e, "text": t} for e, t in documented]}
 
 
+def full_answer(requirements, *items):
+    """요건마다 하나씩 답한다. items에 없는 요건은 미확인이라고 답한다."""
+    given = {i["requirement_id"] for i in items}
+    return answer(*items, *(item(r.requirement_id, status="unverified") for r in requirements
+                            if r.requirement_id not in given))
+
+
 class FitSearchTest(unittest.TestCase):
     def run_model(self, *responses, requirements=(RAG,), items=(CHUNK, NOTE), documents=(), reviewed=APPROVE_ALL):
         """responses 뒤에 인용 확인 답(reviewed)을 붙인다. 남은 인용이 없으면 확인 단계는 불리지 않는다."""
