@@ -5,7 +5,7 @@ export const statuses = {
   approved: "모의 지원함에 저장했습니다.",
   rejected: "제안을 거절했습니다.",
   cancelled: "취소된 제안입니다.",
-  invalidated: "공고가 변경되어 이전 제안은 만료됐습니다.",
+  invalidated: "공고나 작업물이 바뀌어 이전 제안은 만료됐습니다.",
 };
 
 // 탭이 처음 본 계정과 쿠키가 달라지면 서버가 요청을 거절한다. 인증은 HttpOnly 쿠키로만 한다.

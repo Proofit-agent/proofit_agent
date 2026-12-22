@@ -21,7 +21,7 @@ from contracts import ApprovalRequest, ApprovalStatus, Decision, Evidence, Evide
 URL = os.environ.get("TEST_DATABASE_URL", "")
 LOCAL = urlsplit(URL).hostname in ("localhost", "127.0.0.1", "::1")
 MIGRATIONS = sorted((Path(__file__).resolve().parents[2] / "supabase" / "migrations").glob("*.sql"))
-TABLES = ("checkpoints", "checkpoint_blobs", "checkpoint_writes", "sessions", "submissions", "profiles", "account_logins")
+TABLES = ("saved_resumes", "checkpoints", "checkpoint_blobs", "checkpoint_writes", "sessions", "submissions", "profiles", "account_logins")
 JOB = base.JOB
 
 if URL and LOCAL:
@@ -59,7 +59,7 @@ def tearDownModule():
 
 def clear():
     with POOL.connection() as conn:
-        conn.execute("truncate work_reassessments, greenhouse_alerts, greenhouse_watches, greenhouse_postings, "
+        conn.execute("truncate github_watches, work_reassessments, greenhouse_alerts, greenhouse_watches, greenhouse_postings, "
                      + ", ".join(TABLES))
 
 

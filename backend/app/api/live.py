@@ -13,8 +13,9 @@ import os
 from contextlib import asynccontextmanager, contextmanager
 from typing import TYPE_CHECKING, Annotated
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
+from starlette.concurrency import run_in_threadpool
 
 from backend.app import db
 from backend.app.agents.base import Agents
@@ -32,7 +33,9 @@ from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Prof
 from backend.app.services.sessions import MemorySessions, PostgresSessions
 from backend.app.tools.github import GitHub
 from backend.app.api.resume import install as install_resume_review
-from contracts import AgentResponse, AgentState, Event, EvidenceKind, Posting
+from backend.app.api.interview import install as install_interview
+from backend.app.api.portfolio import install as install_portfolio
+from contracts import AgentResponse, AgentState, Approval, ApprovalRequest, Event, EvidenceKind, Posting
 
 if TYPE_CHECKING:
     from backend.app.services.works import Added, Works
@@ -70,8 +73,18 @@ def live_agents(profiles: Profiles) -> Agents:
 class _Conversation(Orchestrator):
     """실제 서버에서 사건은 SavedPostings만 만든다. 브라우저는 원문과 작업물을 보낸다."""
 
+    def __init__(self, agents: Agents, outbox, saver, profiles: Profiles) -> None:
+        super().__init__(agents, outbox, saver)
+        self._profiles = profiles
+
     def handle(self, event: Event) -> AgentResponse:
         raise HTTPException(422, "공고 또는 작업물 등록 API를 사용해 주세요.")
+
+    def answer(self, session_id: str, user_id: str, posting_id: str, request: ApprovalRequest) -> Approval:
+        # 분석 중에 연결을 해제하면 해제한 근거로 만든 문장이 뒤늦게 저장될 수 있다. 제출 직전에 지금 근거로 확인한다(#148)
+        ids = {e.evidence_id for e in self._profiles.get(session_id, user_id).evidence}
+        self.withdraw(session_id, user_id, posting_id, ids)
+        return super().answer(session_id, user_id, posting_id, request)
 
 
 def create_live_app(*, serverless=False) -> FastAPI:
@@ -108,7 +121,7 @@ def create_live_app(*, serverless=False) -> FastAPI:
         sessions = MemorySessions(outbox, profiles, saver)
 
     agents = live_agents(profiles)
-    inner = _Conversation(agents, outbox, saver)
+    inner = _Conversation(agents, outbox, saver, profiles)
     conversations = (db.LockedOrchestrator(inner, locks, check_session=True) if locks
                      else _Serial(inner, sessions))
     app = create_app(conversations, outbox, sessions, secure_cookie=os.getenv("COOKIE_SECURE") != "0",
@@ -127,6 +140,14 @@ def create_live_app(*, serverless=False) -> FastAPI:
                                      after_event=getattr(app.state, "on_reassessed", None))
         except PermissionError:
             raise db.SessionGone() from None
+
+    def withdraw(session_id: str, user_id: str) -> list[str]:
+        try:
+            return postings.withdraw(session_id, user_id)
+        except PermissionError:
+            raise db.SessionGone() from None
+
+    app.state.withdraw = withdraw
 
     @contextmanager
     def session_guard(session_id: str, user_id: str):
@@ -172,7 +193,15 @@ def create_live_app(*, serverless=False) -> FastAPI:
         # 응답 뒤 인스턴스가 멈출 수 있어 재평가 상태를 DB에 둔다. 실행 잠금은 풀 밖의 연결로 쥔다
         jobs = PostgresJobs(connections, url, postings.recover_results)
         profiles.on_work = lambda key, conn: jobs.start(key, conn)
+    if url:
+        from backend.app.services.github_watch import PostgresWatches
+
+        app.state.github_watches = PostgresWatches(connections, locks)  # 등록한 프로필의 새 작업 감지(#118)
     work_routes.install(app, GitHub(os.getenv("GITHUB_TOKEN") or None), jobs)
+    if serverless:
+        from backend.app.api import github_watch as github_watch_routes
+
+        github_watch_routes.install(app, url)
     chat_routes.install(app, current)
     Session = Annotated[str, Depends(current)]
 
@@ -183,10 +212,54 @@ def create_live_app(*, serverless=False) -> FastAPI:
         except PermissionError:
             raise db.SessionGone() from None
 
-    @app.put("/api/users/{user_id}/postings/{posting_id}")
-    def receive(session_id: Session, user_id: str, posting_id: str, body: PostingInput) -> AgentResponse | None:
+    from fastapi import Response
+
+    from backend.app.agents import roadmap
+
+    def current_topics(session_id):
         try:
-            return postings.receive_text(session_id, user_id, posting_id=posting_id, **body.model_dump())
+            states = postings.judgments(session_id, "guest")
+        except PermissionError:
+            raise db.SessionGone() from None
+        return roadmap.topics([s["done_posting"] for s in states.values()], states.get)
+
+    @app.get("/api/me/roadmap")
+    def growth(session_id: Session, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        return current_topics(session_id)
+
+    # 모델 호출이 길어 세션마다 한 번에 하나만 만든다(이 서버 인스턴스 기준)
+    planning: set[str] = set()
+
+    @app.post("/api/me/roadmap/{topic_id}")
+    async def practice(topic_id: str, session_id: Session, response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        if session_id in planning:
+            raise HTTPException(429, "이미 실습 계획을 만들고 있어요. 끝난 뒤 다시 시도해 주세요.",
+                                headers={"Cache-Control": "no-store"})
+        planning.add(session_id)
+        try:
+            return await run_in_threadpool(make_plan, session_id, topic_id)
+        finally:
+            planning.discard(session_id)
+
+    def make_plan(session_id, topic_id):
+        topic = next((t for t in current_topics(session_id)["topics"] if t["id"] == topic_id), None)
+        if not topic:
+            raise HTTPException(409, "요건이 달라졌어요. 로드맵을 새로 확인해 주세요.")
+        result = roadmap.plan(topic)
+        if not any(t["id"] == topic_id for t in current_topics(session_id)["topics"]):
+            raise HTTPException(409, "계획을 만드는 동안 요건이 바뀌었어요. 다시 확인해 주세요.")
+        return result
+
+    @app.put("/api/users/{user_id}/postings/{posting_id}")
+    def receive(session_id: Session, user_id: str, posting_id: str, body: PostingInput,
+                tasks: BackgroundTasks) -> AgentResponse | None:
+        try:
+            response = postings.receive_text(session_id, user_id, posting_id=posting_id, **body.model_dump())
+            if user_id == "guest" and hasattr(app.state, "document_check"):
+                app.state.document_check.schedule(tasks, session_id)
+            return response
         except PermissionError:
             raise db.SessionGone() from None
         except ValueError as error:
@@ -194,5 +267,11 @@ def create_live_app(*, serverless=False) -> FastAPI:
                 raise HTTPException(409, str(error)) from None
             raise
 
+    from backend.app.api import saved_resume
+    from backend.app.services.resumes import Resumes
+
+    saved_resume.install(app, Resumes(connections if url else None, None if url else profiles.resumes), postings)
     install_resume_review(app)
+    install_interview(app)
+    install_portfolio(app)
     return app

@@ -18,7 +18,7 @@ MAX_TOTAL = 60000
 MIN_POSTING = 100  # 이보다 짧으면 공고 원문이 아니라 요청 문장으로 본다
 MIN_RECORD = 20
 
-Kind = Literal["none", "analyze_posting", "find_postings", "add_til", "add_portfolio", "add_github"]
+Kind = Literal["none", "analyze_posting", "find_postings", "add_til", "add_portfolio", "add_github", "check_github"]
 
 SYSTEM = """너는 Proofit의 커리어 코치다. 사용자는 취업을 준비하며 채용 공고와 자기 작업물을 비교한다.
 한국어로 짧고 분명하게 답한다. 화면은 글자를 그대로 보여 주므로 **, # 같은 마크다운 기호는 쓰지 않고 줄바꿈과 "- " 목록만 쓴다.
@@ -28,9 +28,10 @@ SYSTEM = """너는 Proofit의 커리어 코치다. 사용자는 취업을 준비
 Proofit의 기능 중 하나가 필요하면 action으로 고른다. 화면이 사용자에게 확인을 받은 뒤 실행한다.
 - analyze_posting: 사용자가 채용 공고 본문을 붙여넣었고 분석을 원할 때. source_index는 공고 본문이 담긴 사용자 메시지 번호, company와 position은 본문에서 읽은 기업명과 직무명(없으면 빈 문자열).
 - find_postings: 수집된 공고를 둘러보거나 찾고 싶을 때. query는 공고의 기업명이나 제목에 들어갈 검색어 하나(없으면 빈 문자열). 수집된 공고 제목은 대부분 영어라서 직무는 영어 단어로 쓴다(예: 데이터 분석 → Data).
-- add_til: 사용자가 자기가 한 일이나 학습 기록을 적고 저장을 원할 때. source_index는 기록이 담긴 메시지 번호, title은 짧은 제목.
+- 개인 작업은 직접 입력받지 않는다. 포트폴리오 연동에서 공개 링크 또는 파일을 추가하도록 안내하고 none을 고른다.
 - add_portfolio: 사용자가 제출용 포트폴리오 문서를 붙여넣었을 때. source_index와 title을 채운다.
 - add_github: 사용자가 공개 GitHub 저장소나 커밋 주소를 주며 작업물로 추가하려 할 때. url은 사용자가 쓴 주소를 그대로 옮긴다.
+- check_github: 사용자가 등록한 GitHub 프로필에 새로 올린 작업(커밋)이 있는지 지금 확인해 달라고 할 때. 칸은 채우지 않는다. 확인 결과는 아직 모르므로 reply에 결과를 미리 말하지 않는다.
 - none: 질문에 답하거나 정보가 더 필요할 때. 공고 분석을 원하지만 본문이 없으면 본문을 붙여넣어 달라고 한다.
 쓰지 않는 칸은 빈 문자열, source_index는 -1로 둔다. reply에는 사용자에게 보일 답을 쓴다. 행동을 고르면 무엇을 할지 한 문장으로 알린다."""
 
@@ -109,6 +110,8 @@ def _action(turn: _Turn, messages: list[ChatMessage]) -> ChatAction | None:
                 and len(messages[i].content.strip()) >= SOURCES[turn.action]):
             return None
         action.source_index = i
+    if turn.action == "check_github":
+        return ChatAction(type="check_github")  # 입력이 필요 없다. 모델이 채운 칸은 버린다
     if turn.action == "add_github":
         said = " ".join(m.content for m in messages if m.role == "user")
         if not action.url.startswith("https://github.com/") or action.url not in said:

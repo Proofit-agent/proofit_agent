@@ -1,8 +1,10 @@
 "use client";
 
+import { Importer } from "./Career";
 import { useState } from "react";
 import { ArrowUp, FileText, X } from "lucide-react";
 import "./resume-review.css";
+import { SavedResume } from "./SavedResume";
 
 const limit = 20000;
 const kinds = { required: "필수", preferred: "우대", duty: "주요 업무", inferred: "해석" };
@@ -26,13 +28,14 @@ const criteria = {
 };
 
 // saved(저장 공고)가 있으면 저장 공고 상세에서 연 진단이다. 공고 원문은 서버가 저장된 것을 쓴다(#113)
-export function ResumeReviewForm({ busy, onCancel, onSubmit, saved }) {
-  const [resume, setResume] = useState("");
+export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved }) {
+  const [resume, setResume] = useState(initial);
   const [posting, setPosting] = useState("");
+  const [loading, setLoading] = useState(false);
   return (
     <form className="composer resumeForm" onSubmit={(event) => {
       event.preventDefault();
-      if (!busy && resume.trim() && (saved || posting.trim())) onSubmit(saved ? { resume } : { resume, posting });
+      if (!busy && !loading && resume.trim() && (saved || posting.trim())) onSubmit(saved ? { resume } : { resume, posting });
     }}>
       <div className="resumeFormHead">
         <strong><FileText aria-hidden="true" /> 이력서 진단</strong>
@@ -40,11 +43,12 @@ export function ResumeReviewForm({ busy, onCancel, onSubmit, saved }) {
           <X />
         </button>
       </div>
+      <Importer limit={limit} onRead={setResume} disabled={busy} />
       <div className="resumeFields">
         <label>
           이력서
           <textarea autoFocus value={resume} onChange={(event) => setResume(event.target.value)}
-            maxLength={limit} disabled={busy} required placeholder="경력과 성과가 적힌 원문을 붙여넣으세요." />
+            maxLength={limit} disabled={busy || loading} required placeholder="경력과 성과가 적힌 원문을 붙여넣으세요." />
         </label>
         {saved ? (
           <p className="resumeTarget">
@@ -59,9 +63,10 @@ export function ResumeReviewForm({ busy, onCancel, onSubmit, saved }) {
           </label>
         )}
       </div>
+      <SavedResume text={resume} setText={setResume} disabled={busy} loading={loading} setLoading={setLoading} />
       <div className="resumeFormFoot">
-        <small>연락처는 빼고 붙여넣어도 돼요. Proofit의 대화 기록에는 원문을 저장하지 않아요.</small>
-        <button className="primary" disabled={busy || !resume.trim() || (!saved && !posting.trim())}>
+        <small>진단 요청만 하면 이력서 저장본은 바뀌지 않아요.</small>
+        <button className="primary" disabled={busy || loading || !resume.trim() || (!saved && !posting.trim())}>
           <ArrowUp aria-hidden="true" /> 진단 요청
         </button>
       </div>

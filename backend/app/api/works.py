@@ -9,7 +9,13 @@ live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current
 
 - POST /api/users/{user_id}/works/github/preview  링크의 작성자 목록. 이메일은 내보내지 않는다
 - POST /api/users/{user_id}/works/github          고른 본인 작성자의 커밋만 근거로 넣는다
+- POST /api/users/{user_id}/works/github/profile/preview  프로필의 본인 커밋이 있는 공개 저장소와 커밋 수(#116)
+- POST /api/users/{user_id}/works/github/profile  고른 저장소에서 그 계정의 커밋만 근거로 넣는다. 처음 요청이 새 작업 감지를 등록한다
+- POST /api/users/{user_id}/works/github/check    등록한 프로필에서 마지막 확인 이후 새 본인 커밋을 넣는다(#118)
 - POST /api/users/{user_id}/works/til             붙여넣은 글을 본인 기록(til)으로 넣는다
+- POST /api/users/{user_id}/works/disconnect      작업물·저장소·계정 중 하나의 연결을 해제하고, 그 근거를 쓴 결과와 승인 대기를 거둔다(#148)
+- GET  /api/users/{user_id}/works/github/watch    자동 확인 중인 계정 이름. 없으면 null
+- DELETE /api/users/{user_id}/works/github/watch  자동 확인만 끈다. 이미 연결한 커밋은 남긴다
 - GET  /api/users/{user_id}/works/reassess        재평가가 도는 중인지, 끝났으면 공고별 결과
 - POST /api/users/{user_id}/works/reassess        재평가가 실패했을 때 다시 돌린다
 - GET  /api/users/{user_id}/works                 등록한 본인 근거. 팀원 커밋과 팀 자료는 넣지 않는다
@@ -21,18 +27,21 @@ live.create_live_app이 install로 붙인다. 쿠키 세션은 app.state.current
 import logging
 import threading
 from dataclasses import dataclass, field
-from typing import Annotated, Callable
+from typing import Annotated, Callable, Literal
 
-from fastapi import BackgroundTasks, Depends, FastAPI
+import psycopg
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from backend.app.services.works import MAX_PORTFOLIO, MAX_TIL, Added, Works
+from backend.app.services.github_watch import GitHubWatch, MemoryWatches
+from backend.app.services.works import MAX_PENDING, MAX_PORTFOLIO, MAX_TIL, Added, Works
 from backend.app.tools.github import GitHub, GitHubError
 from contracts import AgentResponse, Evidence, EvidenceKind, hash_evidence
 
 OWN = (EvidenceKind.COMMIT, EvidenceKind.TIL)  # 작업물 추가로 넣는 본인 근거의 종류
 log = logging.getLogger(__name__)
+UNREGISTERED = "작업물은 저장했지만 새 작업 자동 감지를 등록하지 못했어요. 잠시 후 프로필을 다시 등록해 주세요."
 
 
 class _Input(BaseModel):
@@ -47,9 +56,36 @@ class GitHubInput(LinkInput):
     author_ids: list[str] = Field(min_length=1, max_length=20)
 
 
+class ProfileInput(LinkInput):
+    repos: list[str] = Field(min_length=1, max_length=100)
+    # 앞 응답의 pending을 그대로 보낸다. 있으면 커밋 목록을 다시 읽지 않는다. 처음 요청에는 보내지 않는다
+    pending: list[Annotated[str, Field(max_length=250)]] | None = Field(default=None, max_length=MAX_PENDING)
+
+
 class TilInput(_Input):
     title: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=MAX_TIL + 1000)  # 앞뒤 공백을 뺀 길이는 Works가 확인한다
+
+
+class DisconnectInput(_Input):
+    """evidence_id, repo, account 중 하나만 보낸다. account는 자동 확인 중인 GitHub 계정이다."""
+    evidence_id: str | None = Field(default=None, min_length=1, max_length=300)
+    repo: str | None = Field(default=None, min_length=3, max_length=200)
+    account: Literal[True] | None = None
+
+    @model_validator(mode="after")
+    def one(self):
+        if sum(value is not None for value in (self.evidence_id, self.repo, self.account)) != 1:
+            raise ValueError("evidence_id, repo, account 중 하나만 보내 주세요.")
+        return self
+
+
+class WatchOut(BaseModel):
+    login: str | None = None
+
+
+class DisconnectOut(BaseModel):
+    withdrawn: list[str]  # 해제한 작업물을 쓴 결과라 거둔 공고 ID. 남은 근거로 뒤에서 다시 본다
 
 
 class PortfolioInput(_Input):
@@ -74,10 +110,33 @@ class PreviewOut(BaseModel):
     more: bool  # 오래된 커밋은 목록에 없다. 커밋 링크로 넣으라고 안내한다
 
 
+class RepoOut(BaseModel):
+    repo: str
+    commits: int  # 최근 1년간 기본 브랜치에 남긴 본인 커밋 수(GitHub 기여 기록). 병합 커밋도 세지만 등록하지 않는다
+
+
+class ProfileOut(BaseModel):
+    login: str
+    repos: list[RepoOut]  # 커밋이 많은 순. 계정에 연결되지 않은 이메일로 남긴 커밋은 세지 않는다
+
+
 class AddedOut(BaseModel):
     evidence_ids: list[str]  # 이번에 새로 들어가거나 바뀐 근거
     left: int = 0  # 상한 때문에 넣지 못한 본인 커밋 수. 같은 링크를 다시 넣으면 이어서 들어간다
     reassessing: bool = False  # 새 근거로 보류 공고를 뒤에서 다시 보는 중이다. GET works/reassess로 끝났는지 본다
+
+
+class ProfileAddedOut(AddedOut):
+    # 아직 넣지 않은 커밋(저장소@SHA). 다음 요청에 그대로 보내면 커밋 목록을 다시 읽지 않는다.
+    # 너무 많으면 null이고, 그때는 pending 없이 다시 보낸다
+    pending: list[str] | None = None
+
+
+class CheckOut(BaseModel):
+    added: int  # 새로 넣은 본인 커밋 수. 0이면 새 작업이 없다
+    left: int = 0  # 상한 때문에 다음 확인으로 넘긴 커밋 수
+    running: bool = False  # 이미 확인이 돌고 있어 이번에는 하지 않았다
+    reassessing: bool = False  # 새 근거로 저장한 공고를 다시 보는 중이다. GET works/reassess로 끝났는지 본다
 
 
 class LinkOut(BaseModel):
@@ -156,6 +215,11 @@ def _rejected(error: Exception) -> JSONResponse:
 
 def install(app: FastAPI, github: GitHub, jobs=None) -> None:
     works = Works(app.state.profiles, github)
+    # 배포는 DB 저장소를 미리 app.state.github_watches에 둔다. 없으면 메모리
+    watches = getattr(app.state, "github_watches", None) or MemoryWatches()
+    app.state.github_watches = watches
+    watch = GitHubWatch(watches, app.state.profiles, works, github, guard=app.state.session_guard)
+    app.state.github_watch = watch
     jobs = jobs or _Jobs()
     app.state.work_jobs = jobs
     Session = Annotated[str, Depends(app.state.current_session)]
@@ -169,6 +233,9 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
 
     def run_job(key):
         jobs.run(key, lambda: once(*key))
+        # 새 근거로 판단이 바뀐 공고는 서류 비교 결과도 낡는다. 저장한 이력서가 없으면 아무것도 하지 않는다
+        if key[1] == "guest" and hasattr(app.state, "document_check"):
+            app.state.document_check.refresh(key[0], automatic=True)
 
     app.state.run_work_job = run_job
 
@@ -208,6 +275,47 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
             added = works.save(session_id, user_id, fetched)
         return added_out(tasks, session_id, user_id, added)
 
+    @app.post("/api/users/{user_id}/works/github/profile/preview")
+    def preview_profile(session_id: Session, user_id: str, body: LinkInput) -> ProfileOut:
+        try:
+            found = works.preview_profile(body.url)
+        except GitHubError as error:
+            return _rejected(error)
+        return ProfileOut(login=found.login, repos=[RepoOut(repo=r.repo, commits=r.commits) for r in found.repos])
+
+    @app.post("/api/users/{user_id}/works/github/profile")
+    def add_profile(session_id: Session, user_id: str, body: ProfileInput, tasks: BackgroundTasks) -> ProfileAddedOut:
+        try:
+            fetched = works.fetch_profile(session_id, user_id, body.url, body.repos, body.pending)
+        except GitHubError as error:
+            return _rejected(error)
+        with app.state.session_guard(session_id, user_id):
+            added = works.save(session_id, user_id, fetched)
+        out = ProfileAddedOut(**added_out(tasks, session_id, user_id, added).model_dump(), pending=fetched.pending)
+        if body.pending is None and fetched.profile:
+            # 이어 넣는 요청이 아닌 첫 요청에서만 등록한다. 실패를 숨기면 바꾼 저장소 선택이 조용히 버려진다(#131 리뷰).
+            # 넣은 근거와 재평가 예약은 그대로 두고 알린다. 같은 프로필을 다시 넣으면 저장한 커밋은 건너뛰고 등록만 다시 한다
+            try:
+                watch.register(session_id, user_id, fetched.profile, fetched.chosen or [])
+            except GitHubError as error:
+                log.warning("새 작업 감지 등록 실패 (%s)", type(error).__name__)
+                return _rejected(error)
+            except psycopg.Error as error:
+                # 감지 테이블이 아직 없거나 DB가 잠시 실패해도 500 대신 알린다. 근거와 재평가 예약은 이미 끝났다(#131 리뷰)
+                log.error("새 작업 감지 등록 DB 실패 (%s)", type(error).__name__)
+                return JSONResponse(status_code=503, content={"detail": UNREGISTERED})
+        return out
+
+    @app.post("/api/users/{user_id}/works/github/check")
+    def check_github(session_id: Session, user_id: str, tasks: BackgroundTasks) -> CheckOut:
+        # 채팅의 "새 작업 확인하기"와 정기 확인이 같은 함수를 부른다. 같은 사용자의 확인은 한 번에 하나만 돈다
+        try:
+            checked = watch.check(session_id, user_id)
+        except GitHubError as error:
+            return _rejected(error)
+        reassessing = bool(checked.result) and added_out(tasks, session_id, user_id, checked.result).reassessing
+        return CheckOut(added=len(checked.added), left=checked.left, running=checked.running, reassessing=reassessing)
+
     @app.post("/api/users/{user_id}/works/til")
     def add_til(session_id: Session, user_id: str, body: TilInput, tasks: BackgroundTasks) -> AddedOut:
         try:
@@ -216,6 +324,36 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
         except ValueError as error:
             return _rejected(error)
         return added_out(tasks, session_id, user_id, added)
+
+    @app.get("/api/users/{user_id}/works/github/watch")
+    def watching(session_id: Session, user_id: str) -> WatchOut:
+        found = watch.watching(session_id, user_id)
+        return WatchOut(login=found.login if found else None)
+
+    @app.delete("/api/users/{user_id}/works/github/watch", status_code=204)
+    def stop_watching(session_id: Session, user_id: str):
+        try:
+            watch.stop(session_id, user_id)
+        except GitHubError as error:
+            return _rejected(error)
+
+    @app.post("/api/users/{user_id}/works/disconnect")
+    def disconnect(session_id: Session, user_id: str, body: DisconnectInput, tasks: BackgroundTasks) -> DisconnectOut:
+        if body.account:
+            try:
+                watch.stop(session_id, user_id, disconnect=True)
+            except GitHubError as error:
+                return _rejected(error)
+        else:
+            with app.state.session_guard(session_id, user_id):
+                if not app.state.profiles.remove_evidence(session_id, user_id, body.evidence_id, repo=body.repo):
+                    raise HTTPException(404, "연결된 작업물을 찾을 수 없어요. 목록을 다시 열어 주세요.")
+        # 결과를 거두다 실패해도 재평가가 같은 일을 다시 하도록 먼저 예약한다
+        if getattr(jobs, "resumable", False):  # 저장 트랜잭션에서 이미 예약했다
+            tasks.add_task(run_job, (session_id, user_id))
+        else:
+            schedule(tasks, session_id, user_id)
+        return DisconnectOut(withdrawn=app.state.withdraw(session_id, user_id))
 
     @app.get("/api/users/{user_id}/works/reassess")
     def reassess_status(session_id: Session, user_id: str) -> ReassessOut:
@@ -235,13 +373,15 @@ def install(app: FastAPI, github: GitHub, jobs=None) -> None:
         return jobs.status((session_id, user_id))
 
     @app.post("/api/users/{user_id}/works/portfolio")
-    def add_portfolio(session_id: Session, user_id: str, body: PortfolioInput) -> PortfolioOut:
+    def add_portfolio(session_id: Session, user_id: str, body: PortfolioInput, tasks: BackgroundTasks) -> PortfolioOut:
         try:
             with app.state.session_guard(session_id, user_id):
                 changed = works.add_portfolio(session_id, user_id, body.title, body.text)
                 saved = works.portfolio(session_id, user_id)  # 잠금 안에서 읽어 초기화와 엇갈리지 않게 한다
         except ValueError as error:
             return _rejected(error)
+        if changed and user_id == "guest" and hasattr(app.state, "document_check"):
+            app.state.document_check.schedule(tasks, session_id)
         return PortfolioOut(changed=changed, portfolio=saved)
 
     @app.get("/api/users/{user_id}/works/portfolio")

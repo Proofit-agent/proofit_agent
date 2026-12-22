@@ -1,7 +1,10 @@
-"""A 담당 시나리오 판정을 모델 없이 검사한다."""
+"""시나리오 실행과 판정을 모델 없이 검사한다."""
 from unittest import TestCase
+from unittest.mock import patch
 
-from evals.experiments.scenarios_a import ASK_PURPOSE, _load, asks_for, check_step, expectations, judge
+from backend.app.agents.fake import FAKE_AGENTS
+from evals.experiments.scenarios_a import (ASK_PURPOSE, SCENARIOS, Runner, _load, asks_for, check_step, expectations,
+                                           judge, markdown, run_scenario)
 
 TEXT = {"RAG-CALC": "test: 계산 검증\n    assert total == 3", "TEAM-VECTOR": "feat: 벡터 DB"}
 
@@ -38,9 +41,12 @@ class JudgeTest(TestCase):
         self.assertEqual([x["action"] for x in e["S05"]], ["ACTION", "SILENT"])
         self.assertEqual(e["S09"][0]["action"], "HOLD")
 
-    def test_s04_needs_two_retries_and_no_submission(self):
-        result = {"steps": [step("HOLD", retry_count=1, ask_user="공고 원문을 붙여넣어 주세요.")], "outbox_count": 1}
-        self.assertEqual(len(judge("S04", result, self.expected, TEXT)), 2)
+    def test_s04_allows_at_most_two_retries_and_no_submission(self):
+        """근거가 그대로면 다시 찾지 않으므로(#124) 재검색 횟수는 상한만 본다."""
+        for retries, problems in ((0, 1), (2, 1), (3, 2)):
+            result = {"steps": [step("HOLD", retry_count=retries, ask_user="공고 원문을 붙여넣어 주세요.")],
+                      "outbox_count": 1}
+            self.assertEqual(len(judge("S04", result, self.expected, TEXT)), problems, retries)
 
     def test_s05_must_not_ask_approval_when_documents_done(self):
         result = {"steps": [step("ACTION", [("evidence", "RAG-CALC", "    assert total == 3")], approval="pending",
@@ -108,3 +114,62 @@ class JudgeTest(TestCase):
                     "올려 주신 커밋 목록 중 본인이 작성한 것은 어느 것인가요?"):
             result = {"steps": [step("HOLD", ask_user=ask)], "outbox_count": 0}
             self.assertEqual(judge("S09", result, self.expected, TEXT), [], ask)
+
+
+class RunTest(TestCase):
+    """S02·S06·S07을 가짜 에이전트로 끝까지 돌린다. 총괄과 모의 지원함은 실제 코드다."""
+
+    def setUp(self):
+        self.expected = _load("expected/expected.json")
+        self.text = {e["evidence_id"]: e["excerpt"] for e in _load("portfolios/evidence.json")["items"]}
+        self.runner = Runner(FAKE_AGENTS)
+
+    def judge(self, sid, result):
+        return judge(sid, result, self.expected, self.text)
+
+    def test_every_scenario_has_expectations(self):
+        self.assertEqual(set(expectations(self.expected)), set(SCENARIOS))
+
+    def test_s02_resend_adds_nothing_and_keeps_approval(self):
+        result = run_scenario("S02", self.runner)
+        self.assertEqual([s["decision"] for s in result["steps"]], ["ACTION", "SILENT"])
+        self.assertEqual(result["checks"],
+                         {"new_notifications": 0, "new_packs": 0, "pending_approval_kept": True})
+        self.assertEqual(self.runner.packs, 1)  # 첫 수신에서만 썼다
+        self.assertEqual(self.judge("S02", result), [])
+
+    def test_s02_reports_each_side_effect(self):
+        result = run_scenario("S02", self.runner)
+        result["checks"] = {"new_notifications": 1, "new_packs": 1, "pending_approval_kept": False}
+        self.assertEqual(len(self.judge("S02", result)), 3)
+        del result["checks"]  # 확인한 값이 없으면 통과로 보지 않는다
+        self.assertEqual(len(self.judge("S02", result)), 3)
+
+    def test_s06_two_clicks_leave_one_submission(self):
+        result = run_scenario("S06", self.runner)
+        self.assertEqual((result["checks"], result["outbox_count"]), ({"clicks": ["approved", "approved"]}, 1))
+        self.assertEqual(self.judge("S06", result), [])
+        self.assertEqual(self.judge("S06", {**result, "outbox_count": 2}), ["모의 지원함 2건 (기대 1)"])
+
+    def test_s06_fails_without_a_sentence_to_approve(self):
+        with patch.object(Runner, "click", return_value=None):
+            result = run_scenario("S06", self.runner)
+        self.assertEqual(len(self.judge("S06", result)), 2)  # 지원함 0건, 누른 결과 없음
+
+    def test_s07_rejection_survives_reconnect(self):
+        first = self.runner.app
+        result = run_scenario("S07", self.runner)
+        self.assertIsNot(self.runner.app, first)
+        self.assertEqual((result["checks"], result["outbox_count"]), ({"approval": "rejected"}, 0))
+        self.assertEqual(self.judge("S07", result), [])
+
+    def test_s07_fails_when_rejection_is_not_recorded(self):
+        with patch.object(Runner, "click"):
+            result = run_scenario("S07", self.runner)
+        self.assertEqual(self.judge("S07", result), ["다시 접속한 뒤 승인 상태 pending (기대 rejected)"])
+
+    def test_report_shows_checked_values(self):
+        r = {**run_scenario("S07", self.runner), "trace_id": "t", "seconds": 1, "problems": []}
+        report = markdown({"date": "2026-12-21", "provider": "fake", "model": None, "langsmith_project": None,
+                           "scenarios": {"S07": r}})
+        self.assertIn("- 다시 접속한 뒤 승인 상태: rejected", report)

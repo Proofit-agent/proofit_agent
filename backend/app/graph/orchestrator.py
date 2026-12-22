@@ -1,17 +1,19 @@
 """총괄 뼈대: 사건 하나를 받아 판단, 대비 팩, 승인까지 잇는다.
 
-    receive → posting → experience → fit ─ ACTION → strategy ┐
-       │                    ↑          │                      ├→ respond → wait_approval
-       │                    └─ retry ←─┴─ SILENT·HOLD ────────┤
-       └─ 중복 ───────────────────────────────────────────────┘
+    receive → posting → experience → fit ─┬─ ACTION → strategy ──────────┬→ respond → wait_approval
+       │                                 ↑ ├─ SILENT, 재검색 2회 뒤 HOLD ──┤
+       │                                 │ └─ HOLD → retry ─ 근거가 같음 ──┤
+       │                                 └──────── 근거가 바뀜 ┘           │
+       └─ 중복 ────────────────────────────────────────────────────────────┘
 
+HOLD면 근거를 다시 읽어 바뀌었을 때만 다시 판단한다(최대 2회). 같은 근거로 다시 찾는 것은 모델을 다시 부를 뿐이다.
 한 세션의 한 사용자와 공고가 대화(thread) 하나다. 새 사건이 와도 기다리던 승인이 유효하면 다시 기다린다.
 에이전트가 예상한 이유로 실패하면(AgentFailure) HOLD로 알리고 상태를 실행 전으로 되돌린다. 같은 사건을 다시 보낼 수 있다.
 """
 import hashlib
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -24,7 +26,7 @@ from langgraph.types import Command, interrupt
 from backend.app.agents.base import AgentFailure, Agents, call
 from backend.app.services.outbox import Outbox, Submission
 from contracts import (CHECKPOINT_TYPES, AgentResponse, AgentState, Approval, ApprovalRequest, ApprovalStatus, Decision,
-                       Event, EventType, Posting)
+                       Event, EventType, MatchStatus, Posting, hash_evidence)
 
 MAX_RETRIES = 2
 log = logging.getLogger(__name__)
@@ -36,6 +38,8 @@ FAILED = {
     "fit": "요건과 작업물을 대조하지 못했어요.",
     "strategy": "대비 팩의 문장과 질문을 만들지 못했어요.",
 }
+WITHDRAWN = "연결을 해제한 작업물을 쓴 결과라 거뒀어요."
+WITHDRAWN_ASK = "이 공고의 요건을 보여줄 다른 작업물이 있으면 연결해 주세요."
 RETRY_ASK = "잠시 후 같은 요청을 다시 보내 주세요."
 
 
@@ -52,8 +56,13 @@ class GraphState(AgentState, total=False):
     # 끝까지 처리한 사건의 기록. 중간에 실패한 사건은 남기지 않아 다시 보낼 수 있다.
     done_event_ids: list[str]
     held: bool  # SILENT(중복·무관한 작업물) 뒤에도 보류 공고를 다시 찾는다
+    retried: bool  # HOLD 뒤 다시 읽은 근거가 달라 다시 판단한다
     done_posting: Posting
     done_evidence_hash: str
+    # matches를 실제로 만든 근거의 해시(#115). 요건이 그대로라 이전 matches를 둔 사건에서는 바꾸지 않는다
+    fit_evidence_hash: str
+    fit_author_ids: list[str]
+    withdrawn: bool  # 연결 해제로 결과를 거뒀다(#148). 다음 사건에서 모든 요건을 다시 판단한다
 
 
 def memory_checkpointer() -> InMemorySaver:
@@ -106,6 +115,9 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
             previous and _requirements(previous) != _requirements(update["posting"]))
         if changed and _pending(state):
             update["approval"] = _invalidated(state["approval"])
+        if state.get("withdrawn") and state["event"].posting_version == update["posting"].version:
+            # 남은 근거는 새 근거가 아니어도 처음부터 다시 봐야 한다
+            update = {**update, "changed_requirement_ids": [r.requirement_id for r in update["posting"].requirements]}
         return update
 
     def experience(state: GraphState) -> GraphState:
@@ -118,10 +130,19 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
         return update
 
     def fit(state: GraphState) -> GraphState:
-        return call(agents, "fit", state)
+        update = call(agents, "fit", state)
+        # 실제 탐색한 경우에만 작성자와 해시를 함께 갱신한다. 판단 결과가 같아도 근거는 달라질 수 있다.
+        if "fit_author_ids" in update:
+            update = {**update, "fit_evidence_hash": state["event"].evidence_hash}
+        return update
 
     def retry(state: GraphState) -> GraphState:
-        return {"retry_count": state["retry_count"] + 1}
+        # 경험 단계는 사건의 근거 해시와 다른 근거를 받지 않아 보통 같은 근거가 온다. 그때는 다시 찾지 않는다(#124).
+        # 해시에 들지 않는 본인 작성자 확정이나 준비 기록이 판단 중에 바뀐 경우에만 다시 판단한다
+        update = experience(state)
+        if (update["evidence"], update["preparation"]) == (state["evidence"], state["preparation"]):
+            return {"retried": False}
+        return {**update, "retry_count": state["retry_count"] + 1, "retried": True}
 
     def strategy(state: GraphState) -> GraphState:
         pack, old = call(agents, "strategy", state)["pack"], state.get("approval")
@@ -148,8 +169,10 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
             update["held"] = state.get("held", bool(previous and previous.decision == Decision.HOLD))
         else:
             update["held"] = state["decision"] == Decision.HOLD
+        if state.get("withdrawn") and event.type == EventType.EVIDENCE_ADDED and not state["duplicate"]:
+            update["changed_requirement_ids"] = []  # 다시 보려고 채운 값이다. 공고 문구가 바뀐 것으로 알리지 않는다
         if not state["duplicate"]:
-            update |= {"done_event_ids": [*state.get("done_event_ids", []), event.event_id],
+            update |= {"withdrawn": False, "done_event_ids": [*state.get("done_event_ids", []), event.event_id],
                        "done_posting": state["posting"], "done_evidence_hash": event.evidence_hash}
         return update
 
@@ -184,7 +207,8 @@ def build_graph(agents: Agents, outbox: Outbox, checkpointer: BaseCheckpointSave
     graph.add_edge("step_experience", "step_fit")
     graph.add_conditional_edges("step_fit", lambda s: f"step_{after_fit(s)}",
                                 ["step_strategy", "step_retry", "step_respond"])
-    graph.add_edge("step_retry", "step_experience")
+    graph.add_conditional_edges("step_retry", lambda s: "step_fit" if s["retried"] else "step_respond",
+                                ["step_fit", "step_respond"])
     graph.add_edge("step_strategy", "step_respond")
     graph.add_conditional_edges("step_respond", lambda s: "step_wait_approval" if _pending(s) else END,
                                 ["step_wait_approval", END])
@@ -251,6 +275,53 @@ class Orchestrator:
     def state(self, session_id: str, user_id: str, posting_id: str) -> GraphState | None:
         """저장된 상태. 다른 세션의 것이면 없는 것처럼 None이다."""
         return self._graph.get_state(self._config(session_id, user_id, posting_id)).values or None
+
+    def withdraw(self, session_id: str, user_id: str, posting_id: str, evidence_ids: Collection[str]) -> bool:
+        """지금 등록된 근거(evidence_ids)에 없는 근거를 대화에서 뺀다(#148). 그 근거를 쓴 결과였으면 거두고 True다.
+
+        거둔 결과는 승인 대기를 무효로 하고 HOLD로 둔다. 다시 평가할 수 있게 근거 사건의 처리 기록도 지운다.
+        이미 승인해 모의 지원함에 남은 기록은 바꾸지 않는다. 뺄 것이 없으면 아무것도 쓰지 않아 여러 번 불러도 된다.
+        같은 대화의 다른 요청과 겹치지 않게 대화 잠금 안에서 부른다.
+        """
+        config = self._config(session_id, user_id, posting_id)
+        state = self._graph.get_state(config).values
+        gone = {e.evidence_id for e in state.get("evidence", [])} - set(evidence_ids)
+        if not gone:
+            return False
+        left = [e for e in state["evidence"] if e.evidence_id not in gone]
+        before, after = hash_evidence(state["evidence"]), hash_evidence(left)
+        update: GraphState = {"evidence": left, "done_event_ids": [
+            i for i in state.get("done_event_ids", []) if not i.startswith("evidence-")]}
+        # 쓰지 않은 근거만 빠졌으면 판단은 그대로다. 기준 해시만 옮겨 모델을 다시 부르지 않게 한다
+        update |= {key: after for key in ("done_evidence_hash", "fit_evidence_hash") if state.get(key) == before}
+        pack, approval, response = state.get("pack"), state.get("approval"), state.get("response")
+        used = {i for m in state.get("matches", []) for i in m.evidence_ids}
+        used |= {c.source_id for c in [*state.get("citations", []), *(response.citations if response else [])]}
+        if pack:
+            used |= {i for q in pack.questions for i in q.evidence_ids}
+            used |= set(pack.sentence.evidence_ids) if pack.sentence else set()
+        if not used & gone:
+            self._graph.update_state(config, update, as_node="step_respond")
+            if _pending(state):  # 문장은 그대로 쓸 수 있다. 다시 승인을 기다린다
+                self._graph.invoke(None, config)
+            return False
+        matches = []
+        for match in state.get("matches", []):
+            kept = [i for i in match.evidence_ids if i not in gone]
+            matches.append(match.model_copy(update={
+                "evidence_ids": kept, "status": match.status if kept else MatchStatus.UNVERIFIED}))
+        update |= {"matches": matches, "citations": [], "pack": None, "approval": None, "decision": Decision.HOLD,
+                   "reason": WITHDRAWN, "ask_user": WITHDRAWN_ASK, "held": True, "withdrawn": True,
+                   "done_evidence_hash": "", "fit_evidence_hash": ""}
+        if approval:
+            closed = _invalidated(approval) if approval.status == ApprovalStatus.PENDING else approval
+            update["past_approvals"] = [*state.get("past_approvals", []), closed]
+        if response:
+            update["response"] = response.model_copy(update={
+                "decision": Decision.HOLD, "reason": WITHDRAWN, "ask_user": WITHDRAWN_ASK, "citations": [],
+                "pack_id": None, "approval_status": None})
+        self._graph.update_state(config, update, as_node="step_respond")
+        return True
 
     def answer(self, session_id: str, user_id: str, posting_id: str, request: ApprovalRequest) -> Approval:
         """승인 또는 거절. 이미 끝난 승인을 다시 누르면 아무 일도 하지 않고 현재 상태를 돌려준다.

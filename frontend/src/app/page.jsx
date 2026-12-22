@@ -2,11 +2,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
-  ArrowUpRight,
   Bell,
   BookOpen,
   BriefcaseBusiness,
-  Check,
   ChevronDown,
   ChevronRight,
   CircleHelp,
@@ -16,7 +14,6 @@ import {
   Inbox,
   Menu,
   MessageSquareText,
-  NotebookPen,
   PanelLeft,
   Plus,
   RotateCcw,
@@ -29,41 +26,53 @@ import {
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
+import { Coverage } from "../components/Coverage";
 import { alertInfo } from "../lib/alerts.mjs";
 import { Result } from "../components/Result";
+import { DeepInterview } from "../components/DeepInterview";
+import { PortfolioReview } from "../components/PortfolioReview";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
+import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
-import { MAX_CHARS, outgoing, withSource } from "../lib/chat.mjs";
+import { MAX_CHARS, roadmapRequest, interviewRequest, outgoing, withPosting, withSource } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
+import { Roadmap } from "../components/Roadmap";
 import { Discovery } from "../components/Discovery";
 
+import { Library, Importer, JobFilters } from "../components/Career";
+import { matching } from "../lib/career.mjs";
+
 const modes = {
-  chat: ["대화", MessageSquareText, "무엇이든 물어보세요. 공고를 붙여넣거나 한 일을 적어도 돼요."],
+  chat: ["대화", MessageSquareText, "취업 준비에 관해 무엇이든 물어보세요."],
   job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
-  til: ["작업 기록", NotebookPen, "오늘 맡은 일과 결과를 적어 주세요."],
+  til: ["경험 자료", FileText, "자료를 가져와 주세요."],
   portfolio: ["포트폴리오", FileText, "현재 작성한 포트폴리오 내용을 붙여넣어 주세요."],
-  github: ["GitHub", GitBranch, "공개 GitHub 저장소 또는 커밋 주소를 입력하세요."],
+  github: ["GitHub", GitBranch, "공개 GitHub 저장소·커밋 주소나 프로필 주소(github.com/계정)를 입력하세요."],
 };
 const sections = {
+  roadmap: ["성장 로드맵", GitBranch],
   discover: ["맞춤 공고", Compass],
   jobs: ["공고 찾기", Search],
   saved: ["저장한 공고", BookOpen],
-  library: ["내 작업물", FolderOpen],
+  library: ["포트폴리오 연동", FolderOpen],
+  manage: ["이력서 관리", FileText],
+  review: ["이력서 진단", FileText],
+  job: ["공고 직접 분석", BriefcaseBusiness],
   outbox: ["모의 지원함", Inbox],
   alerts: ["새 소식", Bell],
   guide: ["사용 가이드", CircleHelp],
   reset: ["기록 초기화", RotateCcw],
 };
-const shortcuts = [
-  ["discover", Compass, "맞춤 공고", "희망 조건과 포트폴리오로 찾기"],
-  ["til", NotebookPen, "작업 기록 추가", "보류한 공고 다시 검토하기"],
-  ["portfolio", FileText, "포트폴리오 등록", "지원할 문장 준비하기"],
+const groups = [
+  ["채용 공고", ["jobs", "discover", "saved", "job"]],
+  ["내 커리어", ["library", "manage"]],
+  ["지원 준비", ["roadmap", "review", "outbox"]],
 ];
 const limits = { chat: MAX_CHARS, til: 20000, portfolio: 30000, github: 500 };
 // 대화가 고른 행동을 실행할 입력 모드
-const actionModes = { analyze_posting: "job", add_til: "til", add_portfolio: "portfolio", add_github: "github" };
+const actionModes = { analyze_posting: "job", add_portfolio: "portfolio", add_github: "github" };
 const failure = "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
 
 function Dialog({ title, close, children }) {
@@ -115,13 +124,19 @@ export default function Home() {
   const [online, setOnline] = useState(null);
   const [account, setAccount] = useState(null);
   const [posts, setPosts] = useState([]);
+  // 채팅 요청으로 방금 만든 면접 버튼. 그 버튼만 처음 그려질 때 면접 창을 연다
+  const [startInterview, setStartInterview] = useState(null);
   const [alerts, setAlerts] = useState([]);
   const [items, setItems] = useState([]);
   const [chat, setChat] = useState([]);
   const [authors, setAuthors] = useState(null);
   const [retry, setRetry] = useState(false);
+  const [selected, change] = useState({});
+  const [resume, remember] = useState("");
+  const [notionLinks, setNotionLinks] = useState([]);
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
+  const [watching, setWatching] = useState(null); // 새 커밋을 자동 확인 중인 GitHub 계정
   // false: 닫힘, true: 공고도 붙여넣는 진단, 공고 객체: 저장 공고 상세에서 연 진단(#113)
   const [resumeOpen, setResumeOpen] = useState(false);
   const resumeSaved = typeof resumeOpen === "object" ? resumeOpen : null;
@@ -134,16 +149,18 @@ export default function Home() {
     reading = useRef(0),
     session = useRef(null);
   const count = alerts.filter((a) => !a.read_at).length;
-  const [modeLabel, ModeIcon, placeholder] = modes[mode];
+  const [modeLabel, , placeholder] = modes[mode];
 
   function append(...messages) {
     setChat((old) => [...old, ...messages]);
   }
   function clear() {
+    setNotionLinks([]);
+    remember("");
+    setResumeOpen(false);
     fromDiscovery.current = false;
     pendingPosting.current = null;
     runId.current++;
-    // 세션이 끝나도(401) 진단 폼에 붙여 넣은 이력서와 공고는 남긴다. 다시 시도할 수 있게 한다.
     reading.current++;
     setChat([]);
     setAlerts([]);
@@ -237,10 +254,10 @@ export default function Home() {
         if (ids.length) void syncAlerts();
         if (results.length)
           append(
-            { note: "새 작업물을 반영해 공고를 다시 검토했어요." },
+            { note: "지금 연결된 작업물로 공고를 다시 검토했어요." },
             ...results.map((data) => ({ data })),
           );
-        else if (!state.failed) append({ note: "지금 다시 검토할 보류 공고가 없어요." });
+        else if (!state.failed) append({ note: "지금 연결된 작업물로 다시 검토할 공고가 없어요." });
       } catch (error) {
         if (n !== runId.current) return;
         // Vercel에서는 상태 조회가 남은 재평가를 이어서 돌린다. 함수 시간 한도에 걸린 응답(502~504)은
@@ -277,11 +294,50 @@ export default function Home() {
       setBusy("");
     }
   }
-  function choose(key) {
+  async function loadLibrary() {
+    const [list, doc, watch] = await Promise.all([
+      api(works),
+      api(works + "/portfolio"),
+      api(works + "/github/watch").catch(() => null), // 확인하지 못해도 자료 목록은 보여준다
+    ]);
+    // S08: 같은 근거는 카드 한 장만 보인다
+    const cards = uniqueWorks(list);
+    setItems(doc ? [doc, ...cards] : cards);
+    setWatching(watch?.login || null);
+  }
+  function stopWatching() {
+    return task("자동 확인을 끄는 중", async () => {
+      await api(works + "/github/watch", "DELETE");
+      setWatching(null);
+      append({ note: "GitHub 자동 확인을 껐어요. 이미 연결한 작업물은 그대로예요." });
+    });
+  }
+  // target은 { evidence_id }, { repo }, { account: true } 중 하나다
+  function disconnect(target) {
+    return task("연결을 해제하는 중", async () => {
+      const { withdrawn } = await api(works + "/disconnect", "POST", target);
+      append({
+        note: withdrawn.length
+          ? `작업물 연결을 해제하고, 이 작업물을 쓴 공고 ${withdrawn.length}개의 결과를 거뒀어요.`
+          : "작업물 연결을 해제했어요.",
+      });
+      setRetry(false);
+      setChecking(true);
+      await loadLibrary();
+      // 대화에 남은 이전 결과에서 승인 버튼과 해제한 원문을 없앤다
+      const fresh = await Promise.all(withdrawn.map((id) => api(conversation(id))));
+      const latest = new Map(fresh.map((data) => [data.posting?.posting_id, data]));
+      setChat((old) => old.map((m) => (latest.has(m.data?.posting?.posting_id)
+        ? { ...m, data: latest.get(m.data.posting.posting_id) } : m)));
+    });
+  }
+  function choose(id) {
+    const key = ["web", "file"].includes(id) ? "til" : id;
+    if (key === "til") setDrafts(old => ({...old, til: ""}));
     fromDiscovery.current = panel === "discover" && key === "portfolio";
     setPrefill({});
     setMode(key);
-    setPanel("");
+    setPanel("entry");
     setSide(false);
     setProblem("");
     setAuthors(null);
@@ -300,7 +356,22 @@ export default function Home() {
     setProblem("");
     input.current?.focus();
   }
+  function showRoadmap(question) {
+    setSide(false);
+    setPanel("");
+    setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
+  }
   function open(key) {
+    if (key === "roadmap") return showRoadmap("저장한 공고로 성장 로드맵 보여줘");
+    if (key === "job") return choose("job");
+    if (key === "review") {
+      setSide(false);
+      setProblem("");
+      setResumeOpen(true);
+      setPanel("review");
+      return;
+    }
+    change({});
     setItems([]);
     setFilter("");
     setProblem("");
@@ -311,31 +382,42 @@ export default function Home() {
     if (key === "jobs") task("공고를 불러오는 중", async () => setItems(await api(user + "/greenhouse")));
     if (key === "outbox") task("지원함 확인 중", async () => setItems(await api("/outbox")));
     if (key === "library")
-      task("작업물 확인 중", async () => {
-        const [list, doc] = await Promise.all([api(works), api(works + "/portfolio")]);
-        // S08: 같은 근거는 카드 한 장만 보인다
-        const cards = uniqueWorks(list);
-        setItems(doc ? [doc, ...cards] : cards);
-      });
+      task("작업물 확인 중", loadLibrary);
   }
-  async function view(id, alertId) {
+  // keep: 로드맵과 만든 계획이 남도록 대화를 지우지 않고 공고를 덧붙인다
+  async function view(id, alertId, keep) {
     const data = await api(conversation(id));
     if (alertId) {
       await api(user + "/alerts/" + alertId + "/read", "PUT");
       await syncAlerts();
     }
-    setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== id)]);
+    // 덧붙일 때 목록이 그대로면 바꾸지 않는다. 바꾸면 로드맵을 다시 불러온다
+    setPosts((old) => keep && old.some((p) => p.posting_id === id && p.version === data.posting.version)
+      ? old : [data.posting, ...old.filter((p) => p.posting_id !== id)]);
     setPanel("");
     setSide(false);
-    setChat([{ data }]);
+    setChat((old) => (keep ? withPosting(old, data) : [{ data }]));
   }
-  function selectPosting(item) {
+  function selectPosting(item, keep) {
     task("공고를 확인하고 있어요.", async () => {
       if (["jobs", "discover"].includes(panel) && !item.saved) {
         await api(user + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
         setPosts(await api(user + "/postings"));
       }
-      await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null);
+      await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null, keep);
+    });
+  }
+  function interviewNote(posting, note) {
+    const id = Date.now();
+    if (online && !previewOnly) setStartInterview(id);
+    return { note, interview: posting, id };
+  }
+  function interviewOn(id) {
+    task("공고를 확인하고 있어요.", async () => {
+      // 저장 목록의 공고가 정정됐을 수 있어 최신 버전으로 면접을 연다
+      const { posting } = await api(conversation(id));
+      setPosts((old) => [posting, ...old.filter((p) => p.posting_id !== id)]);
+      append(interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요."));
     });
   }
   function send() {
@@ -346,6 +428,26 @@ export default function Home() {
     setProblem("");
     if (mode === "chat") {
       const value = text.trim();
+      if (roadmapRequest(value)) {
+        setText("");
+        showRoadmap(value);
+        return;
+      }
+      if (interviewRequest(value)) {
+        setText("");
+        const posting = chat.findLast((m) => m.data?.posting)?.data.posting;
+        append({ mine: value }, posting
+          ? interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요.")
+          : posts.length ? { note: "어느 공고로 면접할까요? 저장한 공고에서 골라 주세요.", choose: true }
+          : { note: "저장한 공고가 없어요. 공고를 저장하면 그 공고로 AI 심층 면접을 할 수 있어요.", jump: "jobs" });
+        return;
+      }
+      const jump = /이력서.*(진단|검토|분석)/.test(value) ? "review" : /맞춤\s*공고/.test(value) ? "discover" : null;
+      if (jump && value.length < 80 && /해\s*줘|하자|시작|열어|보고 싶/.test(value)) {
+        setText("");
+        append({ mine: value }, { note: "아래 버튼으로 시작할 수 있어요.", jump });
+        return;
+      }
       const messages = outgoing(chat, value);
       task("답을 준비하고 있어요.", async () => {
         // 답을 받은 뒤에만 대화에 남기고 입력창을 비운다. 실패하면 입력이 그대로 남아 다시 보낼 수 있다
@@ -361,8 +463,8 @@ export default function Home() {
       return;
     }
     if (mode === "github") {
-      task("저장소의 작성자를 확인하고 있어요.", async () => {
-        setAuthors(await api(works + "/github/preview", "POST", { url: text.trim() }));
+      task("GitHub 작업물을 확인하고 있어요.", async () => {
+        setAuthors(await previewGithub(api, works, text));
         setPanel("submit");
       });
     } else setPanel("submit");
@@ -375,6 +477,19 @@ export default function Home() {
       setFilter(action.query || "");
       return;
     }
+    if (action.type === "check_github") {
+      // 입력할 것이 없어 바로 확인한다. 새 커밋이 들어가면 저장한 공고를 다시 검토한다
+      task("GitHub에서 새 작업을 확인하고 있어요.", async () => {
+        const result = await api(works + "/github/check", "POST");
+        append({ note: checkedNote(result) });
+        if (result.reassessing) {
+          setRetry(false);
+          setChecking(true);
+        }
+      });
+      return;
+    }
+    if (action.type === "add_til") return open("library");
     const key = actionModes[action.type];
     const value = key === "github" ? action.url : action.source;
     if (!value) return;
@@ -391,8 +506,8 @@ export default function Home() {
       setPanel("submit");
     };
     if (key === "github")
-      task("저장소의 작성자를 확인하고 있어요.", async () => {
-        setAuthors(await api(works + "/github/preview", "POST", { url: value }));
+      task("GitHub 작업물을 확인하고 있어요.", async () => {
+        setAuthors(await previewGithub(api, works, value));
         show();
       });
     else show();
@@ -413,16 +528,18 @@ export default function Home() {
         ]);
         setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== data.posting.posting_id)]);
       } else {
-        const payload =
-          mode === "github"
-            ? { url: value, author_ids: fields.getAll("authors") }
-            : { title: fields.get("title").trim(), text: value };
-        if (mode === "github" && !payload.author_ids.length) {
-          setProblem("본인 작성자를 선택해 주세요.");
+        const github = mode === "github" && githubRequest(authors, value, fields);
+        if (mode === "github" && !github) {
+          setProblem(authors.profile ? "가져올 저장소를 선택해 주세요." : "본인 작성자를 선택해 주세요.");
           return;
         }
-        const result = await api(works + "/" + mode, "POST", payload);
-        append({ mine: modeLabel + " · " + (payload.title || authors.repo) });
+        const payload = github ? github.body : { title: fields.get("title").trim(), text: value };
+        // GitHub는 30개씩 들어가서, 남은 커밋이 없을 때까지 화면이 이어서 보낸다
+        const result = github
+          ? await addAll((path, body) => api(works + path, "POST", body), github, (n, left) =>
+              setBusy("작업물을 가져오고 있어요. " + n + "건 추가, 남은 커밋 " + left + "건"))
+          : await api(works + "/" + mode, "POST", payload);
+        append({ mine: modeLabel + " · " + (github ? github.label : payload.title) });
         if (mode === "portfolio")
           append({
             note: result.changed
@@ -430,13 +547,8 @@ export default function Home() {
               : "이미 같은 문서가 등록돼 있어요.",
           });
         else {
-          append({
-            note:
-              (result.evidence_ids.length
-                ? "작업물 " + result.evidence_ids.length + "건을 추가했어요."
-                : "새로 추가된 작업물이 없어요.") +
-              (result.left ? " 남은 커밋은 같은 링크로 이어서 등록할 수 있어요." : ""),
-          });
+          append({ note: addedNote(result) });
+          if (result.error) setProblem(result.error.status ? result.error.message : failure);
           if (result.reassessing) {
             setRetry(false);
             setChecking(true);
@@ -458,7 +570,7 @@ export default function Home() {
       try {
         result = await api(path + "/approval", "POST", approvalBody(data.approval, approve));
       } catch (e) {
-        if (e.status === 409) await view(data.posting.posting_id);
+        if (e.status === 409) await view(data.posting.posting_id, null, chat.some((m) => m.roadmap));
         throw e;
       }
       setChat((old) =>
@@ -475,10 +587,11 @@ export default function Home() {
     if (!busy) {
       if (panel === "submit" && prefill.fromChat) {
         setDrafts((old) => ({ ...old, [mode]: prefill.draft || "" }));
-        setMode("chat");
         setAuthors(null);
       }
       setPrefill({});
+      setResumeOpen(false);
+      setMode("chat");
       setPanel("");
       setProblem("");
     }
@@ -494,9 +607,7 @@ export default function Home() {
     </p>
   );
   const list = panel === "alerts" ? alerts : panel === "saved" ? posts : items;
-  const visible = list.filter((i) =>
-    [i.company, i.position].join(" ").toLowerCase().includes(filter.trim().toLowerCase()),
-  );
+  const visible = matching(list, filter, selected);
   function reviewResume(fields) {
     const current = runId.current;
     const saved = resumeSaved;
@@ -508,6 +619,7 @@ export default function Home() {
       const mine = saved ? `${saved.company} ${saved.position} 공고로 이력서 진단 요청` : "지원 공고에 맞춰 이력서 진단 요청";
       append({ mine }, { resume: review });
       setResumeOpen(false);
+      setPanel("");
     });
   }
 
@@ -536,7 +648,11 @@ export default function Home() {
           <SquarePen />새 대화
           <Plus />
         </button>
-        <nav>{["discover", "jobs", "saved", "library", "outbox"].map(nav)}</nav>
+        <nav className="careerNav">{groups.map(([label, keys]) =>
+          <details open key={label}>
+            <summary>{label}<ChevronDown size={15} /></summary>
+            {keys.map(nav)}
+          </details>)}</nav>
         <div className="recent">
           <small>공고별 대화</small>
           {recent.length ? (
@@ -557,6 +673,7 @@ export default function Home() {
           )}
         </div>
         <nav className="bottom">
+          {nav("alerts")}
           {nav("guide")}
           {!account?.label && nav("reset")}
         </nav>
@@ -591,7 +708,7 @@ export default function Home() {
           </button>
         </header>
         <div className={chat.length ? "stage active" : "stage"}>
-          {!chat.length ? !resumeOpen && (
+          {!chat.length ? (
             <div className="welcome">
               <Flight />
               <h1>
@@ -611,19 +728,36 @@ export default function Home() {
                 m.resume ? (
                   <ResumeReviewResult key={i} review={m.resume}
                     anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
+                ) : m.roadmap ? (
+                  <Roadmap key="roadmap" checking={checking} posts={posts} disabled={!online || !!busy || previewOnly}
+                    onSource={(source) => selectPosting(source, true)} onAdd={() => open("library")} onJobs={() => open("jobs")} />
                 ) : m.data ? (
                   <Fragment key={i}>
-                    <Result data={m.data} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
+                    <Result data={m.data} online={!!online && !previewOnly} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
                     {m.data.posting && (
                       <button className="resumeEntry" disabled={!online || !!busy}
-                        onClick={() => setResumeOpen(m.data.posting)}>
+                        onClick={() => { setResumeOpen(m.data.posting); setPanel("review"); }}>
                         <FileText aria-hidden="true" /> 이 공고로 이력서 진단
                       </button>
+                    )}
+                    {m.data.posting && (
+                      <PortfolioReview key={m.data.posting.posting_id + ":" + m.data.posting.version}
+                        posting={m.data.posting} disabled={!online || previewOnly || !!busy} />
                     )}
                   </Fragment>
                 ) : (
                   <Fragment key={i}>
                     <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>{m.mine || m.note}</div>
+                    {m.jump && <button className="plain" disabled={!!busy} onClick={() => open(m.jump)}>{sections[m.jump][0]} 열기</button>}
+                    {m.interview && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview}
+                      disabled={!online || previewOnly || !!busy} />}
+                    {m.choose && <div className="interviewChoices">
+                      {posts.slice(0, 5).map((p) => (
+                        <button key={p.posting_id} className="plain" disabled={!online || !!busy}
+                          onClick={() => interviewOn(p.posting_id)}>{p.company} · {p.position}</button>
+                      ))}
+                      {posts.length > 5 && <button className="plain" disabled={!!busy} onClick={() => open("saved")}>저장한 공고 모두 보기</button>}
+                    </div>}
                     {m.action && <ChatAction action={m.action} busy={!!busy} onRun={() => run(m.action)} />}
                   </Fragment>
                 ),
@@ -666,26 +800,17 @@ export default function Home() {
                 재평가 다시 시도
               </button>
             )}
-            {resumeOpen ? (
-              <ResumeReviewForm key={resumeSaved?.posting_id || "paste"} saved={resumeSaved} busy={!!busy}
-                onSubmit={reviewResume} onCancel={() => setResumeOpen(false)} />
-            ) : (
-              <button className="resumeEntry" disabled={!online || !!busy} onClick={() => setResumeOpen(true)}>
-                <FileText aria-hidden="true" /> 이력서 진단
-              </button>
-            )}
-            <div className="composer" hidden={resumeOpen}>
+            <div className="composer">
               <textarea
                 ref={input}
-                aria-label={modeLabel}
-                placeholder={placeholder}
-                value={text}
-                maxLength={limits[mode]}
+                aria-label="대화"
+                placeholder={modes.chat[2]}
+                value={drafts.chat || ""}
+                maxLength={limits.chat}
                 disabled={!!busy}
-                onChange={(e) => setText(e.target.value)}
+                onChange={(e) => setDrafts(old => ({ ...old, chat: e.target.value }))}
                 onKeyDown={(e) => {
                   if (e.key !== "Enter" || e.nativeEvent.isComposing || !online) return;
-                  // 대화는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 다른 모드는 지금처럼 Ctrl+Enter로 보낸다
                   if (e.ctrlKey || e.metaKey || (mode === "chat" && !e.shiftKey)) {
                     e.preventDefault();
                     send();
@@ -693,42 +818,11 @@ export default function Home() {
                 }}
               />
               <div className="tools">
-                <button
-                  className="plus"
-                  aria-label="작업물 추가"
-                  disabled={!!busy}
-                  onClick={() => open("add")}
-                >
-                  <Plus />
-                </button>
-                <button className="mode" disabled={!!busy} onClick={() => open("modes")}>
-                  <ModeIcon />
-                  {modeLabel}
-                  <ChevronDown />
-                </button>
                 <button className="send" disabled={!online || !!busy} onClick={send} aria-label="입력 보내기">
                   <ArrowUp />
                 </button>
               </div>
             </div>
-            {!chat.length && !resumeOpen && (
-              <div className="shortcuts">
-                {shortcuts.map(([key, Icon, title, desc]) => (
-                  <button
-                    key={key}
-                    disabled={!!busy || (!online && key === "discover")}
-                    onClick={() => (key === "discover" ? open(key) : choose(key))}
-                  >
-                    <span className={key}>
-                      <Icon />
-                    </span>
-                    <ArrowUpRight className="out" />
-                    <strong>{title}</strong>
-                    <small>{desc}</small>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </div>
         <footer>Proofit은 지원 준비를 도와드려요. 실제 지원은 직접 진행해 주세요.</footer>
@@ -738,7 +832,7 @@ export default function Home() {
           title={
             (panel === "account" || panel === "loginFailed" ? (account?.label ? "내 계정" : "Proofit 로그인") : null) ||
             sections[panel]?.[0] ||
-            (panel === "add" ? "작업물 추가" : panel === "modes" ? "무엇을 입력할까요?" : modeLabel)
+            modeLabel
           }
           close={close}
         >
@@ -769,20 +863,32 @@ export default function Home() {
               )}
             </div>
           )}
-          {["modes", "add"].includes(panel) &&
-            Object.entries(modes)
-              .filter(([k]) => k !== "chat" || panel === "modes")
-              .filter(([k]) => panel === "modes" || k !== "job")
-              .map(([k, [title, Icon, desc]]) => (
-                <button className="item" key={k} onClick={() => choose(k)}>
-                  <Icon />
-                  <span>
-                    {title}
-                    <small>{desc}</small>
-                  </span>
-                  {k === mode && <Check />}
-                </button>
-              ))}
+          {panel === "review" && resumeOpen && (
+            <ResumeReviewForm key={resumeSaved?.posting_id || "paste"} initial={resume} saved={resumeSaved}
+              busy={!!busy} onSubmit={reviewResume} onCancel={close} />
+          )}
+          {panel === "manage" && <>
+            <p>이 탭에서만 이력서를 유지하고 진단할 때 불러와요. 새로고침하면 지워져요.</p>
+            <Importer limit={20000} onRead={remember} />
+            <textarea aria-label="이력서 본문" value={resume} onChange={e => remember(e.target.value)} maxLength={20000}
+              placeholder="가져온 본문을 확인하거나 이력서를 붙여넣으세요." />
+            <div className="row"><button className="plain" onClick={() => remember("")}>비우기</button>
+              <button className="primary" disabled={!resume.trim()} onClick={() => open("review")}>이력서 진단</button></div>
+          </>}
+          {panel === "entry" && <>
+            {["portfolio", "til"].includes(mode) &&
+              <Importer limit={limits[mode]} disabled={!!busy}
+                onRead={(body, name) => {
+                  setText(body);
+                  setPrefill({ title: (name.startsWith("https://") ? new URL(name).hostname : name).slice(0, 200) });
+                }} />}
+            {mode === "github" ?
+              <input aria-label="GitHub 주소" placeholder={placeholder} value={text} onChange={e => setText(e.target.value)} maxLength={500} /> :
+              <textarea aria-label={modeLabel} value={text} onChange={e => setText(e.target.value)}
+                readOnly={mode === "til"} placeholder={placeholder} maxLength={limits[mode]} />}
+            <p>{text.length.toLocaleString()}{limits[mode] && " / " + limits[mode].toLocaleString()}자</p>
+            <button className="primary" disabled={!!busy || !text.trim()} onClick={send}>내용 확인하기</button>
+          </>}
           {panel === "submit" && (
             <form onSubmit={submit}>
               {mode === "job" ? (
@@ -795,6 +901,22 @@ export default function Home() {
                     직무명
                     <input name="position" required pattern=".*\S.*" placeholder="예) 콘텐츠 마케터" defaultValue={prefill.position} />
                   </label>
+                </>
+              ) : mode === "github" && authors.profile ? (
+                <>
+                  <p>@{authors.profile.login} 계정이 최근 1년간 커밋한 공개 저장소예요. 가져올 저장소를 선택하세요.</p>
+                  {authors.profile.repos.map((r) => (
+                    <label className="author" key={r.repo}>
+                      <input type="checkbox" name="repos" value={r.repo} defaultChecked />
+                      {r.repo} · {r.commits}건
+                    </label>
+                  ))}
+                  {!authors.profile.repos.length && <p>최근 1년간 커밋한 공개 저장소가 없어요.</p>}
+                  <p>
+                    이 계정으로 작성한 커밋만 가져와요. 커밋 수는 GitHub 기여 기록 기준이라 병합 커밋도 세지만, 병합 커밋은
+                    직접 한 작업이 아니라서 가져오지 않아요. 계정에 연결되지 않은 이메일로 남긴 커밋도 빠지니, 그런 커밋은
+                    저장소 주소로 넣고 작성자를 골라 주세요.
+                  </p>
                 </>
               ) : mode === "github" ? (
                 <>
@@ -825,13 +947,13 @@ export default function Home() {
                   <p>
                     {mode === "portfolio"
                       ? "저장하면 기존 제출용 문서가 교체됩니다. 문서 자체는 성과를 입증하는 근거가 되지 않아요."
-                      : "개인 기록은 본인 진술로 표시돼요. 새 기록을 추가하면 보류 공고를 다시 검토합니다."}
+                      : "가져온 경험 자료는 본인 진술로 표시돼요. 본인 자료만 등록하세요. 추가하면 보류 공고를 다시 검토합니다."}
                   </p>
                 </>
               )}
               <p className="preview">{text}</p>
               <button disabled={!!busy} className="primary">
-                {mode === "job" ? "공고 분석하기" : mode === "github" ? "선택한 커밋 추가" : "저장하기"}
+                {mode === "job" ? "공고 분석하기" : mode === "github" ? (authors?.profile ? "선택한 저장소에서 커밋 추가" : "선택한 커밋 추가") : "저장하기"}
               </button>
             </form>
           )}
@@ -841,11 +963,10 @@ export default function Home() {
           {panel === "guide" && (
             <>
               <ol>
-                <li>대화창에 질문하거나 공고·작업 기록을 붙여넣으세요. 필요한 기능을 버튼으로 제안하고, 누른 뒤 확인해야 실행돼요.</li>
-                <li>입력 모드를 공고 분석으로 바꾸면 공고 내용을 붙여넣고 기업명과 직무를 직접 입력할 수 있어요.</li>
-                <li>
-                  입력창의 + 버튼에서 작업 기록이나 공개 GitHub 링크를 선택하면 보류 공고를 다시 검토해요.
-                </li>
+                <li>대화에서 제안한 기능은 버튼을 눌러 열 수 있어요.</li>
+                <li>채용 공고에서 공고를 찾거나 직접 분석할 수 있어요.</li>
+                <li>내 커리어에서 GitHub와 경험 자료를 추가하면 보류 공고를 다시 검토해요.</li>
+                <li>지원 준비에서 이력서를 진단하거나 저장한 공고의 면접 질문을 연습하세요.</li>
                 <li>포트폴리오는 수정할 원문으로 사용해요. 검토 후 승인한 문장만 모의 지원함에 남아요.</li>
               </ol>
               <p>개인정보와 비밀 키는 입력하지 마세요. 게스트 기록은 이 브라우저에서만 이어집니다.</p>
@@ -873,34 +994,21 @@ export default function Home() {
               </button>
             </>
           )}
-          {panel === "library" && (
-            <div className="row">
-              {["til", "portfolio", "github"].map((k) => (
-                <button key={k} className="plain" onClick={() => choose(k)}>
-                  {modes[k][0]} +
-                </button>
-              ))}
-            </div>
-          )}
-          {["saved", "jobs"].includes(panel) && (
-            <input
-              type="search"
-              placeholder="기업명 또는 직무 검색"
-              aria-label="공고 검색"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-          )}
+          {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy}
+            login={watching} disconnect={disconnect} stopWatching={stopWatching} />}
+          {panel === "jobs" && <JobFilters jobs={items} query={filter} search={setFilter} selected={selected} change={change} />}
+          {panel === "saved" && <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색"
+            value={filter} onChange={e => setFilter(e.target.value)} />}
           {["saved", "jobs", "library", "alerts", "outbox"].includes(panel) && !busy && !problem && (
             <>
-              {!visible.length && (
+              {!visible.length && !(panel === "library" && notionLinks.length) && (
                 <p className="empty">
-                  {filter
+                  {filter || Object.values(selected).some(v => v.length)
                     ? "검색 결과가 없어요."
                     : {
                         saved: "아직 저장한 공고가 없어요.",
                         jobs: "현재 수집된 공고가 없어요.",
-                        library: "작업 기록이나 포트폴리오를 등록해 보세요.",
+                        library: "위에서 첫 자료를 추가해 보세요.",
                         alerts: "저장한 공고에 중요한 변화가 생기면 알려드릴게요.",
                         outbox: "검토 후 승인한 문장이 여기에 표시돼요.",
                       }[panel]}
@@ -908,7 +1016,7 @@ export default function Home() {
               )}
               {visible.map((i) =>
                 panel === "library" && i.proof ? (
-                  <ExperienceCard key={i.evidence_id} work={i} />
+                  <ExperienceCard key={i.evidence_id} work={i} busy={!!busy} disconnect={(work) => disconnect({ evidence_id: work.evidence_id })} />
                 ) : panel === "library" ? (
                   <details key={i.evidence_id}>
                     <summary>
@@ -930,6 +1038,7 @@ export default function Home() {
                     <button className="item" onClick={() => selectPosting(i)}>
                       <span>
                         {i.company} · {i.position}
+                        {panel === "jobs" && <small>{[i.location, i.seniority, i.employment].filter(Boolean).join(" · ")}</small>}
                         <small>
                           {panel === "alerts"
                             ? (i.read_at ? "읽음 · " : "새 소식 · ") + alertInfo(i).cause
@@ -968,6 +1077,7 @@ function AlertChanges({ alert }) {
         {info.decision && <strong>{info.decision} · </strong>}
         {alert.reason}
       </p>
+      <Coverage values={alert.changes?.coverage} />
       {info.requirements.length > 0 && (
         <ul>
           {info.requirements.map((r) => (
@@ -978,6 +1088,11 @@ function AlertChanges({ alert }) {
                 {r.postingChanged && " · 공고 문구가 바뀜"}
               </small>
               {r.note && <small className="note">{r.note}</small>}
+              {r.commits.map(c => (
+                <a key={c.url} href={c.url} target="_blank" rel="noopener noreferrer">
+                  커밋 원문 · {c.label} ↗
+                </a>
+              ))}
             </li>
           ))}
         </ul>

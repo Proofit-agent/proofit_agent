@@ -1,6 +1,7 @@
 """Greenhouse 공고 수집과 사용자별 재평가. PostgreSQL에 남은 미처리 버전은 다음 주기에 재시도한다."""
 import json
 import logging
+import re
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -16,6 +17,7 @@ from backend.app import db
 from backend.app.agents.base import Agents
 from backend.app.agents.posting_changes import changed_requirement_ids
 from backend.app.graph.orchestrator import Orchestrator
+from backend.app.services.developer_jobs import BOARDS, eligible
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.judgment_changes import judgment_changes
 from backend.app.services.outbox import PostgresOutbox
@@ -36,17 +38,24 @@ RECOMMEND_SECONDS = 120
 
 
 def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | None = None) -> int:
-    """기존 저장 공고를 갱신한다. 명시한 보드에서만 새 공고도 가져온다.
+    """boards 중 developer_jobs.BOARDS에 있는 보드와, DB에 공고가 남아 있는 보드를 조회한다.
 
-    갱신한 원문은 fresh에 담는다. 맞춤 공고 추천은 여기서 하지 않고 recommend_fresh가 뒤에서 한다(#86 리뷰).
+    - DB에 있는 공고는 보드·직무 필터와 마감에 상관없이 갱신한다. 정정과 마감 변경을 그대로 저장해야
+      승인 흐름이 실제 마감일로 판단한다(#110 리뷰).
+    - 새 공고는 boards에서 고른 보드의 국내 개발자 공고(eligible)이고 마감 전인 것만 넣는다.
+    - BOARDS 밖의 보드는 새 공고를 가져오지 않고 경고만 남긴다.
+    - fresh에는 갱신한 공고 중 eligible을 통과한 것만 담는다. 필터 밖 저장 공고는 갱신만 하고 추천 후보가 되지 않는다.
+      맞춤 공고 추천은 여기서 하지 않고 recommend_fresh가 뒤에서 한다(#86 리뷰).
     """
     failures = 0
     fresh = fresh if fresh is not None else []
     configured = {name.strip().lower() for name in boards if name.strip()}
+    if unknown := sorted(configured - set(BOARDS)):
+        log.warning("정기 수집 대상이 아닌 보드는 새 공고를 가져오지 않음: %s", ", ".join(unknown))
     with psycopg.connect(url, autocommit=True, prepare_threshold=None, connect_timeout=10) as conn:
         known = {row[0] for row in conn.execute("select posting_id from proofit_private.greenhouse_postings")}
         existing = {key.removeprefix("greenhouse-").rsplit("-", 1)[0] for key in known}
-        for board in sorted(existing | configured):
+        for board in sorted(configured.intersection(BOARDS) | existing):
             try:
                 sources = list_postings(client, board)
             except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
@@ -54,11 +63,15 @@ def collect(url: str, client: httpx.Client, boards: list[str], fresh: list | Non
                 failures += 1
                 continue
             for source in sources:
-                if board not in configured and source.posting_id not in known:
+                if source.posting_id not in known and not (
+                    source.board in configured and eligible(source)
+                    and not (source.deadline and source.deadline <= datetime.now(timezone.utc))
+                ):
                     continue
                 try:
                     sync_posting(conn, source)
-                    fresh.append(source)
+                    if eligible(source):
+                        fresh.append(source)
                 except Exception as error:
                     log.warning("공고 %s 수집 실패 (%s)", source.posting_id, type(error).__name__)
                     failures += 1
@@ -84,6 +97,27 @@ def recommend_fresh(url: str, fresh: list, seconds: float = RECOMMEND_SECONDS) -
     if stats.deferred_users:
         log.info("맞춤 공고 추천 %d명은 다음 주기로 넘김", stats.deferred_users)
     return stats.failed_users
+
+
+ABBREVIATIONS = {"sr": "Senior", "sr.": "Senior", "jr": "Junior", "jr.": "Junior"}
+
+
+def catalog_filters(position: str, body: str) -> dict:
+    """본문의 우대 조건이나 회사 소개는 필터 근거로 사용하지 않는다."""
+    def field(labels, choices):
+        labeled = re.search(rf"^[ \t•*-]*(?:{labels})[ \t]*[:：][ \t]*(.+)$", body, re.I | re.M)
+        # 한국어는 '서울시', '판교역'처럼 뒤에 글자가 붙으므로 뒤쪽은 영문 글자만 막는다(Staffing ≠ Staff).
+        match = re.search(rf"\b({choices})(?![A-Za-z])", labeled[1] if labeled else position, re.I)
+        return ABBREVIATIONS.get(match[1].lower(), match[1]) if match else None
+
+    return {
+        "location": field(r"근무지|근무 지역|근무 장소|location",
+                          r"서울(?:특별시)?|Seoul|부산(?:광역시)?|Busan|성남|판교|인천|대전|제주|원격근무|remote work"),
+        "seniority": field(r"경력|경력 구분|seniority|experience level",
+                           r"신입|경력(?![ \t]*무관)|Junior|Senior|Sr\.?|Jr\.?|Staff|Principal|Lead|Intern"),
+        "employment": field(r"고용 형태|고용형태|근무 형태|근무형태|employment type|job type",
+                            r"정규직|계약직|인턴|Full[ -]time|Part[ -]time|Internship|Intern"),
+    }
 
 
 class GreenhouseWatch:
@@ -138,9 +172,10 @@ class GreenhouseWatch:
 
     def catalog(self, session_id: str, user_id: str) -> list[dict]:
         with self.connections.connection() as conn:
-            return conn.execute("""
+            rows = conn.execute("""
                 select g.posting_id, g.posting_json->>'company' as company,
                        g.posting_json->>'position' as position, g.source_url,
+                       g.posting_json->>'raw_text' as body,
                        w.posting_id is not null as saved
                 from proofit_private.greenhouse_postings g
                 left join proofit_private.greenhouse_watches w
@@ -148,6 +183,9 @@ class GreenhouseWatch:
                 where coalesce((g.posting_json->>'deadline')::timestamptz, 'infinity') > now()
                 order by company, position, g.posting_id
             """, (session_id, user_id)).fetchall()
+        for row in rows:
+            row.update(catalog_filters(row["position"], row.pop("body") or ""))
+        return rows
 
     def evaluate(self, session_id: str, user_id: str, posting_id: str, *, save=False) -> AgentResponse | None:
         """최초 저장은 즉시 결과를 반환한다. 이후 정정으로 요건 판단이 바뀌었거나 ACTION이면 알림을 남긴다."""
@@ -220,11 +258,15 @@ class GreenhouseWatch:
               response.decision.value, Jsonb(changes or {}), *key, posting.deadline))
 
     def reassessed(self, event: Event, before: AgentState, after: AgentState, response: AgentResponse) -> None:
-        """작업물 추가로 다시 본 보류 공고(SavedPostings.reassess)에서 요건 판단이 바뀌었으면 알린다.
+        """작업물 추가로 다시 본 보류 공고(SavedPostings.reassess)에서 충족률이 달라지거나 지원 판단이 ACTION 또는 HOLD로 바뀌면 알린다.
 
         저장하지 않은 공고나 붙여넣은 공고는 구독이 없어 남지 않는다. 대화 잠금 안에서 부른다.
         """
         if not event.posting_id.startswith("greenhouse-") or not (changes := judgment_changes(before, after)):
+            return
+        decided = (changes["decision_after"] in (Decision.ACTION.value, Decision.HOLD.value)
+                   and changes["decision_before"] != changes["decision_after"])
+        if not changes["coverage"] and not decided:
             return
         posting = after.get("done_posting") or after.get("posting")
         if not posting:
@@ -270,8 +312,11 @@ class GreenhouseWatch:
                 raise db.ConversationBusy("같은 공고의 앞 요청이 아직 처리 중이에요.")
             time.sleep(0.2)
 
-    def pending(self) -> int:
-        """수집 성공 여부와 독립적으로 사용자별 미처리 버전을 찾는다."""
+    def pending(self, done: set | None = None) -> int:
+        """수집 성공 여부와 독립적으로 사용자별 미처리 버전을 찾는다.
+
+        done을 주면 재평가를 마친 (세션, 사용자)를 담는다. 서류 비교를 다시 하는 데 쓴다(#137 리뷰).
+        """
         with self.connections.connection() as conn:
             rows = conn.execute("""
                 select w.session_id, w.user_id, w.posting_id
@@ -285,6 +330,8 @@ class GreenhouseWatch:
         for row in rows:
             try:
                 self.evaluate(**row)
+                if done is not None:
+                    done.add((row["session_id"], row["user_id"]))
             except Exception as error:
                 failures += 1
                 log.warning("공고 %s 재평가 실패 (%s)", row["posting_id"], type(error).__name__)

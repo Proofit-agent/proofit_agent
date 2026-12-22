@@ -57,6 +57,13 @@ def item(requirement_id, *quotes, status="confirmed", documented=()):
             "documented": [{"evidence_id": e, "text": t} for e, t in documented]}
 
 
+def full_answer(requirements, *items):
+    """요건마다 하나씩 답한다. items에 없는 요건은 미확인이라고 답한다."""
+    given = {i["requirement_id"] for i in items}
+    return answer(*items, *(item(r.requirement_id, status="unverified") for r in requirements
+                            if r.requirement_id not in given))
+
+
 class FitSearchTest(unittest.TestCase):
     def run_model(self, *responses, requirements=(RAG,), items=(CHUNK, NOTE), documents=(), reviewed=APPROVE_ALL):
         """responses 뒤에 인용 확인 답(reviewed)을 붙인다. 남은 인용이 없으면 확인 단계는 불리지 않는다."""
@@ -98,10 +105,26 @@ class FitSearchTest(unittest.TestCase):
         found = self.run_model(answer(item("eval", ("note", "오늘 LLM 평가 지표를 공부했다"))), requirements=(EVAL,))
         self.assertEqual(found[0].match.status, MatchStatus.SELF_REPORTED)
 
-    def test_missing_and_unknown_requirements(self):
-        found = self.run_model(answer(item("other", ("chunk", "feat: 제목 기준 청킹"))), requirements=(RAG, EVAL))
+    def test_missing_requirement_is_asked_again(self):
+        """요건 일부만 담은 답이면 빠진 요건만 한 번 더 묻고 합친다. 이미 받은 답은 바꾸지 않는다."""
+        found = self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"))),
+                               answer(item("eval", ("note", "오늘 LLM 평가 지표를 공부했다")), item("rag", status="unverified")),
+                               requirements=(RAG, EVAL))
         self.assertEqual([(s.match.requirement_id, s.match.status) for s in found],
-                         [("rag", MatchStatus.UNVERIFIED), ("eval", MatchStatus.UNVERIFIED)])
+                         [("rag", MatchStatus.CONFIRMED), ("eval", MatchStatus.SELF_REPORTED)])
+        self.assertEqual(len(self.model.seen), 3)  # 첫 답, 다시 물은 답, 인용 확인
+        again = self.model.seen[1]
+        self.assertIn('"eval"', again[-1].content)
+        self.assertNotIn('"rag"', again[-1].content)
+        self.assertGreater(len(again), len(self.model.seen[0]))  # 읽은 근거가 남은 대화에 이어서 묻는다
+
+    def test_requirement_missing_twice_is_a_failure(self):
+        """다시 물어도 빠지면 미확인으로 두지 않고 실패로 알린다. 모르는 요건 ID는 답으로 세지 않는다."""
+        other = answer(item("other", ("chunk", "feat: 제목 기준 청킹")))
+        for first in (other, answer()):
+            with self.subTest(first=first), self.assertRaises(FitSearchError):
+                self.run_model(first, other, requirements=(RAG, EVAL))
+            self.assertEqual(len(self.model.seen), 2)
 
     def test_unverified_answer_stays_unverified(self):
         """#32 리뷰(P1): 모델이 unverified라고 답하면 원문에 있는 줄을 붙였어도 올리지 않는다."""
@@ -118,6 +141,45 @@ class FitSearchTest(unittest.TestCase):
         asked = self.model.seen[-1][-1].content
         self.assertIn("RAG 자료 전처리", asked)
         self.assertIn("docs: update README title", asked)
+
+    def test_review_replaces_background_only_with_verified_first_line(self):
+        log = evidence("log", "feat: 요청별 서버 로그 기록\n원인 파악이 어렵다")
+        req = Requirement(requirement_id="ops", text="로그와 비용 관리", level="required")
+        response = answer(item("ops", ("log", "원인 파악이 어렵다")))
+        found = self.run_model(response, requirements=(req,), items=(log,), reviewed=review(1))[0]
+        self.assertEqual(found.quotes, [Quote("log", "feat: 요청별 서버 로그 기록")])
+        self.assertEqual(found.match.status, MatchStatus.PARTIAL)
+        self.assertNotIn("이유", found.match.note)
+        rejected = self.run_model(response, requirements=(req,), items=(log,), reviewed=review())[0]
+        self.assertEqual(rejected.match.status, MatchStatus.UNVERIFIED)
+        self.assertEqual(rejected.quotes, [])
+
+    def test_complementary_commits_reviewed_for_each_requirement(self):
+        table = evidence("table", "feat: 표 행 복원\n헤더가 누락됨")
+        quotes = (("chunk", "return split(doc)"), ("table", "헤더가 누락됨"))
+        rag, other = self.run_model(answer(item("rag", *quotes, status="partial"), item("eval", *quotes)),
+                                    requirements=(RAG, EVAL), items=(CHUNK, table), reviewed=review(4, 5))
+        self.assertEqual(rag.quotes, [Quote("chunk", "feat: 제목 기준 청킹"), Quote("table", "feat: 표 행 복원")])
+        self.assertEqual(rag.match.status, MatchStatus.PARTIAL)
+        self.assertEqual(other.match.status, MatchStatus.UNVERIFIED)
+        self.assertEqual(other.quotes, [])
+
+    def test_dropped_source_without_replacement_lowers_confirmed_to_partial(self):
+        """#141 리뷰: confirmed로 고른 커밋 하나가 검토에서 통째로 빠지면 대체가 없어도 일부로 둔다(의도한 보수적 동작)."""
+        table = evidence("table", "feat: 표 행 복원\n헤더가 누락됨")
+        quotes = (("chunk", "feat: 제목 기준 청킹"), ("table", "feat: 표 행 복원"))
+        found = self.run_model(answer(item("rag", *quotes)), items=(CHUNK, table), reviewed=review(0))[0]
+        self.assertEqual(found.quotes, [Quote("chunk", "feat: 제목 기준 청킹")])
+        self.assertEqual((found.match.status, found.match.evidence_ids), (MatchStatus.PARTIAL, ["chunk"]))
+        both = self.run_model(answer(item("rag", *quotes)), items=(CHUNK, table), reviewed=review(0, 1))[0]
+        self.assertEqual(both.match.status, MatchStatus.CONFIRMED)
+
+    def test_no_fallback_from_fabricated_quote_or_til(self):
+        note = evidence("til", "청킹 구현\n학습 중", kind="til")
+        found = self.run_model(answer(item("rag", ("chunk", "없는 줄"), ("til", "학습 중"))),
+                               items=(CHUNK, note), reviewed=review(1, 2))[0]
+        self.assertEqual(found.quotes, [])
+        self.assertEqual(found.match.status, MatchStatus.UNVERIFIED)
 
     def test_review_keeps_only_approved_quotes(self):
         found = self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"), ("chunk", "return split(doc)"))),

@@ -106,3 +106,9 @@
   .resumeFields, .resumeEdit dl { grid-template-columns: minmax(0, 1fr); }
   .resumeFields textarea { height: 76px; }
 }
+
+.composer.resumeForm {
+  max-height: 76dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

@@ -32,8 +32,9 @@ class VercelConfigTest(unittest.TestCase):
     def test_cron_matches_the_server_collection_interval(self):
         """팀은 Pro 요금제라 30분 cron을 쓴다(GREENHOUSE_INTERVAL_SECONDS 기본 1800초와 같다).
         Hobby로 옮기면 하루 한 번보다 잦은 cron 때문에 배포가 실패하니 schedule을 하루 한 번으로 바꾼다."""
-        cron, = self.config["crons"]
-        self.assertEqual((cron["path"], cron["schedule"]), (CRON, "*/30 * * * *"))
+        crons = {c["path"]: c["schedule"] for c in self.config["crons"]}
+        # GitHub 새 작업 감지(#118)도 30분마다, Greenhouse와 15분 엇갈려 돈다
+        self.assertEqual(crons, {CRON: "*/30 * * * *", "/api/cron/github": "15,45 * * * *"})
 
     def test_root_requirements_list_packages_without_includes(self):
         """Vercel은 루트 requirements.txt의 -r 포함을 읽지 못해 빌드가 멈춘다(#92). 패키지는 루트에 직접 적는다."""
@@ -75,6 +76,65 @@ class CronTest(unittest.TestCase):
     def cron(self, token="s3cret"):
         return self.client.get(CRON, headers={"Authorization": f"Bearer {token}"} if token else {})
 
+    def test_queue_errors_do_not_block_recovery(self):
+        store = self.app.state.document_check.store
+        watch = self.app.state.watch
+        with patch.object(watch, "pending", side_effect=lambda keys: keys.add(("s", "guest")) or 0), \
+                patch.object(watch, "recover") as recover, \
+                patch.object(store, "enqueue_checks", side_effect=RuntimeError), \
+                patch.object(store, "pending_checks", side_effect=RuntimeError):
+            result = self.cron()
+        recover.assert_called_once()
+        self.assertEqual(result.status_code, 503)
+        self.assertEqual(result.json()["failures"], 2)
+
+    def test_saved_resume_survives_lost_background_task(self):
+        self.client.post("/api/session")
+        store = self.app.state.document_check.store
+        with patch.object(self.app.state.document_check, "run_saved"):
+            result = self.client.put("/api/me/resume", json={"body": "신입", "previous": None})
+        self.assertEqual(result.status_code, 200)
+        [old] = store.pending_checks(10)
+        store.enqueue_checks([old["session_id"]])
+        store.finish_check(old, True)
+        self.assertTrue(store.pending_checks(10))
+        self.assertEqual(self.cron().status_code, 200)
+        self.assertFalse(store.pending_checks(10))
+
+    def test_document_backlog_and_time_budget(self):
+        from fastapi.testclient import TestClient
+        from backend.app.api import greenhouse
+        check = self.app.state.document_check
+        sessions = []
+        for _ in range(4):
+            other = TestClient(self.app)
+            other.post("/api/session")
+            sid = other.cookies["proofit_session"]
+            sessions.append(sid)
+            check.store.save(sid, "신입", None)
+        done = {(s, "guest") for s in sessions}
+        with patch.object(self.app.state.watch, "pending", side_effect=lambda keys: keys.update(done) or 0), patch.object(greenhouse, "DOCUMENT_SECONDS", 0):
+            self.assertEqual(self.cron().status_code, 200)
+        self.assertEqual(len(check.store.pending_checks(10)), 4)
+        self.cron()
+        self.assertEqual(len(check.store.pending_checks(10)), 1)
+        self.cron()
+        self.assertFalse(check.store.pending_checks(10))
+
+    def test_expired_session_leaves_document_backlog(self):
+        from fastapi.testclient import TestClient
+        check = self.app.state.document_check
+        other = TestClient(self.app)
+        other.post("/api/session")
+        sid = other.cookies["proofit_session"]
+        check.store.save(sid, "신입", None)
+        check.store.enqueue_checks([sid])
+        self.assertEqual([r["session_id"] for r in check.store.pending_checks(10)], [sid])
+        with test_db.POOL.connection() as conn:
+            conn.execute("update sessions set expires_at=now() where session_id=%s", (sid,))
+        # 만료된 세션은 고르지 않아 다른 세션의 자리를 차지하지 않는다
+        self.assertEqual(check.store.pending_checks(10), [])
+
     def test_needs_cron_secret(self):
         for token in (None, "wrong", "s3cret "):
             with self.subTest(token=token):
@@ -82,6 +142,23 @@ class CronTest(unittest.TestCase):
         self.collect.assert_not_called()
         with patch.dict(os.environ, CRON_SECRET=""):  # 비밀값을 안 넣고 배포하면 누구도 부를 수 없다
             self.assertEqual(self.client.get(CRON, headers={"Authorization": "Bearer "}).status_code, 401)
+
+    def test_github_cron_needs_secret_and_runs_once(self):
+        """#118: GitHub 새 작업 감지 cron도 같은 비밀값을 쓰고, 겹쳐 불리면 한 번만 돈다."""
+        import psycopg
+
+        github = "/api/cron/github"
+        for token in (None, "wrong"):
+            with self.subTest(token=token):
+                headers = {"Authorization": f"Bearer {token}"} if token else {}
+                self.assertEqual(self.client.get(github, headers=headers).status_code, 401)
+        ok = {"Authorization": "Bearer s3cret"}
+        answer = self.client.get(github, headers=ok)
+        self.assertEqual((answer.status_code, answer.json()), (200, {"checked": 0, "added": 0, "failures": 0}))
+        with psycopg.connect(test_db.URL) as other:
+            other.execute("select pg_advisory_xact_lock(80, 2)")
+            self.assertEqual(self.client.get(github, headers=ok).json(), {"skipped": True})
+        self.collect.assert_not_called()  # Greenhouse 수집과 따로 돈다
 
     def test_collects_once(self):
         response = self.cron()
@@ -115,6 +192,7 @@ class CronTest(unittest.TestCase):
             jobs.start((other.cookies["proofit_session"], "guest"))
         self.collect.side_effect = lambda *_: order.append("collect") or 0
         self.recommend.side_effect = lambda *_: order.append("recommend") or 0
+        self.enterContext(patch.object(greenhouse, "drain_documents", side_effect=lambda _: order.append("documents")))
         pending = self.app.state.watch.pending
 
         def run(key):
@@ -123,10 +201,10 @@ class CronTest(unittest.TestCase):
                 raise RuntimeError("잠금 연결 실패")  # 하나가 실패해도 나머지는 돈다
 
         with patch.object(self.app.state, "run_work_job", side_effect=run), \
-                patch.object(self.app.state.watch, "pending", side_effect=lambda: order.append("pending") or pending()):
+                patch.object(self.app.state.watch, "pending", side_effect=lambda *args: order.append("pending") or pending(*args)):
             response = self.cron()
         # 맞춤 공고 추천은 승인 전 재평가(pending)와 남은 재평가 뒤에 한다(#86 리뷰)
-        self.assertEqual(order, ["collect", "pending"] + ["job"] * greenhouse.CRON_JOBS + ["recommend"])
+        self.assertEqual(order, ["collect", "pending"] + ["job"] * greenhouse.CRON_JOBS + ["recommend", "documents"])
         self.assertEqual((response.status_code, response.json()), (503, {"failures": 1}))
         self.assertEqual(len(jobs.pending()), greenhouse.CRON_JOBS + 2)  # 나머지는 다음 cron이나 상태 조회가 한다
 
