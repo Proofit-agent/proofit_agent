@@ -14,7 +14,7 @@ export function DeepInterview({ posting, disabled, start = false }) {
   const searches = useRef(new Map());
   return <>
     <button className="plain interviewEntry" disabled={disabled} onClick={() => setOpen(true)}>
-      <MessagesSquare size={17} /> AI 심층 면접 <ArrowRight size={15} />
+      <MessagesSquare size={17} /> {posting ? "AI 심층 면접" : "내 작업물로 면접 연습"} <ArrowRight size={15} />
     </button>
     {open && <Session posting={posting} searches={searches.current} disabled={disabled} close={() => setOpen(false)} />}
   </>;
@@ -31,8 +31,7 @@ function Session({ posting, searches, disabled, close }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [confirm, setConfirm] = useState(false);
-  const endpoint = conversation(posting.posting_id) + "/interview";
-  const version = posting.version;
+  const endpoint = posting ? conversation(posting.posting_id) + "/interview" : "/interview/works";
   const [options, setOptions] = useState({});
   const board = options.domain;
   useEffect(() => {
@@ -70,7 +69,7 @@ function Session({ posting, searches, disabled, close }) {
     if (busy || disabled || company?.summary) return;
     request("기업의 공식 사이트를 확인하고 있어요.", async () => {
       const key = board || website.trim().toLowerCase().replace(/^https:\/\//, "").split(/[/?#]/)[0];
-      const result = searches.get(key) || await api(endpoint + "/company", "POST", { version, website });
+      const result = searches.get(key) || await api(endpoint + "/company", "POST", { version: posting.version, website });
       if (result.summary) searches.set(key, result);
       setCompany(result);
     });
@@ -78,9 +77,10 @@ function Session({ posting, searches, disabled, close }) {
 
   function advance() {
     const next = turn ? [...history, { question: turn.question, answer: answer.trim() }] : [];
-    request(next.length === 6 ? "답변 전체를 검토하고 있어요." : "다음 질문을 준비하고 있어요.", async () => {
+    request(next.length === QUESTIONS ? "답변 전체를 검토하고 있어요." : "다음 질문을 준비하고 있어요.", async () => {
       const result = await api(endpoint, "POST", {
-        version, history: next, resume: resume.trim(), company_notes: company?.summary || "",
+        ...(posting && { version: posting.version, company_notes: company?.summary || "" }),
+        history: next, resume: resume.trim(),
       });
       setHistory(next);
       setTurn(result);
@@ -128,11 +128,11 @@ function Session({ posting, searches, disabled, close }) {
         <div className="row"><button className="plain" onClick={() => setConfirm(false)}>돌아가기</button>
           <button className="primary" onClick={close}>닫기</button></div>
       </> : <>
-        <div className="ivJob"><BriefcaseBusiness size={17} />{posting.company} · {posting.position}</div>
+        <div className="ivJob"><BriefcaseBusiness size={17} />{posting ? posting.company + " · " + posting.position : "내 작업물 기반 면접"}</div>
         {!turn && <>
-          <h3>지원 동기부터 문제 해결까지</h3>
-          <p>기본 질문 3개와 답변에 따른 꼬리 질문 3개를 연습해요. 마지막에 답변을 종합해 피드백을 드려요.</p>
-          <section>
+          <h3>{posting ? "지원 동기부터 문제 해결까지" : "프로젝트에서 맡은 역할과 문제 해결 과정"}</h3>
+          <p>기본 질문 4개와 꼬리 질문 3개를 연습하고 종합 피드백을 받아요.</p>
+          {posting && <section>
             <strong>기업 자료 찾기 · 선택</strong>
             <p>{board ? board + "에서 인재상과 최근 사업을 찾아요." : "공식 홈페이지 주소를 넣으면 해당 사이트 안에서 찾아요."}
               {" "}검색에는 도메인만 사용해요.</p>
@@ -141,7 +141,7 @@ function Session({ posting, searches, disabled, close }) {
               onChange={e => { setWebsite(e.target.value); setCompany(null); }} />}
             <button className="plain" disabled={disabled || !!busy || !!company?.summary || (!board && !website.trim())} onClick={lookup}>{company?.summary ? "검색 완료" : "기업 자료 검색"}</button>
             {company && <button className="plain" disabled={!!busy} onClick={() => setCompany(null)}>제외</button>}
-          </section>
+          </section>}
         </>}
         {company?.summary ? <details open={!turn}>
           <summary>기업 자료 · {company.domain}<ChevronDown size={16} /></summary>
@@ -157,7 +157,7 @@ function Session({ posting, searches, disabled, close }) {
               <textarea value={resume} disabled={!!busy} onChange={e => setResume(e.target.value)} maxLength={20000}
                 placeholder="연락처를 뺀 이력서를 붙여넣거나 파일을 선택하세요." />
             </label>
-            <small>공고와 등록된 개인 작업, 포트폴리오, 입력 자료 및 답변을 AI에 보내요. 면접 답변은 Proofit에 저장하지 않아요.</small>
+            <small>{posting && "공고와 "}등록된 개인 작업, 포트폴리오, 입력 자료 및 답변을 AI에 보내요. 면접 답변은 Proofit에 저장하지 않아요.</small>
           </section>
           <button className="primary" disabled={disabled || !!busy} onClick={advance}>면접 시작 <ArrowRight size={16} /></button>
         </> : report ? <>

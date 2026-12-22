@@ -35,7 +35,10 @@ import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
-import { MAX_CHARS, roadmapRequest, interviewRequest, outgoing, withPosting, withSource } from "../lib/chat.mjs";
+import {
+  MAX_CHARS, roadmapRequest, interviewRequest, interviewPosting, interviewReply, menuRequest,
+  outgoing, withPosting, withSource,
+} from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
 import { Roadmap } from "../components/Roadmap";
@@ -410,7 +413,7 @@ export default function Home() {
   function interviewNote(posting, note) {
     const id = Date.now();
     if (online && !previewOnly) setStartInterview(id);
-    return { note, interview: posting, id };
+    return { note, interview: posting, workInterview: !posting, id };
   }
   function interviewOn(id) {
     task("공고를 확인하고 있어요.", async () => {
@@ -433,19 +436,40 @@ export default function Home() {
         showRoadmap(value);
         return;
       }
-      if (interviewRequest(value)) {
+      const reply = interviewReply(chat.at(-1), value);
+      if (reply) {
         setText("");
-        const posting = chat.findLast((m) => m.data?.posting)?.data.posting;
-        append({ mine: value }, posting
-          ? interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요.")
-          : posts.length ? { note: "어느 공고로 면접할까요? 저장한 공고에서 골라 주세요.", choose: true }
-          : { note: "저장한 공고가 없어요. 공고를 저장하면 그 공고로 AI 심층 면접을 할 수 있어요.", jump: "jobs" });
+        append({ mine: value }, reply === "works"
+          ? interviewNote(null, "내 작업물로 면접을 연습해요. 준비되면 면접 시작을 눌러 주세요.")
+          : { note: "알겠어요. 면접 연습은 나중에 다시 요청해 주세요." });
         return;
       }
-      const jump = /이력서.*(진단|검토|분석)/.test(value) ? "review" : /맞춤\s*공고/.test(value) ? "discover" : null;
-      if (jump && value.length < 80 && /해\s*줘|하자|시작|열어|보고 싶/.test(value)) {
+      if (interviewRequest(value)) {
+        const posting = interviewPosting(chat, value);
+        if (posting) {
+          setText("");
+          append({ mine: value }, interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요."));
+          return;
+        }
+        task("면접에 쓸 작업물을 확인하고 있어요.", async () => {
+          const { available } = await api("/interview/works/options");
+          setText("");
+          append({ mine: value }, {
+            note: posts.length ? (available ? "저장한 공고나 내 작업물 중 어떤 자료로 면접을 연습할까요?" : "면접을 연습할 공고를 골라 주세요.") : available
+              ? "등록한 작업물로 면접을 연습할까요? ‘네’라고 답하거나 아래 버튼을 눌러 주세요."
+              : "면접에 쓸 공고를 찾거나 포트폴리오 연동에서 본인 작업물을 추가해 주세요.",
+            choose: true, practice: available, offeredPractice: available && !posts.length,
+            jump: posts.length ? null : "jobs",
+          });
+        });
+        return;
+      }
+      const jump = menuRequest(value);
+      if (jump) {
         setText("");
-        append({ mine: value }, { note: "아래 버튼으로 시작할 수 있어요.", jump });
+        append({ mine: value }, { note: jump === "review"
+          ? "진단할 이력서와 지원할 공고를 확인해 주세요."
+          : "아래에서 " + sections[jump][0] + " 화면을 열 수 있어요.", jump });
         return;
       }
       const messages = outgoing(chat, value);
@@ -481,7 +505,7 @@ export default function Home() {
       // 입력할 것이 없어 바로 확인한다. 새 커밋이 들어가면 저장한 공고를 다시 검토한다
       task("GitHub에서 새 작업을 확인하고 있어요.", async () => {
         const result = await api(works + "/github/check", "POST");
-        append({ note: checkedNote(result) });
+        append({ note: checkedNote(result), workAdded: result.added > 0 });
         if (result.reassessing) {
           setRetry(false);
           setChecking(true);
@@ -542,12 +566,13 @@ export default function Home() {
         append({ mine: modeLabel + " · " + (github ? github.label : payload.title) });
         if (mode === "portfolio")
           append({
+            workAdded: result.changed,
             note: result.changed
               ? "저장했어요. 맞춤 공고에서 희망 조건과 이 문서에 맞는 공고를 확인해 보세요."
               : "이미 같은 문서가 등록돼 있어요.",
           });
         else {
-          append({ note: addedNote(result) });
+          append({ note: addedNote(result), workAdded: result.evidence_ids.length > 0 });
           if (result.error) setProblem(result.error.status ? result.error.message : failure);
           if (result.reassessing) {
             setRetry(false);
@@ -749,9 +774,11 @@ export default function Home() {
                   <Fragment key={i}>
                     <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>{m.mine || m.note}</div>
                     {m.jump && <button className="plain" disabled={!!busy} onClick={() => open(m.jump)}>{sections[m.jump][0]} 열기</button>}
-                    {m.interview && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview}
+                    {(m.interview || m.workInterview) && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview}
                       disabled={!online || previewOnly || !!busy} />}
                     {m.choose && <div className="interviewChoices">
+                      {m.practice ? <DeepInterview disabled={!online || previewOnly || !!busy} />
+                        : <button className="plain" disabled={!!busy} onClick={() => open("library")}>작업물 추가</button>}
                       {posts.slice(0, 5).map((p) => (
                         <button key={p.posting_id} className="plain" disabled={!online || !!busy}
                           onClick={() => interviewOn(p.posting_id)}>{p.company} · {p.position}</button>
@@ -999,7 +1026,9 @@ export default function Home() {
           {panel === "jobs" && <JobFilters jobs={items} query={filter} search={setFilter} selected={selected} change={change} />}
           {panel === "saved" && <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색"
             value={filter} onChange={e => setFilter(e.target.value)} />}
-          {["saved", "jobs", "library", "alerts", "outbox"].includes(panel) && !busy && !problem && (
+          {panel === "jobs" && tip}
+          {["saved", "jobs", "library", "alerts", "outbox"].includes(panel) && !busy &&
+            (!problem || (panel === "jobs" && items.length > 0)) && (
             <>
               {!visible.length && !(panel === "library" && notionLinks.length) && (
                 <p className="empty">
@@ -1061,7 +1090,7 @@ export default function Home() {
             </>
           )}
           {pending}
-          {tip}
+          {panel !== "jobs" && tip}
         </Dialog>
       )}
     </div>

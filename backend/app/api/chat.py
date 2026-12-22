@@ -1,12 +1,34 @@
 """POST /api/chat(#95). 세션이 있는 브라우저만 부른다. 서버는 대화를 저장하지 않는다."""
 import logging
+import os
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException
+from langchain_core.exceptions import OutputParserException
+from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAIError
+from pydantic import ValidationError
 
 from backend.app.agents import chat
 
 log = logging.getLogger(__name__)
+
+
+def model_error(error):
+    # 공급자 응답 본문이나 사용자 입력을 노출하지 않는다.
+    if isinstance(error, APITimeoutError):
+        return "AI 응답 시간이 초과됐어요. 다시 시도해 주세요."
+    if isinstance(error, APIConnectionError):
+        return "AI 서비스에 연결하지 못했어요. 잠시 후 다시 시도해 주세요."
+    if isinstance(error, APIStatusError):
+        if error.status_code == 429:
+            return "AI 요청 또는 사용 한도에 도달했어요. 잠시 후에도 계속되면 관리자에게 문의해 주세요."
+        if error.status_code in (401, 403, 404):
+            return "AI 모델 설정이나 접근 권한을 확인해야 해요. 관리자에게 문의해 주세요."
+    if isinstance(error, (ValidationError, OutputParserException)):
+        return "AI 응답 형식을 확인하지 못했어요. 다시 시도해 주세요."
+    if isinstance(error, OpenAIError) and not os.getenv("OPENAI_API_KEY", "").strip():
+        return "서버에 AI 인증 정보가 설정되지 않았어요. 관리자에게 문의해 주세요."
+    return "답을 만들지 못했어요. 잠시 후 다시 보내 주세요."
 
 
 def install(app: FastAPI, current) -> None:
@@ -18,4 +40,4 @@ def install(app: FastAPI, current) -> None:
             return chat.respond(body.messages)
         except Exception as error:  # 모델 오류는 대화를 막지 않도록 다시 보내라고만 알린다
             log.warning("채팅 응답 실패 (%s)", type(error).__name__)
-            raise HTTPException(502, "답을 만들지 못했어요. 잠시 후 다시 보내 주세요.") from None
+            raise HTTPException(502, model_error(error)) from None
