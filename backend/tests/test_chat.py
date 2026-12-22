@@ -109,6 +109,7 @@ class RespondTest(unittest.TestCase):
 class ChatApiTest(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"))
+        self.enterContext(patch("backend.app.api.live.GitHub"))
         self.llm = self.enterContext(patch.object(chat, "default_llm")).return_value
         self.llm.with_structured_output.return_value.invoke.return_value = turn(reply="안녕하세요.")
         self.client = self.enterContext(TestClient(create_live_app()))

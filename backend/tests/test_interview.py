@@ -200,6 +200,9 @@ class InterviewTest(unittest.TestCase):
 
 
 class InterviewApiTest(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("backend.app.api.live.GitHub"))
+
     def test_work_only_session(self):
         with patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"):
             app = create_live_app()

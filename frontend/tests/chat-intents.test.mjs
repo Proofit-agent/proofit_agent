@@ -39,6 +39,10 @@ test("긍정 답변은 직전의 작업물 면접 제안에만 연결한다", ()
     assert.equal(interviewReply({ action: { type: "check_github" } }, value), null);
   }
   assert.equal(interviewReply(offer, "아니요"), "cancel");
+  for (const text of ["다음에 할게요", "됐어요", "취소해줘"]) {
+    assert.equal(interviewReply({ choose: true, offeredPractice: false }, text), "cancel");
+    assert.equal(interviewReply({ action: {} }, text), null);
+  }
   assert.equal(interviewReply(offer, "응 근데 면접은 어떻게 해?"), null);
   assert.equal(interviewReply({ ...offer, offeredPractice: false }, "작업물로 할게"), "works");
 });
@@ -49,9 +53,11 @@ test("화면 요청만 바로가기로 연결하고 상담이나 구체적인 �
     ["이력서 좀 봐줘", "review"], ["이력서 검토 부탁해", "review"], ["이력서 진단해줘", "review"],
     ["저장한 공고 보여줄래?", "saved"], ["내 이력서 열어줘", "manage"],
     ["포트폴리오 연동 열어줘", "library"], ["모의 지원함 보여줘", "outbox"],
+    ["이력서 진단 열어줘", "review"], ["이력서 진단해 줄 수 있어?", "review"],
+    ["이력서 관리 열어줘", "manage"], ["공고 직접 분석 열어줘", "job"], ["공고 찾기 열어줘", "jobs"],
   ]) assert.equal(menuRequest(text), key, text);
   for (const text of ["이력서 진단은 어떻게 시작해?", "맞춤 공고 추천 기준 좀 설명해줘",
-    "이력서 진단하지 말아줘", "이력서 검토 방법 알려줘", "서울 백엔드 공고 찾아줘", "지원서\n이력서 검토해줘"])
+    "공고 직접 분석 어떻게 해?", "이력서 관리 팁 알려줘", "이력서 진단하지 말아줘", "이력서 검토 방법 알려줘", "서울 백엔드 공고 찾아줘", "지원서\n이력서 검토해줘"])
     assert.equal(menuRequest(text), null, text);
 });
 
@@ -65,6 +71,8 @@ for (const [route, phrases] of Object.entries(examples)) {
 }
 
 test("띄어쓰기와 존댓말을 허용하고 설명·부정·여러 줄은 실행하지 않는다", () => {
+  for (const text of ["면접 준비해주라", "면접 준비 부탁할게", "면접 연습 부탁할게요"])
+    assert.ok(interviewRequest(text), text);
   for (const phrase of ["저에게 맞는 취업 로드맵 추천해 주세요!", "나에게 맞는 성장 로드맵 보여 줄래?"])
     assert.ok(roadmapRequest(phrase), phrase);
   for (const phrase of ["모의 면접 시작해", "모의 면접 열어", "기술면접 봐 주세요.", "모의 면접 연습을 부탁드립니다", "면접 연습할래요", "모의 면접 시작하고 싶어"])
