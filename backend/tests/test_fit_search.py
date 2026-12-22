@@ -98,10 +98,26 @@ class FitSearchTest(unittest.TestCase):
         found = self.run_model(answer(item("eval", ("note", "오늘 LLM 평가 지표를 공부했다"))), requirements=(EVAL,))
         self.assertEqual(found[0].match.status, MatchStatus.SELF_REPORTED)
 
-    def test_missing_and_unknown_requirements(self):
-        found = self.run_model(answer(item("other", ("chunk", "feat: 제목 기준 청킹"))), requirements=(RAG, EVAL))
+    def test_missing_requirement_is_asked_again(self):
+        """요건 일부만 담은 답이면 빠진 요건만 한 번 더 묻고 합친다. 이미 받은 답은 바꾸지 않는다."""
+        found = self.run_model(answer(item("rag", ("chunk", "feat: 제목 기준 청킹"))),
+                               answer(item("eval", ("note", "오늘 LLM 평가 지표를 공부했다")), item("rag", status="unverified")),
+                               requirements=(RAG, EVAL))
         self.assertEqual([(s.match.requirement_id, s.match.status) for s in found],
-                         [("rag", MatchStatus.UNVERIFIED), ("eval", MatchStatus.UNVERIFIED)])
+                         [("rag", MatchStatus.CONFIRMED), ("eval", MatchStatus.SELF_REPORTED)])
+        self.assertEqual(len(self.model.seen), 3)  # 첫 답, 다시 물은 답, 인용 확인
+        again = self.model.seen[1]
+        self.assertIn('"eval"', again[-1].content)
+        self.assertNotIn('"rag"', again[-1].content)
+        self.assertGreater(len(again), len(self.model.seen[0]))  # 읽은 근거가 남은 대화에 이어서 묻는다
+
+    def test_requirement_missing_twice_is_a_failure(self):
+        """다시 물어도 빠지면 미확인으로 두지 않고 실패로 알린다. 모르는 요건 ID는 답으로 세지 않는다."""
+        other = answer(item("other", ("chunk", "feat: 제목 기준 청킹")))
+        for first in (other, answer()):
+            with self.subTest(first=first), self.assertRaises(FitSearchError):
+                self.run_model(first, other, requirements=(RAG, EVAL))
+            self.assertEqual(len(self.model.seen), 2)
 
     def test_unverified_answer_stays_unverified(self):
         """#32 리뷰(P1): 모델이 unverified라고 답하면 원문에 있는 줄을 붙였어도 올리지 않는다."""
