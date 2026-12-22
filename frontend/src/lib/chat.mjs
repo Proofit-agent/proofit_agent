@@ -50,11 +50,15 @@ export function withSource(action, messages) {
 }
 
 // 면접을 언급한 상담 질문은 채팅으로 보낸다. 실행 요청으로 문장이 끝나야 면접을 연다.
-const INTERVIEW = /면접(?:을)?(?:(?:질문)?연습(?:을)?)?/;
-const REQUEST = /^(?:시작해?|열어|(?:시작해|진행해|해|봐|열어)(?:줘|주세요|줄래요?|줄수있나요)|부탁해요?|부탁드립니다|(?:시작|진행)?(?:하자|하고싶어요?|할래요?)|보고싶어요?|보자|볼래요?)$/;
+const INTERVIEW_PREFIX = /^면접을?(?:(?:질문)?연습을?)?(?:좀)?/;
+const COMMAND = /^(?:시작해?|열어|(?:시작해|진행해|해|봐|열어)(?:줘|주세요|줄래요?|줄수있나요)|부탁해요?|부탁드립니다)$/;
+const INTENT = /^(?:(?:시작|진행)?(?:하자|할래요?|할게요?)|(?:해)?(?:보자|볼래요?)|(?:시작하|진행하|하|해보|보)고싶(?:어|은데)요?)$/;
 
 export function interviewRequest(text) {
   const value = shortRequest(text);
-  const match = INTERVIEW.exec(value);
-  return !!match && REQUEST.test(value.slice(match.index + match[0].length));
+  const start = value.lastIndexOf("면접");
+  if (start < 0 || value.includes("어떻게")) return false;
+  // "면접 대비로 모의 면접 시작해 줘"처럼 마지막 면접 뒤의 요청만 본다.
+  const request = value.slice(start).replace(INTERVIEW_PREFIX, "");
+  return COMMAND.test(request) || INTENT.test(request);
 }
