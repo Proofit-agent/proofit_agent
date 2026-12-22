@@ -7,7 +7,7 @@ import unittest
 
 from pydantic import ValidationError
 
-from backend.app.agents.contribution import Ask, Line, Reviewed, _Review, read_review, review_payload, settled, tasks_of
+from backend.app.agents.contribution import Ask, Grade, Line, Reviewed, _Review, read_review, review_payload, settled, tasks_of
 from backend.app.agents.fit_search import NOT_COVERED, FitSearchError, _Answer, checked, find_support
 from backend.tests.test_fit_search import FakeModel, answer, call, evidence, item
 from contracts import MatchStatus, Requirement
@@ -157,15 +157,24 @@ class StatusTest(unittest.TestCase):
             self.assertEqual(check("채점기 구현", [SCORE], ["채점기"], {0: "direct"}, status=status).status, status)
 
     def test_cancelled_or_someone_elses_work(self):
-        """같은 커밋이 구현을 취소했거나 남이 했다고 말하면, 그 커밋의 다른 줄도 그 작업의 근거가 아니다."""
+        """같은 커밋이 구현을 취소했거나 남이 했다고 말하면 그 커밋은 근거가 아니고, 다른 커밋의 직접 근거도 일부로 낮춘다."""
         undone = evidence("undone", "feat: 채점기 구현\n동작하지 않아 이 커밋에서 다시 제거")
         quotes = [("undone", line) for line in undone.excerpt.splitlines()]
         found = check("채점기 구현", [undone], ["채점기"], {0: "direct"}, {0: "contradicted"}, quotes=quotes)
         self.assertEqual((found.status, found.evidence_ids), (UNVERIFIED, []))
-        # 다른 커밋의 직접 근거는 그대로다
+        # 되돌린 뒤 다시 구현했는지는 알 수 없으므로 다른 커밋이 있어도 확인됨으로 두지 않는다
         found = check("채점기 구현", [undone, SCORE], ["채점기"], {0: "direct"}, {0: "contradicted"}, {0: "direct"},
                       quotes=[*quotes, ("score", "답변 채점기 구현")])
-        self.assertEqual((found.status, found.evidence_ids), (CONFIRMED, ["score"]))
+        self.assertEqual((found.status, found.evidence_ids, found.note), (PARTIAL, ["score"], NOT_COVERED))
+        # 본인 기록이 남의 일이라고 말해도 같다
+        other = evidence("other", "채점기는 팀원 B가 구현했다", "til")
+        self.assertEqual(check("채점기 구현", [SCORE, other], ["채점기"], {0: "direct"}, {0: "contradicted"}).status, PARTIAL)
+        # 취소하지 않은 작업의 직접 근거는 그대로다
+        found = check(BUILD, [SCORE, TEST], ["평가", "테스트"], {0: "direct", 1: "direct"}, {0: "contradicted", 1: "direct"})
+        self.assertEqual((found.status, found.evidence_ids), (PARTIAL, ["score", "tests"]))
+        grades = settled([Line(0, SCORE, "a"), Line(0, TEST, "b")], Reviewed(
+            {0: Grade(frozenset({0, 1})), 1: Grade(frozenset({1}), contradicted=frozenset({0}))}))
+        self.assertEqual([(set(g.direct), set(g.supporting)) for g in grades.values()], [({1}, {0}), ({1}, set())])
 
     def test_unknown_evidence_and_partial_quotes_never_reach_the_reviewer(self):
         req = Requirement(requirement_id="req", text="채점기 구현", level="required")
@@ -200,9 +209,10 @@ class ReviewTest(unittest.TestCase):
         mixed = self.read((1, [0], [], []), (1, [], [0], [])).grades[1]
         self.assertEqual((set(mixed.direct), set(mixed.supporting)), (set(), {0}))
 
-    def test_contradiction_stays_inside_its_requirement_and_source(self):
+    def test_contradiction_stays_inside_its_requirement(self):
         grades = settled(self.LINES, self.read((0, [0], [], [1]), (1, [0], [], []), (2, [], [], [0])))
-        self.assertEqual([set(grades[n].direct) for n in range(3)], [{0}, {0}, set()])
+        self.assertEqual([set(grades[n].direct) for n in range(3)], [{0}, set(), set()])
+        self.assertEqual([set(grades[n].supporting) for n in range(3)], [set(), {0}, set()])
 
     def test_numbers_must_be_integers(self):
         with self.assertRaises(ValidationError):

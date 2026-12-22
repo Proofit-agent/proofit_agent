@@ -163,14 +163,20 @@ def read_review(answer: _Review, asks: list[Ask], lines: list[Line], indexes: li
 
 
 def settled(lines: list[Line], reviewed: Reviewed) -> dict[int, Grade]:
-    """같은 근거의 다른 줄이 취소됐거나 남이 했다고 말한 작업은 그 근거의 모든 줄에서 뺀다."""
-    against: dict[tuple[int, str], set[int]] = {}
+    """취소됐거나 남이 했다는 말을 같은 요건의 다른 줄에도 적용한다.
+
+    그 말이 있는 근거에서는 그 작업을 모두 뺀다. 다른 근거의 직접은 준비·일부로 낮춘다. 되돌린 뒤 다시 구현했는지는
+    줄만으로 알 수 없어, 하지 않은 일을 확인됨으로 두지 않는 쪽을 택했다(#146).
+    """
+    own: dict[tuple[int, str], set[int]] = {}
+    every: dict[int, set[int]] = {}
     for n, line in enumerate(lines):
-        against.setdefault((line.requirement, line.source.evidence_id), set()).update(reviewed.grades[n].contradicted)
+        for said in (own.setdefault((line.requirement, line.source.evidence_id), set()), every.setdefault(line.requirement, set())):
+            said.update(reviewed.grades[n].contradicted)
     result = {}
     for n, line in enumerate(lines):
-        no, grade = against[line.requirement, line.source.evidence_id], reviewed.grades[n]
-        result[n] = Grade(grade.direct - no, grade.supporting - no, grade.contradicted)
+        no, denied, grade = own[line.requirement, line.source.evidence_id], every[line.requirement], reviewed.grades[n]
+        result[n] = Grade(grade.direct - denied, (grade.supporting | (grade.direct & denied)) - no, grade.contradicted)
     return result
 
 
