@@ -27,6 +27,7 @@ import { Diagnosis } from "../components/Diagnosis";
 import { diagnose } from "../lib/diagnosis.mjs";
 import { MyResume } from "../components/MyResume";
 import { CareerHome } from "../components/CareerHome";
+import { Flight } from "../components/Flight";
 import { openSession } from "../lib/api.mjs";
 import { reviewNotice, worthTelling } from "../lib/home.mjs";
 import { Coverage } from "../components/Coverage";
@@ -128,7 +129,7 @@ export default function Home() {
   const [picks, setPicks] = useState([]);
   const [alertId, setAlertId] = useState(null);
   const [reviewed, setReviewed] = useState(null); // 홈을 보는 동안 다시 검토를 마친 공고 수
-  const onHome = useRef(true);
+  const onHome = useRef(false);
   const [side, setSide] = useState(false);
   const [mode, setMode] = useState("chat");
   const [drafts, setDrafts] = useState({});
@@ -779,7 +780,8 @@ export default function Home() {
     });
   }
 
-  const dashboard = !chat.length || browsing;
+  const dashboard = browsing;
+  const welcome = !dashboard && !chat.length;
   onHome.current = dashboard;
   const selectedAlert = alerts.find(a => a.id === alertId);
   const blocked = !!busy || !online || previewOnly;
@@ -819,19 +821,18 @@ export default function Home() {
       <aside>
         <div className="brand">
           <img alt="" src="/icon.svg" width="34" height="34" />
-          Proofit
+          PROOFIT
           <button className="icon" aria-label="사이드바 접기" onClick={() => setSide(!side)}>
             <PanelLeft />
           </button>
         </div>
-        <button className="homeNav" aria-current={dashboard ? "page" : undefined} onClick={goHome} disabled={!!busy}><House/> 홈</button>
-        {browsing && !!chat.length && <button className="homeNav" onClick={focusChat}><MessageSquareText/> 대화 이어보기</button>}
-        <button className="new" onClick={home} disabled={!!busy}>
+        <button className="new" aria-current={welcome ? "page" : undefined} onClick={home} disabled={!!busy}>
           <SquarePen />새 대화
           <Plus />
         </button>
+        {dashboard && !!chat.length && <button className="homeNav" onClick={focusChat}><MessageSquareText/> 대화 이어보기</button>}
         <button className="homeNav" onClick={() => open("me")} disabled={!!busy || previewOnly}><UserRound/> 내 정보</button>
-        <nav className="careerNav">{groups.map(([label, keys]) =>
+        <nav className="careerNav" aria-label="취업 준비 메뉴">{groups.map(([label, keys]) =>
           <details open key={label}>
             <summary>{label}<ChevronDown size={15} /></summary>
             {keys.map(nav)}
@@ -856,6 +857,7 @@ export default function Home() {
           )}
         </div>
         <nav className="bottom">
+          <button className="homeNav" aria-current={dashboard ? "page" : undefined} onClick={goHome} disabled={!!busy}><House/> 커리어 홈</button>
           {nav("guide")}
           {!account?.label && nav("reset")}
         </nav>
@@ -889,7 +891,13 @@ export default function Home() {
             {count > 0 && <b>{count}</b>}
           </button>
         </header>
-        <div className={dashboard ? "stage landing" : "stage active"}>
+        <div className={dashboard ? "stage landing" : welcome ? "stage coach" : "stage active"}>
+          {welcome && <div className="welcome">
+            <Flight />
+            <h1>오늘은 어떤 <em>준비</em>를 해볼까요?</h1>
+            <p>{previewOnly ? "화면 미리보기 중이에요. 입력한 내용은 전송되거나 저장되지 않아요." :
+              <>채용 공고와 내 경험을 비교하고, <span>다음에 할 일을 함께 찾아봐요.</span></>}</p>
+          </div>}
           {dashboard && <CareerHome posts={posts} alerts={alerts} picks={picks}
             open={open} select={item => openUpdate(item)} inspect={inspect} disabled={blocked} preview={previewOnly} online={online} checking={checking} />}
           {!!chat.length && (
@@ -1001,6 +1009,14 @@ export default function Home() {
                 </button>
               </div>
             </div>
+            {welcome && <nav aria-label="빠른 시작" className="coachActions">
+              {["job", "me", "review"].map(key => {
+                const [label, Icon] = sections[key];
+                return <button type="button" key={key} disabled={blocked} onClick={() => open(key)}>
+                  <Icon aria-hidden="true" />{label}
+                </button>;
+              })}
+            </nav>}
           </div>
         </div>
         <footer>Proofit은 지원 준비를 도와드려요. 실제 지원은 직접 진행해 주세요.</footer>

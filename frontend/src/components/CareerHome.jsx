@@ -60,7 +60,7 @@ export function CareerHome({ posts, alerts, picks, open, select, inspect, disabl
   ];
   return <div className="careerHome">
     <div className="homeTitle">
-      <h1>오늘은 어떤 <em>준비</em>를 해볼까요?</h1>
+      <h1>커리어 홈</h1>
       <p>{preview ? "미리보기에서는 입력한 내용이 전송되거나 저장되지 않아요." :
         online === null ? "기록을 불러오는 중이에요." : online === false ? "세션 연결을 확인해 주세요." :
         "채용 공고와 내 경험을 비교해서, 지원할 만한지와 더 채울 점을 알려드려요."}</p>

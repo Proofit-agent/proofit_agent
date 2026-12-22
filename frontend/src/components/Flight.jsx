@@ -22,31 +22,19 @@ export function Flight() {
         </radialGradient>
         <path id="star" d="M0 -11Q1 -1 10 0Q1 1 0 11Q-1 1 -10 0Q-1 -1 0 -11Z" />
       </defs>
-      <ellipse cx="167" cy="123" rx="60" ry="8" fill="url(#shadow)" />
-      <path
-        d="M9 89C37 117 89 113 86 89C83 67 48 88 73 105C91 117 117 105 135 85"
-        stroke="#ad9af9"
-        fill="none"
-        strokeWidth="2"
-        strokeDasharray="3 6"
-        strokeLinecap="round"
-      />
-      <g transform="rotate(4 160 64)">
-        <path
-          d="M102 54Q98 51 104 49L218 8Q224 6 221 13L184 109Q182 113 178 110L145 82 130 99 130 73Z"
-          fill="url(#wing)"
-        />
-        <path d="M130 73 219 10 145 82 130 99Z" fill="url(#inner)" />
-        <path d="M130 99 151 87 145 81Z" fill="#4a37b6" />
-        <path d="M145 82 220 9Q223 8 221 14L184 109Q182 113 178 110Z" fill="url(#fold)" />
-        <path d="M102 51 130 73 217 11" fill="none" stroke="#efeaff" strokeWidth="1.5" />
-        <path d="M146 82 218 12" stroke="#dfdbff" strokeWidth="1.6" />
-      </g>
-      <use href="#star" transform="translate(91 29) scale(.84)" fill="#9477fe" />
-      <use href="#star" transform="translate(233 80) scale(1.15)" fill="#7963ed" />
-      <use href="#star" transform="translate(250 61) scale(.57)" fill="#b7a7ff" />
-      <circle cx="116" cy="18" r="2.4" fill="#c1b4ff" />
-      <circle cx="259" cy="91" r="2" fill="#f2b95c" />
+      <ellipse cx="194" cy="119" rx="47" ry="6" fill="url(#shadow)" opacity=".52" />
+      <path d="M8 103C34 68 98 115 113 77C124 49 77 54 86 80C93 100 134 108 164 90"
+        fill="none" stroke="#9276fa" strokeWidth="1.45" strokeDasharray="3 5" strokeLinecap="round" />
+      <path d="M109 57 271 13 160 74Z" fill="url(#wing)" />
+      <path d="M160 74 271 13 190 86 161 111Z" fill="url(#inner)" />
+      <path d="M161 111 177 79 200 89Z" fill="#4a29ae" />
+      <path d="M177 79 271 13 226 121Z" fill="url(#fold)" />
+      <path d="M177 79 271 13 215 93Z" fill="#e7dfff" opacity=".28" />
+      <path d="M109 57 160 74 271 13 177 79 226 121" fill="none" stroke="#fbfaff" strokeWidth="1.1" />
+      <path d="M160 74 161 111 177 79" fill="none" stroke="#4122ad" strokeWidth="1" />
+      <use href="#star" transform="translate(96 32) scale(.74)" fill="#906afa" />
+      <use href="#star" transform="translate(278 77) scale(.75)" fill="#7c54ee" />
+      <use href="#star" transform="translate(198 127) scale(.65)" fill="#9772fc" />
     </svg>
   );
 }
