@@ -1,5 +1,6 @@
 """서류에서 직접 확인되는 표현과 검증된 본인 커밋만 사용한다."""
 import json
+import os
 import re
 from typing import Literal
 
@@ -78,12 +79,30 @@ _NEGATED = re.compile(
     r"|지\s*(?:않|못했|못하)|하지\s*못|not yet|no experience", re.I)
 
 
+# 이 말만 겹치는 것은 같은 경험이라는 근거가 되지 않는다.
+_COMMON = {"경험", "개발", "활용", "업무", "이상", "자격증", "필수", "우대"}
+_COMMON_STEMS = _COMMON | {"사용", "관련", "대한", "통한", "직접", "프로젝트"}
+_WISH = re.compile(r"싶|희망|목표|계획|예정")
+
+
+def _same_word(asked, written):
+    """조사·어미만 다른 한글 낱말인지 본다(가르친/가르침, 커리큘럼이나/커리큘럼을). 프로젝트/프로그램은 다른 말이다.
+
+    영문은 활용형이 없으므로 똑같아야 한다(java/javascript).
+    """
+    if asked.isascii() or written.isascii():
+        return asked == written
+    stem = os.path.commonprefix([asked, written])
+    return (len(stem) >= 2 and len(stem) > len(asked) - len(stem)
+            and not any(stem.startswith(word) for word in _COMMON_STEMS))
+
+
 def document_result(req, claim, lines):
     text = req.text.strip().rstrip(".")
     value = compare_value(text, lines["resume"])
     if value is not None:
         return value
-    if (not claim or claim.extent == "unknown" or claim.kind not in {"skill", "certificate"}
+    if (not claim or claim.extent == "unknown" or claim.kind == "education"
             or re.search(r"학력|학사|석사|박사|대졸|졸업|\d+\s*년|degree|years?", text, re.I)):
         return {}
     quote = claim.quote.strip()
@@ -92,7 +111,10 @@ def document_result(req, claim, lines):
         return {}
     def tokens(s):
         return set(re.findall(r"[a-z][a-z0-9+#.]*|[가-힣]{2,}", s.casefold()))
-    common = (tokens(text) & tokens(quote)) - {"경험", "개발", "활용", "업무", "이상", "자격증", "필수", "우대"}
+    if claim.kind in {"skill", "certificate"}:
+        common = (tokens(text) & tokens(quote)) - _COMMON
+    else:  # 가르친 경험처럼 기술이 아닌 경험은 고유한 기술 이름이 없어 활용형까지 비교한다(#162)
+        common = not _WISH.search(quote) and any(_same_word(a, b) for a in tokens(text) for b in tokens(quote))
     if claim.kind == "certificate" and not re.search(r"취득|보유|합격|certified", quote, re.I):
         return {}
     if not common or _NEGATED.search(quote) or _OTHER_WORK.search(quote):

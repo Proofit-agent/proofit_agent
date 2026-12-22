@@ -200,6 +200,47 @@ class InterviewTest(unittest.TestCase):
 
 
 class InterviewApiTest(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("backend.app.api.live.GitHub"))
+
+    def test_work_only_session(self):
+        with patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"):
+            app = create_live_app()
+        path = "/api/interview/works"
+        with TestClient(app) as client, patch("backend.app.agents.interview.default_llm") as model:
+            self.assertEqual(client.get(path + "/options").status_code, 401)
+            self.assertEqual(client.post(path, json={}).status_code, 401)
+            client.post("/api/session")
+            self.assertFalse(client.get(path + "/options").json()["available"])
+            mine = profile()
+            app.state.profiles.put("other-session", "guest", mine)
+            self.assertEqual(client.post(path, json={"resume": "이력서"}).status_code, 409)
+            app.state.profiles.get = Mock(return_value=Profile(evidence=mine.evidence[1:4]))
+            self.assertFalse(client.get(path + "/options").json()["available"])
+            self.assertEqual(client.post(path, json={"company_notes": "회사"}).status_code, 422)
+            model.assert_not_called()
+            app.state.profiles.get.return_value = mine
+            self.assertTrue(client.get(path + "/options").json()["available"])
+            invoke = model.return_value.with_structured_output.return_value.invoke
+            history = []
+            for i in range(TOTAL):
+                follow = i in (1, 3, 6)
+                key, quote = ("last", "직접 검증") if follow else ("work0", "검색 API 구현")
+                if i == 5:
+                    key, quote = "portfolio", "검색 대시보드"
+                invoke.return_value = Prompt(question=f"질문 {chr(65+i)}?", source_id=key, quote=quote)
+                result = client.post(path, json={"history": history})
+                self.assertEqual(result.status_code, 200, result.text)
+                self.assertEqual(result.headers["cache-control"], "no-store")
+                data = json.loads(invoke.call_args.args[0][1][1])
+                self.assertEqual(set(data["sources"]) - {"last"}, {"portfolio", "work0"})
+                self.assertNotIn("기업", data["topic"])
+                history.append({"question": result.json()["question"], "answer": "직접 검증"})
+            invoke.return_value = Review(strength="사례", improvement="근거", practice="연습", answer_quote="직접 검증")
+            self.assertEqual(client.post(path, json={"history": history}).json()["report"]["strength"], "사례")
+            app.state.profiles.get.return_value = Profile()
+            self.assertEqual(client.post(path, json={"history": history}).status_code, 409)
+
     def test_session_version_validation_and_privacy(self):
         with patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"):
             app = create_live_app()

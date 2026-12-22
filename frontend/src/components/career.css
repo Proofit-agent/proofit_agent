@@ -23,6 +23,7 @@
 .jobFilters > input { flex-basis: 100%; margin-bottom: 6px; }
 .jobFilters details { padding: 0; border: 1px solid var(--line); border-radius: 12px; }
 .jobFilters summary { padding: 9px 11px; font-size: 14px; }
+.jobFilters summary[aria-disabled=true] { opacity: .5; cursor: progress; }
 .jobFilters details[open] { width: 100%; background: #f8f8fd; }
 .jobFilters details > div { max-height: 168px; overflow: auto; display: flex; gap: 8px 16px; flex-wrap: wrap; padding: 0 12px 12px; }
 .sheet .jobFilters label { display: flex; align-items: center; gap: 6px; font-size: 14px; margin: 0; cursor: pointer; }
