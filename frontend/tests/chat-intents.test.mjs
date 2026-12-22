@@ -28,8 +28,8 @@ for (const [route, phrases] of Object.entries(examples)) {
 test("띄어쓰기와 존댓말을 허용하고 설명·부정·여러 줄은 실행하지 않는다", () => {
   for (const phrase of ["저에게 맞는 취업 로드맵 추천해 주세요!", "나에게 맞는 성장 로드맵 보여 줄래?"])
     assert.ok(roadmapRequest(phrase), phrase);
-  for (const phrase of ["기술면접 봐 주세요.", "모의 면접 연습을 부탁드립니다", "면접 연습할래요", "모의 면접 시작하고 싶어"])
+  for (const phrase of ["모의 면접 시작해", "모의 면접 열어", "기술면접 봐 주세요.", "모의 면접 연습을 부탁드립니다", "면접 연습할래요", "모의 면접 시작하고 싶어"])
     assert.ok(interviewRequest(phrase), phrase);
-  for (const phrase of ["면접 시작하지 말아줘", "면접 연습 방법 추천해줘", "지원동기\n모의 면접 시작", "면접 연습을 어떻게 시작해?"])
+  for (const phrase of ["모의 면접 열어 보는 방법 알려줘", "면접 시작하지 말아줘", "면접 연습 방법 추천해줘", "지원동기\n모의 면접 시작", "면접 연습을 어떻게 시작해?"])
     assert.ok(!interviewRequest(phrase), phrase);
 });
