@@ -29,6 +29,10 @@ class VercelConfigTest(unittest.TestCase):
         targets = [(r["source"], r["destination"]["service"]) for r in self.config["rewrites"]]
         self.assertEqual(targets, [("/api/(.*)", "api"), ("/(.*)", "web")])  # 순서가 바뀌면 /api가 화면으로 간다
 
+    def test_functions_run_next_to_the_database(self):
+        """DB(Supabase)는 싱가포르다. 지역을 지우면 기본값인 미국 동부에서 돌아 조회마다 왕복이 길어진다."""
+        self.assertEqual(self.config["regions"], ["sin1"])
+
     def test_cron_matches_the_server_collection_interval(self):
         """팀은 Pro 요금제라 30분 cron을 쓴다(GREENHOUSE_INTERVAL_SECONDS 기본 1800초와 같다).
         Hobby로 옮기면 하루 한 번보다 잦은 cron 때문에 배포가 실패하니 schedule을 하루 한 번으로 바꾼다."""
