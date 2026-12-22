@@ -28,7 +28,7 @@ const criteria = {
 };
 
 // saved(저장 공고)가 있으면 저장 공고 상세에서 연 진단이다. 공고 원문은 서버가 저장된 것을 쓴다(#113)
-export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved }) {
+export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved, onSaved }) {
   const [resume, setResume] = useState(initial);
   const [posting, setPosting] = useState("");
   const [loading, setLoading] = useState(false);
@@ -63,7 +63,7 @@ export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved
           </label>
         )}
       </div>
-      <SavedResume text={resume} setText={setResume} disabled={busy} loading={loading} setLoading={setLoading} />
+      <SavedResume text={resume} setText={setResume} disabled={busy} loading={loading} setLoading={setLoading} onSaved={onSaved} />
       <div className="resumeFormFoot">
         <small>진단 요청만 하면 이력서 저장본은 바뀌지 않아요.</small>
         <button className="primary" disabled={busy || loading || !resume.trim() || (!saved && !posting.trim())}>

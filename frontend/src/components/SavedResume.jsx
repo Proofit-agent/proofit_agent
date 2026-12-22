@@ -23,7 +23,7 @@ function Report({ row }) {
   </details>;
 }
 
-export function SavedResume({ text, setText, disabled, loading, setLoading }) {
+export function SavedResume({ text, setText, disabled, loading, setLoading, onSaved }) {
   const [revision, setRevision] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const [checking, setChecking] = useState(true);
@@ -60,6 +60,7 @@ export function SavedResume({ text, setText, disabled, loading, setLoading }) {
       if (kind === "load" || kind === "save") {
         const data = kind === "load" ? await api(path) : await api(path, "PUT", { body: text, previous: revision });
         setRevision(data.revision);
+        if (kind === "save" && data.changed) onSaved?.();
         setLoaded(Boolean(data.revision));
         setRows([]);
         if (!data.revision) return setNote("저장된 이력서가 없어요.");

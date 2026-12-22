@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { alertInfo, coverageRows } from "../src/lib/alerts.mjs";
+import { alertInfo, alertNote, coverageRows, freshAlerts, interrupts, newsMessages } from "../src/lib/alerts.mjs";
 
 test("요건별 이전·이후 상태와 이유, 공고 문구 변경을 보인다", () => {
   const info = alertInfo({
@@ -47,4 +47,36 @@ test("요건에 연결된 GitHub 커밋 원문만 표시한다", () => {
   const commit = { label: "org/demo", url: "https://github.com/org/demo/commit/" + "a".repeat(40) };
   const info = alertInfo({ changes: { requirements: [{ commits: [commit, { url: "javascript:void(0)" }] }] } });
   assert.deepEqual(info.requirements[0].commits, [commit]);
+});
+
+const news = (id, posting_id, more = {}) => ({ id, posting_id, company: "회사", position: posting_id, cause: "posting",
+  decision: "HOLD", read_at: null, changes: {}, ...more });
+
+test("채팅에는 읽지 않고 알리지 않은 소식만 공고마다 최신 하나로 알린다", () => {
+  const alerts = [news(5, "a"), news(4, "b", { read_at: "2026-12-22" }), news(3, "a"), news(2, "c", { cause: "work" }), news(1, "d")];
+  const ids = (...args) => freshAlerts(alerts, ...args).map((a) => a.id);
+  assert.deepEqual(ids(new Set()), [1, 2, 5]);
+  assert.deepEqual(ids(new Set([5, 3, 1])), [2]);
+  assert.deepEqual(ids(new Set(), true), [1, 5]);
+});
+
+test("소식 문구는 원인, 판단, 충족률, 바뀐 요건을 담고 요건은 두 개까지만 쓴다", () => {
+  const requirement = (id) => ({ requirement_id: id, text: id, before: "unverified", after: "confirmed" });
+  const note = alertNote(news(1, "백엔드", { cause: "work", changes: { decision_before: "HOLD", decision_after: "ACTION",
+    coverage: { required: { before: 50, after: 100 } }, requirements: ["r1", "r2", "r3"].map(requirement) } }));
+  assert.equal(note, ["회사 · 백엔드", "새 작업물로 다시 봤어요 · 판단: 보류 → 지원 준비", "필수 요건 충족률 50% → 100%",
+    "r1: 미확인 → 근거 확인", "r2: 미확인 → 근거 확인", "그 밖에 요건 1개가 바뀌었어요."].join("\n"));
+});
+
+test("소식이 많으면 최신 세 건만 풀어 쓰고 나머지는 새 소식으로 안내한다", () => {
+  const messages = newsMessages([1, 2, 3, 4, 5].map((n) => news(n, "p" + n)));
+  assert.deepEqual([messages[0].jump, messages.slice(1).map((m) => m.alert.id)], ["alerts", [3, 4, 5]]);
+  assert.match(messages[0].note, /2개/);
+  assert.deepEqual(newsMessages([]), []);
+});
+
+test("면접 질문에 답할 차례에는 소식이 끼어들지 않는다", () => {
+  assert.equal(interrupts({ choose: true }), true);
+  assert.equal(interrupts({ note: "안내" }), false);
+  assert.equal(interrupts(undefined), false);
 });
