@@ -22,11 +22,11 @@ CONFIRMED, PARTIAL, SELF, UNVERIFIED = (MatchStatus.CONFIRMED, MatchStatus.PARTI
 
 
 def graded(*grades, missing=()):
-    """grades는 줄마다 {작업 번호: "direct"|"supporting"|"contradicted"}."""
+    """grades는 줄마다 {작업 번호: "direct"|"supporting"|"contradicted"|"others"}."""
     def pick(grade, level):
         return [n for n, given in grade.items() if given == level]
     return {"scopes": [{"requirement": 0, "missing": list(missing)}],
-            "verdicts": [{"index": n, **{level: pick(grade, level) for level in ("direct", "supporting", "contradicted")}}
+            "verdicts": [{"index": n, **{level: pick(grade, level) for level in ("direct", "supporting", "contradicted", "others")}}
                          for n, grade in enumerate(grades)]}
 
 
@@ -131,16 +131,18 @@ class StatusTest(unittest.TestCase):
         self.assertEqual(judged({0: "direct"}, {1: "direct"}, tasks=("채점기", "테스트")), (CONFIRMED, both))
         # 같은 커밋이 취소했다고 말하면 첫 줄도 세지 않는다
         self.assertEqual(judged({0: "contradicted"}, {0: "direct"}), (UNVERIFIED, []))
-        # 취소나 남의 일이라는 말이 다른 커밋이나 본인 기록에 있어도 첫 줄로 채우지 않는다
-        for kind, text in (("commit", "Revert \"feat: 채점기 구현\"\nThis reverts commit 1a2b3c4."),
-                           ("til", "회고\n채점기는 팀원 B가 구현했다")):
+        # 취소했다는 말은 다른 커밋이나 본인 기록에 있어도 첫 줄로 채우지 않는다. 남이 했다는 말은 그 근거에만 적용한다
+        for kind, level, text, want in (
+                ("commit", "contradicted", "Revert \"feat: 채점기 구현\"\nThis reverts commit 1a2b3c4.", (PARTIAL, both[:1])),
+                ("til", "contradicted", "회고\n채점기는 결국 만들지 않았다", (PARTIAL, both[:1])),
+                ("til", "others", "회고\n다른 저장소의 채점기는 팀원 B가 구현했다", (CONFIRMED, both))):
             against = evidence("against", text, kind)
-            grades = ({0: "supporting"}, {0: "contradicted"}, {0: "direct"}, *([{}] if kind == "commit" else []))
+            grades = ({0: "supporting"}, {0: level}, {0: "direct"}, *([{}] if kind == "commit" else []))
             self.assertEqual(judged(*grades, sources=(work, against), quotes=[*code, ("against", text.splitlines()[1])]),
-                             (PARTIAL, both[:1]), kind)
+                             want, (kind, level))
         # 같은 커밋의 다른 줄이 부정한 작업도 마찬가지다
         mixed = evidence("work", "feat: 채점기 구현\ndef score(a, b):\n테스트는 팀원이 작성")
-        self.assertEqual(judged({0: "supporting"}, {1: "contradicted"}, {0: "direct", 1: "direct"}, tasks=("채점기", "테스트"),
+        self.assertEqual(judged({0: "supporting"}, {1: "others"}, {0: "direct", 1: "direct"}, tasks=("채점기", "테스트"),
                                 sources=(mixed,), quotes=[*code, ("work", "테스트는 팀원이 작성")]), (PARTIAL, both[:1]))
         # 본인 기록에는 첫 줄 후보가 없다
         note = evidence("note", "채점기를 만들었다\n점수를 계산", "til")
@@ -156,8 +158,24 @@ class StatusTest(unittest.TestCase):
         for status in ("partial", "unverified"):
             self.assertEqual(check("채점기 구현", [SCORE], ["채점기"], {0: "direct"}, status=status).status, status)
 
-    def test_cancelled_or_someone_elses_work(self):
-        """같은 커밋이 구현을 취소했거나 남이 했다고 말하면 그 커밋은 근거가 아니고, 다른 커밋의 직접 근거도 일부로 낮춘다."""
+    def test_someone_elses_work_only_removes_its_own_source(self):
+        """#147 리뷰: 한 커밋의 '팀원이 했다'가 지원자가 다른 커밋에서 직접 한 같은 작업까지 낮추지 않는다."""
+        shared = evidence("shared", "feat: 채점 화면 추가\n채점기는 팀원 B가 구현")
+        quotes = [("shared", line) for line in shared.excerpt.splitlines()]
+        # 그 말이 있는 커밋은 직접이라고 답한 줄이 있어도 근거가 아니다
+        found = check("채점기 구현", [shared], ["채점기"], {0: "direct"}, {0: "others"}, quotes=quotes)
+        self.assertEqual((found.status, found.evidence_ids), (UNVERIFIED, []))
+        for own, status in (("direct", CONFIRMED), ("supporting", PARTIAL)):
+            found = check("채점기 구현", [shared, SCORE], ["채점기"], {0: "direct"}, {0: "others"}, {0: own},
+                          quotes=[*quotes, ("score", "답변 채점기 구현")])
+            self.assertEqual((found.status, found.evidence_ids), (status, ["score"]))
+        # 한쪽은 남이 했고 다른 쪽은 취소했으면 취소를 따른다
+        undone = evidence("undone", "채점기 구현을 되돌림")
+        found = check("채점기 구현", [shared, undone, SCORE], ["채점기"], {0: "others"}, {0: "contradicted"}, {0: "direct"})
+        self.assertEqual(found.status, PARTIAL)
+
+    def test_cancelled_work_lowers_other_sources(self):
+        """같은 커밋이 구현을 취소했다고 말하면 그 커밋은 근거가 아니고, 다른 커밋의 직접 근거도 일부로 낮춘다."""
         undone = evidence("undone", "feat: 채점기 구현\n동작하지 않아 이 커밋에서 다시 제거")
         quotes = [("undone", line) for line in undone.excerpt.splitlines()]
         found = check("채점기 구현", [undone], ["채점기"], {0: "direct"}, {0: "contradicted"}, quotes=quotes)
@@ -166,8 +184,8 @@ class StatusTest(unittest.TestCase):
         found = check("채점기 구현", [undone, SCORE], ["채점기"], {0: "direct"}, {0: "contradicted"}, {0: "direct"},
                       quotes=[*quotes, ("score", "답변 채점기 구현")])
         self.assertEqual((found.status, found.evidence_ids, found.note), (PARTIAL, ["score"], NOT_COVERED))
-        # 본인 기록이 남의 일이라고 말해도 같다
-        other = evidence("other", "채점기는 팀원 B가 구현했다", "til")
+        # 본인 기록이 취소했다고 말해도 같다
+        other = evidence("other", "채점기는 결국 되돌렸다", "til")
         self.assertEqual(check("채점기 구현", [SCORE, other], ["채점기"], {0: "direct"}, {0: "contradicted"}).status, PARTIAL)
         # 취소하지 않은 작업의 직접 근거는 그대로다
         found = check(BUILD, [SCORE, TEST], ["평가", "테스트"], {0: "direct", 1: "direct"}, {0: "contradicted", 1: "direct"})
@@ -191,7 +209,7 @@ class ReviewTest(unittest.TestCase):
     def read(self, *verdicts, scopes=()):
         reviewed = Reviewed()
         read_review(_Review(scopes=[dict(requirement=r, missing=m) for r, m in scopes], verdicts=[
-            dict(index=n, direct=d, supporting=s, contradicted=c) for n, d, s, c in verdicts]),
+            dict(index=n, direct=d, supporting=s, contradicted=c, others=o[0] if o else []) for n, d, s, c, *o in verdicts]),
             self.ASKS, self.LINES, [0, 1, 2], [0, 1], reviewed)
         return reviewed
 
@@ -206,6 +224,12 @@ class ReviewTest(unittest.TestCase):
         for first, second, left in (([0], [], ()), ([0], [0], ("direct",))):
             twice = self.read((1, first, [], []), (1, second, [], [])).grades[1]
             self.assertEqual(tuple(k for k in ("direct", "supporting") if getattr(twice, k)), left)
+        # 남이 했다는 답은 직접·일부보다 앞서고, 취소했다는 답보다는 뒤다
+        for verdicts, want in ((((1, [0], [0], [], [0]),), ([], [], [], [0])),
+                               (((1, [0], [], [], [0]), (1, [0], [], [])), ([], [], [], [0])),
+                               (((1, [], [], [], [0]), (1, [], [], [0])), ([], [], [0], []))):
+            g = self.read(*verdicts).grades[1]
+            self.assertEqual(tuple(map(list, (g.direct, g.supporting, g.contradicted, g.others))), want)
         mixed = self.read((1, [0], [], []), (1, [], [0], [])).grades[1]
         self.assertEqual((set(mixed.direct), set(mixed.supporting)), (set(), {0}))
 
@@ -216,7 +240,7 @@ class ReviewTest(unittest.TestCase):
 
     def test_numbers_must_be_integers(self):
         with self.assertRaises(ValidationError):
-            _Review(scopes=[], verdicts=[dict(index="0", direct=[], supporting=[], contradicted=[])])
+            _Review(scopes=[], verdicts=[dict(index="0", direct=[], supporting=[], contradicted=[], others=[])])
 
     def test_payload_has_context_once_and_no_verdict_of_the_first_model(self):
         long = evidence("long", "\n".join(f"줄 {n}" for n in range(30)) + "\n" + "가" * 500)
@@ -277,7 +301,7 @@ class ReviewCallTest(unittest.TestCase):
         self.assertEqual((found.status, len(seen)), (CONFIRMED, 3))
         # 묻지 않은 줄에 대한 답은 이미 받은 답을 바꾸지 못한다
         stray = {"scopes": [{"requirement": 0, "missing": ["새 작업"]}], "verdicts": [
-            dict(index=0, direct=[], supporting=[], contradicted=[0]), full["verdicts"][1]]}
+            dict(index=0, direct=[], supporting=[], contradicted=[0], others=[]), full["verdicts"][1]]}
         self.assertEqual(self.run_review(first, stray)[0].status, CONFIRMED)
         asked = json.loads(seen[2][-1].content.split("<review>")[1].split("</review>")[0])
         self.assertEqual([x["index"] for x in asked["lines"]], [1])

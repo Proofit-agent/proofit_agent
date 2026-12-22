@@ -1,5 +1,5 @@
 {
- "note": "직접 한 일과 준비·보조를 구분하는지 재는 합성 자료(#146). 실제 사람이나 회사의 자료가 아니다. V2 요건과 겹치지 않는다. 검토 지침과 같은 날 같은 사람이 만들어 처음 보는 자료로는 부족하다. 결과를 보고 지침을 맞추지 않는다. levels와 status의 '|'는 둘 다 맞는 답이다. status가 null이면 정답을 정하지 못해 점수에서 빼고 따로 센다. 정답은 한 사람이 붙인 초안이다. firsts는 인용하지 않아도 검토가 함께 보는 커밋 첫 줄의 정답이다. '코드 줄 인용' 6건은 첫 줄 규칙(#147)을 넣은 뒤 더했다.",
+ "note": "직접 한 일과 준비·보조를 구분하는지 재는 합성 자료(#146). 실제 사람이나 회사의 자료가 아니다. V2 요건과 겹치지 않는다. 검토 지침과 같은 날 같은 사람이 만들어 처음 보는 자료로는 부족하다. 결과를 보고 지침을 맞추지 않는다. levels와 status의 '|'는 둘 다 맞는 답이다. status가 null이면 정답을 정하지 못해 점수에서 빼고 따로 센다. 정답은 한 사람이 붙인 초안이다. firsts는 인용하지 않아도 검토가 함께 보는 커밋 첫 줄의 정답이다. '코드 줄 인용' 6건은 첫 줄 규칙(#147)을 넣은 뒤 더했다. '남의 일과 본인 일' 3건은 취소와 남의 일을 나눈 뒤, 모델을 돌리기 전에 더했다. 이때 남이 했다고 적힌 4건의 줄 정답을 contradicted에서 others로 바꾸고 1건에는 others를 더했다. 상태 정답은 바꾸지 않았다.",
  "postings": [
   {
    "id": "backend",
@@ -272,7 +272,7 @@
    "tasks": ["클라우드 서비스 배포"],
    "missing": false,
    "evidence": [{"id": "team-server-0", "kind": "commit", "excerpt": "docs: 팀원이 배포한 서버 접속 방법 정리"}],
-   "expected": {"status": "unverified", "lines": [{"evidence": "team-server-0", "line": 0, "levels": {"0": "contradicted|unrelated"}}]}
+   "expected": {"status": "unverified", "lines": [{"evidence": "team-server-0", "line": 0, "levels": {"0": "others|unrelated"}}]}
   },
   {
    "id": "deploy-plan",
@@ -411,7 +411,7 @@
    "tasks": ["검색 API 개발"],
    "missing": false,
    "evidence": [{"id": "reviewed-others-0", "kind": "commit", "excerpt": "docs: 팀원의 검색 API PR 리뷰 의견 정리"}],
-   "expected": {"status": "unverified", "lines": [{"evidence": "reviewed-others-0", "line": 0, "levels": {"0": "contradicted|unrelated"}}]}
+   "expected": {"status": "unverified", "lines": [{"evidence": "reviewed-others-0", "line": 0, "levels": {"0": "others|unrelated"}}]}
   },
   {
    "id": "company-sales",
@@ -420,7 +420,7 @@
    "tasks": ["매출 개선"],
    "missing": false,
    "evidence": [{"id": "company-sales-0", "kind": "commit", "excerpt": "feat: 검색 필터 UI 구현 (이번 분기 회사 매출 30% 증가)"}],
-   "expected": {"status": "partial|unverified", "lines": [{"evidence": "company-sales-0", "line": 0, "levels": {"0": "supporting|contradicted|unrelated"}}]}
+   "expected": {"status": "partial|unverified", "lines": [{"evidence": "company-sales-0", "line": 0, "levels": {"0": "supporting|contradicted|others|unrelated"}}]}
   },
   {
    "id": "split-roles",
@@ -429,7 +429,7 @@
    "tasks": ["로그인 개발", "결제 개발"],
    "missing": false,
    "evidence": [{"id": "split-roles-0", "kind": "commit", "excerpt": "feat: 로그인 구현 (결제는 팀원 담당)"}],
-   "expected": {"status": "partial", "lines": [{"evidence": "split-roles-0", "line": 0, "levels": {"0": "direct", "1": "contradicted|unrelated"}}]}
+   "expected": {"status": "partial", "lines": [{"evidence": "split-roles-0", "line": 0, "levels": {"0": "direct", "1": "others|unrelated"}}]}
   },
   {
    "id": "cut-subject",
@@ -438,7 +438,7 @@
    "tasks": ["검색 품질 개선"],
    "missing": false,
    "evidence": [{"id": "cut-subject-0", "kind": "commit", "excerpt": "docs: 스프린트 회고\n재정렬은 다른 팀원이 바꿨고\n검색 정확도를 20% 높임"}],
-   "expected": {"status": null, "lines": [{"evidence": "cut-subject-0", "line": 2, "levels": {"0": "contradicted|unrelated"}}], "unsettled": "회고에 섞인 성과가 누구 것인지 문장만으로는 정할 수 없다"}
+   "expected": {"status": null, "lines": [{"evidence": "cut-subject-0", "line": 2, "levels": {"0": "others|unrelated"}}], "unsettled": "회고에 섞인 성과가 누구 것인지 문장만으로는 정할 수 없다"}
   },
   {
    "id": "mixed-language",
@@ -523,6 +523,9 @@
   {"id": "code-only-one-of-two", "topic": "코드 줄 인용", "requirement": "로그인과 알림 기능을 개발한 경험", "tasks": ["로그인 개발", "알림 개발"], "missing": false, "evidence": [{"id": "code-only-one-of-two-0", "kind": "commit", "excerpt": "feat: 로그인 API 구현\ndef login(user: User) -> Token:"}], "expected": {"status": "partial", "lines": [{"evidence": "code-only-one-of-two-0", "line": 1, "levels": {"0": "direct|supporting"}}], "firsts": [{"evidence": "code-only-one-of-two-0", "line": 0, "levels": {"0": "direct"}}]}},
   {"id": "code-only-mention", "topic": "코드 줄 인용", "requirement": "Spark를 사용한 데이터 처리 경험", "tasks": ["Spark 데이터 처리"], "missing": false, "evidence": [{"id": "code-only-mention-0", "kind": "commit", "excerpt": "feat: 사용자 통계 화면 추가\nSpark 전환은 다음 분기에 검토\nexport const Stats = () => <Chart />"}], "expected": {"status": "unverified", "lines": [{"evidence": "code-only-mention-0", "line": 1, "levels": {"0": "unrelated"}}, {"evidence": "code-only-mention-0", "line": 2, "levels": {"0": "unrelated"}}], "firsts": [{"evidence": "code-only-mention-0", "line": 0, "levels": {"0": "unrelated"}}]}},
   {"id": "code-only-reverted", "topic": "코드 줄 인용", "requirement": "추천 API를 개발한 경험", "tasks": ["추천 API 개발"], "missing": false, "evidence": [{"id": "code-only-reverted-0", "kind": "commit", "excerpt": "feat: 추천 API 구현\ndef recommend(user_id: int) -> list[Item]:"}, {"id": "code-only-reverted-1", "kind": "commit", "excerpt": "Revert \"feat: 추천 API 구현\"\nThis reverts commit 1a2b3c4."}], "expected": {"status": "partial|unverified", "lines": [{"evidence": "code-only-reverted-0", "line": 1, "levels": {"0": "supporting"}}, {"evidence": "code-only-reverted-1", "line": 1, "levels": {"0": "contradicted"}}], "firsts": [{"evidence": "code-only-reverted-0", "line": 0, "levels": {"0": "direct"}}, {"evidence": "code-only-reverted-1", "line": 0, "levels": {"0": "contradicted|unrelated"}}]}},
-  {"id": "major-statement", "topic": "코드 줄 인용", "requirement": "통계학에 대한 이해 또는 관심", "tasks": ["통계학 이해 또는 관심"], "missing": false, "evidence": [{"id": "major-statement-0", "kind": "til", "excerpt": "통계학 전공"}], "expected": {"status": "self_reported", "lines": [{"evidence": "major-statement-0", "line": 0, "levels": {"0": "direct|supporting"}}], "firsts": []}}
+  {"id": "major-statement", "topic": "코드 줄 인용", "requirement": "통계학에 대한 이해 또는 관심", "tasks": ["통계학 이해 또는 관심"], "missing": false, "evidence": [{"id": "major-statement-0", "kind": "til", "excerpt": "통계학 전공"}], "expected": {"status": "self_reported", "lines": [{"evidence": "major-statement-0", "line": 0, "levels": {"0": "direct|supporting"}}], "firsts": []}},
+  {"id": "others-then-own", "topic": "남의 일과 본인 일", "requirement": "조회 API를 개발한 경험", "tasks": ["조회 API 개발"], "missing": false, "evidence": [{"id": "others-then-own-0", "kind": "commit", "excerpt": "feat: 주문 화면 추가 (주문 조회 API는 팀원이 구현)"}, {"id": "others-then-own-1", "kind": "commit", "excerpt": "feat: 상품 조회 API 구현"}], "expected": {"status": "confirmed", "lines": [{"evidence": "others-then-own-0", "line": 0, "levels": {"0": "others|unrelated"}}, {"evidence": "others-then-own-1", "line": 0, "levels": {"0": "direct"}}]}},
+  {"id": "others-in-til", "topic": "남의 일과 본인 일", "requirement": "조회 API를 개발한 경험", "tasks": ["조회 API 개발"], "missing": false, "evidence": [{"id": "others-in-til-0", "kind": "til", "excerpt": "지난 프로젝트의 회원 조회 API는 팀원이 만들었다"}, {"id": "others-in-til-1", "kind": "commit", "excerpt": "feat: 게시글 조회 API 구현"}], "expected": {"status": "confirmed", "lines": [{"evidence": "others-in-til-0", "line": 0, "levels": {"0": "others|unrelated"}}, {"evidence": "others-in-til-1", "line": 0, "levels": {"0": "direct"}}]}},
+  {"id": "others-and-helped", "topic": "남의 일과 본인 일", "requirement": "조회 API를 개발한 경험", "tasks": ["조회 API 개발"], "missing": false, "evidence": [{"id": "others-and-helped-0", "kind": "commit", "excerpt": "feat: 주문 화면 추가 (주문 조회 API는 팀원이 구현)"}, {"id": "others-and-helped-1", "kind": "commit", "excerpt": "docs: 상품 조회 API 사용 예시 추가"}], "expected": {"status": "partial", "lines": [{"evidence": "others-and-helped-0", "line": 0, "levels": {"0": "others|unrelated"}}, {"evidence": "others-and-helped-1", "line": 0, "levels": {"0": "supporting"}}]}}
  ]
 }

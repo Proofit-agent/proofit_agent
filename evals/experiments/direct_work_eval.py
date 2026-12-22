@@ -73,7 +73,7 @@ def grade_rows(batch: list[dict], lines: list, reviewed) -> list[dict]:
         levels = gold.get((case["id"], line.source.evidence_id, line.text))
         for task in range(len(case["tasks"])) if levels is not None else ():
             grade = reviewed.grades[n]
-            got = next((k for k in ("contradicted", "direct", "supporting") if task in getattr(grade, k)), "unrelated")
+            got = next((k for k in ("contradicted", "others", "direct", "supporting") if task in getattr(grade, k)), "unrelated")
             want = levels.get(str(task))
             # 정답을 적지 않은 작업(expected null)은 맞힌 것으로 세지 않는다. 직접으로 본 경우만 따로 센다
             rows.append({"id": case["id"], "evidence": line.source.evidence_id, "task": task, "expected": want, "got": got,

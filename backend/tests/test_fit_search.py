@@ -47,7 +47,7 @@ def review(*approved, missing=()):
     """인용 확인 단계의 답. approved 번호만 모든 작업의 직접 근거라고 답한다. missing은 작업이 빠진 요건 번호다."""
     return call("_Review", scopes=[{"requirement": n, "missing": ["빠진 작업"] if n in missing else []} for n in range(20)],
                 verdicts=[{"index": n, "direct": list(range(9)) if n in approved else [], "supporting": [],
-                           "contradicted": []} for n in range(40)])
+                           "contradicted": [], "others": []} for n in range(40)])
 
 
 APPROVE_ALL = review(*range(20))
@@ -177,7 +177,7 @@ class FitSearchTest(unittest.TestCase):
                                       (two, ((0,), (1,)), MatchStatus.CONFIRMED)):
             with self.subTest(tasks=claim["tasks"], grades=grades):
                 reviewed = call("_Review", scopes=[{"requirement": 0, "missing": []}], verdicts=[
-                    {"index": n, "direct": list(d), "supporting": [], "contradicted": []} for n, d in enumerate(grades)])
+                    {"index": n, "direct": list(d), "supporting": [], "contradicted": [], "others": []} for n, d in enumerate(grades)])
                 found = self.run_model(answer(claim), items=(CHUNK, table), reviewed=reviewed)[0]
                 self.assertEqual(found.match.status, status)
                 self.assertEqual(found.match.evidence_ids, ["chunk", "table"] if grades[1] else ["chunk"])

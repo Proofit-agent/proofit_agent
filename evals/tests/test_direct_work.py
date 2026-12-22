@@ -7,7 +7,7 @@ from evals.experiments.da_v2 import EXAMPLES, ROOT, load
 from evals.experiments.direct_work_eval import DATASET, cases, grade_rows, judge, labelled
 from evals.experiments.fit_metrics import confusion, metrics, report
 
-LEVELS = {"direct", "supporting", "contradicted", "unrelated"}
+LEVELS = {"direct", "supporting", "contradicted", "others", "unrelated"}
 STATUSES = {"confirmed", "partial", "self_reported", "unverified"}
 
 
@@ -22,7 +22,7 @@ def oracle(batch, pick=lambda want: want.split("|")[0]):
                          and text[q["evidence"]][q["line"]] == line.text), {})
             levels = {int(k): pick(v) for k, v in gold.items()}
             reviewed.grades[n] = Grade(*(frozenset(k for k, v in levels.items() if v == name)
-                                         for name in ("direct", "supporting", "contradicted")))
+                                         for name in ("direct", "supporting", "contradicted", "others")))
         review.lines, review.reviewed = lines, reviewed
         return reviewed
     return review

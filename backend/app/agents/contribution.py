@@ -36,7 +36,8 @@ REVIEW_INSTRUCTIONS = """너는 채용 요건의 필수 작업마다, 원문 한
 - direct: 지원자가 그 작업을 실제로 만들었거나 수행했다는 것이 이 줄에 드러난다.
 - supporting: 지원자가 한 일이지만 그 작업의 준비나 일부다. 그 일에 쓸 자료나 설정, 스크립트를 작성한 것,
   이미 있는 것을 실행하거나 결과를 적은 것, 주변 문제를 고친 것, 넓은 작업의 한 단계만 한 것이 그렇다.
-- contradicted: 이 줄이나 같은 근거의 context가 그 작업을 하지 않았다, 취소하거나 되돌렸다, 다른 사람이 했다고 말한다.
+- contradicted: 이 줄이나 같은 근거의 context가 그 작업을 하지 않았다, 취소하거나 되돌렸다고 말한다.
+- others: 이 줄이나 같은 근거의 context가 그 작업을 지원자가 아닌 다른 사람이 했다고 말한다. 취소한 것이 아니면 contradicted가 아니라 여기다.
 - 계획이나 예정, 조사, 문제 설명, 남의 작업을 검토한 기록, 기술 이름만 나온 줄, 누가 했는지 알 수 없는 줄은 비운다.
 
 판단 기준
@@ -64,7 +65,8 @@ class _Verdict(BaseModel):
     index: StrictInt
     direct: list[StrictInt] = Field(description="이 줄이 직접 했다고 보여 주는 작업 번호")
     supporting: list[StrictInt] = Field(description="이 줄이 준비나 일부만 보여 주는 작업 번호")
-    contradicted: list[StrictInt] = Field(description="하지 않았거나 취소했거나 다른 사람이 한 작업 번호")
+    contradicted: list[StrictInt] = Field(description="하지 않았거나 취소한 작업 번호")
+    others: list[StrictInt] = Field(description="다른 사람이 했다고 적힌 작업 번호")
 
 
 class _Review(BaseModel):
@@ -91,7 +93,8 @@ class Line:
 class Grade:
     direct: frozenset[int] = frozenset()
     supporting: frozenset[int] = frozenset()
-    contradicted: frozenset[int] = frozenset()
+    contradicted: frozenset[int] = frozenset()  # 하지 않았거나 취소했다
+    others: frozenset[int] = frozenset()  # 다른 사람이 했다
 
     @property
     def useful(self) -> bool:
@@ -152,31 +155,36 @@ def read_review(answer: _Review, asks: list[Ask], lines: list[Line], indexes: li
             continue
         valid = set(range(len(asks[lines[v.index].requirement].tasks)))
         against = valid & set(v.contradicted)
-        partly = valid & set(v.supporting) - against
-        fully = valid & set(v.direct) - against - partly
+        theirs = valid & set(v.others) - against
+        partly = valid & set(v.supporting) - against - theirs
+        fully = valid & set(v.direct) - against - theirs - partly
         if before := into.grades.get(v.index):
             against |= before.contradicted
+            theirs = (theirs | before.others) - against
             both = fully & before.direct
-            partly = ((fully | partly) & (before.direct | before.supporting)) - both - against
-            fully = both - against
-        into.grades[v.index] = Grade(frozenset(fully), frozenset(partly), frozenset(against))
+            partly = ((fully | partly) & (before.direct | before.supporting)) - both - against - theirs
+            fully = both - against - theirs
+        into.grades[v.index] = Grade(frozenset(fully), frozenset(partly), frozenset(against), frozenset(theirs))
 
 
 def settled(lines: list[Line], reviewed: Reviewed) -> dict[int, Grade]:
-    """취소됐거나 남이 했다는 말을 같은 요건의 다른 줄에도 적용한다.
+    """취소했거나 남이 했다는 말을 같은 요건의 다른 줄에도 적용한다.
 
-    그 말이 있는 근거에서는 그 작업을 모두 뺀다. 다른 근거의 직접은 준비·일부로 낮춘다. 되돌린 뒤 다시 구현했는지는
-    줄만으로 알 수 없어, 하지 않은 일을 확인됨으로 두지 않는 쪽을 택했다(#146).
+    그 말이 있는 근거에서는 그 작업을 모두 뺀다. 취소한 작업은 다른 근거의 직접도 준비·일부로 낮춘다. 되돌린 뒤 다시
+    구현했는지는 줄만으로 알 수 없어, 하지 않은 일을 확인됨으로 두지 않는 쪽을 택했다. 남이 했다는 말은 그 근거의 일만
+    가리키므로, 지원자가 다른 근거에서 직접 한 같은 작업은 낮추지 않는다(#146).
     """
     own: dict[tuple[int, str], set[int]] = {}
     every: dict[int, set[int]] = {}
     for n, line in enumerate(lines):
-        for said in (own.setdefault((line.requirement, line.source.evidence_id), set()), every.setdefault(line.requirement, set())):
-            said.update(reviewed.grades[n].contradicted)
+        grade = reviewed.grades[n]
+        own.setdefault((line.requirement, line.source.evidence_id), set()).update(grade.contradicted | grade.others)
+        every.setdefault(line.requirement, set()).update(grade.contradicted)
     result = {}
     for n, line in enumerate(lines):
         no, denied, grade = own[line.requirement, line.source.evidence_id], every[line.requirement], reviewed.grades[n]
-        result[n] = Grade(grade.direct - denied, (grade.supporting | (grade.direct & denied)) - no, grade.contradicted)
+        result[n] = Grade(grade.direct - denied - no, (grade.supporting | (grade.direct & denied)) - no,
+                          grade.contradicted, grade.others)
     return result
 
 

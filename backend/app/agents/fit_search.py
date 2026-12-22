@@ -300,7 +300,8 @@ def checked(answer: _Answer | None, requirements: list[Requirement], evidence: l
             if key in missing and alt is not None and grades[alt].useful:
                 kept.append(Quote(key, lines[alt].text))
         # 모델이 확인됨으로 본 요건도 작업마다 직접 한 커밋이 있을 때만 확인됨이다(#146). 보조 인용이 빠진 것만으로는
-        # 내리지 않는다. 본인 기록과 대체된 첫 줄은 직접 근거로 세지 않는다. 모델이 낮게 본 판정은 올리지 않는다.
+        # 내리지 않는다. 본인 기록과, 인용이 모두 빠진 커밋을 대신하는 첫 줄은 직접 근거로 세지 않는다. 인용이 남은
+        # 커밋의 첫 줄은 아래에서 따로 센다. 모델이 낮게 본 판정은 올리지 않는다.
         full = False
         if item and item.status == MatchStatus.CONFIRMED:
             tasks, lost = asks[number].tasks, incomplete.get(number, False)
