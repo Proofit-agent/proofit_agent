@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Bookmark, BriefcaseBusiness, ChevronRight, ChevronDown, Plus, Sparkles } from "lucide-react";
 import { alertInfo, coverageRows } from "../lib/alerts.mjs";
-import { deadlines, homeRows, weekOf } from "../lib/home.mjs";
+import { api, conversation } from "../lib/api.mjs";
+import { deadlines, homeRows, staleAlert, weekOf } from "../lib/home.mjs";
 
 function Schedule({ posts, select, disabled }) {
   const [now, setNow] = useState(null);
@@ -31,12 +32,24 @@ function Schedule({ posts, select, disabled }) {
   </section>;
 }
 
-export function CareerHome({ posts, alerts, picks, open, select, inspect, disabled, account, preview, online }) {
+export function CareerHome({ posts, alerts, picks, open, select, inspect, disabled, account, preview, online, checking }) {
   const [section, setSection] = useState(null);
   const [tab, setTab] = useState(0);
   const rows = homeRows(posts, alerts);
   const { post, alert } = rows[0] || {};
-  const info = alert && alertInfo(alert);
+  // 대표 공고만 지금 판단을 읽어 알림과 비교한다. 모델은 부르지 않는다. data가 null이면 확인하지 못했다.
+  // 연결 해제는 재평가 전에 판단을 먼저 되돌리므로 재평가가 시작할 때와 끝날 때 다시 읽는다
+  const [current, setCurrent] = useState(null);
+  const checked = alert && current?.id === alert.id ? current : null;
+  useEffect(() => {
+    if (!alert) return;
+    let active = true;
+    const done = data => active && setCurrent({ id: alert.id, data });
+    api(conversation(alert.posting_id)).then(done, () => done(null));
+    return () => { active = false; };
+  }, [alert?.id, checking]);
+  const info = alert && !(checked?.data && staleAlert(alert, checked.data)) ? alertInfo(alert) : null;
+  const decision = !checked ? "재평가 결과" : (checked.data ? "" : "알림 당시 · ") + (info?.decision || "재평가 결과");
   const sections = ["저장 공고", "마감 일정", "맞춤 추천"];
   const tabs = ["전체", "새 소식", "마감일 있음"];
   const shown = rows.filter(r => !tab || (tab === 1 ? r.alert && !r.alert.read_at : r.post.deadline));
@@ -51,7 +64,7 @@ export function CareerHome({ posts, alerts, picks, open, select, inspect, disabl
     <section className="homeCard">
       <div className="sunrise">
         <strong><Sparkles/>{info?.cause || (post ? "저장한 공고" : "첫 지원 준비")}</strong>
-        <h2>{info ? info.decision || "재평가 결과" : post ? "지원 준비를 이어가세요" : "관심 공고부터 살펴볼까요?"}</h2>
+        <h2>{info ? decision : post ? "지원 준비를 이어가세요" : "관심 공고부터 살펴볼까요?"}</h2>
       </div>
       <div className="featureBody">
         {post ? <>
@@ -67,7 +80,7 @@ export function CareerHome({ posts, alerts, picks, open, select, inspect, disabl
           </div>}
           <div className="homeActions">
             {info && <button className="reasonLink" disabled={disabled} onClick={() => inspect(alert)}>근거 보기</button>}
-            <button className="primary" disabled={disabled} onClick={() => select(alert || post)}>최신 결과 보기 <ArrowRight/></button>
+            <button className="primary" disabled={disabled} onClick={() => select(info ? alert : post)}>최신 결과 보기 <ArrowRight/></button>
           </div>
         </> : <>
           <p>공고를 저장하면 새 경험을 추가할 때 다시 검토해요.</p>

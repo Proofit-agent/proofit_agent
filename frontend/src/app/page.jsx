@@ -386,6 +386,7 @@ export default function Home() {
   function home() {
     fromDiscovery.current = false;
     pendingPosting.current = null;
+    setReviewed(null); // 대화를 비우거나 바꾸면 "결과 보기"가 가리킬 결과가 없다
     setBrowsing(false);
     setChat([]);
     setResumeOpen(false);
@@ -400,6 +401,7 @@ export default function Home() {
   function showRoadmap(question) {
     setSide(false);
     setPanel("");
+    setReviewed(null);
     setBrowsing(false);
     setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
   }
@@ -438,6 +440,7 @@ export default function Home() {
       ? old : [data.posting, ...old.filter((p) => p.posting_id !== id)]);
     setPanel("");
     setSide(false);
+    setReviewed(null);
     setBrowsing(false);
     setChat((old) => (keep ? withPosting(old, data) : [{ data }]));
   }
@@ -564,6 +567,7 @@ export default function Home() {
         const company = fields.get("company").trim(),
           position = fields.get("position").trim();
         const data = await submitPosting(pendingPosting, { company, position, raw_text: value });
+        setReviewed(null);
         setBrowsing(false);
         setChat((old) => [
           ...old.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id),
@@ -781,7 +785,7 @@ export default function Home() {
         </header>
         <div className={dashboard ? "stage landing" : "stage active"}>
           {dashboard && <CareerHome posts={posts} alerts={alerts} account={account} picks={picks}
-            open={open} select={openUpdate} inspect={inspect} disabled={blocked} preview={previewOnly} online={online} />}
+            open={open} select={openUpdate} inspect={inspect} disabled={blocked} preview={previewOnly} online={online} checking={checking} />}
           {!!chat.length && (
             <div className="thread" hidden={dashboard} aria-live="polite">
               {chat.map((m, i) =>
