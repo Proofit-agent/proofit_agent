@@ -39,15 +39,17 @@ export function alertInfo(alert) {
   };
 }
 
-// 채팅에 먼저 알릴 소식. 읽지 않았고 이 화면에서 아직 알리지 않은 것만 공고마다 최신 하나씩, 오래된 순으로 돌려준다.
+// 채팅에 먼저 알릴 소식. 공고마다 최신 하나만 보고, 읽지 않았고 이 화면에서 아직 알리지 않은 것을 오래된 순으로 돌려준다.
+// 최신을 이미 읽었으면 그보다 오래된 안 읽은 알림은 지난 판단이라 알리지 않는다.
 // told는 이미 알린 알림 ID다. holdWork면 작업물 재평가 소식은 재평가가 끝날 때까지 미룬다.
 export function freshAlerts(alerts, told, holdWork = false) {
   const latest = new Map();
   for (const alert of alerts) {
-    if (alert.read_at || told.has(alert.id) || (holdWork && alert.cause === "work")) continue;
     if (!(latest.get(alert.posting_id)?.id > alert.id)) latest.set(alert.posting_id, alert);
   }
-  return [...latest.values()].sort((a, b) => a.id - b.id);
+  return [...latest.values()]
+    .filter((a) => !a.read_at && !told.has(a.id) && !(holdWork && a.cause === "work"))
+    .sort((a, b) => a.id - b.id);
 }
 
 export const MAX_NEWS = 3; // 한 번에 채팅에 풀어 쓰는 소식 수. 나머지는 새 소식에서 보게 한다
@@ -65,12 +67,13 @@ export function alertNote(alert) {
   ].filter(Boolean).join("\n");
 }
 
+// news 표시는 사용자가 요청하지 않은 소식이라는 뜻이다. 대화를 바꾸거나 스크롤할 때 구분한다
 export function newsMessages(alerts) {
   const shown = alerts.slice(-MAX_NEWS);
   const rest = alerts.length - shown.length;
   return [
-    ...(rest ? [{ note: `다른 공고 ${rest}개에도 새 소식이 있어요.`, jump: "alerts" }] : []),
-    ...shown.map((alert) => ({ note: alertNote(alert), alert })),
+    ...(rest ? [{ note: `다른 공고 ${rest}개에도 새 소식이 있어요.`, jump: "alerts", news: true }] : []),
+    ...shown.map((alert) => ({ note: alertNote(alert), alert, news: true })),
   ];
 }
 

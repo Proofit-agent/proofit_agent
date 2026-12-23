@@ -28,7 +28,7 @@ import {
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { CareerHome } from "../components/CareerHome";
 import { openSession } from "../lib/api.mjs";
-import { reviewNotice } from "../lib/home.mjs";
+import { reviewNotice, worthTelling } from "../lib/home.mjs";
 import { Coverage } from "../components/Coverage";
 import { alertInfo, freshAlerts, interrupts, newsMessages } from "../lib/alerts.mjs";
 import { compared, resumeNotes } from "../lib/qualifications.mjs";
@@ -41,7 +41,7 @@ import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "..
 import { ChatAction } from "../components/ChatAction";
 import {
   MAX_CHARS, roadmapRequest, interviewRequest, interviewPosting, interviewReply, menuRequest,
-  outgoing, withPosting, withSource,
+  outgoing, replaceWithPosting, withPosting, withSource,
 } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
@@ -153,6 +153,7 @@ export default function Home() {
   const [resumeOpen, setResumeOpen] = useState(false);
   const resumeSaved = typeof resumeOpen === "object" ? resumeOpen : null;
   const resumeAnchor = useRef(null);
+  const lastBrowsing = useRef(false);
   const input = useRef(null),
     bottom = useRef(null);
   const pendingPosting = useRef(null);
@@ -332,16 +333,31 @@ export default function Home() {
   useEffect(() => {
     if (!online || busy || interrupts(chat.at(-1))) return;
     const fresh = freshAlerts(alerts, told.current, checking);
-    const messages = [...newsMessages(fresh), ...resumeNews.map(note => ({ note }))];
-    if (!messages.length) return;
-    // 같은 공고의 더 오래된 소식도 함께 알린 것으로 본다. 미룬 작업물 소식은 남겨 둔다
-    for (const a of alerts) if (!checking || a.cause !== "work") told.current.add(a.id);
-    setResumeNews([]);
-    if (onHome.current) {
-      setBrowsing(true);
-      setNews(old => old + fresh.length + resumeNews.length);
+    if (!fresh.length && !resumeNews.length) return;
+    let active = true;
+    async function tell() {
+      // 알림은 당시 판단이라 지금 대화와 비교한다. 모델은 부르지 않는다. 확인하지 못한 공고는 다음 알림 조회 때 다시 본다
+      const missed = new Set();
+      const current = await Promise.all(fresh.map(a => api(conversation(a.posting_id)).catch(e => {
+        if (e.status !== 404) missed.add(a.posting_id);
+        return null;
+      })));
+      if (!active) return;
+      const worth = fresh.filter((a, i) => current[i] && worthTelling(a, current[i], chat));
+      // 같은 공고의 더 오래된 소식도 함께 알린 것으로 본다. 미룬 작업물 소식은 남겨 둔다
+      for (const a of alerts)
+        if (!missed.has(a.posting_id) && (!checking || a.cause !== "work")) told.current.add(a.id);
+      const messages = [...newsMessages(worth), ...resumeNews.map(note => ({ note, news: true }))];
+      if (!messages.length) return;
+      setResumeNews([]);
+      if (onHome.current) {
+        setBrowsing(true);
+        setNews(old => old + worth.length + resumeNews.length);
+      }
+      setChat(old => [...old, ...messages]);
     }
-    setChat(old => [...old, ...messages]);
+    void tell();
+    return () => { active = false; };
   }, [alerts, resumeNews, checking, busy, online, chat]);
   // 이력서를 고치면 서버가 뒤에서 공고별 서류 비교를 다시 한다. 끝날 때까지 최대 2분 묻는다
   useEffect(() => {
@@ -366,7 +382,11 @@ export default function Home() {
     };
   }, [comparing]);
   useEffect(() => {
+    const moved = lastBrowsing.current !== browsing;
+    lastBrowsing.current = browsing;
     if (chat.at(-1)?.resume) resumeAnchor.current?.scrollIntoView({ block: "start" });
+    // 이력서 진단을 읽는 중에 소식이 뒤에 붙으면 화면을 옮기지 않는다
+    else if (!moved && chat.at(-1)?.news && chat.findLast(m => !m.news)?.resume) return;
     else bottom.current?.scrollIntoView({ block: "end" });
   }, [chat, checking, browsing]);
 
@@ -456,6 +476,7 @@ export default function Home() {
     setSide(false);
     setPanel("");
     setReviewed(null);
+    setNews(0);
     setBrowsing(false);
     setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
   }
@@ -495,8 +516,9 @@ export default function Home() {
     setPanel("");
     setSide(false);
     setReviewed(null);
+    setNews(0);
     setBrowsing(false);
-    setChat((old) => (keep ? withPosting(old, data) : [{ data }]));
+    setChat((old) => (keep ? withPosting(old, data) : replaceWithPosting(old, data, news > 0)));
   }
   function selectPosting(item, keep) {
     task("공고를 확인하고 있어요.", async () => {
@@ -643,6 +665,7 @@ export default function Home() {
           position = fields.get("position").trim();
         const data = await submitPosting(pendingPosting, { company, position, raw_text: value });
         setReviewed(null);
+        setNews(0);
         setBrowsing(false);
         setChat((old) => [
           ...old.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id),

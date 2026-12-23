@@ -24,6 +24,11 @@ export function withPosting(chat, data) {
   return [...chat.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id), { data }];
 }
 
+// 대화를 이 공고로 바꾼다. 아직 보지 않은 소식이 있으면 다른 공고의 소식은 남긴다
+export function replaceWithPosting(chat, data, unseen) {
+  return [...chat.filter((m) => unseen && m.news && m.alert?.posting_id !== data.posting.posting_id), { data }];
+}
+
 export const actionLabels = {
   analyze_posting: "이 공고 분석하기",
   find_postings: "공고 찾기 열기",

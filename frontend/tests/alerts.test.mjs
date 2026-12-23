@@ -60,6 +60,14 @@ test("채팅에는 읽지 않고 알리지 않은 소식만 공고마다 최신 
   assert.deepEqual(ids(new Set(), true), [1, 5]);
 });
 
+test("최신 소식을 읽었으면 같은 공고의 더 오래된 안 읽은 소식은 알리지 않는다", () => {
+  const read = { read_at: "2026-12-23" };
+  assert.deepEqual(freshAlerts([news(5, "a", read), news(3, "a")], new Set()), []);
+  assert.deepEqual(freshAlerts([news(3, "a"), news(5, "a", read)], new Set()), []);
+  // 미룬 작업물 소식이 최신이면 그 전 판단을 대신 알리지 않는다
+  assert.deepEqual(freshAlerts([news(5, "a", { cause: "work" }), news(3, "a")], new Set(), true), []);
+});
+
 test("소식 문구는 원인, 판단, 충족률, 바뀐 요건을 담고 요건은 두 개까지만 쓴다", () => {
   const requirement = (id) => ({ requirement_id: id, text: id, before: "unverified", after: "confirmed" });
   const note = alertNote(news(1, "백엔드", { cause: "work", changes: { decision_before: "HOLD", decision_after: "ACTION",

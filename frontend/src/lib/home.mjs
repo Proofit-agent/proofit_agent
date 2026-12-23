@@ -23,6 +23,13 @@ export function staleAlert(alert, current) {
     Number.isInteger(current.coverage?.[key]) && current.coverage[key] !== value);
 }
 
+// 채팅에 알릴 만한 소식인지 지금 대화와 비교한다. 옛 알림이거나, 같은 결과가 이미 대화에 카드로 있으면 알리지 않는다
+export function worthTelling(alert, current, chat) {
+  const result = (data) => JSON.stringify([data.posting?.version, data.response, data.coverage]);
+  return !staleAlert(alert, current) && !chat.some((m) =>
+    m.data?.posting?.posting_id === alert.posting_id && result(m.data) === result(current));
+}
+
 // 홈을 보는 동안 재평가가 끝났을 때의 안내
 export function reviewNotice(count) {
   return count ? `지금 연결된 작업물로 공고 ${count}개를 다시 검토했어요.` : "지금 연결된 작업물로 다시 검토할 공고가 없어요.";
