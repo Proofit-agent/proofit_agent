@@ -96,7 +96,7 @@ export function MyResume({ draft, setDraft, rows, setRows, saving, disabled, onS
       : saved && <p>한 번만 등록하면 진단과 심층 면접에서 계속 사용해요.</p>}
     <details className={styles.edit} open={editing} onToggle={e => setEditing(e.currentTarget.open)}>
       <summary>{saved?.revision ? "내용 보기 · 수정" : "이력서 등록하기"}</summary>
-      <Importer only="file" limit={limit} onRead={edit} disabled={locked} />
+      <Importer key={saved?.revision} only="file" limit={limit} onRead={edit} disabled={locked} />
       <textarea aria-label="이력서 본문" value={text} maxLength={limit} disabled={locked}
         onChange={e => edit(e.target.value)} placeholder="파일을 고르거나 이력서를 붙여넣으세요. 연락처는 빼도 돼요." />
       <small>저장하면 이 글을 서버에 보관하고, 저장한 공고와 AI로 비교해요.</small>

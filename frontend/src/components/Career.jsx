@@ -99,6 +99,7 @@ export function Importer({ onRead, limit, disabled, only }) {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
+  const [over, setOver] = useState(false); // 파일을 끌어다 올려 둔 동안
   const live = useRef(false);
   useEffect(() => {
     live.current = true;
@@ -114,18 +115,22 @@ export function Importer({ onRead, limit, disabled, only }) {
       if (!live.current) return;
       if (text.length > limit) throw Error("본문이 " + limit.toLocaleString() + "자를 넘어요. 파일을 나눠 주세요.");
       onRead(text, file?.name || url.trim());
-      setNote(warning || "가져온 본문을 확인해 주세요. " + text.length.toLocaleString() + "자");
+      setNote((file ? file.name + " · " : "") + (warning || "가져온 본문을 확인해 주세요. " + text.length.toLocaleString() + "자"));
     } catch (e) { setNote(e.message); }
     finally { setLoading(false); }
   }
   return <fieldset className="importer" disabled={disabled || loading}
-    onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (e.dataTransfer.files.length) load(e.dataTransfer.files[0]); }}
+    onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }}
+    onDrop={e => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) load(e.dataTransfer.files[0]); }}
     onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); load(e.clipboardData.files[0]); } }}>
     <legend>{only === "link" ? "링크에서 가져오기" : only === "file" ? "파일에서 가져오기" : "링크 또는 파일에서 가져오기"}</legend>
     {only !== "file" && <div><input type="text" inputMode="url" aria-label="공개 링크" placeholder="https://" value={url}
       onChange={e => setUrl(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (url.trim()) load(); } }} />
       <button type="button" className="plain" disabled={!url.trim()} onClick={() => load()}>가져오기</button></div>}
-    {only !== "link" && <label>파일 선택 · 드롭 · 붙여넣기
+    {only !== "link" && <label className={over ? "filePick over" : "filePick"}>
+      <Upload size={22} aria-hidden="true" />
+      <strong>{loading ? "파일을 읽고 있어요…" : "파일 선택"}</strong>
+      <span>끌어다 놓거나 붙여넣어도 돼요</span>
       <input type="file" accept=".pdf,.docx,.txt,.md" onChange={e => { if (e.target.files.length) load(e.target.files[0]); e.target.value = ""; }} />
     </label>}
     <small>{only === "link" ? "로그인 없이 열리는 공개 페이지만 읽을 수 있어요. 본문이 보이지 않는 페이지는 PDF로 내보내 파일로 등록해 주세요."
