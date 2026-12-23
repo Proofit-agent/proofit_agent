@@ -10,7 +10,7 @@ from time import monotonic
 from html.parser import HTMLParser
 from http.client import HTTPSConnection
 from io import BytesIO
-from urllib.parse import urljoin, urlsplit, quote
+from urllib.parse import parse_qs, urljoin, urlsplit, quote
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -77,9 +77,25 @@ def stop_read(sock):
         sock.shutdown(socket.SHUT_RDWR)
 
 
+def readable(url):
+    """네이버 블로그 PC 글은 본문이 iframe 안에 있어 비어 보인다. 본문이 바로 들어 있는 모바일 주소로 바꾼다."""
+    p = urlsplit(url)
+    if p.hostname != "blog.naver.com":
+        return url
+    query = parse_qs(p.query)
+    path = re.fullmatch(r"/([\w-]+)(?:/(\d+))?/?", p.path, re.ASCII)
+    blog = query.get("blogId", [path and path[1] or ""])[0]
+    post = path and path[2] or query.get("logNo", [""])[0]
+    if not re.fullmatch(r"[\w-]+", blog, re.ASCII) or not re.fullmatch(r"[0-9]+", post):
+        return url
+    # 포트와 계정 정보는 남겨 download의 검사를 그대로 받게 한다
+    return p._replace(netloc=p.netloc.lower().replace("blog.", "m.blog.", 1), path=f"/{blog}/{post}", query="").geturl()
+
+
 def download(url):
     deadline = monotonic() + 15
     for _ in range(4):
+        url = readable(url)
         p = urlsplit(url)
         if p.scheme != "https" or not p.hostname or p.port not in (None, 443) or p.username is not None:
             raise ValueError
