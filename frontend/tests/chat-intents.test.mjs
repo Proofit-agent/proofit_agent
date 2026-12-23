@@ -24,8 +24,16 @@ test("가장 최근 자료를 기준으로 삼고 명시한 자료가 우선한�
   const posting = { posting_id: "a" };
   const chat = [{ data: { posting } }, { note: "분석했어요" }];
   assert.equal(interviewPosting(chat, "이거에 맞는 면접준비해줘"), posting);
-  assert.equal(interviewPosting(chat, "작업물로 면접 준비해줘"), null);
-  assert.equal(interviewPosting(chat, "다른 공고로 면접 준비해줘"), null);
+  for (const text of ["작업물로 면접 준비해줘", "내 정보로 면접 연습해줘", "내 이력서로 면접 시작해줘"])
+    assert.equal(interviewPosting(chat, text), null, text);
+  for (const text of ["이 공고랑 내 이력서로 면접 연습해줘", "이 공고로 이력서 기반 면접 시작해줘",
+    "내 포트폴리오로 이 공고 면접 준비해줘", "이 공고와 내 정보로 면접 연습해줘"]) {
+    assert.equal(interviewRequest(text), true, text);
+    assert.equal(interviewPosting(chat, text), posting, text);
+    assert.equal(interviewPosting([], text), null, text);
+  }
+  for (const text of ["다른 공고로 면접 준비해줘", "이 공고 말고 내 이력서로 면접 연습해줘", "이 공고 없이 내 정보로 면접 시작해줘"])
+    assert.equal(interviewPosting(chat, text), null, text);
   chat.push({ workAdded: true });
   assert.equal(interviewPosting(chat, "이걸로 면접 준비해줘"), null);
   assert.equal(interviewPosting(chat, "이 공고로 면접 준비해줘"), posting);
@@ -45,19 +53,34 @@ test("긍정 답변은 직전의 작업물 면접 제안에만 연결한다", ()
   }
   assert.equal(interviewReply(offer, "응 근데 면접은 어떻게 해?"), null);
   assert.equal(interviewReply({ ...offer, offeredPractice: false }, "작업물로 할게"), "works");
+  assert.equal(interviewReply(offer, "내 정보로 할게요"), "works");
 });
 
 test("화면 요청만 바로가기로 연결하고 상담이나 구체적인 검색 문장은 유지한다", () => {
   for (const [text, key] of [
     ["맞춤 공고 보여줘", "discover"], ["맞춤 공고 추천해 주세요!", "discover"],
     ["이력서 좀 봐줘", "review"], ["이력서 검토 부탁해", "review"], ["이력서 진단해줘", "review"],
-    ["저장한 공고 보여줄래?", "saved"], ["내 이력서 열어줘", "manage"],
-    ["포트폴리오 연동 열어줘", "library"], ["모의 지원함 보여줘", "outbox"],
+    ["저장한 공고 보여줄래?", "saved"], ["내 이력서 열어줘", "me"], ["내 정보 열어줘", "me"], ["진단하기 열어줘", "review"],
+    ["포트폴리오 연동 열어줘", "me"], ["내 포트폴리오 보여줘", "me"],
     ["이력서 진단 열어줘", "review"], ["이력서 진단해 줄 수 있어?", "review"],
-    ["이력서 관리 열어줘", "manage"], ["공고 직접 분석 열어줘", "job"], ["공고 찾기 열어줘", "jobs"],
+    ["이력서 관리 열어줘", "me"], ["공고 직접 분석 열어줘", "job"], ["공고 찾기 열어줘", "jobs"],
   ]) assert.equal(menuRequest(text), key, text);
   for (const text of ["이력서 진단은 어떻게 시작해?", "맞춤 공고 추천 기준 좀 설명해줘",
-    "공고 직접 분석 어떻게 해?", "이력서 관리 팁 알려줘", "이력서 진단하지 말아줘", "이력서 검토 방법 알려줘", "서울 백엔드 공고 찾아줘", "지원서\n이력서 검토해줘"])
+    "공고 직접 분석 어떻게 해?", "이력서 관리 팁 알려줘", "모의 지원함 보여줘", "이력서 진단하지 말아줘", "이력서 검토 방법 알려줘", "서울 백엔드 공고 찾아줘", "지원서\n이력서 검토해줘"])
+    assert.equal(menuRequest(text), null, text);
+});
+
+test("나에게 맞는 공고를 묻는 말은 맞춤 공고로 연결하고 조건 검색과 설명 요청은 대화에 남긴다", () => {
+  for (const text of ["공고 추천해줘", "공고 추천", "채용 공고 좀 추천해 주세요", "공고 추천 부탁해요", "공고 추천해 줄 수 있어?",
+    "나한테 맞는 공고 추천해줘", "저에게 잘 맞는 공고 찾아주세요", "나한테 맞는 공고 있어?",
+    "내 포트폴리오에 맞는 공고 추천해줘", "내 포트폴리오로 공고 찾아줘", "이력서 보고 공고 추천해줘", "내 이력서로 공고 추천해줘",
+    "공고 추천 부탁드려요", "공고 추천 부탁", "공고 추천해 주시겠어요?", "공고 추천해 주실 수 있을까요?", "공고 추천받고 싶어요",
+    "나랑 맞는 공고 추천해줘", "내게 맞는 공고 추천해줘", "내 이력에 맞는 공고 추천해줘", "내 스펙에 맞는 공고 추천해줘", "나에게 맞는 공고",
+    "제 경험을 바탕으로 공고 추천해 주세요", "추천 공고", "추천 공고 열어줘", "추천 공고 보고 싶어", "추천 공고 보여줘", "맞춤 공고", "맞춤 공고 찾아줘", "맞춤 공고 추천해 줄래?"])
+    assert.equal(menuRequest(text), "discover", text);
+  for (const text of ["추천해줘", "공고", "공고 열어줘", "공고 보고 싶어", "경력 공고 추천해줘", "공고 추천받은 적 있어", "공고 찾아줘", "공고 보여줘", "공고 있어?", "백엔드 공고 추천해줘", "당근 공고 추천해줘", "공고 추천 기준 알려줘",
+    "공고 추천은 어떻게 해?", "공고 추천하지 마", "포트폴리오 추천해줘", "공고에 맞는 포트폴리오 추천해줘", "이력서에 맞는 공고인지 봐줘",
+    "나한테 맞는 공고가 뭔지 어떻게 알아?", "자격 요건\n공고 추천해줘"])
     assert.equal(menuRequest(text), null, text);
 });
 

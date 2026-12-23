@@ -18,6 +18,7 @@ export function grouped(suggestions) {
 }
 
 export function basis(review) {
+  if (!review.has_document && !review.order?.length) return "등록한 작업물에서 본인 작업을 찾지 못했어요. 내 정보에서 GitHub, 링크, 파일을 확인해 주세요.";
   return review.has_document
     ? "등록한 GitHub, 링크, 파일을 이 공고 요건에 맞춰 봤어요."
     : "등록한 GitHub를 이 공고 요건에 맞춰 봤어요. 링크나 파일도 등록하면 빠뜨린 경험과 고칠 곳도 찾아 드려요.";

@@ -1,4 +1,4 @@
-"""진단만 하는 경우에는 이 경로를 호출하지 않는다."""
+"""내 정보의 이력서 한 부. 화면은 진단과 심층 면접을 시작할 때 이 저장본을 읽어 보낸다."""
 from typing import Annotated
 from uuid import UUID
 

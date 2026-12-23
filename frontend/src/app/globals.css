@@ -544,7 +544,6 @@ h3 {
 }
 details,
 .review,
-.savedText,
 .listing {
   border-top: 1px solid var(--line);
   margin-top: 14px;

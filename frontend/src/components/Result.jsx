@@ -4,7 +4,7 @@ import { reviewable, statuses } from "../lib/api.mjs";
 
 import { Coverage } from "./Coverage";
 
-export function Result({ data, onAnswer, busy, online }) {
+export function Result({ data, onAnswer, busy, online, info }) {
   const { posting, response, approval } = data;
   const current = data.pack?.posting_version === posting?.version;
   const pack = current || reviewable(data) ? data.pack : null;
@@ -22,7 +22,7 @@ export function Result({ data, onAnswer, busy, online }) {
       </h2>
       <Coverage values={data.coverage} />
       <p>{response?.reason}</p>
-      <DeepInterview key={JSON.stringify([posting.posting_id, posting.version])} posting={posting} disabled={!online || busy} />
+      <DeepInterview key={JSON.stringify([posting.posting_id, posting.version])} posting={posting} disabled={!online || busy} info={info} />
       {response?.ask_user && <p className="ask">{response.ask_user}</p>}
       <details>
         <summary>
@@ -57,7 +57,7 @@ export function Result({ data, onAnswer, busy, online }) {
           <p>{sentence.after}</p>
           {reviewable(data) ? (
             <>
-              <p className="hint">승인하면 모의 지원함에만 저장됩니다. 기업에 전송되지 않습니다.</p>
+              <p className="hint">승인하면 문장만 저장해요. 기업에는 보내지 않아요.</p>
               <div className="row">
                 <button disabled={busy} className="primary" onClick={() => onAnswer(true)}>
                   <Check size={16} /> 승인하고 저장

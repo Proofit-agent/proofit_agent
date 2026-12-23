@@ -1,27 +1,22 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, GitBranch, Link2, Plus, Upload } from "lucide-react";
+import { GitBranch, Link2, Plus, Upload } from "lucide-react";
 import { api, conversation, works } from "../lib/api.mjs";
 import { connectedRepos } from "../lib/github.mjs";
-import { category, facets, linkProblem, matching } from "../lib/career.mjs";
+import { facetGroups, facets, linkProblem, matching } from "../lib/career.mjs";
+import { Dropdown } from "./Dropdown";
 import "./career.css";
 
-// loading: 선택지는 공고에서 만들므로 목록이 오기 전에는 항목을 열지 못하게 한다
-export function JobFilters({ jobs, query, search, selected, change, loading = false }) {
+// loading: 선택지는 공고에서 만들므로 목록이 오기 전에는 항목을 열지 못하게 한다. keys로 보여 줄 조건을 줄인다
+export function JobFilters({ jobs, query, search, selected, change, loading = false, keys = Object.keys(facets) }) {
   return <div className="jobFilters">
-    <input type="search" placeholder="기업명 또는 직무 검색" aria-label="공고 검색" value={query} onChange={e => search(e.target.value)} />
-    {Object.entries(facets).map(([key, label]) => {
+    <div className="dropdownRow">{keys.map(key => {
       const values = selected[key] || [];
-      const options = [...new Set([...jobs.map(j => category(j, key)), ...values])].sort();
-      return <details key={key}>
-        <summary aria-disabled={loading || undefined} onClick={e => loading && e.preventDefault()}>{label}{values.length > 0 && " · " + values.length}<ChevronDown size={14} /></summary>
-        <div>{options.map(o => <label key={o}>
-          <input type="checkbox" checked={values.includes(o)} onChange={e => change({ ...selected,
-            [key]: e.target.checked ? [...values, o] : values.filter(v => v !== o) })} />{o}
-        </label>)}</div>
-      </details>;
-    })}
-    <button type="button" className="plain" onClick={() => { search(""); change({}); }}>초기화</button>
-    <small role="status">{loading ? "불러오는 중…" : matching(jobs, query, selected).length + "건"}</small>
+      return <Dropdown key={key} name="jobFilters" label={facets[key]} groups={facetGroups(jobs, key, values)} values={values} disabled={loading}
+        change={next => change({ ...selected, [key]: next })} />;
+    })}</div>
+    <input type="search" placeholder="기업이나 직무 이름으로 찾기" aria-label="공고 검색" value={query} onChange={e => search(e.target.value)} />
+    <div className="row"><small role="status">{loading ? "불러오는 중…" : "공고 " + matching(jobs, query, selected).length + "건"}</small>
+      <button type="button" className="plain" onClick={() => { search(""); change({}); }}>조건 초기화</button></div>
   </div>;
 }
 
@@ -30,7 +25,7 @@ export function Recommendations({ jobs, children }) {
   const [selected, change] = useState({});
   const results = matching(jobs, query, selected);
   return <>
-    <JobFilters {...{ jobs, query, search, selected, change }} />
+    {jobs.length > 5 && <JobFilters {...{ jobs, query, search, selected, change }} />}
     {results.length ? results.map(children) : <p>조건에 맞는 추천 공고가 없어요.</p>}
   </>;
 }
@@ -53,7 +48,7 @@ function Disconnect({ label, note, busy, run }) {
   </div>;
 }
 
-const kept = "이미 모의 지원함에 저장한 문장은 남아요.";
+const kept = "이미 승인한 문장은 서버 기록에 남아요.";
 
 // 연결한 계정과 저장소(#148). 계정은 자동 확인을 등록한 프로필이다
 function Connected({ login, items, busy, disconnect, stopWatching }) {
@@ -79,13 +74,14 @@ function Connected({ login, items, busy, disconnect, stopWatching }) {
 
 export function Library({ choose, items, busy, login, disconnect, stopWatching }) {
   return <section className="connections">
-    <p>등록한 자료를 모아 공고마다 포트폴리오 순서를 추천해요. GitHub는 본인 커밋만 확인하고, 링크와 파일은 한 번만 읽어요.</p>
+    <h3>포트폴리오</h3>
+    <p>GitHub, 링크, 파일로 내가 한 일을 등록해요. GitHub는 본인 커밋만 확인하고, 링크와 파일은 한 번만 읽어요.</p>
     {sources.map(([id, label, hint, Icon]) =>
       <button className="item" key={id} disabled={busy} onClick={() => choose(id)}>
         <Icon /><span>{label}<small>{hint}</small></span><Plus />
       </button>)}
     <Connected {...{ login, items, busy, disconnect, stopWatching }} />
-    <h3>등록한 자료 · {items.length}</h3>
+    <h3>등록한 포트폴리오 · {items.length}</h3>
   </section>;
 }
 
@@ -103,6 +99,7 @@ export function Importer({ onRead, limit, disabled, only }) {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [note, setNote] = useState("");
+  const [over, setOver] = useState(false); // 파일을 끌어다 올려 둔 동안
   const live = useRef(false);
   useEffect(() => {
     live.current = true;
@@ -118,18 +115,22 @@ export function Importer({ onRead, limit, disabled, only }) {
       if (!live.current) return;
       if (text.length > limit) throw Error("본문이 " + limit.toLocaleString() + "자를 넘어요. 파일을 나눠 주세요.");
       onRead(text, file?.name || url.trim());
-      setNote(warning || "가져온 본문을 확인해 주세요. " + text.length.toLocaleString() + "자");
+      setNote((file ? file.name + " · " : "") + (warning || "가져온 본문을 확인해 주세요. " + text.length.toLocaleString() + "자"));
     } catch (e) { setNote(e.message); }
     finally { setLoading(false); }
   }
   return <fieldset className="importer" disabled={disabled || loading}
-    onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); if (e.dataTransfer.files.length) load(e.dataTransfer.files[0]); }}
+    onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }}
+    onDrop={e => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) load(e.dataTransfer.files[0]); }}
     onPaste={e => { if (e.clipboardData.files.length) { e.preventDefault(); load(e.clipboardData.files[0]); } }}>
     <legend>{only === "link" ? "링크에서 가져오기" : only === "file" ? "파일에서 가져오기" : "링크 또는 파일에서 가져오기"}</legend>
     {only !== "file" && <div><input type="text" inputMode="url" aria-label="공개 링크" placeholder="https://" value={url}
       onChange={e => setUrl(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (url.trim()) load(); } }} />
       <button type="button" className="plain" disabled={!url.trim()} onClick={() => load()}>가져오기</button></div>}
-    {only !== "link" && <label>파일 선택 · 드롭 · 붙여넣기
+    {only !== "link" && <label className={over ? "filePick over" : "filePick"}>
+      <Upload size={22} aria-hidden="true" />
+      <strong>{loading ? "파일을 읽고 있어요…" : "파일 선택"}</strong>
+      <span>끌어다 놓거나 붙여넣어도 돼요</span>
       <input type="file" accept=".pdf,.docx,.txt,.md" onChange={e => { if (e.target.files.length) load(e.target.files[0]); e.target.value = ""; }} />
     </label>}
     <small>{only === "link" ? "로그인 없이 열리는 공개 페이지만 읽을 수 있어요. 본문이 보이지 않는 페이지는 PDF로 내보내 파일로 등록해 주세요."

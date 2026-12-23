@@ -7,7 +7,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from openai import ContentFilterFinishReasonError
+import httpx
+from openai import APITimeoutError, ContentFilterFinishReasonError
 
 from backend.app.agents.portfolio import PortfolioError
 from backend.app.api.live import create_live_app
@@ -158,8 +159,26 @@ class PortfolioReviewApiTest(unittest.TestCase):
             self.assertEqual(self.client.post(PATH).status_code, 409)
             llm.assert_not_called()
 
+    def test_order_survives_when_the_model_cannot_write_suggestions(self):
+        self.use(saved([match("rag", "confirmed", "me/rag@1"), match("db", "unverified")], [work("me/rag@1")]))
+        for error in (PortfolioError("private material"), ContentFilterFinishReasonError()):
+            with self.subTest(type(error).__name__), patch("backend.app.api.portfolio.write_review", side_effect=error):
+                result = self.client.post(PATH)
+                self.assertEqual(result.status_code, 200)
+                self.assertEqual([w["title"] for w in result.json()["order"]], ["me/rag"])
+                self.assertEqual((result.json()["suggestions"], result.json()["suggestions_failed"]), ([], True))
+                self.assertNotIn("private material", result.text)
+        self.assertFalse(self.post(answer(trims=())).json()["suggestions_failed"])
+
+    def test_timeout_still_shows_work_waiting_to_be_compared(self):
+        """맞는 요건이 아직 없어도 비교를 기다리는 작업물이 있으면 오류 대신 그 목록을 보여 준다."""
+        self.use(saved([match("db", "unverified")], []), profile_evidence=[work("me/new@1")])
+        with patch("backend.app.api.portfolio.write_review", side_effect=APITimeoutError(httpx.Request("POST", "https://example.com"))):
+            result = self.client.post(PATH)
+        self.assertEqual((result.status_code, [w["compared"] for w in result.json()["order"]]), (200, [False]))
+
     def test_model_failure_is_retryable_and_hides_details(self):
-        self.use(saved([match("rag", "confirmed", "RAG")], [work("RAG")]))
+        self.use(saved([match("db", "unverified")], []))
         for error in (PortfolioError("private material"), ContentFilterFinishReasonError()):
             with self.subTest(type(error).__name__), patch("backend.app.api.portfolio.write_review", side_effect=error):
                 result = self.client.post(PATH)

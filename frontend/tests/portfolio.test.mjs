@@ -9,7 +9,8 @@ test("제안은 종류별로 정한 순서대로 묶고 빈 종류와 모르는 
 });
 
 test("링크나 파일이 없으면 등록하면 무엇이 더 보이는지 알린다", () => {
-  assert.match(basis({ has_document: false }), /등록하면 빠뜨린 경험/);
+  assert.match(basis({ has_document: false, order: [{}] }), /등록하면 빠뜨린 경험/);
+  assert.match(basis({ has_document: false, order: [] }), /본인 작업을 찾지 못했어요/);
   assert.doesNotMatch(basis({ has_document: true }), /등록하면/);
 });
 

@@ -22,7 +22,8 @@ from backend.app.services.preferences import Preferences
 
 from backend.app.services.greenhouse_sync import sync_posting
 from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profile
-from backend.app.services.recommendations import BatchStats, Filters, _Pick, _Picks, recommend, recommend_all
+from backend.app.services.recommendations import (BatchStats, Filters, _matches, _Pick, _Picks, recommend,
+                                                       recommend_all)
 from backend.app.tools.greenhouse import list_postings
 from backend.tests import test_db
 from backend.tests.test_fit_search import FakeModel, answer, evidence, full_answer, item, review
@@ -84,6 +85,32 @@ class RecommendationTest(unittest.TestCase):
         self.assertEqual(self.run_for(seen=[(self.job.posting_id, 1)]), [])
         self.assertEqual(self.run_for(catalog=[]), [])
         self.model.with_structured_output.assert_not_called()
+
+    def test_dropdown_values_match_english_titles(self):
+        # 화면 드롭박스는 한글 값을 보내고 공고 제목은 영문이 많다
+        for value, title in [("백엔드", "Senior Back-end Engineer"), ("백엔드", "Software Engineer, Backend"),
+                             ("프론트엔드", "Staff Front-end Engineer"), ("풀스택", "AI Native Full Stack Engineer"),
+                             ("모바일", "Staff iOS Engineer"), ("데브옵스", "Sr. AI DevOps Engineer"),
+                             ("보안", "Security Engineer"), ("머신러닝", "Software Engineer, Machine Learning"),
+                             ("머신러닝", "AI Agent Engineer, Intern"), ("데브옵스", "DevSecOps/공급망 보안 엔지니어"),
+                             ("데이터 엔지니어", "Senior Data Engineer"), ("데이터 엔지니어", "Software Engineer, Data - 데이터 가치화")]:
+            filters = Filters.for_profile(Profile(preferences=Preferences(positions=[value])))
+            self.assertTrue(_matches(title, filters.positions), (value, title))
+            self.assertFalse(_matches("Brand Marketing", filters.positions), value)
+        levels = Filters.for_profile(Profile(preferences=Preferences(positions=["백엔드"], seniority=["스태프", "리드"])))
+        self.assertTrue(_matches("Staff", levels.seniority) and _matches("Lead", levels.seniority))
+        for value, terms in {"정규직": ["정규직", "Regular", "Full-time"], "계약직": ["Professional Contractor"],
+                             "시간제": ["파트타임"], "인턴": ["Internship"]}.items():
+            kinds = Filters.for_profile(Profile(preferences=Preferences(positions=["백엔드"], employment=[value])))
+            for term in terms:
+                self.assertTrue(_matches(term, kinds.employment), (value, term))
+
+    def test_narrow_saved_terms_stay_narrow(self):
+        # 넓은 드롭박스 값의 동의어가 이미 저장한 좁은 조건까지 넓히면 안 된다
+        for saved, title in [("ios", "Staff Android Engineer"), ("sre", "ML Infrastructure Engineer"),
+                             ("devops", "AI Infra Engineer Lead"), ("machine learning", "AI Platform Engineer")]:
+            filters = Filters.for_profile(Profile(preferences=Preferences(positions=[saved])))
+            self.assertFalse(_matches(title, filters.positions), (saved, title))
 
     def test_current_verified_source_only(self):
         for change in [dict(raw_text=""), dict(raw_text="수정된 본문"), dict(url="")]:

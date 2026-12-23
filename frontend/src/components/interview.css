@@ -19,3 +19,6 @@
 .deepInterview .sheet [role=alert] { color: #ae2546; }
 .deepInterview .sheet p { white-space: pre-wrap; }
 .interviewChoices { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.interviewPicker { display: flex; align-items: end; gap: 8px; width: 100%; }
+.interviewPicker label { flex: 1; min-width: 0; margin: 0; }
+.interviewPicker .primary { min-height: 42px; flex: none; }
