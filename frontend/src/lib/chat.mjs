@@ -89,9 +89,24 @@ export function interviewPosting(chat, text) {
   return last?.data?.posting || last?.interview || null;
 }
 
+// "공고 추천해줘", "내 포트폴리오에 맞는 공고 찾아줘"처럼 나에게 맞는 공고를 묻는 말이다.
+// 지역이나 직무를 넣은 검색과 추천 기준을 묻는 질문은 일반 대화에 남긴다.
+const PLEASE = "(?:줘요?|주라|주세요|주실래요|주시겠어요|줄래요?|(?:줄|주실)수있(?:어요?|나요|을까요?)|부탁(?:해요?|드려요|드립니다)?)";
+const FOR_ME = "(?:(?:나|저)(?:한테|에게|랑)|[내제]게)(?:잘)?맞는|(?:내|제)?(?:이력서?|경력|스펙|포트폴리오|작업물|경험)"
+  + "(?:(?:에|이랑|랑|과|와)(?:잘)?맞는|으?로|[을를]?보고|[을를]?(?:기준|기반|바탕)으로)";
+const RECOMMEND = new RegExp(`^(${FOR_ME})?(맞춤형?|추천)?(?:채용)?공고[을를]?(?:좀)?`
+  + `(?:(추천)(?:을?(?:좀)?해?${PLEASE}?|받고싶(?:어요?|습니다))|(?:찾아|보여|알려|열어|확인해)${PLEASE}|보고싶어요?|있(?:어요?|나요|을까요?))?$`);
+
+function recommendRequest(value) {
+  const match = RECOMMEND.exec(value);
+  // "공고"나 "공고 찾아줘"만으로는 전체 공고를 찾는지 알 수 없어 대화에 맡긴다.
+  return !!match && !!(match[1] || match[2] || match[3]);
+}
+
 // 전체 문장이 특정 화면을 열어 달라는 요청일 때만 바로가기를 제시한다.
 // 기업명, 직무, 붙여넣은 본문이나 사용법 질문은 일반 대화에 남긴다.
 export function menuRequest(text) {
+  if (recommendRequest(shortRequest(text))) return "discover";
   const value = shortRequest(text);
   const match = /^(?:내|제|나한테맞는|저한테맞는|나에게맞는|저에게맞는)?(맞춤형?(?:채용)?공고|저장한공고|공고직접분석|공고찾기|이력서관리|이력서|포트폴리오연동|모의지원함|새소식|사용가이드)(?:을|를)?(?:좀)?(.*)$/.exec(value);
   if (!match) return null;
