@@ -202,7 +202,9 @@ def create_live_app(*, serverless=False) -> FastAPI:
         from backend.app.api import github_watch as github_watch_routes
 
         github_watch_routes.install(app, url)
-    chat_routes.install(app, current)
+    from backend.app.services.chats import Chats
+
+    chat_routes.install(app, current, Chats(connections if url else None, None if url else profiles.chats))
     Session = Annotated[str, Depends(current)]
 
     @app.get("/api/users/{user_id}/postings")

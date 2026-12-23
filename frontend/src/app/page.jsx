@@ -42,7 +42,7 @@ import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "..
 import { ChatAction } from "../components/ChatAction";
 import {
   MAX_CHARS, roadmapRequest, interviewRequest, interviewPosting, interviewReply, menuRequest,
-  chatBody, outgoing, replaceWithPosting, withPosting, withSource,
+  chatBody, outgoing, replaceWithPosting, savedMessages, withPosting, withSource,
 } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
@@ -513,7 +513,11 @@ export default function Home() {
   }
   // keep: 로드맵과 만든 계획이 남도록 대화를 지우지 않고 공고를 덧붙인다
   async function view(id, alertId, keep) {
-    const data = await api(conversation(id));
+    // 대화를 바꿀 때는 이 공고의 저장된 대화도 이어서 보여 준다
+    const [data, history] = await Promise.all([
+      api(conversation(id)),
+      keep ? [] : api(conversation(id) + "/messages"),
+    ]);
     if (alertId) {
       await api(user + "/alerts/" + alertId + "/read", "PUT");
       await syncAlerts();
@@ -526,7 +530,7 @@ export default function Home() {
     setReviewed(null);
     setNews(0);
     setBrowsing(false);
-    setChat((old) => (keep ? withPosting(old, data) : replaceWithPosting(old, data, news > 0)));
+    setChat((old) => (keep ? withPosting(old, data) : replaceWithPosting(old, data, news > 0, history)));
     setRoom(data.posting);
   }
   function selectPosting(item, keep, recommended = false) {
@@ -677,12 +681,16 @@ export default function Home() {
         setNews(0);
         setBrowsing(false);
         // 다른 공고의 대화방에서 분석했으면 새 공고의 대화방으로 옮긴다
-        const moved = room && room.posting_id !== data.posting.posting_id;
+        const entered = room?.posting_id !== data.posting.posting_id;
+        const moved = room && entered;
+        // 같은 원문을 이미 분석했으면 그 공고의 저장된 대화를 이어서 보여 준다
+        const history = entered ? await api(conversation(data.posting.posting_id) + "/messages") : [];
         setRoom(data.posting);
         setChat((old) => [
           ...old.filter((m) => !moved && m.data?.posting?.posting_id !== data.posting.posting_id),
           { mine: company + " · " + position + " 공고를 분석해 주세요." },
           { data },
+          ...savedMessages(history),
         ]);
         setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== data.posting.posting_id)]);
       } else {
@@ -1170,7 +1178,7 @@ export default function Home() {
           {panel === "reset" && (
             <>
               <p>
-                이 브라우저의 게스트 공고, 작업물, 알림, 모의 지원 기록을 모두 삭제합니다. 되돌릴 수 없어요.
+                이 브라우저의 게스트 공고, 대화, 작업물, 알림, 모의 지원 기록을 모두 삭제합니다. 되돌릴 수 없어요.
               </p>
               <button
                 disabled={!!busy}

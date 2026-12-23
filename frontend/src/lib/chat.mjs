@@ -1,4 +1,4 @@
-// 채팅 홈 대화(#95). 서버는 대화를 저장하지 않으므로 화면이 최근 메시지를 보낸다.
+// 채팅 홈 대화(#95). 서버는 저장된 대화를 모델에 넣지 않으므로 화면이 최근 메시지를 보낸다.
 export const MAX_MESSAGES = 20;
 export const MAX_CHARS = 30000;
 const MAX_TOTAL = 60000;
@@ -24,9 +24,15 @@ export function withPosting(chat, data) {
   return [...chat.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id), { data }];
 }
 
+// 저장된 대화(#178)를 화면 메시지로 바꾼다. 행동 버튼은 저장하지 않아 다시 보이지 않는다
+export function savedMessages(history) {
+  return history.map((say) => (say.role === "user" ? { mine: say.content, say } : { note: say.content, say }));
+}
+
 // 대화를 이 공고로 바꾼다. 아직 보지 않은 소식이 있으면 다른 공고의 소식은 남긴다
-export function replaceWithPosting(chat, data, unseen) {
-  return [...chat.filter((m) => unseen && m.news && m.alert?.posting_id !== data.posting.posting_id), { data }];
+export function replaceWithPosting(chat, data, unseen, history = []) {
+  return [...chat.filter((m) => unseen && m.news && m.alert?.posting_id !== data.posting.posting_id), { data },
+    ...savedMessages(history)];
 }
 
 export const actionLabels = {

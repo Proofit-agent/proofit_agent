@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from backend.app.agents import chat
 from backend.app.agents.chat import ChatMessage, _Turn, respond
 from backend.app.api.live import create_live_app
-from backend.tests import test_live_api as live
+from backend.tests import test_db, test_live_api as live
 from contracts import AgentResponse, Evidence, EvidenceKind, Posting, RequirementMatch
 
 POSTING = "가상 기업 데이터 분석가 채용. 자격 요건: SQL로 데이터를 집계하고 대시보드를 만든 경험. " * 3
@@ -242,6 +242,72 @@ class PostingChatApiTest(unittest.TestCase):
             response, invoke = self.ask(client, posting_id=posting_id)
             self.assertEqual(response.status_code, 404)
             invoke.assert_not_called()
+
+    def history(self, client, posting_id="survey"):
+        return client.get(f"/api/conversations/guest/{posting_id}/messages")
+
+    def test_room_is_saved_per_session_and_posting_until_reset(self):
+        self.assertEqual(self.history(TestClient(self.app)).status_code, 401)
+        other = TestClient(self.app)
+        other.post("/api/session")
+        for client in (self.client, other):
+            client.put(live.JOB, json=live.BODY)
+            client.put(live.LIST + "/second", json=live.BODY | {"position": "분석"})
+        self.ask(self.client, "첫 질문")
+        self.ask(self.client, "둘째 질문")
+        self.assertEqual([m["content"] for m in self.history(self.client).json()],
+                         ["첫 질문", "설문 분석이 필수예요.", "둘째 질문", "설문 분석이 필수예요."])
+        self.assertEqual(self.history(self.client).json()[0], {"role": "user", "content": "첫 질문"})
+        for client, posting_id in ((other, "survey"), (self.client, "second")):
+            self.assertEqual(self.history(client, posting_id).json(), [])
+        self.ask(other, "다른 사람 질문")
+        self.client.delete("/api/session")
+        self.assertEqual(self.app.state.chats.list(self.sid, "survey"), [])
+        self.assertEqual(len(self.history(other).json()), 2)
+
+    def test_general_chat_and_failed_answers_are_not_saved(self):
+        self.client.put(live.JOB, json=live.BODY)
+        self.ask(self.client, posting_id=None)
+        with patch.object(chat, "respond", side_effect=RuntimeError):
+            self.assertEqual(self.ask(self.client)[0].status_code, 502)
+        self.assertEqual(self.history(self.client).json(), [])
+
+    def test_reset_while_answering_saves_nothing(self):
+        self.client.put(live.JOB, json=live.BODY)
+
+        def reset(*args, **kwargs):
+            TestClient(self.app, cookies=dict(self.client.cookies)).delete("/api/session")
+            return chat.ChatReply(reply="늦은 답")
+
+        with patch.object(chat, "respond", side_effect=reset):
+            self.assertEqual(self.ask(self.client)[0].status_code, 401)
+        self.assertEqual(self.app.state.chats.list(self.sid, "survey"), [])
+
+    def test_only_recent_messages_are_shown(self):
+        self.client.put(live.JOB, json=live.BODY)
+        for i in range(60):
+            self.app.state.chats.add(self.sid, "survey", f"질문 {i}", "답")
+        shown = self.history(self.client).json()
+        self.assertEqual((len(shown), shown[0]["content"], shown[-2]["content"]), (100, "질문 10", "질문 59"))
+
+
+@unittest.skipUnless(test_db.URL and test_db.LOCAL, "로컬 PostgreSQL 필요")
+class PostgresPostingChatTest(PostingChatApiTest):
+    url = test_db.URL
+
+    @classmethod
+    def setUpClass(cls):
+        test_db.setUpModule()
+        cls.addClassCleanup(test_db.tearDownModule)
+
+    def test_room_survives_a_restart(self):
+        """S10: 서버를 다시 켜도 같은 세션의 대화가 이어진다."""
+        self.client.put(live.JOB, json=live.BODY)
+        self.ask(self.client, "재시작 전 질문\0")
+        self.ask(self.client, "\0")
+        with TestClient(create_live_app(), cookies=dict(self.client.cookies)) as again:
+            self.assertEqual([m["content"] for m in self.history(again).json()],
+                             ["재시작 전 질문", "설문 분석이 필수예요.", " ", "설문 분석이 필수예요."])
 
 
 if __name__ == "__main__":
