@@ -8,11 +8,10 @@ from pydantic import BaseModel
 from psycopg.types.json import Jsonb
 
 from backend.app.services.preferences import Preferences
-from backend.app.services.profiles import Profile
+from backend.app.services.profiles import Profile, portfolio_document
 from backend.app.services.recommendations import (BatchStats, acknowledge_news, current_results,
                                                   recommend_all, recommendation_news)
 from backend.app.tools.greenhouse import list_postings
-from contracts import EvidenceKind
 
 
 class NewsFeedback(BaseModel):
@@ -22,7 +21,7 @@ class NewsFeedback(BaseModel):
 
 def setup(profile):
     return {"preferences": profile.preferences,
-            "portfolio": any(e.kind == EvidenceKind.PORTFOLIO and e.excerpt.strip() for e in profile.evidence)}
+            "portfolio": portfolio_document(profile) is not None}
 
 
 def fresh_sources(pool):

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { category, loadFilters, matching, notionLink, saveFilters } from "../src/lib/career.mjs";
+import { category, linkProblem, loadFilters, matching, notionLink, saveFilters } from "../src/lib/career.mjs";
 
 const jobs = [
   { company: "A", position: "Senior Back-end Engineer", location: "Seoul", employment: "Full-time" },
@@ -62,4 +62,10 @@ test("Notion은 HTTPS 페이지 주소만 등록", () => {
     assert.equal(notionLink(" " + url), url);
   for (const url of ["https://notion.so", "http://team.notion.site/a", "https://notion.so.example.org/a",
     "https://user@notion.so/page", "javascript:alert(1)", ""]) assert.equal(notionLink(url), "");
+});
+
+test("본문을 읽을 수 없는 링크는 어디에 등록할지 알린다", () => {
+  assert.match(linkProblem("https://team.notion.site/a"), /PDF/);
+  assert.match(linkProblem("https://github.com/me/app"), /GitHub에서 등록/);
+  for (const url of ["https://me.github.io/", "https://velog.io/@me", ""]) assert.equal(linkProblem(url), "");
 });

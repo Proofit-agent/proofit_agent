@@ -106,7 +106,7 @@ export function Discovery({ onResults, portfolio, save, browse, busy }) {
           </div>
           {!data.portfolio ? (
             <>
-              <p>이제 포트폴리오를 등록해 주세요. 원하는 일과 이어지는 문장을 찾고, 실제 경험은 연결 자료와 별도로 대조해요.</p>
+              <p>이제 링크나 파일로 포트폴리오를 등록해 주세요. 원하는 일과 이어지는 문장을 찾고, 실제 경험은 연결 자료와 별도로 대조해요.</p>
               <button className="primary" disabled={disabled} onClick={portfolio}>포트폴리오 등록하기</button>
             </>
           ) : (

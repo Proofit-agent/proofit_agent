@@ -29,13 +29,13 @@ from backend.app.graph.orchestrator import Orchestrator, memory_checkpointer
 from backend.app.graph.reassessment import fit_agent
 from backend.app.services.outbox import MemoryOutbox, PostgresOutbox
 from backend.app.services.postings import SavedPostings
-from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profiles
+from backend.app.services.profiles import MemoryProfiles, PostgresProfiles, Profiles, portfolio_document
 from backend.app.services.sessions import MemorySessions, PostgresSessions
 from backend.app.tools.github import GitHub
 from backend.app.api.resume import install as install_resume_review
 from backend.app.api.interview import install as install_interview
 from backend.app.api.portfolio import install as install_portfolio
-from contracts import AgentResponse, AgentState, Approval, ApprovalRequest, Event, EvidenceKind, Posting
+from contracts import AgentResponse, AgentState, Approval, ApprovalRequest, Event, Posting
 
 if TYPE_CHECKING:
     from backend.app.services.works import Added, Works
@@ -63,8 +63,8 @@ def live_agents(profiles: Profiles) -> Agents:
 
     def portfolio_text(event: Event) -> str:
         # 문장 선택은 적합도 판단과 준비 상태를 함께 볼 수 있는 지원 전략 단계에서 한다.
-        items = profiles.get(event.session_id, event.user_id).evidence
-        return next((item.excerpt for item in reversed(items) if item.kind == EvidenceKind.PORTFOLIO), "")
+        document = portfolio_document(profiles.get(event.session_id, event.user_id))
+        return document.excerpt if document else ""
 
     return Agents(posting=saved, experience=experience_agent(profiles), fit=fit_agent(profiles),
                   strategy=strategy_agent(portfolio_text))

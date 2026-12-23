@@ -1,4 +1,5 @@
 """사용자가 등록한 근거, 본인으로 고른 작성자, 준비 기록."""
+import hashlib
 from collections.abc import Iterable
 from typing import Literal, Protocol
 
@@ -10,6 +11,7 @@ from backend.app.services.preferences import Preferences
 from contracts import Evidence, EvidenceKind, Preparation
 
 
+MAX_DOCUMENT = 30_000  # 포트폴리오 문서로 모델에 넘기는 최대 글자 수
 Picked = Literal["", "commit", "pull", "repo"]  # 사용자가 직접 고른 단위. 자동 확인은 빈 값이다
 
 
@@ -20,6 +22,51 @@ class Profile(BaseModel):
     preparation: Preparation = Preparation()
     removed_repos: list[str] = []  # 연결을 해제한 저장소(소문자 owner/name). 자동 확인이 새 커밋을 넣지 않는다(#148)
     removed_commits: list[str] = []  # 사용자가 연결을 해제한 커밋 SHA. 자동 확인이나 저장소 재등록으로 되살리지 않는다(#148)
+
+
+def materials(profile: Profile) -> list[Evidence]:
+    """등록한 링크와 파일(kind=til). 예전에 따로 등록한 제출용 포트폴리오도 자료 하나로 본다."""
+    return [e for e in profile.evidence if e.excerpt.strip() and (
+        e.kind == EvidenceKind.PORTFOLIO or e.kind == EvidenceKind.TIL and e.author_id in profile.confirmed_author_ids)]
+
+
+def portfolio_document(profile: Profile) -> Evidence | None:
+    """추천과 제안이 읽는 포트폴리오 문서. 등록한 링크와 파일을 이어 붙여 만들고 저장하지 않는다.
+
+    MAX_DOCUMENT를 넘으면 최근에 등록한 자료부터 담는다. 근거가 아니라서 성과를 증명하는 데 쓰지 않는다.
+    """
+    return joined_materials(profile)[0]
+
+
+def joined_materials(profile: Profile) -> tuple[Evidence | None, set[str]]:
+    """포트폴리오 문서와, 그 문서에 전문이 담긴 자료의 ID.
+
+    길이 제한으로 빠지거나 일부만 담긴 자료는 ID에 넣지 않는다. 어느 줄에 적힌 경험인지 저장하지 않아
+    남은 부분에 그 설명이 있는지 알 수 없다.
+    """
+    items = materials(profile)
+    if not items:
+        return None, set()
+    if len(items) == 1 and items[0].kind == EvidenceKind.PORTFOLIO:
+        return items[0], {items[0].evidence_id}
+    texts, left, whole = [], MAX_DOCUMENT, set()
+    for item in reversed(items):
+        text = item.excerpt.strip()
+        if len(text) <= left:
+            whole.add(item.evidence_id)
+        else:
+            text = text[:left].rpartition("\n")[0].strip()  # 줄 중간에서 자르지 않는다
+        if not text:
+            break
+        texts.append(text)
+        left -= len(text) + 2
+        if left <= 0:
+            break
+    body = "\n\n".join(reversed(texts)) or items[-1].excerpt.strip()[:MAX_DOCUMENT]
+    # 예전 제출용 문서의 ID(portfolio)와 달라야 한다. 같으면 그 문서가 길이 제한으로 빠져도 여기 적힌 것으로 보인다
+    return Evidence(evidence_id="materials", version=hashlib.sha256(body.encode()).hexdigest()[:16],
+                    kind=EvidenceKind.PORTFOLIO, author_id=None, title="등록한 링크와 파일", excerpt=body,
+                    location="등록한 링크와 파일"), whole
 
 
 class Profiles(Protocol):
@@ -108,6 +155,8 @@ def _remove(profile: Profile, evidence_id: str | None, repo: str | None, author_
     repo = repo and repo.lower()
 
     def chosen(e: Evidence) -> bool:
+        if e.kind == EvidenceKind.PORTFOLIO:  # 예전에 등록한 제출용 문서는 하나씩만 지운다
+            return evidence_id is not None and e.evidence_id == evidence_id
         if e.kind not in (EvidenceKind.COMMIT, EvidenceKind.TIL) or e.author_id not in profile.confirmed_author_ids:
             return False
         if evidence_id is not None:

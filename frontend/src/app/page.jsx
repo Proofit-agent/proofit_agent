@@ -55,8 +55,7 @@ import { loadFilters, matching, saveFilters } from "../lib/career.mjs";
 const modes = {
   chat: ["대화", MessageSquareText, "취업 준비에 관해 무엇이든 물어보세요."],
   job: ["공고 분석", BriefcaseBusiness, "관심 있는 채용 공고 내용을 붙여넣어 주세요."],
-  til: ["경험 자료", FileText, "자료를 가져와 주세요."],
-  portfolio: ["포트폴리오", FileText, "현재 작성한 포트폴리오 내용을 붙여넣어 주세요."],
+  til: ["링크 · 파일", FileText, "가져온 본문이 여기에 표시돼요."],
   github: ["GitHub", GitBranch, "공개 GitHub 저장소·커밋 주소나 프로필 주소(github.com/계정)를 입력하세요."],
 };
 const sections = {
@@ -78,9 +77,9 @@ const groups = [
   ["내 커리어", ["library", "manage"]],
   ["지원 준비", ["roadmap", "review", "outbox"]],
 ];
-const limits = { chat: MAX_CHARS, til: 20000, portfolio: 30000, github: 500 };
+const limits = { chat: MAX_CHARS, til: 30000, github: 500 };
 // 대화가 고른 행동을 실행할 입력 모드
-const actionModes = { analyze_posting: "job", add_portfolio: "portfolio", add_github: "github" };
+const actionModes = { analyze_posting: "job", add_portfolio: "til", add_github: "github" };
 const failure = "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
 
 function Dialog({ title, close, children }) {
@@ -146,7 +145,7 @@ export default function Home() {
   const [retry, setRetry] = useState(false);
   const [selected, change] = useState({});
   const [resume, remember] = useState("");
-  const [notionLinks, setNotionLinks] = useState([]);
+  const [source, setSource] = useState("link"); // 등록 창에서 받을 것: link 또는 file
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
   const [watching, setWatching] = useState(null); // 새 커밋을 자동 확인 중인 GitHub 계정
@@ -177,7 +176,6 @@ export default function Home() {
     setAlertId(null);
     setReviewed(null);
     setBrowsing(false);
-    setNotionLinks([]);
     remember("");
     setResumeOpen(false);
     fromDiscovery.current = false;
@@ -379,9 +377,12 @@ export default function Home() {
     });
   }
   function choose(id) {
-    const key = ["web", "file"].includes(id) ? "til" : id;
-    if (key === "til") setDrafts(old => ({...old, til: ""}));
-    fromDiscovery.current = panel === "discover" && key === "portfolio";
+    const key = ["link", "file"].includes(id) ? "til" : id;
+    if (key === "til") {
+      setSource(id);
+      setDrafts(old => ({...old, til: ""}));
+    }
+    if (panel !== "library") fromDiscovery.current = false;
     setPrefill({});
     setMode(key);
     setPanel("entry");
@@ -413,6 +414,7 @@ export default function Home() {
     setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
   }
   function open(key) {
+    fromDiscovery.current = false;
     if (key === "roadmap") return showRoadmap("저장한 공고로 성장 로드맵 보여줘");
     if (key === "job") return choose("job");
     if (key === "review") {
@@ -616,24 +618,15 @@ export default function Home() {
               setBusy("작업물을 가져오고 있어요. " + n + "건 추가, 남은 커밋 " + left + "건"))
           : await api(works + "/" + mode, "POST", payload);
         append({ mine: modeLabel + " · " + (github ? github.label : payload.title) });
-        if (mode === "portfolio")
-          append({
-            workAdded: result.changed,
-            note: result.changed
-              ? "저장했어요. 맞춤 공고에서 희망 조건과 이 문서에 맞는 공고를 확인해 보세요."
-              : "이미 같은 문서가 등록돼 있어요.",
-          });
-        else {
-          append({ note: addedNote(result), workAdded: result.evidence_ids.length > 0 });
-          if (result.error) setProblem(result.error.status ? result.error.message : failure);
-          if (result.reassessing) {
-            setRetry(false);
-            setChecking(true);
-          }
+        append({ note: addedNote(result), workAdded: result.evidence_ids.length > 0 });
+        if (result.error) setProblem(result.error.status ? result.error.message : failure);
+        if (result.reassessing) {
+          setRetry(false);
+          setChecking(true);
         }
       }
       setPicks([]);
-      setPanel(mode === "portfolio" && fromDiscovery.current ? "discover" : "");
+      setPanel(mode === "til" && fromDiscovery.current ? "discover" : "");
       fromDiscovery.current = false;
       setText("");
       setMode("chat");
@@ -992,8 +985,8 @@ export default function Home() {
               <button className="primary" disabled={!resume.trim()} onClick={() => open("review")}>이력서 진단</button></div>
           </>}
           {panel === "entry" && <>
-            {["portfolio", "til"].includes(mode) &&
-              <Importer limit={limits[mode]} disabled={!!busy}
+            {mode === "til" &&
+              <Importer key={source} only={source} limit={limits[mode]} disabled={!!busy}
                 onRead={(body, name) => {
                   setText(body);
                   setPrefill({ title: (name.startsWith("https://") ? new URL(name).hostname : name).slice(0, 200) });
@@ -1055,15 +1048,14 @@ export default function Home() {
                       name="title"
                       required
                       pattern=".*\S.*"
-                      placeholder={mode === "til" ? "예) 고객 인터뷰 분석" : "예) 콘텐츠 마케팅 포트폴리오"}
+                      placeholder="예) 콘텐츠 마케팅 포트폴리오"
                       maxLength={200}
                       defaultValue={prefill.title}
                     />
                   </label>
                   <p>
-                    {mode === "portfolio"
-                      ? "저장하면 기존 제출용 문서가 교체됩니다. 문서 자체는 성과를 입증하는 근거가 되지 않아요."
-                      : "가져온 경험 자료는 본인 진술로 표시돼요. 본인 자료만 등록하세요. 추가하면 보류 공고를 다시 검토합니다."}
+                    본인 자료만 등록하세요. 링크와 파일의 내용은 본인 진술로 표시돼요. 추가하면 보류 공고를 다시 검토하고,
+                    공고별 포트폴리오 순서와 추천에도 사용해요.
                   </p>
                 </>
               )}
@@ -1074,16 +1066,16 @@ export default function Home() {
             </form>
           )}
           {panel === "discover" && (
-            <Discovery onResults={setPicks} busy={!!busy} save={selectPosting} portfolio={() => choose("portfolio")} browse={() => open("jobs")} />
+            <Discovery onResults={setPicks} busy={!!busy} save={selectPosting} portfolio={() => { open("library"); fromDiscovery.current = true; }} browse={() => open("jobs")} />
           )}
           {panel === "guide" && (
             <>
               <ol>
                 <li>대화에서 제안한 기능은 버튼을 눌러 열 수 있어요.</li>
                 <li>채용 공고에서 공고를 찾거나 직접 분석할 수 있어요.</li>
-                <li>내 커리어에서 GitHub와 경험 자료를 추가하면 보류 공고를 다시 검토해요.</li>
+                <li>포트폴리오 연동에서 GitHub, 링크, 파일을 추가하면 보류 공고를 다시 검토해요.</li>
                 <li>지원 준비에서 이력서를 진단하거나 저장한 공고의 면접 질문을 연습하세요.</li>
-                <li>포트폴리오는 수정할 원문으로 사용해요. 검토 후 승인한 문장만 모의 지원함에 남아요.</li>
+                <li>링크와 파일은 수정할 원문으로 사용해요. 검토 후 승인한 문장만 모의 지원함에 남아요.</li>
               </ol>
               <p>개인정보와 비밀 키는 입력하지 마세요. 게스트 기록은 이 브라우저에서만 이어집니다.</p>
             </>
@@ -1110,7 +1102,7 @@ export default function Home() {
               </button>
             </>
           )}
-          {panel === "library" && <Library links={notionLinks} setLinks={setNotionLinks} choose={choose} items={items} busy={!!busy}
+          {panel === "library" && <Library choose={choose} items={items} busy={!!busy}
             login={watching} disconnect={disconnect} stopWatching={stopWatching} />}
           {panel === "jobs" && <JobFilters loading={!!busy && !items.length} jobs={items} query={filter} search={setFilter} selected={selected}
             change={(next) => { change(next); saveFilters(next); }} />}
@@ -1120,7 +1112,7 @@ export default function Home() {
           {["saved", "jobs", "library", "alerts", "outbox"].includes(panel) && !busy &&
             (!problem || (panel === "jobs" && items.length > 0)) && (
             <>
-              {!visible.length && !(panel === "library" && notionLinks.length) && (
+              {!visible.length && (
                 <p className="empty">
                   {filter || Object.values(selected).some(v => v.length)
                     ? "검색 결과가 없어요."
@@ -1143,6 +1135,8 @@ export default function Home() {
                       <ChevronDown />
                     </summary>
                     <p className="original">{i.excerpt}</p>
+                    <button type="button" className="plain" disabled={!!busy}
+                      onClick={() => disconnect({ evidence_id: i.evidence_id })}>이 문서 삭제</button>
                   </details>
                 ) : panel === "outbox" ? (
                   <div className="savedText" key={i.approval_id}>

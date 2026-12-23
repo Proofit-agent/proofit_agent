@@ -79,6 +79,47 @@ class PortfolioReviewApiTest(unittest.TestCase):
         self.assertFalse(data["has_document"])
         self.assertEqual([s["kind"] for s in data["suggestions"]], ["lead"])
 
+    def test_order_uses_registered_links_and_files(self):
+        """링크·파일이 문서 역할을 한다. 문서에 적힌 일부 확인 요건은 강조로 이어지고, 순서에는 파일도 들어간다."""
+        material = work("til-1", kind="til", excerpt="# 소개\n테스트를 자동화했어요.")
+        state = saved([match("rag", "confirmed", "me/rag@1", documented=["til-1"]),
+                       match("test", "partial", "me/test@1", "til-1", documented=["til-1"])],
+                      [work("me/rag@1"), work("me/test@1"), material])
+        state["evidence"].append(work("me/etc@1"))
+        self.use(state, profile_evidence=[material, work("me/etc@1")])
+        data = self.post(answer(trims=())).json()
+        self.assertTrue(data["has_document"])
+        self.assertEqual([(w["title"], [r["status"] for r in w["requirements"]]) for w in data["order"]],
+                         [("me/rag", ["confirmed"]), ("me/test", ["partial"]), ("til-1 작업", ["self_reported"]),
+                          ("me/etc", [])])
+        self.assertEqual([s["kind"] for s in data["suggestions"]], ["lead", "emphasize"])
+
+    def test_material_cut_from_the_document_is_not_emphasized(self):
+        """길이 제한으로 빠지거나 잘린 자료에만 적힌 경험을 지금 문서에서 강조하라고 하지 않는다."""
+        for old in (work("til-old", kind="til", excerpt="소개\nRAG 설명"),
+                    work("portfolio", kind="portfolio", author_id="self", excerpt="소개\nRAG 설명")):
+            state = saved([match("rag", "partial", "me/rag@1", documented=[old.evidence_id])], [work("me/rag@1"), old])
+            for text, kinds in (("짧은 글", ["lead", "emphasize"]), ("가" * 30_000, ["lead"]),
+                                ("가" * 29_994, ["lead"])):  # 마지막은 첫 줄만 담긴다
+                with self.subTest(old=old.evidence_id, size=len(text)):
+                    self.use(state, profile_evidence=[old, work("til-new", kind="til", excerpt=text)])
+                    data = self.post(answer(trims=())).json()
+                    self.assertEqual([s["kind"] for s in data["suggestions"]], kinds)
+
+    def test_work_added_after_action_is_marked_as_not_compared(self):
+        """ACTION 공고는 새 작업물로 다시 평가하지 않는다. 비교하지 않은 것을 맞지 않는다고 하지 않는다."""
+        changed = work("til-1", kind="til")
+        state = saved([match("rag", "confirmed", "me/rag@1"), match("test", "self_reported", "til-1", "til-2")],
+                      [work("me/rag@1"), work("me/etc@1"), changed, work("til-2", kind="til")])
+        renamed = work("til-2", kind="til").model_copy(update={"version": "v2", "title": "새 제목"})
+        self.use(state, profile_evidence=[work("me/rag@1"), work("me/etc@1"), work("til-new", kind="til"),
+                                          work("me/new@1"), renamed,
+                                          changed.model_copy(update={"version": "v2", "excerpt": "고친 글"})])
+        data = self.post(answer(trims=())).json()
+        self.assertEqual({w["title"]: (len(w["requirements"]), w["compared"]) for w in data["order"]},
+                         {"me/rag": (1, True), "me/etc": (0, True), "til-new 작업": (0, False),
+                          "me/new": (0, False), "til-1 작업": (0, False), "새 제목": (1, True)})
+
     def test_only_currently_confirmed_own_work_is_used(self):
         """S09: 팀원 커밋, 팀 문서, 작성자를 모르는 근거는 모델에도 화면에도 가지 않는다."""
         evidence = [work("RAG"), work("MATE", author_id="mate", excerpt="동료의 결제 화면"),
