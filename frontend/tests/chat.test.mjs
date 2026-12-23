@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_MESSAGES, actionLabels, interviewRequest, outgoing, replaceWithPosting, withSource } from "../src/lib/chat.mjs";
+import { MAX_MESSAGES, actionLabels, chatBody, interviewRequest, outgoing, savedMessages, replaceWithPosting, withPosting, withSource } from "../src/lib/chat.mjs";
 
 const said = (role, content) => ({ say: { role, content } });
 
@@ -11,6 +11,44 @@ test("대화 메시지만 보내고 분석 결과와 안내는 빼다", () => {
     { role: "assistant", content: "네" },
     { role: "user", content: "공고 보여 줘" },
   ]);
+});
+
+test("공고 대화방이면 본문 없이 공고 ID만 함께 보낸다", () => {
+  const messages = [{ role: "user", content: "우대 사항이 뭐야?" }];
+  assert.deepEqual(chatBody(messages, { posting_id: "p1", raw_text: "원문" }), { messages, posting_id: "p1" });
+  assert.deepEqual(chatBody(messages, null), { messages });
+});
+
+test("저장된 대화를 다시 보여 주고 이어지는 질문에 함께 보낸다", () => {
+  const history = [{ role: "user", content: "우대는?" }, { role: "assistant", content: "SQL이에요." }];
+  const chat = savedMessages(history);
+  assert.deepEqual(chat.map((m) => m.mine || m.note), ["우대는?", "SQL이에요."]);
+  assert.deepEqual(outgoing(chat, "더 알려 줘"), [...history, { role: "user", content: "더 알려 줘" }]);
+});
+
+test("다른 공고에서 나눈 말은 보내지 않고, 공고 없이 나눈 말은 이어서 보낸다", () => {
+  const chat = [said("user", "신입이에요"), { ...said("user", "A 질문"), room: "a" }, { ...said("user", "B 질문"), room: "b" }];
+  const sent = (room) => outgoing(chat, "끝", room).map((m) => m.content);
+  assert.deepEqual(sent({ posting_id: "b" }), ["신입이에요", "B 질문", "끝"]);
+  assert.deepEqual(sent(null), ["신입이에요", "끝"]);
+});
+
+test("화면을 남긴 채 공고를 바꾸면 그 공고의 저장된 대화를 한 번만 보여 준다", () => {
+  const data = { posting: { posting_id: "b" } };
+  const history = [{ role: "user", content: "B 질문" }];
+  const chat = [{ roadmap: true }, { ...said("user", "A 질문"), room: "a" }, { data }, ...savedMessages(history, "b")];
+  const moved = withPosting(chat, data, history);
+  assert.deepEqual(moved.map((m) => m.roadmap ? "로드맵" : m.data ? "공고" : m.say.content), ["로드맵", "A 질문", "공고", "B 질문"]);
+  assert.equal(withPosting(chat, data).length, 4); // 같은 대화방이면 대화를 그대로 둔다
+});
+
+test("저장된 대화를 읽지 못해도 공고는 보여 주고 알린다", () => {
+  const data = { posting: { posting_id: "b" } };
+  const opened = replaceWithPosting([], data, false, null);
+  assert.equal(opened[0].data, data);
+  assert.match(opened[1].note, /불러오지 못했어요/);
+  const kept = withPosting([{ ...said("user", "B 질문"), room: "b" }], data, null);
+  assert.equal(kept[0].say.content, "B 질문");
 });
 
 test("최근 메시지만 서버 한도 안에서 보낸다", () => {

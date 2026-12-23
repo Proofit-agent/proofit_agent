@@ -95,6 +95,7 @@ class MemoryProfiles:
     def __init__(self) -> None:
         self._items: dict[tuple[str, str], Profile] = {}
         self.resumes = {}
+        self.chats = {}
 
     def get(self, session_id: str, user_id: str) -> Profile:
         return self._items.get((session_id, user_id), Profile()).model_copy(deep=True)
@@ -123,6 +124,8 @@ class MemoryProfiles:
     def forget(self, session_id: str) -> None:
         """게스트 초기화. 그 세션의 모든 사용자 기록을 지운다."""
         self.resumes.pop(session_id, None)
+        for key in [k for k in self.chats if k[0] == session_id]:
+            del self.chats[key]
         self._items = {k: v for k, v in self._items.items() if k[0] != session_id}
 
 

@@ -167,6 +167,7 @@ nav button,
 }
 nav button:hover,
 .recent button:hover,
+.recent button[aria-current],
 .icon:hover {
   color: #5940d6;
   background: #eeebfc;
@@ -251,6 +252,10 @@ header {
 .mainTitle {
   font-size: 17px;
   font-weight: 660;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mainTitle span {
   display: none;
