@@ -74,13 +74,14 @@ function Connected({ login, items, busy, disconnect, stopWatching }) {
 
 export function Library({ choose, items, busy, login, disconnect, stopWatching }) {
   return <section className="connections">
-    <p>등록한 자료를 모아 공고마다 포트폴리오 순서를 추천해요. GitHub는 본인 커밋만 확인하고, 링크와 파일은 한 번만 읽어요.</p>
+    <h3>포트폴리오</h3>
+    <p>GitHub, 링크, 파일로 내가 한 일을 등록해요. GitHub는 본인 커밋만 확인하고, 링크와 파일은 한 번만 읽어요.</p>
     {sources.map(([id, label, hint, Icon]) =>
       <button className="item" key={id} disabled={busy} onClick={() => choose(id)}>
         <Icon /><span>{label}<small>{hint}</small></span><Plus />
       </button>)}
     <Connected {...{ login, items, busy, disconnect, stopWatching }} />
-    <h3>등록한 자료 · {items.length}</h3>
+    <h3>등록한 포트폴리오 · {items.length}</h3>
   </section>;
 }
 

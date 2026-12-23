@@ -32,7 +32,7 @@ export function replaceWithPosting(chat, data, unseen) {
 export const actionLabels = {
   analyze_posting: "이 공고 분석하기",
   find_postings: "공고 찾기 열기",
-  add_til: "포트폴리오 연동 열기",
+  add_til: "내 정보 열기",
   add_portfolio: "내 자료로 등록하기",
   add_github: "GitHub 작업물 추가하기",
   check_github: "새 작업 확인하기",
@@ -73,7 +73,7 @@ export function interviewReply(last, text) {
   if (!last?.choose) return null;
   const value = shortRequest(text);
   if (/^(?:아니(?:요|에요)?|됐어(?:요)?|괜찮아(?:요)?|(?:다음에|나중에)(?:할게요?)?|취소(?:해줘|해주세요)?)$/.test(value)) return "cancel";
-  if (last.practice && /^(?:내|제)?(?:작업물|깃허브|github|포트폴리오)(?:로|으로)(?:할게요?|해줘|시작해줘|해주세요)?$/i.test(value))
+  if (last.practice && /^(?:내|제)?(?:작업물|깃허브|github|포트폴리오|이력서|정보)(?:로|으로)(?:할게요?|해줘|시작해줘|해주세요)?$/i.test(value))
     return "works";
   if (!last.practice || !last.offeredPractice) return null;
   if (/^(?:응응?|네네?|좋아(?:요)?|그래(?:요)?|ㅇㅇ|예)[,]*(?:부탁해요?|해줘|해주세요|시작해줘)?$/.test(value)) return "works";
@@ -82,7 +82,7 @@ export function interviewReply(last, text) {
 
 export function interviewPosting(chat, text) {
   const value = shortRequest(text);
-  if (/(?:다른공고|공고없이|공고말고|(?:작업물|깃허브|github|포트폴리오)(?:로|으로|기반|만으로))/i.test(value))
+  if (/(?:다른공고|공고없이|공고말고|(?:작업물|깃허브|github|포트폴리오|이력서|내정보)(?:로|으로|기반|만으로))/i.test(value))
     return null;
   const explicitJob = /(?:이|그|방금|직전|분석한)공고/.test(value);
   const last = chat.findLast(m => m.data?.posting || m.interview || (!explicitJob && (m.workInterview || m.workAdded)));
@@ -93,7 +93,7 @@ export function interviewPosting(chat, text) {
 // 기업명, 직무, 붙여넣은 본문이나 사용법 질문은 일반 대화에 남긴다.
 export function menuRequest(text) {
   const value = shortRequest(text);
-  const match = /^(?:내|제|나한테맞는|저한테맞는|나에게맞는|저에게맞는)?(맞춤형?(?:채용)?공고|저장한공고|공고직접분석|공고찾기|이력서관리|이력서|포트폴리오연동|새소식|사용가이드)(?:을|를)?(?:좀)?(.*)$/.exec(value);
+  const match = /^(?:내|제|나한테맞는|저한테맞는|나에게맞는|저에게맞는)?(맞춤형?(?:채용)?공고|저장한공고|공고직접분석|공고찾기|내정보|이력서관리|이력서|포트폴리오연동|포트폴리오|진단하기|새소식|사용가이드)(?:을|를)?(?:좀)?(.*)$/.exec(value);
   if (!match) return null;
   const [, target, request] = match;
   if (target === "이력서" && /^(?:(?:진단|검토|분석|첨삭)을?(?:좀)?(?:해|열어)?|봐)(?:줘요?|주라|주세요|줄래요?|줄수있(?:어|어요|나요|을까|을까요)|부탁해요?|시작|하자|하고싶어(?:요)?)?$/.test(request))
@@ -101,6 +101,6 @@ export function menuRequest(text) {
   if (target.startsWith("맞춤") && /^(?:찾아|추천해)(?:줘요?|주세요|줄래요?)$/.test(request)) return "discover";
   if (!/^(?:(?:보여|열어|확인해)(?:줘요?|주세요|줄래요?)?|보고싶(?:어|어요)|보고싶다|보기|열기)?$/.test(request)) return null;
   if (target.startsWith("맞춤")) return "discover";
-  return ({ 저장한공고: "saved", 공고직접분석: "job", 공고찾기: "jobs", 이력서관리: "manage", 이력서: "manage", 포트폴리오연동: "library",
+  return ({ 저장한공고: "saved", 공고직접분석: "job", 공고찾기: "jobs", 내정보: "me", 이력서관리: "me", 이력서: "me", 포트폴리오연동: "me", 포트폴리오: "me", 진단하기: "review",
     새소식: "alerts", 사용가이드: "guide" })[target] || null;
 }

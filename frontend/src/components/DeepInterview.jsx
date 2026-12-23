@@ -10,7 +10,7 @@ const QUESTIONS = 7;
 
 // start: 채팅에서 면접을 요청해 만든 버튼은 처음 그려질 때 바로 면접 창을 연다.
 // onOpen: 사용자가 창을 열거나 닫으면 알린다. 채팅이 소식을 미룰지 정할 때 쓴다
-export function DeepInterview({ posting, disabled, start = false, onOpen }) {
+export function DeepInterview({ posting, disabled, start = false, onOpen, info }) {
   const [open, setOpen] = useState(start);
   function toggle(value) {
     setOpen(value);
@@ -19,15 +19,15 @@ export function DeepInterview({ posting, disabled, start = false, onOpen }) {
   const searches = useRef(new Map());
   return <>
     <button className="plain interviewEntry" disabled={disabled} onClick={() => toggle(true)}>
-      <MessagesSquare size={17} /> {posting ? "AI 심층 면접" : "내 작업물로 면접 연습"} <ArrowRight size={15} />
+      <MessagesSquare size={17} /> {posting ? "AI 심층 면접" : "내 정보로 면접 연습"} <ArrowRight size={15} />
     </button>
-    {open && <Session posting={posting} searches={searches.current} disabled={disabled} close={() => toggle(false)} />}
+    {open && <Session posting={posting} searches={searches.current} disabled={disabled} close={() => toggle(false)} info={info} />}
   </>;
 }
 
-function Session({ posting, searches, disabled, close }) {
+function Session({ posting, searches, disabled, close, info }) {
   const dialog = useRef(null);
-  const [resume, setResume] = useState("");
+  const [resume, setResume] = useState(null); // 내 정보에 저장한 이력서. 확인 전에는 null, 없으면 빈 글
   const [website, setWebsite] = useState("");
   const [company, setCompany] = useState(null);
   const [history, setHistory] = useState([]);
@@ -42,6 +42,7 @@ function Session({ posting, searches, disabled, close }) {
   useEffect(() => {
     let active = true;
     api(endpoint + "/options").then(data => { if (active) setOptions(data); }).catch(() => {});
+    api("/me/resume").then(data => { if (active) setResume(data.body); }).catch(() => {}); // 실패하면 시작할 때 다시 읽는다
     return () => { active = false; };
   }, [endpoint]);
   const report = turn?.report;
@@ -55,7 +56,7 @@ function Session({ posting, searches, disabled, close }) {
   }, [turn, confirm]);
 
   function exit() {
-    if (turn || busy || resume) setConfirm(true);
+    if (turn || busy) setConfirm(true);
     else close();
   }
 
@@ -83,40 +84,15 @@ function Session({ posting, searches, disabled, close }) {
   function advance() {
     const next = turn ? [...history, { question: turn.question, answer: answer.trim() }] : [];
     request(next.length === QUESTIONS ? "답변 전체를 검토하고 있어요." : "다음 질문을 준비하고 있어요.", async () => {
+      const mine = resume ?? (await api("/me/resume")).body;
+      setResume(mine);
       const result = await api(endpoint, "POST", {
         ...(posting && { version: posting.version, company_notes: company?.summary || "" }),
-        history: next, resume: resume.trim(),
+        history: next, resume: mine,
       });
       setHistory(next);
       setTurn(result);
       setAnswer("");
-    });
-  }
-
-  async function readResume(file) {
-    if (!file) return;
-    request("이력서를 읽고 있어요.", async () => {
-      if (file.size > 3 * 1024 ** 2) return setError("3MB 이하 파일을 선택해 주세요.");
-      let text, warning;
-      if (/\.(txt|md)$/i.test(file.name)) text = await file.text();
-      else {
-        if (!options.document_reader) return setError("이 버전에서는 TXT·MD 파일을 선택하거나 본문을 붙여넣어 주세요.");
-        const data = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result.split(",")[1]);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        try {
-          ({ text, warning } = await api("/tools/document-preview", "POST", { name: file.name, data }));
-        } catch (e) {
-          if (e.status === 404) return setError("파일 읽기가 일시적으로 중단됐어요. 본문을 붙여넣어 주세요.");
-          throw e;
-        }
-      }
-      if (!text.trim() || text.length > 20000) return setError("이력서는 1자 이상 20,000자 이내로 준비해 주세요.");
-      setResume(text);
-      if (warning) setError(warning);
     });
   }
 
@@ -133,7 +109,7 @@ function Session({ posting, searches, disabled, close }) {
         <div className="row"><button className="plain" onClick={() => setConfirm(false)}>돌아가기</button>
           <button className="primary" onClick={close}>닫기</button></div>
       </> : <>
-        <div className="ivJob"><BriefcaseBusiness size={17} />{posting ? posting.company + " · " + posting.position : "내 작업물 기반 면접"}</div>
+        <div className="ivJob"><BriefcaseBusiness size={17} />{posting ? posting.company + " · " + posting.position : "내 정보 기반 면접"}</div>
         {!turn && <>
           <h3>{posting ? "지원 동기부터 문제 해결까지" : "프로젝트에서 맡은 역할과 문제 해결 과정"}</h3>
           <p>기본 질문 4개와 꼬리 질문 3개를 연습하고 종합 피드백을 받아요.</p>
@@ -155,14 +131,13 @@ function Session({ posting, searches, disabled, close }) {
         </details> : company && <p>출처가 확인된 자료가 없어 기업 검색 결과는 사용하지 않아요.</p>}
         {!turn ? <>
           <section>
-            <label>이력서 · 선택
-              <small>{options.document_reader ? "PDF · DOCX · TXT · MD" : "TXT · MD"} / 3MB 이하</small>
-              <input type="file" accept={options.document_reader ? ".txt,.md,.pdf,.docx" : ".txt,.md"} disabled={!!busy}
-                onChange={e => { readResume(e.target.files[0]); e.target.value = ""; }} />
-              <textarea value={resume} disabled={!!busy} onChange={e => setResume(e.target.value)} maxLength={20000}
-                placeholder="연락처를 뺀 이력서를 붙여넣거나 파일을 선택하세요." />
-            </label>
-            <small>{posting && "공고와 "}등록된 개인 작업, 포트폴리오, 입력 자료 및 답변을 AI에 보내요. 면접 답변은 Proofit에 저장하지 않아요.</small>
+            <strong>내 정보</strong>
+            {resume === "" ? <p>저장된 이력서가 없어요. 내 정보에 {info.unsaved ? "적어 둔 이력서를 저장하면" : "등록하면"} 이력서 내용으로도 질문해요.</p>
+              : <p>{resume === null ? "저장된 이력서를 확인하고 있어요." : "저장된 이력서를 읽고 질문을 준비해요."}
+              {info.unsaved && " 아직 저장하지 않은 수정은 쓰지 않아요."}</p>}
+            {(resume === "" || info.unsaved) &&
+              <button className="plain" disabled={!!busy} onClick={() => { close(); info.open(); }}>내 정보 열기</button>}
+            <small>{posting && "공고와 "}내 정보의 이력서·포트폴리오·작업물, 답변을 AI에 보내요. 면접 답변은 Proofit에 저장하지 않아요.</small>
           </section>
           <button className="primary" disabled={disabled || !!busy} onClick={advance}>면접 시작 <ArrowRight size={16} /></button>
         </> : report ? <>

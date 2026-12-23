@@ -24,7 +24,8 @@ test("가장 최근 자료를 기준으로 삼고 명시한 자료가 우선한�
   const posting = { posting_id: "a" };
   const chat = [{ data: { posting } }, { note: "분석했어요" }];
   assert.equal(interviewPosting(chat, "이거에 맞는 면접준비해줘"), posting);
-  assert.equal(interviewPosting(chat, "작업물로 면접 준비해줘"), null);
+  for (const text of ["작업물로 면접 준비해줘", "내 정보로 면접 연습해줘", "내 이력서로 면접 시작해줘"])
+    assert.equal(interviewPosting(chat, text), null, text);
   assert.equal(interviewPosting(chat, "다른 공고로 면접 준비해줘"), null);
   chat.push({ workAdded: true });
   assert.equal(interviewPosting(chat, "이걸로 면접 준비해줘"), null);
@@ -45,16 +46,17 @@ test("긍정 답변은 직전의 작업물 면접 제안에만 연결한다", ()
   }
   assert.equal(interviewReply(offer, "응 근데 면접은 어떻게 해?"), null);
   assert.equal(interviewReply({ ...offer, offeredPractice: false }, "작업물로 할게"), "works");
+  assert.equal(interviewReply(offer, "내 정보로 할게요"), "works");
 });
 
 test("화면 요청만 바로가기로 연결하고 상담이나 구체적인 검색 문장은 유지한다", () => {
   for (const [text, key] of [
     ["맞춤 공고 보여줘", "discover"], ["맞춤 공고 추천해 주세요!", "discover"],
     ["이력서 좀 봐줘", "review"], ["이력서 검토 부탁해", "review"], ["이력서 진단해줘", "review"],
-    ["저장한 공고 보여줄래?", "saved"], ["내 이력서 열어줘", "manage"],
-    ["포트폴리오 연동 열어줘", "library"],
+    ["저장한 공고 보여줄래?", "saved"], ["내 이력서 열어줘", "me"], ["내 정보 열어줘", "me"], ["진단하기 열어줘", "review"],
+    ["포트폴리오 연동 열어줘", "me"], ["내 포트폴리오 보여줘", "me"],
     ["이력서 진단 열어줘", "review"], ["이력서 진단해 줄 수 있어?", "review"],
-    ["이력서 관리 열어줘", "manage"], ["공고 직접 분석 열어줘", "job"], ["공고 찾기 열어줘", "jobs"],
+    ["이력서 관리 열어줘", "me"], ["공고 직접 분석 열어줘", "job"], ["공고 찾기 열어줘", "jobs"],
   ]) assert.equal(menuRequest(text), key, text);
   for (const text of ["이력서 진단은 어떻게 시작해?", "맞춤 공고 추천 기준 좀 설명해줘",
     "공고 직접 분석 어떻게 해?", "이력서 관리 팁 알려줘", "모의 지원함 보여줘", "이력서 진단하지 말아줘", "이력서 검토 방법 알려줘", "서울 백엔드 공고 찾아줘", "지원서\n이력서 검토해줘"])

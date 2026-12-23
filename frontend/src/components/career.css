@@ -11,14 +11,11 @@
 .importer legend { font-weight: 650; font-size: 14px; }
 .importer > div { display: flex; gap: 6px; align-items: center; }
 .importer > div input { min-width: 0; flex: 1; }
-.sheet .importer button, .sheet .resumeForm button { width: auto; margin: 0; }
+.sheet .importer button { width: auto; margin: 0; }
 .importer input[type=file] { max-width: 100%; font-size: 13px; }
 .importer small, .jobFilters small { color: #68687e; font-size: 13px; }
 .sheet textarea { height: 145px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; font-size: 15px; }
 .sheet textarea:focus { border-color: var(--accent); }
-.sheet .resumeForm { padding: 0; box-shadow: none; border: 0; max-height: none; overflow: visible; }
-.sheet .resumeFormHead { display: none; }
-.sheet .resumeFields { display: block; }
 .jobFilters .row { justify-content: space-between; margin-top: 10px; }
 @media (max-width: 540px) {
   .sheet:has(.importer) { padding: 16px; }

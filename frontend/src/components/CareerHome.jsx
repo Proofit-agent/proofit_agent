@@ -55,7 +55,7 @@ export function CareerHome({ posts, alerts, picks, open, select, inspect, disabl
   const suggestions = picks.filter(j => !posts.some(p => p.posting_id === j.posting_id));
   const steps = [
     ["공고 고르기", post ? `공고 ${posts.length}개를 저장했어요` : "관심 있는 채용 공고를 찾아 저장해요", () => open("jobs")],
-    ["내 경험 추가", "GitHub·링크·파일로 작업물을 넣어요", () => open("library")],
+    ["내 정보 등록", "이력서와 포트폴리오를 한 번만 넣어요", () => open("me")],
     ["결과 보기", post ? "맞는 점과 부족한 점을 확인해요" : "공고를 고르면 볼 수 있어요", showLatest, !post],
   ];
   return <div className="careerHome">

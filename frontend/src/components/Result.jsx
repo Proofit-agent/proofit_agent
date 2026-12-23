@@ -4,7 +4,7 @@ import { reviewable, statuses } from "../lib/api.mjs";
 
 import { Coverage } from "./Coverage";
 
-export function Result({ data, onAnswer, busy, online }) {
+export function Result({ data, onAnswer, busy, online, info }) {
   const { posting, response, approval } = data;
   const current = data.pack?.posting_version === posting?.version;
   const pack = current || reviewable(data) ? data.pack : null;
@@ -22,7 +22,7 @@ export function Result({ data, onAnswer, busy, online }) {
       </h2>
       <Coverage values={data.coverage} />
       <p>{response?.reason}</p>
-      <DeepInterview key={JSON.stringify([posting.posting_id, posting.version])} posting={posting} disabled={!online || busy} />
+      <DeepInterview key={JSON.stringify([posting.posting_id, posting.version])} posting={posting} disabled={!online || busy} info={info} />
       {response?.ask_user && <p className="ask">{response.ask_user}</p>}
       <details>
         <summary>

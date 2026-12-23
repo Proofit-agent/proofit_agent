@@ -11,7 +11,6 @@ import {
   CircleCheck,
   CircleHelp,
   FileText,
-  FolderOpen,
   GitBranch,
   Menu,
   MessageSquareText,
@@ -24,7 +23,9 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
+import { Diagnosis } from "../components/Diagnosis";
+import { diagnose } from "../lib/diagnosis.mjs";
+import { MyResume } from "../components/MyResume";
 import { CareerHome } from "../components/CareerHome";
 import { openSession } from "../lib/api.mjs";
 import { reviewNotice, worthTelling } from "../lib/home.mjs";
@@ -34,7 +35,6 @@ import { alertLookups } from "../lib/alert-lookup.mjs";
 import { compared, resumeNotes } from "../lib/qualifications.mjs";
 import { Result } from "../components/Result";
 import { DeepInterview } from "../components/DeepInterview";
-import { PortfolioReview } from "../components/PortfolioReview";
 import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
@@ -65,9 +65,8 @@ const sections = {
   discover: ["맞춤 공고", Compass],
   jobs: ["공고 찾기", Search],
   saved: ["저장한 공고", BookOpen],
-  library: ["포트폴리오 연동", FolderOpen],
-  manage: ["이력서 관리", FileText],
-  review: ["이력서 진단", FileText],
+  me: ["내 정보", UserRound],
+  review: ["진단하기", FileText],
   job: ["공고 직접 분석", BriefcaseBusiness],
   alerts: ["새 소식", Bell],
   guide: ["사용 가이드", CircleHelp],
@@ -75,11 +74,12 @@ const sections = {
 };
 const groups = [
   ["채용 공고", ["jobs", "discover", "saved", "job"]],
-  ["내 커리어", ["library", "manage"]],
   ["지원 준비", ["review", "roadmap"]],
 ];
 // 창을 열었을 때 무엇을 하는 곳인지 한 줄로 알려 준다
 const hints = {
+  me: "이력서와 포트폴리오를 한 번만 등록하면 공고 비교, 진단, 심층 면접에서 함께 사용해요.",
+  review: "내 정보의 이력서와 포트폴리오를 고른 공고와 맞춰 봐요.",
   jobs: "조건을 고르고 마음에 드는 공고를 누르면, 저장하고 내 경험과 비교해요.",
   saved: "공고를 누르면 비교 결과와 대화를 다시 볼 수 있어요.",
   alerts: "저장한 공고의 결과가 달라지면 여기에 모아 둬요.",
@@ -151,15 +151,16 @@ export default function Home() {
   const [authors, setAuthors] = useState(null);
   const [retry, setRetry] = useState(false);
   const [selected, change] = useState({});
-  const [resume, remember] = useState("");
+  const [resumeDraft, setResumeDraft] = useState(null); // 내 정보에서 고치는 중이고 아직 저장하지 않은 이력서
+  const [resumeChecks, setResumeChecks] = useState([]); // 저장한 이력서와 공고별 비교 결과
+  const savingResume = useRef(false);
+  const info = { open: () => open("me"), unsaved: !!resumeDraft };
   const [source, setSource] = useState("link"); // 등록 창에서 받을 것: link 또는 file
   const [filter, setFilter] = useState("");
   const [checking, setChecking] = useState(false);
   const [watching, setWatching] = useState(null); // 새 커밋을 자동 확인 중인 GitHub 계정
-  // false: 닫힘, true: 공고도 붙여넣는 진단, 공고 객체: 저장 공고 상세에서 연 진단(#113)
-  const [resumeOpen, setResumeOpen] = useState(false);
-  const resumeSaved = typeof resumeOpen === "object" ? resumeOpen : null;
-  const resumeAnchor = useRef(null);
+  const diagnosisAnchor = useRef(null);
+  const stay = useRef(false); // 대화 안의 결과만 바꿀 때는 화면을 옮기지 않는다
   const lastBrowsing = useRef(false);
   const input = useRef(null),
     bottom = useRef(null);
@@ -193,8 +194,8 @@ export default function Home() {
     setAlertId(null);
     setReviewed(null);
     setBrowsing(false);
-    remember("");
-    setResumeOpen(false);
+    setResumeDraft(null);
+    setResumeChecks([]);
     fromDiscovery.current = false;
     pendingPosting.current = null;
     runId.current++;
@@ -375,6 +376,7 @@ export default function Home() {
         rows = await api("/me/resume/checks");
       } catch { /* 다음 차례에 다시 묻는다 */ }
       if (!active) return;
+      if (rows) setResumeChecks(rows);
       const notes = resumeNotes(rows || [], seen);
       if (notes.length) setResumeNews(old => [...old, ...notes]);
       if (++tries < 24 && !(rows && compared(rows))) timer = setTimeout(poll, 5000);
@@ -388,9 +390,10 @@ export default function Home() {
   useEffect(() => {
     const moved = lastBrowsing.current !== browsing;
     lastBrowsing.current = browsing;
-    if (chat.at(-1)?.resume) resumeAnchor.current?.scrollIntoView({ block: "start" });
-    // 이력서 진단을 읽는 중에 소식이 뒤에 붙으면 화면을 옮기지 않는다
-    else if (!moved && chat.at(-1)?.news && chat.findLast(m => !m.news)?.resume) return;
+    if (stay.current) stay.current = false;
+    else if (chat.at(-1)?.diagnosis) diagnosisAnchor.current?.scrollIntoView({ block: "start" });
+    // 진단 결과를 읽는 중에 소식이 뒤에 붙으면 화면을 옮기지 않는다
+    else if (!moved && chat.at(-1)?.news && chat.findLast(m => !m.news)?.diagnosis) return;
     else bottom.current?.scrollIntoView({ block: "end" });
   }, [chat, checking, browsing]);
 
@@ -454,7 +457,7 @@ export default function Home() {
       setSource(id);
       setDrafts(old => ({...old, til: ""}));
     }
-    if (panel !== "library") fromDiscovery.current = false;
+    if (panel !== "me") fromDiscovery.current = false;
     setPrefill({});
     setMode(key);
     setPanel("entry");
@@ -470,7 +473,6 @@ export default function Home() {
     setReviewed(null); // 대화를 비우거나 바꾸면 "결과 보기"가 가리킬 결과가 없다
     setBrowsing(false);
     setChat([]);
-    setResumeOpen(false);
     setDrafts({});
     setSide(false);
     setPanel("");
@@ -491,13 +493,6 @@ export default function Home() {
     fromDiscovery.current = false;
     if (key === "roadmap") return showRoadmap("저장한 공고로 성장 로드맵 보여줘");
     if (key === "job") return choose("job");
-    if (key === "review") {
-      setSide(false);
-      setProblem("");
-      setResumeOpen(true);
-      setPanel("review");
-      return;
-    }
     change(key === "jobs" ? loadFilters() : {});
     setItems([]);
     setFilter("");
@@ -505,9 +500,9 @@ export default function Home() {
     setPanel(key);
     setSide(false);
     if (key === "alerts") task("알림 확인 중", syncAlerts);
-    if (key === "saved") task("공고 확인 중", async () => setPosts(await api(user + "/postings")));
+    if (["saved", "review"].includes(key)) task("공고 확인 중", async () => setPosts(await api(user + "/postings")));
     if (key === "jobs") task("공고를 불러오는 중", async () => setItems(await api(user + "/greenhouse")));
-    if (key === "library")
+    if (key === "me")
       task("작업물 확인 중", loadLibrary);
   }
   // keep: 로드맵과 만든 계획이 남도록 대화를 지우지 않고 공고를 덧붙인다
@@ -566,7 +561,7 @@ export default function Home() {
       if (reply) {
         setText("");
         append({ mine: value }, reply === "works"
-          ? interviewNote(null, "내 작업물로 면접을 연습해요. 준비되면 면접 시작을 눌러 주세요.")
+          ? interviewNote(null, "내 정보로 면접을 연습해요. 준비되면 면접 시작을 눌러 주세요.")
           : { note: "알겠어요. 면접 연습은 나중에 다시 요청해 주세요." });
         return;
       }
@@ -577,13 +572,13 @@ export default function Home() {
           append({ mine: value }, interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요."));
           return;
         }
-        task("면접에 쓸 작업물을 확인하고 있어요.", async () => {
+        task("면접에 쓸 자료를 확인하고 있어요.", async () => {
           const { available } = await api("/interview/works/options");
           setText("");
           append({ mine: value }, {
-            note: posts.length ? (available ? "저장한 공고나 내 작업물 중 어떤 자료로 면접을 연습할까요?" : "면접을 연습할 공고를 골라 주세요.") : available
-              ? "등록한 작업물로 면접을 연습할까요? ‘네’라고 답하거나 아래 버튼을 눌러 주세요."
-              : "면접에 쓸 공고를 찾거나 포트폴리오 연동에서 본인 작업물을 추가해 주세요.",
+            note: posts.length ? (available ? "저장한 공고나 내 정보 중 어떤 자료로 면접을 연습할까요?" : "면접을 연습할 공고를 골라 주세요.") : available
+              ? "내 정보에 등록한 자료로 면접을 연습할까요? ‘네’라고 답하거나 아래 버튼을 눌러 주세요."
+              : "면접에 쓸 공고를 찾거나 내 정보에서 이력서나 포트폴리오를 등록해 주세요.",
             choose: true, practice: available, offeredPractice: available && !posts.length,
             jump: posts.length ? null : "jobs",
           });
@@ -594,7 +589,7 @@ export default function Home() {
       if (jump) {
         setText("");
         append({ mine: value }, { note: jump === "review"
-          ? "진단할 이력서와 지원할 공고를 확인해 주세요."
+          ? "진단할 공고를 골라 주세요. 내 정보의 이력서와 포트폴리오를 함께 봐요."
           : "아래에서 " + sections[jump][0] + " 화면을 열 수 있어요.", jump });
         return;
       }
@@ -639,7 +634,7 @@ export default function Home() {
       });
       return;
     }
-    if (action.type === "add_til") return open("library");
+    if (action.type === "add_til") return open("me");
     const key = actionModes[action.type];
     const value = key === "github" ? action.url : action.source;
     if (!value) return;
@@ -730,13 +725,12 @@ export default function Home() {
     });
   }
   function close() {
-    if (!busy) {
+    if (!busy && !savingResume.current) {
       if (panel === "submit" && prefill.fromChat) {
         setDrafts((old) => ({ ...old, [mode]: prefill.draft || "" }));
         setAuthors(null);
       }
       setPrefill({});
-      setResumeOpen(false);
       setMode("chat");
       setPanel("");
       setProblem("");
@@ -754,17 +748,34 @@ export default function Home() {
   );
   const list = panel === "alerts" ? alerts : panel === "saved" ? posts : items;
   const visible = matching(list, filter, selected);
-  function reviewResume(fields, saved) {
+  // 버튼 하나로 내 정보의 이력서와 포트폴리오를 함께 진단한다
+  function unsavedResume() {
+    if (!resumeDraft) return false;
+    append({ note: "저장하지 않은 이력서가 있어요. 내 정보에서 저장하거나 수정을 취소한 뒤 다시 진단해 주세요.", jump: "me" });
+    setPanel("");
+    return true;
+  }
+  function startDiagnosis(posting) {
+    if (unsavedResume()) return;
     const current = runId.current;
-    task("이력서와 공고를 대조하고 있어요.", async () => {
-      const review = saved
-        ? await api(conversation(saved.posting_id) + "/resume-review", "POST", fields)
-        : await api("/tools/resume-review", "POST", fields);
+    task("내 정보를 읽고 공고와 맞춰 보고 있어요. 조금 걸려요.", async () => {
+      const result = await diagnose(api, posting);
       if (current !== runId.current) return;
-      const mine = saved ? `${saved.company} ${saved.position} 공고로 이력서 진단 요청` : "지원 공고에 맞춰 이력서 진단 요청";
-      append({ mine }, { resume: review });
-      setResumeOpen(false);
+      append({ mine: `${posting.company} · ${posting.position} 공고로 진단해 주세요.` }, result.resume || result.portfolio
+        ? { diagnosis: result }
+        : { note: "내 정보가 아직 비어 있어요. 이력서나 포트폴리오를 등록하면 진단할 수 있어요.", jump: "me" });
       setPanel("");
+    });
+  }
+  // 끝내지 못한 쪽만 다시 진단해 같은 결과 안에서 바꾼다
+  function retryDiagnosis(message, only) {
+    if (only === "resume" && unsavedResume()) return;
+    const current = runId.current;
+    task("다시 진단하고 있어요. 조금 걸려요.", async () => {
+      const result = await diagnose(api, message.diagnosis.posting, only);
+      if (current !== runId.current) return;
+      stay.current = true;
+      setChat(old => old.map(m => m === message ? { ...m, diagnosis: { ...m.diagnosis, ...result } } : m));
     });
   }
 
@@ -819,6 +830,7 @@ export default function Home() {
           <SquarePen />새 대화
           <Plus />
         </button>
+        <button className="homeNav" onClick={() => open("me")} disabled={!!busy || previewOnly}><UserRound/> 내 정보</button>
         <nav className="careerNav">{groups.map(([label, keys]) =>
           <details open key={label}>
             <summary>{label}<ChevronDown size={15} /></summary>
@@ -883,24 +895,21 @@ export default function Home() {
           {!!chat.length && (
             <div className="thread" hidden={dashboard} aria-live="polite">
               {chat.map((m, i) =>
-                m.resume ? (
-                  <ResumeReviewResult key={i} review={m.resume}
-                    anchor={i === chat.length - 1 ? resumeAnchor : undefined} />
+                m.diagnosis ? (
+                  <Diagnosis key={i} value={m.diagnosis} disabled={blocked} openInfo={() => open("me")}
+                    retry={(only) => retryDiagnosis(m, only)} anchor={i === chat.length - 1 ? diagnosisAnchor : undefined} />
                 ) : m.roadmap ? (
                   <Roadmap key="roadmap" checking={checking} posts={posts} disabled={!online || !!busy || previewOnly}
-                    onSource={(source) => selectPosting(source, true)} onAdd={() => open("library")} onJobs={() => open("jobs")} />
+                    onSource={(source) => selectPosting(source, true)} onAdd={() => open("me")} onJobs={() => open("jobs")} />
                 ) : m.data ? (
                   <Fragment key={i}>
-                    <Result data={m.data} online={!!online && !previewOnly} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)} />
+                    <Result data={m.data} online={!!online && !previewOnly} busy={!!busy} onAnswer={(yes) => answer(m.data, yes)}
+                      info={info} />
                     {m.data.posting && (
-                      <button className="resumeEntry" disabled={!online || !!busy}
-                        onClick={() => { setResumeOpen(m.data.posting); setPanel("review"); }}>
-                        <FileText aria-hidden="true" /> 이 공고로 이력서 진단
-                      </button>
-                    )}
-                    {m.data.posting && (
-                      <PortfolioReview key={m.data.posting.posting_id + ":" + m.data.posting.version}
-                        posting={m.data.posting} disabled={!online || previewOnly || !!busy} />
+                      <div className="diagnose">
+                        <button className="primary" disabled={blocked} onClick={() => startDiagnosis(m.data.posting)}>진단하기</button>
+                        <small>내 정보의 이력서와 포트폴리오를 이 공고와 맞춰 봐요.</small>
+                      </div>
                     )}
                   </Fragment>
                 ) : (
@@ -912,12 +921,12 @@ export default function Home() {
                       <button className="plain" disabled={blocked} onClick={() => openUpdate(m.alert, true)}>최신 결과 보기</button>
                     </div>}
                     {m.jump && <button className="plain" disabled={!!busy} onClick={() => open(m.jump)}>{sections[m.jump][0]} 열기</button>}
-                    {(m.interview || m.workInterview) && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview}
+                    {(m.interview || m.workInterview) && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview} info={info}
                       onOpen={(open) => setFinished(open ? null : m)} disabled={!online || previewOnly || !!busy} />}
                     {m.choose && <div className="interviewChoices">
-                      {m.practice ? <DeepInterview onOpen={(open) => setFinished(open ? null : m)} disabled={!online || previewOnly || !!busy} />
-                        : <button className="plain" disabled={!!busy} onClick={() => open("library")}>작업물 추가</button>}
-                      {posts.length > 0 && <InterviewPicker posts={posts} disabled={!online || !!busy} start={interviewOn} />}
+                      {m.practice ? <DeepInterview info={info} onOpen={(open) => setFinished(open ? null : m)} disabled={!online || previewOnly || !!busy} />
+                        : <button className="plain" disabled={!!busy} onClick={() => open("me")}>내 정보 열기</button>}
+                      {posts.length > 0 && <PostingPicker label="면접을 연습할 공고" action="면접 시작" posts={posts} disabled={!online || !!busy} start={interviewOn} />}
                     </div>}
                     {m.action && <ChatAction action={m.action} busy={!!busy} onRun={() => run(m.action)} />}
                   </Fragment>
@@ -999,7 +1008,7 @@ export default function Home() {
           <button disabled={!!busy} aria-current={dashboard ? "page" : undefined} onClick={goHome}><House/>홈</button>
           <button disabled={blocked} onClick={() => open("jobs")}><Compass/>공고</button>
           <button disabled={blocked} aria-current={!dashboard ? "page" : undefined} onClick={focusChat}><MessageSquareText/>AI 채팅</button>
-          <button disabled={blocked} onClick={() => open("library")}><FolderOpen/>커리어</button>
+          <button disabled={blocked} onClick={() => open("me")}><UserRound/>내 정보</button>
           <button disabled={blocked} onClick={() => open("alerts")}><Bell/>소식 {count || ""}</button>
         </nav>
       </main>
@@ -1045,18 +1054,6 @@ export default function Home() {
               )}
             </div>
           )}
-          {panel === "review" && resumeOpen && (
-            <ResumeReviewForm key={resumeSaved?.posting_id || "paste"} initial={resume} saved={resumeSaved} posts={posts}
-              busy={!!busy} onSubmit={reviewResume} onCancel={close} onSaved={() => setComparing(n => n + 1)} />
-          )}
-          {panel === "manage" && <>
-            <p>이 탭에서만 이력서를 유지하고 진단할 때 불러와요. 새로고침하면 지워져요.</p>
-            <Importer limit={20000} onRead={remember} />
-            <textarea aria-label="이력서 본문" value={resume} onChange={e => remember(e.target.value)} maxLength={20000}
-              placeholder="가져온 본문을 확인하거나 이력서를 붙여넣으세요." />
-            <div className="row"><button className="plain" onClick={() => remember("")}>비우기</button>
-              <button className="primary" disabled={!resume.trim()} onClick={() => open("review")}>이력서 진단</button></div>
-          </>}
           {panel === "entry" && <>
             {mode === "til" &&
               <Importer key={source} only={source} limit={limits[mode]} disabled={!!busy}
@@ -1139,15 +1136,15 @@ export default function Home() {
             </form>
           )}
           {panel === "discover" && (
-            <Discovery onResults={setPicks} busy={!!busy} save={selectPosting} portfolio={() => { open("library"); fromDiscovery.current = true; }} browse={() => open("jobs")} />
+            <Discovery onResults={setPicks} busy={!!busy} save={selectPosting} portfolio={() => { open("me"); fromDiscovery.current = true; }} browse={() => open("jobs")} />
           )}
           {panel === "guide" && (
             <>
               <p>Proofit은 채용 공고와 내 경험을 비교해서 지금 지원할 만한지, 무엇을 더 채우면 되는지 알려줘요.</p>
               <ol>
                 <li><strong>공고 고르기</strong><br />공고 찾기에서 조건을 고르고 마음에 드는 공고를 누르세요. 가지고 있는 공고는 공고 직접 분석에 붙여넣으면 돼요.</li>
-                <li><strong>내 경험 추가</strong><br />포트폴리오 연동에서 GitHub, 링크, 파일을 추가하세요. 추가할 때마다 근거가 부족했던 공고를 다시 비교해요.</li>
-                <li><strong>결과 보고 준비하기</strong><br />맞는 요건과 부족한 요건을 확인하고, 이력서 진단과 면접 연습으로 이어가세요.</li>
+                <li><strong>내 정보 등록</strong><br />내 정보에 이력서와 포트폴리오(GitHub, 링크, 파일)를 등록하세요. 작업물을 추가할 때마다 근거가 부족했던 공고를 다시 비교해요.</li>
+                <li><strong>결과 보고 준비하기</strong><br />맞는 요건과 부족한 요건을 확인하고, 진단하기와 심층 면접으로 이어가세요. 등록한 이력서와 포트폴리오를 그대로 사용해요.</li>
               </ol>
               <p>궁금한 점은 대화창에 물어보면 돼요. 제안 문장은 직접 승인해야 저장되고, 기업에는 보내지 않아요.</p>
               <p>개인정보와 비밀 키는 입력하지 마세요. 게스트 기록은 이 브라우저에서만 이어집니다.</p>
@@ -1165,7 +1162,6 @@ export default function Home() {
                   task("초기화하는 중", async () => {
                     await api("/session", "DELETE");
                     clear();
-                    setResumeOpen(false);
                     session.current = null;
                     await start();
                   })
@@ -1176,14 +1172,22 @@ export default function Home() {
             </>
           )}
           {hints[panel] && <p>{hints[panel]}</p>}
-          {panel === "library" && <Library choose={choose} items={items} busy={!!busy}
+          {panel === "review" && (posts.length ? <PostingPicker label="지원할 공고" action="진단하기" posts={posts} disabled={blocked}
+            start={id => startDiagnosis(posts.find(p => p.posting_id === id))} /> : !busy && <>
+            <p className="empty">아직 저장한 공고가 없어요. 먼저 공고를 골라 주세요.</p>
+            <button className="primary" onClick={() => open("jobs")}>공고 찾기</button>
+          </>)}
+          {panel === "me" && <MyResume draft={resumeDraft} setDraft={setResumeDraft} rows={resumeChecks} setRows={setResumeChecks}
+            saving={savingResume} disabled={!!busy}
+            onSaved={() => setComparing(n => n + 1)} />}
+          {panel === "me" && <Library choose={choose} items={items} busy={!!busy}
             login={watching} disconnect={disconnect} stopWatching={stopWatching} />}
           {panel === "jobs" && <JobFilters loading={!!busy && !items.length} jobs={items} query={filter} search={setFilter} selected={selected}
             change={(next) => { change(next); saveFilters(next); }} />}
           {panel === "saved" && posts.length > 0 && <JobFilters keys={["role", "company"]} jobs={posts} query={filter} search={setFilter}
             selected={selected} change={change} />}
           {panel === "jobs" && tip}
-          {["saved", "jobs", "library", "alerts"].includes(panel) && !busy &&
+          {["saved", "jobs", "me", "alerts"].includes(panel) && !busy &&
             (!problem || (panel === "jobs" && items.length > 0)) && (
             <>
               {!visible.length && (
@@ -1193,15 +1197,15 @@ export default function Home() {
                     : {
                         saved: "아직 저장한 공고가 없어요.",
                         jobs: "현재 수집된 공고가 없어요.",
-                        library: "위에서 첫 자료를 추가해 보세요.",
+                        me: "아직 등록한 포트폴리오가 없어요.",
                         alerts: "저장한 공고에 중요한 변화가 생기면 알려드릴게요.",
                       }[panel]}
                 </p>
               )}
               {visible.map((i) =>
-                panel === "library" && i.proof ? (
+                panel === "me" && i.proof ? (
                   <ExperienceCard key={i.evidence_id} work={i} busy={!!busy} disconnect={(work) => disconnect({ evidence_id: work.evidence_id })} />
-                ) : panel === "library" ? (
+                ) : panel === "me" ? (
                   <details key={i.evidence_id}>
                     <summary>
                       {i.title}
@@ -1246,11 +1250,11 @@ export default function Home() {
   );
 }
 
-function InterviewPicker({ posts, disabled, start }) {
+function PostingPicker({ label, action, posts, disabled, start }) {
   const [id, pick] = useState("");
   return <div className="interviewPicker">
-    <PostingSelect label="면접을 연습할 공고" posts={posts} value={id} change={pick} disabled={disabled} />
-    <button className="primary" disabled={disabled || !id} onClick={() => start(id)}>면접 시작</button>
+    <PostingSelect label={label} posts={posts} value={id} change={pick} disabled={disabled} />
+    <button className="primary" disabled={disabled || !id} onClick={() => start(id)}>{action}</button>
   </div>;
 }
 

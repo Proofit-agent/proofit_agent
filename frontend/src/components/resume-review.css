@@ -1,69 +1,19 @@
-.resumeEntry {
-  min-height: 38px;
-  margin-bottom: 8px;
-  padding: 6px 13px;
-  border: 1px solid #ded8f7;
-  border-radius: 100px;
-  background: #faf8ff;
-  color: #49349b;
-  font-size: 14px;
-  font-weight: 650;
-}
+.diagnose { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+.diagnose .primary { flex: none; }
+.diagnose small { color: #5d5d73; }
+.diagnosisPart { margin-top: 16px; padding-top: 14px; border-top: 1px solid #dfd9f4; }
+.diagnosisPart [role="alert"] { color: #ae2546; }
 
-.resumeFormHead, .resumeFormFoot, .resumeResult > header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-}
+.resumeResult > header svg { width: 18px; height: 18px; flex-shrink: 0; }
 
-.resumeFormHead strong, .resumeResult > header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.resumeFormHead svg, .resumeResult > header svg, .resumeEntry svg, .resumeFormFoot svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.resumeFields, .resumeEdit dl {
+.resumeEdit dl {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   margin: 10px 0;
 }
 
-.resumeFields label {
-  display: grid;
-  gap: 5px;
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.resumeFields textarea {
-  height: 110px;
-  padding: 10px;
-  resize: vertical;
-  border: 1px solid #d8d4e8;
-  border-radius: 9px;
-  background: #fcfbff;
-  font-size: 15px;
-  font-weight: normal;
-}
-
-.resumeFields textarea:focus-visible {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px #e1daf7;
-}
-
-.resumeFormFoot small, .resumeResult small {
-  color: #5d5d73;
-}
-
-.resumeFormFoot button { flex-shrink: 0; }
+.resumeResult small { color: #5d5d73; }
 .resumeResult {
   padding: clamp(14px, 3vw, 22px);
   border: 1px solid #dfd9f4;
@@ -72,8 +22,9 @@
   overflow-wrap: anywhere;
 }
 
-.resumeResult > header { justify-content: flex-start; position: static; height: auto; padding: 0; }
+.shell .resumeResult > header { display: flex; align-items: center; gap: 8px; height: auto; padding: 0; border: 0; }
 .resumeResult h2 { font-size: 20px; margin: 0; }
+.resumeResult .diagnosisPart > h2 { color: var(--accent); font-size: 17px; }
 .resumeResult h3 { font-size: 16px; margin: 14px 0 4px; }
 .resumeEdit dl > div { padding: 10px 12px; border-radius: 10px; background: #f6f5fb; }
 .resumeEdit dl > div:last-child { background: #eeeafb; }
@@ -100,14 +51,5 @@
 .resumeGap p { margin: 0; }
 
 @media (max-width: 560px) {
-  .resumeFormFoot { align-items: flex-start; flex-direction: column; }
-  .resumeFormFoot button { align-self: flex-end; }
-  .resumeFields, .resumeEdit dl { grid-template-columns: minmax(0, 1fr); }
-  .resumeFields textarea { height: 76px; }
-}
-
-.composer.resumeForm {
-  max-height: 76dvh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  .resumeEdit dl { grid-template-columns: minmax(0, 1fr); }
 }

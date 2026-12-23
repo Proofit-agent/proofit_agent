@@ -1,13 +1,5 @@
-"use client";
-
-import { Importer } from "./Career";
-import { useState } from "react";
-import { ArrowUp, FileText, X } from "lucide-react";
 import "./resume-review.css";
-import { SavedResume } from "./SavedResume";
-import { PostingSelect } from "./Dropdown";
 
-const limit = 20000;
 const kinds = { required: "필수", preferred: "우대", duty: "주요 업무", inferred: "해석" };
 const matches = { shown: "이력서에 있음", needs_detail: "구체화 필요", not_shown: "이력서에서 확인되지 않음" };
 const levels = { required: "필수", preferred: "우대", tech: "사용 기술" };
@@ -28,62 +20,9 @@ const criteria = {
   length: "분량",
 };
 
-// saved는 저장 공고 상세에서 연 진단의 공고다. 저장한 공고를 고르면 공고 원문은 서버가 저장된 것을 쓴다(#113)
-export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved, posts = [], onSaved }) {
-  const [posting, setPosting] = useState("");
-  const saves = saved && !posts.some(p => p.posting_id === saved.posting_id) ? [saved, ...posts] : posts;
-  const [picked, pick] = useState(saved?.posting_id || (posts.length ? "" : "paste"));
-  const target = saves.find(p => p.posting_id === picked);
-  const ready = target || (picked === "paste" && posting.trim());
-  const [resume, setResume] = useState(initial);
-  const [loading, setLoading] = useState(false);
+export function ResumeReviewResult({ review }) {
   return (
-    <form className="composer resumeForm" onSubmit={(event) => {
-      event.preventDefault();
-      if (!busy && !loading && resume.trim() && ready) onSubmit(target ? { resume } : { resume, posting }, target);
-    }}>
-      <div className="resumeFormHead">
-        <strong><FileText aria-hidden="true" /> 이력서 진단</strong>
-        <button type="button" className="icon" onClick={onCancel} disabled={busy} aria-label="이력서 진단 닫기">
-          <X />
-        </button>
-      </div>
-      <Importer limit={limit} onRead={setResume} disabled={busy} />
-      <div className="resumeFields">
-        <label>
-          이력서
-          <textarea autoFocus value={resume} onChange={(event) => setResume(event.target.value)}
-            maxLength={limit} disabled={busy || loading} required placeholder="경력과 성과가 적힌 원문을 붙여넣으세요." />
-        </label>
-        {!!saves.length && <PostingSelect label="지원할 채용 공고" posts={saves} value={picked} change={pick} disabled={busy}>
-          <option value="paste">다른 공고 직접 붙여넣기</option>
-        </PostingSelect>}
-        {picked === "paste" && (
-          <label>
-            {saves.length ? "공고 내용" : "지원할 채용 공고"}
-            <textarea value={posting} onChange={(event) => setPosting(event.target.value)}
-              maxLength={limit} disabled={busy} required placeholder="담당 업무와 자격 요건을 붙여넣으세요." />
-          </label>
-        )}
-      </div>
-      <SavedResume text={resume} setText={setResume} disabled={busy} loading={loading} setLoading={setLoading} onSaved={onSaved} />
-      <div className="resumeFormFoot">
-        <small>진단 요청만 하면 이력서 저장본은 바뀌지 않아요.</small>
-        <button className="primary" disabled={busy || loading || !resume.trim() || !ready}>
-          <ArrowUp aria-hidden="true" /> 진단 요청
-        </button>
-      </div>
-    </form>
-  );
-}
-
-export function ResumeReviewResult({ review, anchor }) {
-  return (
-    <article className="resumeResult" ref={anchor} aria-label="이력서 진단 결과">
-      <header>
-        <FileText aria-hidden="true" />
-        <h2>이력서 진단 결과</h2>
-      </header>
+    <>
       <section aria-label="수정 전과 수정 후">
         <h3>수정 전·후</h3>
         {review.edits.length ? review.edits.map((edit, index) => (
@@ -132,7 +71,7 @@ export function ResumeReviewResult({ review, anchor }) {
       </details>
       <details>
         <summary>최종 점검 · 7개 기준</summary>
-        <p>붙여넣은 텍스트를 기준으로 한 자체 점검이에요. 파일의 ATS 호환성은 별도로 확인해야 해요.</p>
+        <p>내 정보에 저장한 글자를 기준으로 한 자체 점검이에요. 파일의 ATS 호환성은 별도로 확인해야 해요.</p>
         <ul>{review.checklist.map((item) => (
           <li key={item.criterion}>
             <strong>{criteria[item.criterion]} · {item.score}/10</strong>
@@ -140,7 +79,7 @@ export function ResumeReviewResult({ review, anchor }) {
           </li>
         ))}</ul>
       </details>
-    </article>
+    </>
   );
 }
 
