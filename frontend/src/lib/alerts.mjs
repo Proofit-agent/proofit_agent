@@ -77,5 +77,7 @@ export function newsMessages(alerts) {
   ];
 }
 
-// 면접 연습이나 되묻는 질문 바로 뒤에 끼어들면 이어지는 답이 다른 뜻이 된다. 그동안은 미룬다
-export const interrupts = (last) => Boolean(last?.choose || last?.interview || last?.workInterview);
+// 면접 연습이나 되묻는 질문 바로 뒤에 끼어들면 이어지는 답이 다른 뜻이 된다. 그동안은 미룬다.
+// finished는 면접 창을 닫은 메시지다. 창을 닫았으면 더 미루지 않는다
+export const interrupts = (last, finished) =>
+  last !== finished && Boolean(last?.choose || last?.interview || last?.workInterview);

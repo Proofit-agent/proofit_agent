@@ -31,6 +31,7 @@ import { openSession } from "../lib/api.mjs";
 import { reviewNotice, worthTelling } from "../lib/home.mjs";
 import { Coverage } from "../components/Coverage";
 import { alertInfo, freshAlerts, interrupts, newsMessages } from "../lib/alerts.mjs";
+import { alertLookups } from "../lib/alert-lookup.mjs";
 import { compared, resumeNotes } from "../lib/qualifications.mjs";
 import { Result } from "../components/Result";
 import { DeepInterview } from "../components/DeepInterview";
@@ -162,6 +163,10 @@ export default function Home() {
     reading = useRef(0),
     session = useRef(null);
   const told = useRef(new Set()); // 이 화면에서 채팅으로 이미 알린 알림 ID
+  const [looked, setLooked] = useState(0); // 알림의 지금 대화 조회가 끝날 때마다 1씩 늘린다
+  const lookups = useRef(null);
+  lookups.current ??= alertLookups((id) => api(conversation(id)), () => setLooked((n) => n + 1));
+  const [finished, setFinished] = useState(null); // 면접 창을 닫은 메시지. 이 뒤로는 소식을 미루지 않는다
   const [news, setNews] = useState(0); // 홈을 보는 동안 대화에 남긴 새 소식 수
   const [comparing, setComparing] = useState(0); // 이력서를 저장할 때마다 1씩 늘려 서류 비교 결과를 기다린다
   const [resumeNews, setResumeNews] = useState([]); // 채팅에 아직 알리지 않은 서류 비교 변화
@@ -190,6 +195,8 @@ export default function Home() {
     runId.current++;
     reading.current++;
     told.current.clear();
+    lookups.current.clear();
+    setFinished(null);
     setNews(0);
     setComparing(0);
     setResumeNews([]);
@@ -331,34 +338,25 @@ export default function Home() {
   // 공고 정정과 작업물 재평가 소식, 이력서 비교 변화를 채팅에 먼저 남긴다. 홈을 보고 있으면 화면을 옮기지 않고 알려만 준다.
   // 읽음 처리는 하지 않는다. 사용자가 결과를 열 때 읽은 것으로 바뀐다
   useEffect(() => {
-    if (!online || busy || interrupts(chat.at(-1))) return;
-    const fresh = freshAlerts(alerts, told.current, checking);
-    if (!fresh.length && !resumeNews.length) return;
-    let active = true;
-    async function tell() {
-      // 알림은 당시 판단이라 지금 대화와 비교한다. 모델은 부르지 않는다. 확인하지 못한 공고는 다음 알림 조회 때 다시 본다
-      const missed = new Set();
-      const current = await Promise.all(fresh.map(a => api(conversation(a.posting_id)).catch(e => {
-        if (e.status !== 404) missed.add(a.posting_id);
-        return null;
-      })));
-      if (!active) return;
-      const worth = fresh.filter((a, i) => current[i] && worthTelling(a, current[i], chat));
-      // 같은 공고의 더 오래된 소식도 함께 알린 것으로 본다. 미룬 작업물 소식은 남겨 둔다
-      for (const a of alerts)
-        if (!missed.has(a.posting_id) && (!checking || a.cause !== "work")) told.current.add(a.id);
-      const messages = [...newsMessages(worth), ...resumeNews.map(note => ({ note, news: true }))];
-      if (!messages.length) return;
-      setResumeNews([]);
-      if (onHome.current) {
-        setBrowsing(true);
-        setNews(old => old + worth.length + resumeNews.length);
-      }
-      setChat(old => [...old, ...messages]);
+    if (!online || busy || interrupts(chat.at(-1), finished)) {
+      lookups.current.clear(); // 미루는 동안 판단이 바뀔 수 있어 알릴 때 다시 조회한다
+      return;
     }
-    void tell();
-    return () => { active = false; };
-  }, [alerts, resumeNews, checking, busy, online, chat]);
+    // 알림은 당시 판단이라 지금 대화와 비교한다. 모델은 부르지 않는다. 느린 공고를 기다리지 않고 확인이 끝난 공고부터 알린다
+    const taken = lookups.current.take(freshAlerts(alerts, told.current, checking));
+    // 같은 공고의 더 오래된 소식도 함께 알린 것으로 본다
+    for (const { alert } of taken)
+      for (const a of alerts) if (a.posting_id === alert.posting_id && a.id <= alert.id) told.current.add(a.id);
+    const worth = taken.filter(({ alert, current }) => current && worthTelling(alert, current, chat)).map(({ alert }) => alert);
+    const messages = [...newsMessages(worth), ...resumeNews.map(note => ({ note, news: true }))];
+    if (!messages.length) return;
+    if (resumeNews.length) setResumeNews([]);
+    if (onHome.current) {
+      setBrowsing(true);
+      setNews(old => old + worth.length + resumeNews.length);
+    }
+    setChat(old => [...old, ...messages]);
+  }, [alerts, resumeNews, checking, busy, online, chat, finished, looked]);
   // 이력서를 고치면 서버가 뒤에서 공고별 서류 비교를 다시 한다. 끝난 공고부터 알리며 최대 2분 묻는다
   useEffect(() => {
     if (!comparing) return;
@@ -920,9 +918,9 @@ export default function Home() {
                     </div>}
                     {m.jump && <button className="plain" disabled={!!busy} onClick={() => open(m.jump)}>{sections[m.jump][0]} 열기</button>}
                     {(m.interview || m.workInterview) && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview}
-                      disabled={!online || previewOnly || !!busy} />}
+                      onOpen={(open) => setFinished(open ? null : m)} disabled={!online || previewOnly || !!busy} />}
                     {m.choose && <div className="interviewChoices">
-                      {m.practice ? <DeepInterview disabled={!online || previewOnly || !!busy} />
+                      {m.practice ? <DeepInterview onOpen={(open) => setFinished(open ? null : m)} disabled={!online || previewOnly || !!busy} />
                         : <button className="plain" disabled={!!busy} onClick={() => open("library")}>작업물 추가</button>}
                       {posts.slice(0, 5).map((p) => (
                         <button key={p.posting_id} className="plain" disabled={!online || !!busy}

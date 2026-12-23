@@ -9,14 +9,19 @@ import "./interview.css";
 const QUESTIONS = 7;
 
 // start: 채팅에서 면접을 요청해 만든 버튼은 처음 그려질 때 바로 면접 창을 연다.
-export function DeepInterview({ posting, disabled, start = false }) {
+// onOpen: 사용자가 창을 열거나 닫으면 알린다. 채팅이 소식을 미룰지 정할 때 쓴다
+export function DeepInterview({ posting, disabled, start = false, onOpen }) {
   const [open, setOpen] = useState(start);
+  function toggle(value) {
+    setOpen(value);
+    onOpen?.(value);
+  }
   const searches = useRef(new Map());
   return <>
-    <button className="plain interviewEntry" disabled={disabled} onClick={() => setOpen(true)}>
+    <button className="plain interviewEntry" disabled={disabled} onClick={() => toggle(true)}>
       <MessagesSquare size={17} /> {posting ? "AI 심층 면접" : "내 작업물로 면접 연습"} <ArrowRight size={15} />
     </button>
-    {open && <Session posting={posting} searches={searches.current} disabled={disabled} close={() => setOpen(false)} />}
+    {open && <Session posting={posting} searches={searches.current} disabled={disabled} close={() => toggle(false)} />}
   </>;
 }
 

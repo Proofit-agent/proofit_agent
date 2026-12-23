@@ -87,4 +87,12 @@ test("면접 질문에 답할 차례에는 소식이 끼어들지 않는다", ()
   assert.equal(interrupts({ choose: true }), true);
   assert.equal(interrupts({ note: "안내" }), false);
   assert.equal(interrupts(undefined), false);
+  assert.equal(interrupts(undefined, null), false);
+});
+
+test("면접 창을 닫으면 미룬 소식을 알리고, 다음 면접 질문에는 다시 미룬다", () => {
+  const interview = { interview: { posting_id: "a" } }, works = { workInterview: true };
+  assert.equal(interrupts(interview, null), true);
+  assert.equal(interrupts(interview, interview), false);
+  assert.equal(interrupts(works, interview), true);
 });
