@@ -42,7 +42,7 @@ import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "..
 import { ChatAction } from "../components/ChatAction";
 import {
   MAX_CHARS, roadmapRequest, interviewRequest, interviewPosting, interviewReply, menuRequest,
-  outgoing, replaceWithPosting, withPosting, withSource,
+  chatBody, outgoing, replaceWithPosting, withPosting, withSource,
 } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
@@ -143,6 +143,7 @@ export default function Home() {
   const [alerts, setAlerts] = useState([]);
   const [items, setItems] = useState([]);
   const [chat, setChat] = useState([]);
+  const [room, setRoom] = useState(null); // 지금 대화방의 공고. 없으면 공고 없는 일반 대화(#178)
   const [authors, setAuthors] = useState(null);
   const [retry, setRetry] = useState(false);
   const [selected, change] = useState({});
@@ -201,6 +202,7 @@ export default function Home() {
     setComparing(0);
     setResumeNews([]);
     setChat([]);
+    setRoom(null);
     setAlerts([]);
     setPosts([]);
     setItems([]);
@@ -312,6 +314,8 @@ export default function Home() {
           ? [{ note: "지금 연결된 작업물로 공고를 다시 검토했어요." }, ...results.map((data) => ({ data }))]
           : state.failed ? [] : [{ note: reviewNotice(0) }];
         if (!messages.length) return;
+        // 결과가 하나면 이어지는 질문은 그 공고에 관한 것이다
+        if (results.length === 1) setRoom((old) => old || results[0].posting);
         // 홈을 보고 있으면 채팅으로 옮기지 않고 홈에서 알린다. 결과는 대화에 남겨 두고 사용자가 열게 한다
         if (onHome.current) {
           if (results.length) {
@@ -465,6 +469,7 @@ export default function Home() {
     setReviewed(null); // 대화를 비우거나 바꾸면 "결과 보기"가 가리킬 결과가 없다
     setBrowsing(false);
     setChat([]);
+    setRoom(null);
     setResumeOpen(false);
     setDrafts({});
     setSide(false);
@@ -522,6 +527,7 @@ export default function Home() {
     setNews(0);
     setBrowsing(false);
     setChat((old) => (keep ? withPosting(old, data) : replaceWithPosting(old, data, news > 0)));
+    setRoom(data.posting);
   }
   function selectPosting(item, keep, recommended = false) {
     task("공고를 확인하고 있어요.", async () => {
@@ -597,7 +603,7 @@ export default function Home() {
       const messages = outgoing(chat, value);
       task("답을 준비하고 있어요.", async () => {
         // 답을 받은 뒤에만 대화에 남기고 입력창을 비운다. 실패하면 입력이 그대로 남아 다시 보낼 수 있다
-        const result = await api("/chat", "POST", { messages });
+        const result = await api("/chat", "POST", chatBody(messages, room));
         setText("");
         append({ mine: value, say: messages.at(-1) });
         append({
@@ -670,8 +676,11 @@ export default function Home() {
         setReviewed(null);
         setNews(0);
         setBrowsing(false);
+        // 다른 공고의 대화방에서 분석했으면 새 공고의 대화방으로 옮긴다
+        const moved = room && room.posting_id !== data.posting.posting_id;
+        setRoom(data.posting);
         setChat((old) => [
-          ...old.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id),
+          ...old.filter((m) => !moved && m.data?.posting?.posting_id !== data.posting.posting_id),
           { mine: company + " · " + position + " 공고를 분석해 주세요." },
           { data },
         ]);
@@ -825,7 +834,8 @@ export default function Home() {
           <small>공고별 대화</small>
           {recent.length ? (
             recent.map((p) => (
-              <button key={p.posting_id} disabled={!!busy} onClick={() => selectPosting(p)}>
+              <button key={p.posting_id} disabled={!!busy} onClick={() => selectPosting(p)}
+                aria-current={!dashboard && room?.posting_id === p.posting_id ? "true" : undefined}>
                 <MessageSquareText />
                 <span>
                   {p.company} · {p.position}
@@ -860,7 +870,7 @@ export default function Home() {
             <Menu />
           </button>
           <div className="mainTitle">
-            <span>Proofit</span> {dashboard ? "홈" : "커리어 코치"}
+            <span>Proofit</span> {dashboard ? "홈" : room ? room.company + " · " + room.position : "커리어 코치"}
           </div>
           <button className="findJob" aria-label="공고 찾기 열기" disabled={blocked} onClick={() => open("jobs")}><Search/><span>공고 검색</span></button>
 
@@ -977,7 +987,7 @@ export default function Home() {
               <textarea
                 ref={input}
                 aria-label="대화"
-                placeholder={modes.chat[2]}
+                placeholder={room && !dashboard ? room.company + " 공고에 관해 물어보세요." : modes.chat[2]}
                 value={drafts.chat || ""}
                 maxLength={limits.chat}
                 disabled={!!busy}

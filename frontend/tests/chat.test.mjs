@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_MESSAGES, actionLabels, interviewRequest, outgoing, replaceWithPosting, withSource } from "../src/lib/chat.mjs";
+import { MAX_MESSAGES, actionLabels, chatBody, interviewRequest, outgoing, replaceWithPosting, withSource } from "../src/lib/chat.mjs";
 
 const said = (role, content) => ({ say: { role, content } });
 
@@ -11,6 +11,12 @@ test("대화 메시지만 보내고 분석 결과와 안내는 빼다", () => {
     { role: "assistant", content: "네" },
     { role: "user", content: "공고 보여 줘" },
   ]);
+});
+
+test("공고 대화방이면 본문 없이 공고 ID만 함께 보낸다", () => {
+  const messages = [{ role: "user", content: "우대 사항이 뭐야?" }];
+  assert.deepEqual(chatBody(messages, { posting_id: "p1", raw_text: "원문" }), { messages, posting_id: "p1" });
+  assert.deepEqual(chatBody(messages, null), { messages });
 });
 
 test("최근 메시지만 서버 한도 안에서 보낸다", () => {

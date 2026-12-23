@@ -47,6 +47,11 @@ export function outgoing(chat, text) {
   return messages.slice(start);
 }
 
+// 공고 대화방이면 공고 ID를 함께 보낸다(#178). 본문은 서버가 이 세션에 저장된 것을 읽는다.
+export function chatBody(messages, room) {
+  return room ? { messages, posting_id: room.posting_id } : { messages };
+}
+
 // 행동이 가리키는 원문은 보낸 메시지에서 그대로 꺼낸다. 모델이 다시 쓴 글은 쓰지 않는다.
 export function withSource(action, messages) {
   if (!action) return null;
