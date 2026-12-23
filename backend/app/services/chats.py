@@ -34,3 +34,11 @@ class Chats:
             rows = conn.execute("select role, content from posting_chats where session_id = %s and posting_id = %s "
                                 "order by id desc limit %s", (session, posting_id, MAX_SHOWN)).fetchall()
         return rows[::-1]
+
+    def delete(self, session, posting_id):
+        """그 공고에서 주고받은 말만 지운다. 공고와 판단은 남는다. 메모리 저장소는 session_guard 안에서 부른다."""
+        if not self.pool:
+            self.memory.pop((session, posting_id), None)
+            return
+        with self.pool.connection() as conn:
+            conn.execute("delete from posting_chats where session_id = %s and posting_id = %s", (session, posting_id))

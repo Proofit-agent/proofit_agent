@@ -66,3 +66,8 @@ def install(app: FastAPI, current, chats) -> None:
     @app.get("/api/conversations/guest/{posting_id}/messages")
     def history(session_id: Session, posting_id: str) -> list[chat.ChatMessage]:
         return chats.list(session_id, posting_id)
+
+    @app.delete("/api/conversations/guest/{posting_id}/messages", status_code=204)
+    def forget(session_id: Session, posting_id: str) -> None:
+        with nullcontext() if chats.pool else app.state.session_guard(session_id, "guest"):
+            chats.delete(session_id, posting_id)

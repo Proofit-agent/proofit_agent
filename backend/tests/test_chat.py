@@ -271,6 +271,27 @@ class PostingChatApiTest(unittest.TestCase):
         self.assertEqual(self.app.state.chats.list(self.sid, "survey"), [])
         self.assertEqual(len(self.history(other).json()), 2)
 
+    def test_one_room_can_be_deleted(self):
+        """고른 공고의 대화만 지운다. 공고와 판단, 다른 공고와 다른 세션의 대화는 남는다."""
+        path = "/api/conversations/guest/survey"
+        self.assertEqual(TestClient(self.app).delete(path + "/messages").status_code, 401)
+        other = TestClient(self.app)
+        other.post("/api/session")
+        for client in (self.client, other):
+            client.put(live.JOB, json=live.BODY)
+            self.ask(client)
+        self.client.put(live.LIST + "/second", json=live.BODY | {"position": "분석"})
+        self.ask(self.client, posting_id="second")
+        before = self.client.get(path).json()
+        for _ in range(2):  # 이미 지운 대화를 다시 지워도 된다
+            self.assertEqual(self.client.delete(path + "/messages").status_code, 204)
+        self.assertEqual(self.history(self.client).json(), [])
+        self.assertEqual(self.client.get(path).json(), before)
+        self.assertEqual(len(self.history(self.client, "second").json()), 2)
+        self.assertEqual(len(self.history(other).json()), 2)
+        self.ask(self.client, "다시 시작")
+        self.assertEqual(self.history(self.client).json()[0]["content"], "다시 시작")
+
     def test_general_chat_and_failed_answers_are_not_saved(self):
         self.client.put(live.JOB, json=live.BODY)
         self.ask(self.client, posting_id=None)

@@ -39,9 +39,11 @@ import ExperienceCard from "../components/ExperienceCard";
 import { uniqueWorks } from "../lib/experience.mjs";
 import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "../lib/github.mjs";
 import { ChatAction } from "../components/ChatAction";
+import { RoomMenu } from "../components/RoomMenu";
+import rooms from "../components/RoomMenu.module.css";
 import {
   MAX_CHARS, roadmapRequest, interviewRequest, interviewPosting, interviewReply, menuRequest,
-  chatBody, outgoing, replaceWithPosting, savedMessages, withPosting, withSource,
+  chatBody, outgoing, replaceWithPosting, savedMessages, withoutRoom, withPosting, withSource,
 } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
@@ -149,6 +151,7 @@ export default function Home() {
   const [items, setItems] = useState([]);
   const [chat, setChat] = useState([]);
   const [room, setRoom] = useState(null); // 지금 대화방의 공고. 없으면 공고 없는 일반 대화(#178)
+  const [forgot, setForgot] = useState(null); // 방금 대화를 지운 공고 ID
   const [authors, setAuthors] = useState(null);
   const [retry, setRetry] = useState(false);
   const [selected, change] = useState({});
@@ -405,6 +408,7 @@ export default function Home() {
     if (busy || previewOnly) return;
     setBusy(label);
     setProblem("");
+    setForgot(null);
     try {
       await fn();
     } catch (e) {
@@ -548,6 +552,15 @@ export default function Home() {
         setPosts(await api(user + "/postings"));
       }
       await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null, keep);
+    });
+  }
+  // 저장된 대화만 지운다. 공고와 판단은 남아 목록에서 다시 열 수 있다
+  function forgetRoom(posting) {
+    if (!window.confirm(`${posting.company} · ${posting.position} 공고에서 나눈 대화를 삭제할까요?\n공고와 분석 결과는 남아요. 삭제한 대화는 되돌릴 수 없어요.`)) return;
+    task("대화를 삭제하고 있어요.", async () => {
+      await api(conversation(posting.posting_id) + "/messages", "DELETE");
+      setChat((old) => withoutRoom(old, posting.posting_id));
+      setForgot(posting.posting_id);
     });
   }
   function interviewNote(posting, note) {
@@ -877,13 +890,16 @@ export default function Home() {
           <small>공고별 대화</small>
           {recent.length ? (
             recent.map((p) => (
-              <button key={p.posting_id} disabled={!!busy} onClick={() => selectPosting(p)}
-                aria-current={!dashboard && room?.posting_id === p.posting_id ? "true" : undefined}>
-                <MessageSquareText />
-                <span>
-                  {p.company} · {p.position}
-                </span>
-              </button>
+              <div className={rooms.row} key={p.posting_id}>
+                <button disabled={!!busy} onClick={() => selectPosting(p)}
+                  aria-current={!dashboard && room?.posting_id === p.posting_id ? "true" : undefined}>
+                  <MessageSquareText />
+                  <span>
+                    {p.company} · {p.position}
+                  </span>
+                </button>
+                <RoomMenu title={p.company + " · " + p.position} disabled={blocked} onDelete={() => forgetRoom(p)} />
+              </div>
             ))
           ) : (
             <p>
@@ -892,6 +908,7 @@ export default function Home() {
               대화가 저장돼요.
             </p>
           )}
+          <p role="status" hidden={!forgot}>{forgot && "대화를 삭제했어요. 공고는 그대로 있어요."}</p>
         </div>
         <nav className="bottom">
           {nav("guide")}

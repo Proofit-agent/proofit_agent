@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_MESSAGES, actionLabels, chatBody, interviewRequest, outgoing, savedMessages, replaceWithPosting, withPosting, withSource } from "../src/lib/chat.mjs";
+import { MAX_MESSAGES, actionLabels, chatBody, interviewRequest, outgoing, savedMessages, replaceWithPosting, withoutRoom, withPosting, withSource } from "../src/lib/chat.mjs";
 
 const said = (role, content) => ({ say: { role, content } });
 
@@ -40,6 +40,14 @@ test("화면을 남긴 채 공고를 바꾸면 그 공고의 저장된 대화를
   const moved = withPosting(chat, data, history);
   assert.deepEqual(moved.map((m) => m.roadmap ? "로드맵" : m.data ? "공고" : m.say.content), ["로드맵", "A 질문", "공고", "B 질문"]);
   assert.equal(withPosting(chat, data).length, 4); // 같은 대화방이면 대화를 그대로 둔다
+});
+
+test("대화를 지우면 그 공고에서 나눈 말만 빠지고 다시 보내지 않는다", () => {
+  const data = { posting: { posting_id: "a" } };
+  const chat = [{ ...said("user", "공고 없이 한 말") }, { data }, { ...said("user", "A 질문"), room: "a" }, { ...said("user", "B 질문"), room: "b" }];
+  const left = withoutRoom(chat, "a");
+  assert.deepEqual(left, [chat[0], chat[1], chat[3]]);
+  assert.deepEqual(outgoing(left, "끝", { posting_id: "a" }).map((m) => m.content), ["공고 없이 한 말", "끝"]);
 });
 
 test("저장된 대화를 읽지 못해도 공고는 보여 주고 알린다", () => {

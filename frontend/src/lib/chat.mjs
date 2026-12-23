@@ -34,6 +34,9 @@ export function savedMessages(history, room) {
   return history.map((say) => (say.role === "user" ? { mine: say.content, say, room } : { note: say.content, say, room }));
 }
 
+// 대화를 지운 공고에서 나눈 말만 화면에서 뺀다. 공고 카드와 다른 대화는 남긴다
+export const withoutRoom = (chat, id) => chat.filter((m) => m.room !== id);
+
 // 대화를 이 공고로 바꾼다. 아직 보지 않은 소식이 있으면 다른 공고의 소식은 남긴다
 export function replaceWithPosting(chat, data, unseen, history = []) {
   return [...chat.filter((m) => unseen && m.news && m.alert?.posting_id !== data.posting.posting_id), { data },
