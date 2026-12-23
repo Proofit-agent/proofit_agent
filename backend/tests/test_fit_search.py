@@ -43,9 +43,11 @@ def answer(*items):
     return call("_Answer", requirements=list(items))
 
 
-def review(*approved):
-    """인용 확인 단계의 답. approved 번호만 요건의 일을 보여 준다고 답한다."""
-    return call("_Review", verdicts=[{"index": i, "supports": True} for i in approved])
+def review(*approved, missing=()):
+    """인용 확인 단계의 답. approved 번호만 모든 작업의 직접 근거라고 답한다. missing은 작업이 빠진 요건 번호다."""
+    return call("_Review", scopes=[{"requirement": n, "missing": ["빠진 작업"] if n in missing else []} for n in range(20)],
+                verdicts=[{"index": n, "direct": list(range(9)) if n in approved else [], "supporting": [],
+                           "contradicted": [], "others": []} for n in range(40)])
 
 
 APPROVE_ALL = review(*range(20))
@@ -53,6 +55,7 @@ APPROVE_ALL = review(*range(20))
 
 def item(requirement_id, *quotes, status="confirmed", documented=()):
     return {"requirement_id": requirement_id, "status": status, "note": "이유",
+            "tasks": [requirement_id],
             "quotes": [{"evidence_id": e, "text": t} for e, t in quotes],
             "documented": [{"evidence_id": e, "text": t} for e, t in documented]}
 
@@ -164,15 +167,20 @@ class FitSearchTest(unittest.TestCase):
         self.assertEqual(other.match.status, MatchStatus.UNVERIFIED)
         self.assertEqual(other.quotes, [])
 
-    def test_dropped_source_without_replacement_lowers_confirmed_to_partial(self):
-        """#141 리뷰: confirmed로 고른 커밋 하나가 검토에서 통째로 빠지면 대체가 없어도 일부로 둔다(의도한 보수적 동작)."""
+    def test_dropped_source_lowers_confirmed_only_when_a_task_loses_its_evidence(self):
+        """#146: 커밋 하나가 검토에서 빠져도 필수 작업의 직접 근거가 남으면 확인됨이다. 작업 하나가 근거를 잃으면 일부다."""
         table = evidence("table", "feat: 표 행 복원\n헤더가 누락됨")
         quotes = (("chunk", "feat: 제목 기준 청킹"), ("table", "feat: 표 행 복원"))
-        found = self.run_model(answer(item("rag", *quotes)), items=(CHUNK, table), reviewed=review(0))[0]
-        self.assertEqual(found.quotes, [Quote("chunk", "feat: 제목 기준 청킹")])
-        self.assertEqual((found.match.status, found.match.evidence_ids), (MatchStatus.PARTIAL, ["chunk"]))
-        both = self.run_model(answer(item("rag", *quotes)), items=(CHUNK, table), reviewed=review(0, 1))[0]
-        self.assertEqual(both.match.status, MatchStatus.CONFIRMED)
+        one = item("rag", *quotes)
+        two = {**one, "tasks": ["청킹", "표 복원"]}
+        for claim, grades, status in ((one, ((0,), ()), MatchStatus.CONFIRMED), (two, ((0,), ()), MatchStatus.PARTIAL),
+                                      (two, ((0,), (1,)), MatchStatus.CONFIRMED)):
+            with self.subTest(tasks=claim["tasks"], grades=grades):
+                reviewed = call("_Review", scopes=[{"requirement": 0, "missing": []}], verdicts=[
+                    {"index": n, "direct": list(d), "supporting": [], "contradicted": [], "others": []} for n, d in enumerate(grades)])
+                found = self.run_model(answer(claim), items=(CHUNK, table), reviewed=reviewed)[0]
+                self.assertEqual(found.match.status, status)
+                self.assertEqual(found.match.evidence_ids, ["chunk", "table"] if grades[1] else ["chunk"])
 
     def test_no_fallback_from_fabricated_quote_or_til(self):
         note = evidence("til", "청킹 구현\n학습 중", kind="til")
@@ -190,6 +198,7 @@ class FitSearchTest(unittest.TestCase):
     def test_model_note_is_replaced_when_quotes_are_dropped(self):
         """#32 리뷰(P1): 인용을 버렸으면 모델이 쓴 성과 문구가 note에 남지 않는다. 다 확인되면 모델 note를 쓴다."""
         claim = {"requirement_id": "rag", "status": "confirmed", "note": "색인을 구현해 90% 개선했다",
+                 "tasks": ["청킹"],
                  "quotes": [{"evidence_id": "chunk", "text": "벡터 색인을 구현했다"}]}
         found = self.run_model(call("_Answer", requirements=[claim]))[0]
         self.assertEqual(found.match.status, MatchStatus.UNVERIFIED)
@@ -205,6 +214,7 @@ class FitSearchTest(unittest.TestCase):
     def test_note_number_must_be_in_kept_quotes(self):
         """#32 Codex 리뷰(P1): 인용이 모두 확인돼도 note의 수치가 인용 줄에 없으면 서버 문구로 바꾼다."""
         made_up = {"requirement_id": "rag", "status": "confirmed", "note": "제목 기준 청킹으로 검색 품질을 90% 높였다",
+                   "tasks": ["청킹"],
                    "quotes": [{"evidence_id": "chunk", "text": "feat: 제목 기준 청킹"}]}
         found = self.run_model(call("_Answer", requirements=[made_up]))[0]
         self.assertEqual((found.match.status, found.match.evidence_ids), (MatchStatus.CONFIRMED, ["chunk"]))
