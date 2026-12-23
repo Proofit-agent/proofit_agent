@@ -17,7 +17,7 @@ from backend.app.agents.base import AgentFailure
 from backend.app.agents.portfolio import write_review
 from backend.app.api.resume import NO_STORE, OWN_KINDS, SupportEvidence, SupportRequirement
 from backend.app.services.portfolio_order import work_order
-from backend.app.services.profiles import materials, portfolio_document
+from backend.app.services.profiles import joined_materials
 from contracts import EvidenceKind, MatchStatus, SuggestionKind
 
 log = logging.getLogger(__name__)
@@ -41,7 +41,8 @@ class WorkOut(BaseModel):
 
     title: str
     kind: Literal["github", "material"]
-    requirements: list[SupportRequirement]  # 이 작업물이 보여 주는 요건. 비어 있으면 뒤로 둔다
+    requirements: list[SupportRequirement]  # 이 작업물이 보여 주는 요건. 비어 있고 compared면 뒤로 둔다
+    compared: bool  # 거짓이면 판단한 뒤에 추가되거나 바뀐 근거가 있다. 요건이 비어 있어도 맞지 않는다는 뜻이 아니다
 
 
 class PortfolioReviewOut(BaseModel):
@@ -76,21 +77,25 @@ def review_for(state: dict, profile) -> PortfolioReviewOut:
             matches.append(match.model_copy(update={"evidence_ids": kept}))
     if not matches:
         raise HTTPException(409, NOT_READY, headers=NO_STORE)
-    document = portfolio_document(profile)
+    current = [e for e in profile.evidence if e.kind in OWN_KINDS and e.author_id in mine]
+    # 판단한 뒤에 추가되거나 내용이 바뀐 근거. 저장된 판정은 이 내용을 보지 않았다.
+    # 제목만 바꿔도 version이 달라지므로 본문으로 견준다
+    new = {e.evidence_id for e in current if e.evidence_id not in own or own[e.evidence_id].excerpt != e.excerpt}
+    document, written = joined_materials(profile)
     if document:
-        # 적합도 결과는 자료마다 적힌 곳을 남긴다. 제안은 자료를 이어 붙인 문서를 보므로 그 문서의 ID를 더한다
-        written = {e.evidence_id for e in materials(profile)}
+        # 적합도 결과는 자료마다 적힌 곳을 남긴다. 제안은 자료를 이어 붙인 문서를 보므로 그 문서의 ID를 더한다.
+        # 길이 제한으로 잘린 자료와 내용이 바뀐 자료는 그 설명이 지금 문서에 있다고 볼 수 없어 뺀다
+        written -= new
         matches = [m.model_copy(update={"documented_ids": [*m.documented_ids, document.evidence_id]})
                    if written.intersection(m.documented_ids) and document.evidence_id not in m.documented_ids else m
                    for m in matches]
     review = write_review(posting, matches, evidence, document, review_id=uuid.uuid4().hex)
     status = {m.requirement_id: m.status for m in matches}
     first = next((s.evidence_ids for s in review.suggestions if s.kind == SuggestionKind.LEAD), [])
-    works = work_order(posting, matches, [*evidence, *(e for e in profile.evidence if e.kind in OWN_KINDS
-                                                       and e.author_id in mine)], first)
+    works = work_order(posting, matches, [*evidence, *current], first, new)
     return PortfolioReviewOut(
         posting_id=posting.posting_id, posting_version=posting.version, has_document=document is not None,
-        order=[WorkOut(title=w.title, kind=w.kind, requirements=[
+        order=[WorkOut(title=w.title, kind=w.kind, compared=w.compared, requirements=[
             SupportRequirement(requirement_id=i, text=requirements[i].text, level=requirements[i].level, status=s)
             for i, s in w.requirements]) for w in works],
         suggestions=[SuggestionOut(

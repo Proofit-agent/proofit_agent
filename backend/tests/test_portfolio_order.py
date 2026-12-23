@@ -2,7 +2,7 @@
 import unittest
 
 from backend.app.services.portfolio_order import work_order
-from backend.app.services.profiles import MAX_DOCUMENT, MemoryProfiles, Profile, portfolio_document
+from backend.app.services.profiles import MAX_DOCUMENT, MemoryProfiles, Profile, joined_materials, portfolio_document
 from contracts import Evidence, Posting, RequirementMatch
 
 
@@ -52,6 +52,13 @@ class WorkOrderTest(unittest.TestCase):
     def test_unknown_evidence_is_ignored(self):
         self.assertEqual(self.titles([match("must", "confirmed", "mate/x@1", "me/a@1")], [work("me/a@1")]), ["me/a"])
 
+    def test_work_added_after_the_judgment_is_not_called_unmatched(self):
+        evidence = [work("me/a@1"), work("me/a@2"), work("me/none@1"), work("me/new@1"), work("til", "til")]
+        order = work_order(POSTING, [match("must", "confirmed", "me/a@1"), match("must2", "self_reported", "til")],
+                           evidence, new={"me/a@2", "me/new@1", "til"})
+        self.assertEqual({w.title: (len(w.requirements), w.compared) for w in order},
+                         {"me/a": (1, False), "me/none": (0, True), "me/new": (0, False), "til 제목": (0, False)})
+
 
 class PortfolioDocumentTest(unittest.TestCase):
     def document(self, *evidence):
@@ -79,6 +86,15 @@ class PortfolioDocumentTest(unittest.TestCase):
         self.assertLessEqual(len(found.excerpt), MAX_DOCUMENT)
         self.assertTrue(found.excerpt.endswith(("새 줄\n" * 4000).strip()))
         self.assertEqual(set(found.excerpt.splitlines()), {"예전 줄", "", "새 줄"})
+
+    def test_only_materials_kept_whole_are_reported(self):
+        def whole(*evidence):
+            return joined_materials(Profile(evidence=list(evidence), confirmed_author_ids=["me"]))[1]
+        old = work("til-1", "til", "첫 줄\n둘째 줄")
+        self.assertEqual(whole(old, work("til-2", "til", "새 글")), {"til-1", "til-2"})
+        self.assertEqual(whole(old, work("til-2", "til", "가" * MAX_DOCUMENT)), {"til-2"})
+        self.assertEqual(whole(old, work("til-2", "til", "가" * (MAX_DOCUMENT - 7))), {"til-2"})  # 첫 줄만 담긴다
+        self.assertEqual(whole(work("til-1", "til", "가" * (MAX_DOCUMENT + 1))), set())
 
 
 if __name__ == "__main__":

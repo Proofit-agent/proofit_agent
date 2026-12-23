@@ -25,9 +25,15 @@ export function basis(review) {
 
 const proof = { confirmed: "자료 확인", partial: "일부 확인", self_reported: "본인 진술" };
 
-// 추천 순서. 이 공고의 요건을 보여 주는 작업물만 번호를 매기고, 나머지는 뒤로 둘 것으로 모은다
+// 추천 순서. 이 공고의 요건을 보여 주는 작업물만 번호를 매기고, 나머지는 뒤로 둘 것으로 모은다.
+// 판단한 뒤에 추가해 아직 비교하지 않은 작업물은 뒤로 두라고 하지 않는다
 export function ordered(order = []) {
-  return { front: order.filter((w) => w.requirements.length), back: order.filter((w) => !w.requirements.length) };
+  const rest = order.filter((w) => !w.requirements.length);
+  return {
+    front: order.filter((w) => w.requirements.length),
+    back: rest.filter((w) => w.compared !== false),
+    waiting: rest.filter((w) => w.compared === false),
+  };
 }
 
 export const shows = (work) =>

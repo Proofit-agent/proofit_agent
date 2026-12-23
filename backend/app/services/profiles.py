@@ -35,15 +35,26 @@ def portfolio_document(profile: Profile) -> Evidence | None:
 
     MAX_DOCUMENT를 넘으면 최근에 등록한 자료부터 담는다. 근거가 아니라서 성과를 증명하는 데 쓰지 않는다.
     """
+    return joined_materials(profile)[0]
+
+
+def joined_materials(profile: Profile) -> tuple[Evidence | None, set[str]]:
+    """포트폴리오 문서와, 그 문서에 전문이 담긴 자료의 ID.
+
+    길이 제한으로 빠지거나 일부만 담긴 자료는 ID에 넣지 않는다. 어느 줄에 적힌 경험인지 저장하지 않아
+    남은 부분에 그 설명이 있는지 알 수 없다.
+    """
     items = materials(profile)
     if not items:
-        return None
+        return None, set()
     if len(items) == 1 and items[0].kind == EvidenceKind.PORTFOLIO:
-        return items[0]
-    texts, left = [], MAX_DOCUMENT
+        return items[0], {items[0].evidence_id}
+    texts, left, whole = [], MAX_DOCUMENT, set()
     for item in reversed(items):
         text = item.excerpt.strip()
-        if len(text) > left:
+        if len(text) <= left:
+            whole.add(item.evidence_id)
+        else:
             text = text[:left].rpartition("\n")[0].strip()  # 줄 중간에서 자르지 않는다
         if not text:
             break
@@ -52,9 +63,10 @@ def portfolio_document(profile: Profile) -> Evidence | None:
         if left <= 0:
             break
     body = "\n\n".join(reversed(texts)) or items[-1].excerpt.strip()[:MAX_DOCUMENT]
-    return Evidence(evidence_id="portfolio", version=hashlib.sha256(body.encode()).hexdigest()[:16],
+    # 예전 제출용 문서의 ID(portfolio)와 달라야 한다. 같으면 그 문서가 길이 제한으로 빠져도 여기 적힌 것으로 보인다
+    return Evidence(evidence_id="materials", version=hashlib.sha256(body.encode()).hexdigest()[:16],
                     kind=EvidenceKind.PORTFOLIO, author_id=None, title="등록한 링크와 파일", excerpt=body,
-                    location="등록한 링크와 파일")
+                    location="등록한 링크와 파일"), whole
 
 
 class Profiles(Protocol):

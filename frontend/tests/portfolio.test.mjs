@@ -30,5 +30,11 @@ test("맞는 요건이 있는 작업물만 받은 순서대로 앞에 두고 나
   const { front, back } = ordered([work("b", rag), work("a", rag), work("c")]);
   assert.deepEqual([front.map((w) => w.title), back.map((w) => w.title)], [["b", "a"], ["c"]]);
   assert.deepEqual(shows(front[0]), ["RAG 구축 (필수 · 자료 확인)"]);
-  assert.deepEqual(ordered(undefined), { front: [], back: [] });
+  assert.deepEqual(ordered(undefined), { front: [], back: [], waiting: [] });
+});
+
+test("아직 비교하지 않은 작업물은 뒤로 둘 것과 나눈다", () => {
+  const { back, waiting } = ordered([{ title: "맞지 않음", requirements: [], compared: true },
+    { title: "새 파일", requirements: [], compared: false }]);
+  assert.deepEqual([back.map((w) => w.title), waiting.map((w) => w.title)], [["맞지 않음"], ["새 파일"]]);
 });

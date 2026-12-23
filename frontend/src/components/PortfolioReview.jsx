@@ -63,20 +63,21 @@ export function PortfolioReview({ posting, disabled }) {
 }
 
 function Order({ order }) {
-  const { front, back } = ordered(order);
-  if (!front.length) return null;
+  const { front, back, waiting } = ordered(order);
+  if (!front.length && !waiting.length) return null;
   return (
     <section>
       <h3>추천 순서</h3>
-      <ol className="portfolioOrder">
+      {front.length > 0 && <ol className="portfolioOrder">
         {front.map((work, i) => (
           <li className="portfolioItem" key={i}>
             <strong>{work.title}</strong>
             {shows(work).map((text) => <small key={text}>{text}</small>)}
           </li>
         ))}
-      </ol>
-      {back.length > 0 && <p>이 공고와 맞는 요건을 찾지 못해 뒤로 두면 좋아요 · {back.map((w) => w.title).join(", ")}</p>}
+      </ol>}
+      {front.length > 0 && back.length > 0 && <p>이 공고와 맞는 요건을 찾지 못해 뒤로 두면 좋아요 · {back.map((w) => w.title).join(", ")}</p>}
+      {waiting.length > 0 && <p>아직 이 공고와 비교하지 않은 작업물이에요 · {waiting.map((w) => w.title).join(", ")}</p>}
     </section>
   );
 }
