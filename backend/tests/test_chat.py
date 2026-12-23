@@ -123,6 +123,32 @@ class ChatApiTest(unittest.TestCase):
         self.assertEqual(self.post([{"role": "user", "content": "안녕"}]).json(),
                          {"reply": "안녕하세요.", "action": None})
 
+    def test_automatic_updates_explain_scope_without_executing(self):
+        self.client.post("/api/session")
+        invoke = self.llm.with_structured_output.return_value.invoke
+        question = {"role": "user", "content": "새로운 공고가 들어오면 나에게 알려줘?"}
+        follow_up = [question, {"role": "assistant", "content": "요청할 때만 확인해요."},
+                     {"role": "user", "content": "그러면 내 깃허브 이력도 추적해서 변경되면 지원할 공고를 자동으로 찾아줘?"}]
+        for topic, messages, facts in (
+            ("posting_guide", [question], ("알림을 보내지는 않아요", "희망 조건", "포트폴리오", "맞춤 공고")),
+            ("github_guide", follow_up, ("공개 GitHub 프로필", "새 커밋", "보류 공고", "충족률")),
+        ):
+            with self.subTest(topic=topic):
+                invoke.reset_mock()
+                invoke.return_value = turn(action=topic, reply="푸시를 설정했어요.", query="개발", source_index=0)
+                response = self.post(messages)
+                self.assertEqual(response.status_code, 200)
+                data = response.json()
+                self.assertIsNone(data["action"])
+                self.assertNotIn("푸시", data["reply"])
+                invoke.assert_called_once()
+                prompt = invoke.call_args.args[0]
+                self.assertIn(topic, prompt[0][1])
+                self.assertIn(messages[-1]["content"], prompt[-1][1])
+                for fact in (*facts, "30분", "새 소식"):
+                    self.assertIn(fact, data["reply"])
+                    self.assertIn(fact, prompt[0][1])
+
     def test_off_topic_does_not_expose_internal_action(self):
         self.client.post("/api/session")
         invoke = self.llm.with_structured_output.return_value.invoke
