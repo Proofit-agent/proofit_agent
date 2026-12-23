@@ -315,7 +315,7 @@ export default function Home() {
           : state.failed ? [] : [{ note: reviewNotice(0) }];
         if (!messages.length) return;
         // 결과가 하나면 이어지는 질문은 그 공고에 관한 것이다
-        if (results.length === 1) setRoom((old) => old || results[0].posting);
+        if (results.length === 1 && !onHome.current) setRoom((old) => old || results[0].posting);
         // 홈을 보고 있으면 채팅으로 옮기지 않고 홈에서 알린다. 결과는 대화에 남겨 두고 사용자가 열게 한다
         if (onHome.current) {
           if (results.length) {
@@ -511,12 +511,21 @@ export default function Home() {
     if (key === "library")
       task("작업물 확인 중", loadLibrary);
   }
+  // 저장된 대화를 읽지 못해도(null) 공고와 판단은 보여 준다
+  async function savedChat(id) {
+    try {
+      return await api(conversation(id) + "/messages");
+    } catch (error) {
+      if (error.status === 401) throw error;
+      return null;
+    }
+  }
   // keep: 로드맵과 만든 계획이 남도록 대화를 지우지 않고 공고를 덧붙인다
   async function view(id, alertId, keep) {
-    // 대화를 바꿀 때는 이 공고의 저장된 대화도 이어서 보여 준다
+    // 다른 공고로 바꿀 때는 그 공고의 저장된 대화도 이어서 보여 준다
     const [data, history] = await Promise.all([
       api(conversation(id)),
-      keep ? [] : api(conversation(id) + "/messages"),
+      keep && room?.posting_id === id ? undefined : savedChat(id),
     ]);
     if (alertId) {
       await api(user + "/alerts/" + alertId + "/read", "PUT");
@@ -530,7 +539,7 @@ export default function Home() {
     setReviewed(null);
     setNews(0);
     setBrowsing(false);
-    setChat((old) => (keep ? withPosting(old, data) : replaceWithPosting(old, data, news > 0, history)));
+    setChat((old) => (keep ? withPosting(old, data, history) : replaceWithPosting(old, data, news > 0, history)));
     setRoom(data.posting);
   }
   function selectPosting(item, keep, recommended = false) {
@@ -604,15 +613,23 @@ export default function Home() {
           : "아래에서 " + sections[jump][0] + " 화면을 열 수 있어요.", jump });
         return;
       }
-      const messages = outgoing(chat, value);
+      // 홈 입력창은 공고를 가리키지 않는다. 공고 대화방을 떠나 공고 없는 새 대화로 시작한다
+      const leaving = dashboard && room;
+      const at = leaving ? null : room;
+      const messages = outgoing(leaving ? [] : chat, value, at);
       task("답을 준비하고 있어요.", async () => {
         // 답을 받은 뒤에만 대화에 남기고 입력창을 비운다. 실패하면 입력이 그대로 남아 다시 보낼 수 있다
-        const result = await api("/chat", "POST", chatBody(messages, room));
+        const result = await api("/chat", "POST", chatBody(messages, at));
         setText("");
-        append({ mine: value, say: messages.at(-1) });
+        if (leaving) {
+          setRoom(null);
+          setChat((old) => old.filter((m) => news > 0 && m.news)); // 아직 보지 않은 소식은 남긴다
+        }
+        append({ mine: value, say: messages.at(-1), room: at?.posting_id });
         append({
           note: result.reply,
           say: { role: "assistant", content: result.reply },
+          room: at?.posting_id,
           action: withSource(result.action, messages),
         });
       });
@@ -684,13 +701,13 @@ export default function Home() {
         const entered = room?.posting_id !== data.posting.posting_id;
         const moved = room && entered;
         // 같은 원문을 이미 분석했으면 그 공고의 저장된 대화를 이어서 보여 준다
-        const history = entered ? await api(conversation(data.posting.posting_id) + "/messages") : [];
+        const history = entered ? await savedChat(data.posting.posting_id) : [];
         setRoom(data.posting);
         setChat((old) => [
           ...old.filter((m) => !moved && m.data?.posting?.posting_id !== data.posting.posting_id),
           { mine: company + " · " + position + " 공고를 분석해 주세요." },
           { data },
-          ...savedMessages(history),
+          ...savedMessages(history, data.posting.posting_id),
         ]);
         setPosts((old) => [data.posting, ...old.filter((p) => p.posting_id !== data.posting.posting_id)]);
       } else {
@@ -792,6 +809,8 @@ export default function Home() {
     document.querySelector(".shell main")?.scrollTo(0, 0);
   }
   function focusChat() {
+    // 홈을 보는 동안 공고 하나를 다시 검토했으면 그 공고의 대화로 이어 간다
+    if (reviewed === 1) setRoom((old) => old || chat.findLast((m) => m.data?.posting)?.data.posting || null);
     setReviewed(null);
     setNews(0);
     setBrowsing(false);

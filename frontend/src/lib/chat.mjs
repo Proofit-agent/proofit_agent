@@ -20,19 +20,24 @@ export function roadmapRequest(text) {
 }
 
 // 로드맵에서 연 공고는 대화에 덧붙인다. 같은 공고의 이전 카드는 최신 것으로 바꾼다.
-export function withPosting(chat, data) {
-  return [...chat.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id), { data }];
+// history를 주면 그 공고의 대화도 저장된 것으로 바꾼다. null은 대화를 읽지 못했다는 뜻이라 화면의 대화를 남긴다.
+export function withPosting(chat, data, history) {
+  const id = data.posting.posting_id;
+  return [...chat.filter((m) => m.data?.posting?.posting_id !== id && !(history && m.room === id)), { data },
+    ...(history === undefined ? [] : savedMessages(history, id))];
 }
 
 // 저장된 대화(#178)를 화면 메시지로 바꾼다. 행동 버튼은 저장하지 않아 다시 보이지 않는다
-export function savedMessages(history) {
-  return history.map((say) => (say.role === "user" ? { mine: say.content, say } : { note: say.content, say }));
+// room은 그 말이 오간 공고 ID다. 대화를 읽지 못했으면(null) 공고는 그대로 보여 주고 알리기만 한다
+export function savedMessages(history, room) {
+  if (!history) return [{ note: "이전 대화를 불러오지 못했어요. 잠시 후 공고를 다시 열어 주세요." }];
+  return history.map((say) => (say.role === "user" ? { mine: say.content, say, room } : { note: say.content, say, room }));
 }
 
 // 대화를 이 공고로 바꾼다. 아직 보지 않은 소식이 있으면 다른 공고의 소식은 남긴다
 export function replaceWithPosting(chat, data, unseen, history = []) {
   return [...chat.filter((m) => unseen && m.news && m.alert?.posting_id !== data.posting.posting_id), { data },
-    ...savedMessages(history)];
+    ...savedMessages(history, data.posting.posting_id)];
 }
 
 export const actionLabels = {
@@ -45,8 +50,9 @@ export const actionLabels = {
 };
 
 // 대화 메시지(say가 있는 항목)만 골라 서버 한도 안으로 자른다. 마지막은 이번 사용자 메시지다.
-export function outgoing(chat, text) {
-  const messages = [...chat.filter((m) => m.say).map((m) => m.say), { role: "user", content: text }];
+// 다른 공고의 대화방에서 나눈 말은 화면에 남아 있어도 보내지 않는다. 공고 없이 나눈 말은 이어서 보낸다.
+export function outgoing(chat, text, room) {
+  const messages = [...chat.filter((m) => m.say && (!m.room || m.room === room?.posting_id)).map((m) => m.say), { role: "user", content: text }];
   let start = Math.max(0, messages.length - MAX_MESSAGES);
   const size = (from) => messages.slice(from).reduce((n, m) => n + m.content.length, 0);
   while (start < messages.length - 1 && size(start) > MAX_TOTAL) start++;

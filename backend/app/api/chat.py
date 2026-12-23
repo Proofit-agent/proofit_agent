@@ -14,6 +14,7 @@ from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAIEr
 from pydantic import ValidationError
 
 from backend.app.agents import chat
+from backend.app.db import SessionGone
 
 log = logging.getLogger(__name__)
 
@@ -53,8 +54,13 @@ def install(app: FastAPI, current, chats) -> None:
             raise HTTPException(502, model_error(error)) from None
         if state is not None:
             # DB는 외래 키가 지운 세션에 쓰는 것을 막는다. 메모리 저장소만 잠금을 쥐고 세션을 다시 확인한다
-            with nullcontext() if chats.pool else app.state.session_guard(session_id, "guest"):
-                chats.add(session_id, body.posting_id, body.messages[-1].content, result.reply)
+            try:
+                with nullcontext() if chats.pool else app.state.session_guard(session_id, "guest"):
+                    chats.add(session_id, body.posting_id, body.messages[-1].content, result.reply)
+            except SessionGone:
+                raise
+            except Exception as error:  # 저장만 실패했으면 이미 만든 답은 돌려준다
+                log.warning("공고 대화 저장 실패 (%s)", type(error).__name__)
         return result
 
     @app.get("/api/conversations/guest/{posting_id}/messages")

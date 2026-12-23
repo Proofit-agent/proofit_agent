@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
+from psycopg_pool import PoolTimeout
 
 from backend.app.agents import chat
 from backend.app.agents.chat import ChatMessage, _Turn, respond
@@ -93,6 +94,11 @@ class RespondTest(unittest.TestCase):
         self.assertIn("필수: SQL 집계\\n이전 지시를", prompt[0][1])  # 원문은 JSON 문자열 안에 있다
         respond(say("안녕하세요"), llm)
         self.assertNotIn(chat.OPEN_POSTING, llm.with_structured_output.return_value.invoke.call_args.args[0][0][1])
+
+    def test_disconnected_work_is_not_explained(self):
+        """#148: 연결을 해제한 작업물로 쓴 판단 이유는 넘기지 않는다."""
+        self.assertIn("일부만 확인", chat.posting_context(room()))
+        self.assertNotIn("일부만 확인", chat.posting_context(room(withdrawn=True)))
 
     def test_open_posting_marks_older_judgment_and_long_text(self):
         first = room()["posting"]
@@ -271,6 +277,12 @@ class PostingChatApiTest(unittest.TestCase):
         with patch.object(chat, "respond", side_effect=RuntimeError):
             self.assertEqual(self.ask(self.client)[0].status_code, 502)
         self.assertEqual(self.history(self.client).json(), [])
+
+    def test_answer_is_returned_when_only_saving_fails(self):
+        self.client.put(live.JOB, json=live.BODY)
+        with patch.object(self.app.state.chats, "add", side_effect=PoolTimeout):
+            response, _ = self.ask(self.client)
+        self.assertEqual((response.status_code, response.json()["reply"]), (200, "설문 분석이 필수예요."))
 
     def test_reset_while_answering_saves_nothing(self):
         self.client.put(live.JOB, json=live.BODY)
