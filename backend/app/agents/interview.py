@@ -193,7 +193,7 @@ def conduct(state, profile, body, llm=None):
     topic, follow = ("종합 피드백", False) if done else PLAN[step]
     choices = ["last"] if follow else list(sources)
     if "job" not in sources:
-        works = [key for key in sources if key.startswith("work") or key == "portfolio"]
+        works = [key for key in sources if key.startswith("work") or key in ("portfolio", "resume")]
         if not works:
             raise InterviewError
         if step < len(WORK_TOPICS):
@@ -209,7 +209,8 @@ def conduct(state, profile, body, llm=None):
         personal = [k for k in sources if k not in {"job", "company"}] or ["job"]
         choices = [k for k in personal if _TROUBLE_WORDS.search(sources[k][1])] or personal
     if step == 5:
-        choices = [k for k in ("portfolio", "resume") if k in sources] or choices
+        # 저장한 이력서가 있으면 이 질문은 이력서에서 낸다. 둘 다 후보로 주면 이력서를 한 번도 묻지 않을 수 있다
+        choices = [k for k in ("resume", "portfolio") if k in sources][:1] or choices
     data = {"topic": topic, "follow_up": follow, "allowed_sources": choices, "sources": sources,
             "history": [item.model_dump() for item in body.history]}
     messages = [("system", SYSTEM + (REPORT if done else ASK)), ("human", json.dumps(data, ensure_ascii=False))]

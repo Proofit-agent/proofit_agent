@@ -1,6 +1,6 @@
 """저장한 공고 상세에서 작업물 전체를 이 공고에 맞춘 포트폴리오 제안을 보여 준다(#142).
 
-작업물 순서는 모델 없이 정한다(services/portfolio_order).
+작업물 순서는 모델 없이 정한다(services/portfolio_order). 제안 문구를 만들지 못해도 순서는 보여 준다.
 이미 저장된 적합도 결과(matches)를 읽기만 한다. 다시 판단하지 않고, 대화 상태·승인·모의 지원함도 바꾸지 않는다.
 제안은 저장하지 않아서 수락·거절을 기록하지 않는다.
 """
@@ -51,6 +51,7 @@ class PortfolioReviewOut(BaseModel):
     has_document: bool  # 등록한 링크나 파일과도 비교했는지
     order: list[WorkOut]  # 이 공고에 추천하는 작업물 순서
     suggestions: list[SuggestionOut]
+    suggestions_failed: bool = False  # 제안 문구를 만들지 못해 순서만 담았다. 제안할 것이 없다는 뜻이 아니다
 
 
 def review_for(state: dict, profile) -> PortfolioReviewOut:
@@ -89,12 +90,21 @@ def review_for(state: dict, profile) -> PortfolioReviewOut:
         matches = [m.model_copy(update={"documented_ids": [*m.documented_ids, document.evidence_id]})
                    if written.intersection(m.documented_ids) and document.evidence_id not in m.documented_ids else m
                    for m in matches]
-    review = write_review(posting, matches, evidence, document, review_id=uuid.uuid4().hex)
+    failure = None
+    try:
+        suggestions = write_review(posting, matches, evidence, document, review_id=uuid.uuid4().hex).suggestions
+    except (AgentFailure, OpenAIError) as error:
+        failure, suggestions = error, []
     status = {m.requirement_id: m.status for m in matches}
-    first = next((s.evidence_ids for s in review.suggestions if s.kind == SuggestionKind.LEAD), [])
+    first = next((s.evidence_ids for s in suggestions if s.kind == SuggestionKind.LEAD), [])
     works = work_order(posting, matches, [*evidence, *current], first, new)
+    if failure:
+        if all(w.compared and not w.requirements for w in works):
+            raise failure  # 보여 줄 순서도, 비교를 기다리는 작업물도 없다
+        log.warning("포트폴리오 제안 문구 실패, 순서만 보냄 (%s)", type(failure).__name__)
     return PortfolioReviewOut(
         posting_id=posting.posting_id, posting_version=posting.version, has_document=document is not None,
+        suggestions_failed=failure is not None,
         order=[WorkOut(title=w.title, kind=w.kind, compared=w.compared, requirements=[
             SupportRequirement(requirement_id=i, text=requirements[i].text, level=requirements[i].level, status=s)
             for i, s in w.requirements]) for w in works],
@@ -103,7 +113,7 @@ def review_for(state: dict, profile) -> PortfolioReviewOut:
             requirements=[SupportRequirement(requirement_id=i, text=requirements[i].text, level=requirements[i].level,
                                              status=status[i]) for i in s.requirement_ids],
             evidence=[SupportEvidence(**own[i].model_dump(include=set(SupportEvidence.model_fields)))
-                      for i in s.evidence_ids]) for s in review.suggestions])
+                      for i in s.evidence_ids]) for s in suggestions])
 
 
 def install(app: FastAPI) -> None:
