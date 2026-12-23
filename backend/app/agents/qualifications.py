@@ -8,6 +8,7 @@ from langsmith import tracing_context
 from pydantic import BaseModel
 
 from backend.app.agents.posting_extract import default_llm
+from backend.app.services.profiles import portfolio_document
 from contracts import EvidenceKind, MatchStatus, RequirementLevel
 from contracts.qualifications import Assessment, Finding
 
@@ -123,7 +124,7 @@ def document_result(req, claim, lines):
 
 
 def assess(posting, profile, matches, resume, claims):
-    portfolio = next((e.excerpt for e in reversed(profile.evidence) if e.kind == EvidenceKind.PORTFOLIO), "")
+    portfolio = document.excerpt if (document := portfolio_document(profile)) else ""
     lines = {key: [line.strip() for line in text.splitlines()]
              for key, text in {"resume": resume, "portfolio": portfolio}.items()}
     mine = {e.evidence_id: e for e in profile.evidence if e.kind == EvidenceKind.COMMIT

@@ -8,3 +8,6 @@
 .portfolioItem details { margin-top: 8px; padding-top: 8px; font-size: 14px; }
 .portfolioItem details a { margin-left: 8px; color: var(--accent); text-decoration: underline; }
 .portfolioItem blockquote { max-height: 180px; overflow-y: auto; }
+.portfolioOrder { margin: 0; padding-left: 24px; }
+.portfolioOrder li::marker { font-weight: 700; }
+.portfolioOrder strong { overflow-wrap: anywhere; }
