@@ -232,6 +232,10 @@ def _claim(pool, session, uid):
         """, (session, uid)).fetchone()
 
 
+def _profile_hash(row):
+    return hashlib.sha256(json.dumps(row["profile"], sort_keys=True).encode()).hexdigest()
+
+
 def _fingerprint(profile_hash, source, job):
     inputs = [profile_hash, job.version, source.location, source.seniority, source.employment,
               source.url, str(source.updated_at)]
@@ -250,12 +254,14 @@ def _pending(pool, session, uid, catalog, row, seen, filters, *, cached=False):
         saved.update(r["posting_id"] for r in conn.execute(
             "select posting_id from greenhouse_watches where session_id=%s and user_id=%s", (session, uid)))
     # hash_evidence는 포트폴리오를 제외한다. 여기서는 작성자 확인과 준비 기록까지 포함한다.
-    profile_hash = hashlib.sha256(json.dumps(row["profile"], sort_keys=True).encode()).hexdigest()
+    profile_hash = _profile_hash(row)
     pending, history = [], {}
     now = datetime.now(timezone.utc)
     for source, job in catalog:
         key = job.posting_id
         if key in saved or (key, job.version) in seen or not _eligible(source, job, filters, now):
+            continue
+        if row["recommendation_history"].get("_feedback", {}).get(key) == "dismissed":
             continue
         fingerprint = _fingerprint(profile_hash, source, job)
         previous = row["recommendation_history"].get(key, {})
@@ -275,7 +281,20 @@ def _pending(pool, session, uid, catalog, row, seen, filters, *, cached=False):
     return pending, history
 
 
-def _finish(pool, session, uid, row, pending, history, candidates):
+def _available(conn, session, uid, key, version, url, updated):
+    return conn.execute("""
+        select posting_json from greenhouse_postings where posting_id=%s and (posting_json->>'version')::int=%s
+          and source_url=%s and source_updated_at is not distinct from %s
+          and coalesce((posting_json->>'deadline')::timestamptz,'infinity')>now()
+          and not exists (select 1 from checkpoints where thread_id=%s)
+          and not exists (select 1 from greenhouse_watches where session_id=%s and user_id=%s
+                          and posting_id=%s)
+        for share
+    """, (key, version, url, updated, db.thread_id(session, uid, key),
+          session, uid, key)).fetchone()
+
+
+def _finish(pool, session, uid, row, pending, history, candidates, *, automatic=False):
     """같은 입력에 대한 처리 완료를 원자적으로 기록한다. 변경된 결과는 반환하지 않는다."""
     by_id = {c.posting.posting_id: c for c in candidates}
     with pool.connection() as conn, conn.transaction():
@@ -288,16 +307,7 @@ def _finish(pool, session, uid, row, pending, history, candidates):
             return []
         for source, job in pending:
             key = job.posting_id
-            current = conn.execute("""
-                select 1 from greenhouse_postings where posting_id=%s and (posting_json->>'version')::int=%s
-                  and source_url=%s and source_updated_at is not distinct from %s
-                  and coalesce((posting_json->>'deadline')::timestamptz,'infinity')>now()
-                  and not exists (select 1 from checkpoints where thread_id=%s)
-                  and not exists (select 1 from greenhouse_watches where session_id=%s and user_id=%s
-                                  and posting_id=%s)
-                for share
-            """, (key, job.version, source.url, source.updated_at, db.thread_id(session, uid, key),
-                  session, uid, key)).fetchone()
+            current = _available(conn, session, uid, key, job.version, source.url, source.updated_at)
             if not current:
                 del history[key]
             elif key in by_id:
@@ -308,6 +318,9 @@ def _finish(pool, session, uid, row, pending, history, candidates):
                                     line_hash=hashlib.sha256(c.portfolio_line.encode()).hexdigest(),
                                     decision=c.fit["decision"].value, interest_id=c.requirement_id,
                                     interest_status=c.interest_status.value, action_ids=c.action_requirement_ids)
+                if automatic and c.fit["decision"] == Decision.ACTION:
+                    history[key]["notice"] = dict(profile=_profile_hash(row), url=source.url,
+                                                  updated=source.updated_at.isoformat() if source.updated_at else None)
         conn.execute("""
             update profiles set recommendation_history=recommendation_history || %s
             where session_id=%s and user_id=%s
@@ -384,7 +397,8 @@ def recommend_all(pool: ConnectionPool, sources: Iterable[GreenhousePosting], *,
                     old = row["recommendation_history"].get(key, {})
                     count = old.get("invalid_cycles", 0) if old.get("fingerprint") == history[key]["fingerprint"] else 0
                     history[key]["invalid_cycles"] = count + 1
-            ready = _finish(pool, session, uid, row, pending, history, candidates)
+            ready = _finish(pool, session, uid, row, pending, history, candidates,
+                            automatic=onboarded and target is None)
             stats.evaluated_users += 1
         except Exception as error:
             stats.failed_users += 1
@@ -437,3 +451,63 @@ def current_results(pool, session, uid, sources):
     items.sort(key=lambda i: history[i["posting_id"]]["rank"])
     items.sort(key=lambda i: i["checked_at"], reverse=True)
     return items[:3], bool(row["busy"])
+
+
+def recommendation_news(pool, session):
+    """최신 자동 추천 중 사용자가 아직 확인하지 않은 공고만 보여 준다."""
+    with pool.connection() as conn:
+        row = conn.execute("""
+            select profile, recommendation_history from profiles join sessions using(session_id)
+            where session_id=%s and user_id='guest' and expires_at>now()
+              and profile->>'preferences' is not null
+        """, (session,)).fetchone()
+        if not row:
+            return []
+        history = row["recommendation_history"]
+        feedback = history.get("_feedback", {})
+        digest = _profile_hash(row)
+        unread = [(k, h) for k, h in history.items()
+                  if k != "_feedback" and h.get("decision") == Decision.ACTION.value
+                  and h.get("notice", {}).get("profile") == digest
+                  and feedback.get(k) not in ("dismissed", h["version"])]
+        unread.sort(key=lambda pair: pair[1]["rank"])
+        unread.sort(key=lambda pair: pair[1]["checked_at"], reverse=True)
+        items = []
+        for key, h in unread:
+            notice = h["notice"]
+            updated = datetime.fromisoformat(notice["updated"]) if notice["updated"] else None
+            current = _available(conn, session, "guest", key, h["version"], notice["url"], updated)
+            if not current:
+                continue
+            job = Posting.model_validate(current["posting_json"])
+            reasons = [r.text for r in job.requirements
+                       if r.requirement_id in h["action_ids"] and r.text in job.raw_text]
+            items.append(dict(posting_id=key, fingerprint=h["fingerprint"], company=job.company,
+                              position=job.position, source_url=notice["url"], requirements=reasons,
+                              deadline=job.deadline, version=job.version))
+            if len(items) == 3:
+                break
+        return items
+
+
+def acknowledge_news(pool, session, key, fingerprint, action):
+    # 확인은 해당 버전만, 관심 없음은 같은 공고의 이후 버전도 제외한다.
+    with pool.connection() as conn:
+        row = conn.execute("""
+            select profile, recommendation_history from profiles join sessions using(session_id)
+            where session_id=%s and user_id='guest' and expires_at>now() for update of profiles
+        """, (session,)).fetchone()
+        if not row:
+            return False
+        history = row["recommendation_history"]
+        item = history.get(key, {})
+        if item.get("fingerprint") != fingerprint or item.get("notice", {}).get("profile") != _profile_hash(row):
+            return False
+        feedback = history.get("_feedback", {})
+        if feedback.get(key) != "dismissed":
+            feedback[key] = "dismissed" if action == "dismiss" else item["version"]
+            conn.execute("""
+                update profiles set recommendation_history=jsonb_set(recommendation_history,'{_feedback}',%s)
+                where session_id=%s and user_id='guest'
+            """, (Jsonb(feedback), session))
+        return True

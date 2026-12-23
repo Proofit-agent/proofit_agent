@@ -241,6 +241,78 @@ class BatchTest(unittest.TestCase):
             self.assertFalse(client.post("recommendations").json()["items"])
             self.invoke.assert_called_once()
 
+    def automatic_news(self, client):
+        client.put("preferences", json={"positions": ["marketing"]})
+
+        def cycle(model=None):
+            return list(recommend_all(self.pool, [self.source], checked_at=NOW, onboarded=True,
+                                      llm=self.model, fit_llm=model))
+
+        cycle()
+        self.assertEqual(client.get("recommendations/news").json(), [])  # HOLD
+        work = evidence("설문 보고서", "설문 분석 결과를 집계했습니다.")
+        PostgresProfiles(self.pool).add_evidence("s", "guest", [work], ["me"])
+        cycle(FakeModel(responses=[answer(item("survey", (work.evidence_id, work.excerpt))), review(0)]))
+        cycle()
+        notice, = client.get("recommendations/news").json()
+        self.assertEqual(notice["requirements"], ["설문 분석"])
+        self.assertEqual(self.invoke.call_count, 2)
+        return notice
+
+    def test_silent_does_not_notify(self):
+        with self.client() as client, patch("backend.app.services.recommendations.fit_agent",
+                                            return_value=lambda state: {"decision": Decision.SILENT}):
+            client.put("preferences", json={"positions": ["marketing"]})
+            list(recommend_all(self.pool, [self.source], checked_at=NOW, onboarded=True, llm=self.model))
+            self.invoke.assert_called_once()
+            self.assertEqual(client.get("recommendations/news").json(), [])
+
+    def test_news_is_private_and_read_survives_reconnect(self):
+        path = "recommendations/news"
+        with self.client() as client, self.client("other") as other:
+            notice = self.automatic_news(client)
+            url = path + "/" + notice["posting_id"]
+            data = dict(action="read", fingerprint=notice["fingerprint"])
+            self.assertEqual(other.get(path).json(), [])
+            self.assertEqual(other.put(url, json=data).status_code, 409)
+            self.assertEqual(client.put(url, json=dict(data, fingerprint="old")).status_code, 409)
+        with self.client() as again:
+            self.assertEqual(again.get(path).json(), [notice])
+            self.assertEqual(again.put(url, json=data).status_code, 204)
+        with self.client() as again:
+            self.assertEqual(again.get(path).json(), [])
+            self.assertEqual(self.invoke.call_count, 2)
+            self.assertEqual(test_db.count("checkpoints"), 0)
+
+    def test_news_dismiss_survives_preferences_and_filters_manual_search(self):
+        with self.client() as client, patch("backend.app.api.discovery.fresh_sources",
+                                           return_value=([self.source], False)):
+            notice = self.automatic_news(client)
+            url = "recommendations/news/" + notice["posting_id"]
+            data = dict(action="dismiss", fingerprint=notice["fingerprint"])
+            self.assertEqual(client.put(url, json=data).status_code, 204)
+            self.assertFalse(client.post("recommendations").json()["items"])
+            client.put("preferences", json={"positions": ["marketing", "sales"]})
+            list(recommend_all(self.pool, [self.source], checked_at=NOW, onboarded=True, llm=self.model))
+            self.assertEqual(self.invoke.call_count, 2)
+
+    def test_news_rechecks_deadline_saved_and_evidence(self):
+        with self.client() as client:
+            self.automatic_news(client)
+            with self.pool.connection() as conn:
+                conn.execute("insert into greenhouse_watches(session_id,user_id,posting_id) "
+                             "values ('s','guest',%s)", (self.source.posting_id,))
+            self.assertEqual(client.get("recommendations/news").json(), [])
+            with self.pool.connection() as conn:
+                conn.execute("delete from greenhouse_watches")
+                conn.execute("update greenhouse_postings set posting_json=jsonb_set(posting_json,"
+                             "'{deadline}',to_jsonb(now()-interval '1 hour'))")
+            self.assertEqual(client.get("recommendations/news").json(), [])
+            with self.pool.connection() as conn:
+                conn.execute("update greenhouse_postings set posting_json=posting_json-'deadline'")
+            PostgresProfiles(self.pool).add_evidence("s", "guest", [evidence("work", "설문 분석")])
+            self.assertEqual(client.get("recommendations/news").json(), [])
+
     def test_new_work_refreshes_proof_and_pending_save_removes_card(self):
         with self.client() as client, patch("backend.app.api.discovery.fresh_sources",
                                            return_value=([self.source], False)), \
@@ -255,6 +327,7 @@ class BatchTest(unittest.TestCase):
                        side_effect=lambda profiles, llm: fit_agent(profiles, llm=model)):
                 second, = client.post("recommendations").json()["items"]
             self.assertEqual(second["decision"], "ACTION")
+            self.assertEqual(client.get("recommendations/news").json(), [])
             self.assertEqual(second["evidence_titles"], [work.title])
             with self.pool.connection() as conn:
                 conn.execute("insert into greenhouse_watches(session_id,user_id,posting_id) "
