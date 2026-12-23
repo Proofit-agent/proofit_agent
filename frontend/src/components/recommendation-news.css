@@ -1,0 +1,19 @@
+.recommendationNews button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 8px;
+  margin: 0 0 8px;
+  padding: 11px 14px;
+  text-align: left;
+  background: #eeebfc;
+  border: 0;
+  border-radius: 16px 16px 16px 4px;
+  color: #5337da;
+  font-size: 13px;
+  cursor: pointer;
+}
+.recommendationNews span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recommendationNews b { grid-area: 1 / 2 / 3 / 3; }
+.shell:has(.deepInterview[open]) .recommendationNews { display: none; }

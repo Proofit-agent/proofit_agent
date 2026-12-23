@@ -12,6 +12,18 @@ export function summary(a) {
   return gates[a.gate] + count + preferred;
 }
 
+// 이력서를 고친 뒤 비교 결과가 달라진 공고만 채팅에 알린다. 첫 비교는 previous가 없어 알리지 않는다.
+// 공고 판단(ACTION·HOLD)은 이력서로 바뀌지 않으므로 서류 비교라고 밝힌다
+// 비교가 끝난 공고는 seen에 적어 다음에 물을 때 다시 알리지 않는다
+export function resumeNotes(rows, seen = new Set()) {
+  const done = rows.filter((r) => r.assessment && !seen.has(r.posting_id));
+  for (const r of done) seen.add(r.posting_id);
+  return done.filter((r) => r.previous && summary(r.previous) !== summary(r.assessment))
+    .map((r) => `${r.company} · ${r.position}\n이력서가 바뀌어 서류 비교 결과가 달라졌어요.\n이전: ${summary(r.previous)}\n지금: ${summary(r.assessment)}`);
+}
+
+export const compared = (rows) => rows.every((r) => r.assessment || r.paused);
+
 export function guidance(a, previous) {
   if (previous && a.preferred_percent != null && previous.preferred_percent != null &&
       a.preferred_percent > previous.preferred_percent && a.gate === previous.gate && a.gate === "met")

@@ -1,0 +1,22 @@
+.edit { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; padding: 12px 14px; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.edit > summary { cursor: pointer; font-size: 15px; font-weight: 650; }
+.edit small { display: block; color: var(--muted); font-size: 13px; }
+.file { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 14px; margin: 10px 0; padding: 14px; background: #faf9ff; }
+.file[data-unsaved] { border-style: dashed; border-color: var(--accent); }
+.file > div { min-width: 0; }
+.file strong { display: block; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.file small { display: block; color: #68687e; font-size: 13px; }
+.file small[role="alert"] { color: #ab3232; }
+.icon { flex: none; display: grid; place-items: center; align-content: center; gap: 2px; width: 52px; height: 60px; border-radius: 10px; color: var(--accent); background: #ece8ff; }
+.icon b { font-size: 11px; line-height: 1; letter-spacing: 0; }
+.current { display: block; margin: 6px 0; color: #68687e; font-size: 13px; }
+.body { max-height: 220px; overflow-y: auto; margin: 8px 0; white-space: pre-wrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.actions button { width: auto; margin: 0; }
+.report { border-top: 1px solid var(--line); padding: 10px 0; }
+.report summary { cursor: pointer; display: block; }
+.report strong { display: block; color: var(--accent); }
+.report div { padding: 6px 0; }
+.report p { margin: 4px 0; }
+.report b[data-result="met"] { color: #087353; }
+.report b[data-result="unmet"] { color: #ab3232; }

@@ -148,7 +148,7 @@ class SavedPostingResumeReviewTest(unittest.TestCase):
             with self.subTest(name):
                 support = self.post(state)[0].json()["support"][0]
                 self.assertEqual(support["evidence"], [])
-                self.assertIn("작업물에 추가", support["add_work"])
+                self.assertIn("내 정보에 추가", support["add_work"])
                 self.assertEqual(support["metric_to_confirm"], sample().edits[0].metric_to_confirm)
                 self.assertEqual(support["requirements"][0]["requirement_id"], "r1")
 
@@ -158,7 +158,7 @@ class SavedPostingResumeReviewTest(unittest.TestCase):
             with self.subTest(mine=mine):
                 support = self.post(saved_state(), mine=mine)[0].json()["support"][0]
                 self.assertEqual(support["evidence"], [])
-                self.assertIn("작업물에 추가", support["add_work"])
+                self.assertIn("내 정보에 추가", support["add_work"])
 
     def test_short_requirement_does_not_match_inside_another_word(self):
         state = saved_state()

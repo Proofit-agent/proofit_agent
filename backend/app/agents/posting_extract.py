@@ -152,10 +152,10 @@ def _checked(items: list[_Item], raw_text: str, previous: list[Requirement]) -> 
     return result
 
 
-def default_llm():
+def default_llm(**options):
     from langchain_openai import ChatOpenAI
 
-    return ChatOpenAI(model=os.environ.get("OPENAI_MODEL", DEFAULT_MODEL))
+    return ChatOpenAI(model=os.environ.get("OPENAI_MODEL", DEFAULT_MODEL), **options)
 
 
 def extract_requirements(raw_text: str, previous: list[Requirement] | None = None, llm=None) -> list[Requirement]:

@@ -1,10 +1,9 @@
-.portfolioStatus { margin: 0 0 8px; font-size: 14px; }
-.portfolioStatus:empty { display: none; }
-.portfolioStatus[role="alert"] { color: #ae2546; }
-.portfolioReview { margin-bottom: 8px; }
 .portfolioItem { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #f6f5fb; }
 .portfolioItem > p { margin: 0 0 6px; }
 .portfolioItem small { display: block; margin-top: 2px; }
 .portfolioItem details { margin-top: 8px; padding-top: 8px; font-size: 14px; }
 .portfolioItem details a { margin-left: 8px; color: var(--accent); text-decoration: underline; }
 .portfolioItem blockquote { max-height: 180px; overflow-y: auto; }
+.portfolioOrder { margin: 0; padding-left: 24px; }
+.portfolioOrder li::marker { font-weight: 700; }
+.portfolioOrder strong { overflow-wrap: anywhere; }

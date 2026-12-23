@@ -36,7 +36,7 @@ export default function ExperienceCard({ work, busy, disconnect }) {
       {asking ? (
         <div role="group" aria-label="연결 해제 확인">
           <p className="hint">
-            이 작업물을 쓴 결과와 승인 대기를 거두고 공고를 다시 검토해요. 이미 모의 지원함에 저장한 문장은 남아요.
+            이 작업물을 쓴 결과와 승인 대기를 거두고 공고를 다시 검토해요. 이미 승인한 문장은 서버 기록에 남아요.
             {work.kind === "commit" && " 다시 연결하려면 이 커밋의 링크를 직접 추가하세요."}
           </p>
           <div className="row">

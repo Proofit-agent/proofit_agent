@@ -22,7 +22,7 @@ NO_STORE = {"Cache-Control": "no-store"}
 SUPPORTED = {MatchStatus.CONFIRMED, MatchStatus.PARTIAL, MatchStatus.SELF_REPORTED}
 # 팀 문서와 제출용 포트폴리오는 본인 성과의 근거가 아니다(S09, contracts EvidenceKind)
 OWN_KINDS = {EvidenceKind.COMMIT, EvidenceKind.PR, EvidenceKind.TIL}
-ADD_WORK = "이 요건을 보여 줄 본인 커밋·PR·TIL을 작업물에 추가하면 근거로 연결돼요."
+ADD_WORK = "이 요건을 보여 줄 본인 커밋·PR·TIL을 내 정보에 추가하면 근거로 연결돼요."
 NO_REQUIREMENT = "이 공고 문구와 이어진 판단 요건을 찾지 못했어요. 관련 작업물을 추가하면 다음 평가에서 연결돼요."
 
 

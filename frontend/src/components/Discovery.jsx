@@ -1,7 +1,8 @@
 import { Recommendations } from "./Career";
 import { useEffect, useState } from "react";
 import { api, user } from "../lib/api.mjs";
-import { fields, preferences, proof } from "../lib/preferences.mjs";
+import { choiceName, fields, groupsFor, MAX_TERMS, preferences, proof } from "../lib/preferences.mjs";
+import { Dropdown } from "./Dropdown";
 import "./discovery.css";
 
 const path = user + "/preferences";
@@ -30,6 +31,54 @@ function Candidate({ job, save, busy }) {
         <button disabled={busy} className="primary" onClick={() => save(job)}>저장하고 분석하기</button>
       </div>
     </article>
+  );
+}
+
+// 조건을 고르는 양식. 고른 값은 숨긴 칸에 담아 예전 양식과 같은 형식으로 보낸다
+function Conditions({ prefs, disabled, onSubmit, children }) {
+  const [picked, pick] = useState(() => Object.fromEntries(fields.map(([key]) => [key, prefs?.[key] || []])));
+  const [own, setOwn] = useState("");
+  const [added, keep] = useState([]);
+  // 서버가 소문자로 저장하므로 같은 값이 두 번 들어가지 않게 맞춘다
+  const typed = own.split(/[,，]/).map(v => v.trim().replace(/\s+/g, " ").toLowerCase()).filter(Boolean);
+  const positions = [...new Set([...picked.positions, ...typed])];
+  const over = positions.length > MAX_TERMS;
+  const full = picked.positions.length >= MAX_TERMS;
+  function add() {
+    if (over || !typed.length) return;
+    pick(old => ({ ...old, positions }));
+    keep(old => [...old, ...typed]);
+    setOwn("");
+  }
+  // 저장했던 값과 직접 적은 값은 체크를 풀어도 목록에 남긴다
+  const listed = key => [...new Set([...(prefs?.[key] || []), ...(key === "positions" ? added : [])])];
+  return (
+    <form onSubmit={onSubmit}>
+      <strong>어떤 일을 하고 싶으세요?</strong>
+      <p>직무만 골라도 돼요. 여러 개를 고르면 하나만 맞아도 찾아요.</p>
+      <div className="dropdownRow">
+        {fields.map(([key, label]) => (
+          <Dropdown key={key} name="conditions" label={label + (key === "positions" ? " (필수)" : "")} disabled={disabled}
+            max={MAX_TERMS - (key === "positions" ? positions.length - picked.positions.length : 0)}
+            empty={key === "positions" ? "직무를 골라 주세요" : "상관없음"}
+            groups={groupsFor(key, listed(key))} values={picked[key]} change={next => pick(old => ({ ...old, [key]: next }))}>
+            {key === "positions" && <div className="ownChoice">
+              <input value={own} aria-label="목록에 없는 직무" placeholder="목록에 없으면 직접 적기" maxLength={60} disabled={disabled || full}
+                onChange={e => setOwn(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); add(); } }} />
+              <button type="button" className="plain" disabled={disabled || over || !typed.length} onClick={add}>추가</button>
+              {over && <small role="alert">직무는 {MAX_TERMS}개까지 고를 수 있어요.</small>}
+            </div>}
+          </Dropdown>
+        ))}
+      </div>
+      {fields.map(([key]) => <input key={key} type="hidden" name={key}
+        value={(key === "positions" ? positions : picked[key]).join(",")} />)}
+      <small>새 공고는 국내 개발 직군만 모으고 있어요. 지역·경력·고용 형태는 그 조건이 적힌 공고만 나오니,
+        결과가 적으면 비워 두세요. 포트폴리오까지 등록하면 새 공고가 들어올 때 자동으로 추천해요.</small>
+      <button className="primary" disabled={disabled || over || !positions.length}>조건 저장하고 추천받기</button>
+      {children}
+    </form>
   );
 }
 
@@ -82,31 +131,20 @@ export function Discovery({ onResults, portfolio, save, browse, busy }) {
   return (
     <section className="discovery">
       {edit ? (
-        <form onSubmit={submit}>
-          <strong>어떤 일을 하고 싶으세요?</strong>
-          <p>직무만 필수예요. 여러 조건은 쉼표로 구분해 주세요. 한 항목 안에서는 하나만 맞아도 돼요.</p>
-          {fields.map(([key, label, example]) => (
-            <label key={key}>{label}
-              <input name={key} placeholder={"예) " + example} defaultValue={prefs?.[key].join(", ")}
-                required={key === "positions"} disabled={disabled} maxLength={372} />
-            </label>
-          ))}
-          <small>입력한 항목이 공고에 명시된 경우만 추천해요. 영문 직무명도 함께 적으면 좋아요.
-            저장하면 포트폴리오와 내 작업물을 바탕으로 수집 때마다 자동으로 추천해요.</small>
-          <button className="primary" disabled={disabled}>조건 저장하고 계속</button>
+        <Conditions key={prefs ? "saved" : "new"} prefs={prefs} disabled={disabled} onSubmit={submit}>
           {prefs && <button type="button" disabled={disabled} onClick={() => refresh("DELETE")}>
             조건 삭제하고 자동 추천 끄기
           </button>}
-        </form>
+        </Conditions>
       ) : prefs && (
         <>
           <div className="discoveryActions">
-            <strong>{fields.flatMap(([key]) => prefs[key]).join(" · ")}</strong>
+            <strong>{fields.flatMap(([key]) => prefs[key].map(v => choiceName(key, v))).join(" · ")}</strong>
             <button disabled={disabled} onClick={() => { setEdit(true); setMessage(""); }}>조건 수정</button>
           </div>
           {!data.portfolio ? (
             <>
-              <p>이제 포트폴리오를 등록해 주세요. 원하는 일과 이어지는 문장을 찾고, 실제 경험은 연결 자료와 별도로 대조해요.</p>
+              <p>이제 링크나 파일로 포트폴리오를 등록해 주세요. 내 포트폴리오와 이어지는 공고를 찾아 드려요.</p>
               <button className="primary" disabled={disabled} onClick={portfolio}>포트폴리오 등록하기</button>
             </>
           ) : (

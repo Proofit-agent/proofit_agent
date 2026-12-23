@@ -82,6 +82,30 @@ class DocumentsTest(unittest.TestCase):
             docs.download("https://example.notion.site/page")
         connection.assert_not_called()
 
+    def test_naver_blog_reads_mobile_page(self):
+        mobile = "https://m.blog.naver.com/my_blog/123"
+        for url in ("https://blog.naver.com/my_blog/123", "https://blog.naver.com/my_blog/123?trackingCode=rss",
+                    "https://blog.naver.com/PostView.naver?blogId=my_blog&logNo=123&categoryNo=1",
+                    "https://blog.naver.com/my_blog?Redirect=Log&logNo=123", mobile):
+            self.assertEqual(docs.readable(url), mobile)
+        # 글 주소가 아니거나 다른 사이트면 그대로 둔다
+        for url in ("https://blog.naver.com/my_blog", "https://blog.naver.com/PostView.naver?blogId=a/../b&logNo=123",
+                    "https://blog.naver.com.example.com/my_blog/123", "https://example.com/my_blog/123"):
+            self.assertEqual(docs.readable(url), url)
+
+    @patch.object(docs, "PublicConnection")
+    def test_naver_blog_keeps_link_checks(self, connection):
+        for url in ("http://blog.naver.com/my_blog/123", "https://user@blog.naver.com/my_blog/123",
+                    "https://blog.naver.com:8443/my_blog/123"):
+            with self.assertRaises(ValueError):
+                docs.download(url)
+        connection.assert_not_called()
+        connection.return_value.getresponse.side_effect = OSError
+        with self.assertRaises(OSError):
+            docs.download("https://blog.naver.com/my_blog/123")
+        connection.assert_called_once_with("m.blog.naver.com", timeout=5)
+        self.assertEqual(connection.return_value.request.call_args.args, ("GET", "/my_blog/123"))
+
     def test_api_no_echo(self):
         app = FastAPI()
         app.state.current_session = lambda: "session"

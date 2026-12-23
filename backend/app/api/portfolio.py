@@ -1,11 +1,12 @@
 """저장한 공고 상세에서 작업물 전체를 이 공고에 맞춘 포트폴리오 제안을 보여 준다(#142).
 
+작업물 순서는 모델 없이 정한다(services/portfolio_order). 제안 문구를 만들지 못해도 순서는 보여 준다.
 이미 저장된 적합도 결과(matches)를 읽기만 한다. 다시 판단하지 않고, 대화 상태·승인·모의 지원함도 바꾸지 않는다.
 제안은 저장하지 않아서 수락·거절을 기록하지 않는다.
 """
 import logging
 import uuid
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Response
 from openai import OpenAIError
@@ -15,6 +16,8 @@ from starlette.concurrency import run_in_threadpool
 from backend.app.agents.base import AgentFailure
 from backend.app.agents.portfolio import write_review
 from backend.app.api.resume import NO_STORE, OWN_KINDS, SupportEvidence, SupportRequirement
+from backend.app.services.portfolio_order import work_order
+from backend.app.services.profiles import joined_materials
 from contracts import EvidenceKind, MatchStatus, SuggestionKind
 
 log = logging.getLogger(__name__)
@@ -33,11 +36,22 @@ class SuggestionOut(BaseModel):
     evidence: list[SupportEvidence]
 
 
+class WorkOut(BaseModel):
+    """포트폴리오에 놓을 작업물 하나. 저장소, 또는 등록한 링크나 파일이다."""
+
+    title: str
+    kind: Literal["github", "material"]
+    requirements: list[SupportRequirement]  # 이 작업물이 보여 주는 요건. 비어 있고 compared면 뒤로 둔다
+    compared: bool  # 거짓이면 판단한 뒤에 추가되거나 바뀐 근거가 있다. 요건이 비어 있어도 맞지 않는다는 뜻이 아니다
+
+
 class PortfolioReviewOut(BaseModel):
     posting_id: str
     posting_version: int
-    has_document: bool  # 제출용 포트폴리오와도 비교했는지
+    has_document: bool  # 등록한 링크나 파일과도 비교했는지
+    order: list[WorkOut]  # 이 공고에 추천하는 작업물 순서
     suggestions: list[SuggestionOut]
+    suggestions_failed: bool = False  # 제안 문구를 만들지 못해 순서만 담았다. 제안할 것이 없다는 뜻이 아니다
 
 
 def review_for(state: dict, profile) -> PortfolioReviewOut:
@@ -64,17 +78,42 @@ def review_for(state: dict, profile) -> PortfolioReviewOut:
             matches.append(match.model_copy(update={"evidence_ids": kept}))
     if not matches:
         raise HTTPException(409, NOT_READY, headers=NO_STORE)
-    document = next((e for e in reversed(profile.evidence) if e.kind == EvidenceKind.PORTFOLIO), None)
-    review = write_review(posting, matches, evidence, document, review_id=uuid.uuid4().hex)
+    current = [e for e in profile.evidence if e.kind in OWN_KINDS and e.author_id in mine]
+    # 판단한 뒤에 추가되거나 내용이 바뀐 근거. 저장된 판정은 이 내용을 보지 않았다.
+    # 제목만 바꿔도 version이 달라지므로 본문으로 견준다
+    new = {e.evidence_id for e in current if e.evidence_id not in own or own[e.evidence_id].excerpt != e.excerpt}
+    document, written = joined_materials(profile)
+    if document:
+        # 적합도 결과는 자료마다 적힌 곳을 남긴다. 제안은 자료를 이어 붙인 문서를 보므로 그 문서의 ID를 더한다.
+        # 길이 제한으로 잘린 자료와 내용이 바뀐 자료는 그 설명이 지금 문서에 있다고 볼 수 없어 뺀다
+        written -= new
+        matches = [m.model_copy(update={"documented_ids": [*m.documented_ids, document.evidence_id]})
+                   if written.intersection(m.documented_ids) and document.evidence_id not in m.documented_ids else m
+                   for m in matches]
+    failure = None
+    try:
+        suggestions = write_review(posting, matches, evidence, document, review_id=uuid.uuid4().hex).suggestions
+    except (AgentFailure, OpenAIError) as error:
+        failure, suggestions = error, []
     status = {m.requirement_id: m.status for m in matches}
+    first = next((s.evidence_ids for s in suggestions if s.kind == SuggestionKind.LEAD), [])
+    works = work_order(posting, matches, [*evidence, *current], first, new)
+    if failure:
+        if all(w.compared and not w.requirements for w in works):
+            raise failure  # 보여 줄 순서도, 비교를 기다리는 작업물도 없다
+        log.warning("포트폴리오 제안 문구 실패, 순서만 보냄 (%s)", type(failure).__name__)
     return PortfolioReviewOut(
         posting_id=posting.posting_id, posting_version=posting.version, has_document=document is not None,
+        suggestions_failed=failure is not None,
+        order=[WorkOut(title=w.title, kind=w.kind, compared=w.compared, requirements=[
+            SupportRequirement(requirement_id=i, text=requirements[i].text, level=requirements[i].level, status=s)
+            for i, s in w.requirements]) for w in works],
         suggestions=[SuggestionOut(
             suggestion_id=s.suggestion_id, kind=s.kind, text=s.text, document_location=s.document_location,
             requirements=[SupportRequirement(requirement_id=i, text=requirements[i].text, level=requirements[i].level,
                                              status=status[i]) for i in s.requirement_ids],
             evidence=[SupportEvidence(**own[i].model_dump(include=set(SupportEvidence.model_fields)))
-                      for i in s.evidence_ids]) for s in review.suggestions])
+                      for i in s.evidence_ids]) for s in suggestions])
 
 
 def install(app: FastAPI) -> None:

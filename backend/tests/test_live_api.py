@@ -294,10 +294,12 @@ class PostgresLiveApiTest(LiveApiTest):
 
     def test_resume_restart_and_guest_reset(self):
         path = "/api/me/resume"
-        self.client.put(path, json={"body": "재시작 검증", "previous": None})
+        first = self.client.put(path, json={"body": "재시작 검증", "previous": None, "file_name": "이전.pdf"}).json()
+        self.client.put(path, json={"body": "재시작 검증", "previous": first["revision"], "file_name": "이력서.pdf"})
         with TestClient(create_live_app()) as second:
             second.cookies.set(COOKIE, self.sid)
-            self.assertEqual(second.get(path).json()["body"], "재시작 검증")
+            self.assertEqual(second.get(path).json(),
+                             {"body": "재시작 검증", "revision": first["revision"], "file_name": "이력서.pdf"})
             self.assertEqual(second.delete("/api/session").status_code, 204)
             self.assertEqual(test_db.count("saved_resumes", "session_id=%s", (self.sid,)), 0)
 

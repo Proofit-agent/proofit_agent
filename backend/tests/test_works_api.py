@@ -57,7 +57,8 @@ class WorksApiTest(unittest.TestCase):
         def find(requirements, evidence, llm=None, documents=()):
             ids = [e.evidence_id for e in evidence if e.excerpt.startswith(quote)]
             found[:] = ids
-            match = RequirementMatch(requirement_id="survey", status="partial" if ids else "unverified", evidence_ids=ids)
+            match = RequirementMatch(requirement_id="survey", status="partial" if ids else "unverified", evidence_ids=ids,
+                                     note="응답 집계 커밋으로 확인" if ids else "")
             return [Support(match, [Quote(ids[0], quote)] if ids else [])]
         self.enterContext(patch("backend.app.graph.reassessment.find_support", side_effect=find))
         strategy = self.enterContext(patch("backend.app.agents.strategy.default_llm"))
@@ -195,6 +196,24 @@ class WorksApiTest(unittest.TestCase):
         self.assertEqual(self.disconnect(evidence_id).status_code, 404)
         self.assertEqual(self.add_mine().json()["evidence_ids"], [])
         self.assertEqual(self.client.get(WORKS).json(), [])
+
+    def test_disconnected_work_does_not_reach_the_chat(self):
+        """#178: 해제한 작업물로 쓴 판단 이유와 제목을 공고 대화방의 모델에 넘기지 않는다."""
+        evidence_id, _ = self.acted()
+
+        def context():
+            with patch("backend.app.agents.chat.default_llm") as factory:
+                invoke = factory.return_value.with_structured_output.return_value.invoke
+                invoke.side_effect = RuntimeError  # 모델에 넘긴 내용만 본다
+                self.client.post("/api/chat", json={"messages": [{"role": "user", "content": "내 경험은?"}],
+                                                    "posting_id": "survey"})
+                return invoke.call_args.args[0][0][1]
+
+        self.assertIn("응답 집계", context())
+        self.disconnect(evidence_id)
+        after = context()
+        self.assertIn("미확인", after)
+        self.assertNotIn("응답 집계", after)
 
     def test_disconnect_repo_withdraws_and_can_be_connected_again(self):
         """#148: 저장소를 해제해도 승인은 무효가 되고, 같은 저장소를 다시 넣으면 처음처럼 평가한다."""

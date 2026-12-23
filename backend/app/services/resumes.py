@@ -10,6 +10,7 @@ class SavedResume:
     revision: str
     body: str
     reports: dict = field(default_factory=dict)
+    file_name: str | None = None  # 글을 읽어 온 파일의 이름. 원본 파일은 저장하지 않는다
 
 
 class Resumes:
@@ -32,17 +33,22 @@ class Resumes:
         if not self.pool:
             return self.memory.get(session)
         with self.pool.connection() as conn:
-            row = conn.execute("select revision::text, body, reports from saved_resumes where session_id=%s",
+            row = conn.execute("select revision::text, body, reports, file_name from saved_resumes where session_id=%s",
                                (session,)).fetchone()
         return SavedResume(**row) if row else None
 
-    def save(self, session, body, previous):
+    def save(self, session, body, previous, file_name=None):
         current = self.get(session)
         if (current.revision if current else None) != previous:
             raise ValueError("다른 탭에서 이력서를 변경했어요. 다시 불러와 주세요.")
         if current and current.body == body:
+            if current.file_name != file_name:  # 글이 같으면 다시 비교하지 않고 이름만 바꾼다
+                current.file_name = file_name
+                if self.pool:
+                    with self.pool.connection() as conn:
+                        conn.execute("update saved_resumes set file_name=%s where session_id=%s", (file_name, session))
             return current, False
-        item = SavedResume(str(uuid4()), body) if body else None
+        item = SavedResume(str(uuid4()), body, file_name=file_name) if body else None
         if item and current:
             item.reports = {key: {"previous": report.get("summary") or report.get("previous")}
                             for key, report in current.reports.items()}
@@ -55,10 +61,11 @@ class Resumes:
             with self.pool.connection() as conn:
                 if item:
                     conn.execute("""
-                        insert into saved_resumes(session_id, revision, body, reports, check_requested_at) values (%s,%s,%s,%s,now())
+                        insert into saved_resumes(session_id, revision, body, reports, file_name, check_requested_at)
+                        values (%s,%s,%s,%s,%s,now())
                         on conflict(session_id) do update set revision=excluded.revision, body=excluded.body,
-                            reports=excluded.reports, refreshed_at=null, check_requested_at=now()
-                    """, (session, item.revision, body, Jsonb(item.reports)))
+                            reports=excluded.reports, file_name=excluded.file_name, refreshed_at=null, check_requested_at=now()
+                    """, (session, item.revision, body, Jsonb(item.reports), file_name))
                 else:
                     conn.execute("delete from saved_resumes where session_id=%s", (session,))
         return item, True
