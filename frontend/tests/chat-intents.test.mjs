@@ -26,7 +26,14 @@ test("가장 최근 자료를 기준으로 삼고 명시한 자료가 우선한�
   assert.equal(interviewPosting(chat, "이거에 맞는 면접준비해줘"), posting);
   for (const text of ["작업물로 면접 준비해줘", "내 정보로 면접 연습해줘", "내 이력서로 면접 시작해줘"])
     assert.equal(interviewPosting(chat, text), null, text);
-  assert.equal(interviewPosting(chat, "다른 공고로 면접 준비해줘"), null);
+  for (const text of ["이 공고랑 내 이력서로 면접 연습해줘", "이 공고로 이력서 기반 면접 시작해줘",
+    "내 포트폴리오로 이 공고 면접 준비해줘", "이 공고와 내 정보로 면접 연습해줘"]) {
+    assert.equal(interviewRequest(text), true, text);
+    assert.equal(interviewPosting(chat, text), posting, text);
+    assert.equal(interviewPosting([], text), null, text);
+  }
+  for (const text of ["다른 공고로 면접 준비해줘", "이 공고 말고 내 이력서로 면접 연습해줘", "이 공고 없이 내 정보로 면접 시작해줘"])
+    assert.equal(interviewPosting(chat, text), null, text);
   chat.push({ workAdded: true });
   assert.equal(interviewPosting(chat, "이걸로 면접 준비해줘"), null);
   assert.equal(interviewPosting(chat, "이 공고로 면접 준비해줘"), posting);

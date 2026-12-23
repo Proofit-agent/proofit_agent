@@ -82,9 +82,10 @@ export function interviewReply(last, text) {
 
 export function interviewPosting(chat, text) {
   const value = shortRequest(text);
-  if (/(?:다른공고|공고없이|공고말고|(?:작업물|깃허브|github|포트폴리오|이력서|내정보)(?:로|으로|기반|만으로))/i.test(value))
-    return null;
+  if (/다른공고|공고없이|공고말고/.test(value)) return null;
+  // "이 공고랑 내 이력서로"처럼 공고와 자료를 함께 말하면 공고를 우선한다.
   const explicitJob = /(?:이|그|방금|직전|분석한)공고/.test(value);
+  if (!explicitJob && /(?:작업물|깃허브|github|포트폴리오|이력서|내정보)(?:로|으로|기반|만으로)/i.test(value)) return null;
   const last = chat.findLast(m => m.data?.posting || m.interview || (!explicitJob && (m.workInterview || m.workAdded)));
   return last?.data?.posting || last?.interview || null;
 }
