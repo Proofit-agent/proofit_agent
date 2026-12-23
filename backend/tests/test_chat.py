@@ -130,8 +130,10 @@ class ChatApiTest(unittest.TestCase):
         follow_up = [question, {"role": "assistant", "content": "요청할 때만 확인해요."},
                      {"role": "user", "content": "그러면 내 깃허브 이력도 추적해서 변경되면 지원할 공고를 자동으로 찾아줘?"}]
         for topic, messages, facts in (
-            ("posting_guide", [question], ("알림을 보내지는 않아요", "희망 조건", "포트폴리오", "맞춤 공고")),
-            ("github_guide", follow_up, ("공개 GitHub 프로필", "새 커밋", "보류 공고", "충족률")),
+            ("posting_guide", [question], ("알림을 보내지는 않아요", "희망 조건", "포트폴리오", "맞춤 공고",
+                                            "내 경험과 맞는 새 공고")),
+            ("github_guide", follow_up, ("공개 GitHub 프로필", "새 커밋", "보류 공고", "충족률",
+                                         "새 커밋을 반영해 ‘맞춤 공고’ 추천도 다음 공고 수집 때 갱신")),
         ):
             with self.subTest(topic=topic):
                 invoke.reset_mock()
