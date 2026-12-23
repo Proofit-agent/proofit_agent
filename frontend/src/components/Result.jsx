@@ -57,7 +57,7 @@ export function Result({ data, onAnswer, busy, online }) {
           <p>{sentence.after}</p>
           {reviewable(data) ? (
             <>
-              <p className="hint">승인하면 모의 지원함에만 저장됩니다. 기업에 전송되지 않습니다.</p>
+              <p className="hint">승인하면 문장만 저장해요. 기업에는 보내지 않아요.</p>
               <div className="row">
                 <button disabled={busy} className="primary" onClick={() => onAnswer(true)}>
                   <Check size={16} /> 승인하고 저장

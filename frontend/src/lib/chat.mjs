@@ -93,7 +93,7 @@ export function interviewPosting(chat, text) {
 // 기업명, 직무, 붙여넣은 본문이나 사용법 질문은 일반 대화에 남긴다.
 export function menuRequest(text) {
   const value = shortRequest(text);
-  const match = /^(?:내|제|나한테맞는|저한테맞는|나에게맞는|저에게맞는)?(맞춤형?(?:채용)?공고|저장한공고|공고직접분석|공고찾기|이력서관리|이력서|포트폴리오연동|모의지원함|새소식|사용가이드)(?:을|를)?(?:좀)?(.*)$/.exec(value);
+  const match = /^(?:내|제|나한테맞는|저한테맞는|나에게맞는|저에게맞는)?(맞춤형?(?:채용)?공고|저장한공고|공고직접분석|공고찾기|이력서관리|이력서|포트폴리오연동|새소식|사용가이드)(?:을|를)?(?:좀)?(.*)$/.exec(value);
   if (!match) return null;
   const [, target, request] = match;
   if (target === "이력서" && /^(?:(?:진단|검토|분석|첨삭)을?(?:좀)?(?:해|열어)?|봐)(?:줘요?|주라|주세요|줄래요?|줄수있(?:어|어요|나요|을까|을까요)|부탁해요?|시작|하자|하고싶어(?:요)?)?$/.test(request))
@@ -102,5 +102,5 @@ export function menuRequest(text) {
   if (!/^(?:(?:보여|열어|확인해)(?:줘요?|주세요|줄래요?)?|보고싶(?:어|어요)|보고싶다|보기|열기)?$/.test(request)) return null;
   if (target.startsWith("맞춤")) return "discover";
   return ({ 저장한공고: "saved", 공고직접분석: "job", 공고찾기: "jobs", 이력서관리: "manage", 이력서: "manage", 포트폴리오연동: "library",
-    모의지원함: "outbox", 새소식: "alerts", 사용가이드: "guide" })[target] || null;
+    새소식: "alerts", 사용가이드: "guide" })[target] || null;
 }

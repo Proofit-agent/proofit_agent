@@ -25,6 +25,20 @@ export function category(job, key) {
   return (key === "employment" && employment[name]) || aliases[name] || value;
 }
 
+const others = ["디자인", "기획·PM", "마케팅", "기타"]; // 개발이 아닌 직무
+const last = ["개발 기타", "기타", "미표기"];
+
+// 드롭박스에 보일 [[묶음, [[값, 이름, 공고 수], ...]], ...]. 고른 값은 지금 목록에 없어도 뺄 수 있게 남긴다
+export function facetGroups(jobs, key, values = []) {
+  const counts = new Map(values.map(v => [v, 0]));
+  for (const job of jobs) counts.set(category(job, key), (counts.get(category(job, key)) || 0) + 1);
+  const options = [...counts].sort(([a], [b]) => last.indexOf(a) - last.indexOf(b) || a.localeCompare(b, "ko"))
+    .map(([value, count]) => [value, value === "미표기" ? "공고에 안 적힘" : value, count]);
+  if (key !== "role") return [["", options]];
+  const inOthers = ([value]) => others.includes(value);
+  return [["개발", options.filter(o => !inOthers(o))], ["개발 외", options.filter(inOthers)]].filter(([, list]) => list.length);
+}
+
 export function matching(jobs, query, selected) {
   const term = query.trim().toLowerCase();
   return jobs.filter(job => [job.company, job.position].join(" ").toLowerCase().includes(term)

@@ -2,7 +2,7 @@ export const user = "/users/guest";
 export const works = user + "/works";
 export const conversation = (id) => "/conversations/guest/" + encodeURIComponent(id);
 export const statuses = {
-  approved: "모의 지원함에 저장했습니다.",
+  approved: "승인한 문장을 저장했어요. 기업에는 보내지 않았어요.",
   rejected: "제안을 거절했습니다.",
   cancelled: "취소된 제안입니다.",
   invalidated: "공고나 작업물이 바뀌어 이전 제안은 만료됐습니다.",

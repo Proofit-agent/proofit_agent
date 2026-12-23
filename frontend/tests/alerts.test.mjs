@@ -15,7 +15,7 @@ test("요건별 이전·이후 상태와 이유, 공고 문구 변경을 보인�
     },
   });
   assert.equal(info.cause, "새 작업물로 다시 봤어요");
-  assert.equal(info.decision, "보류 → 지원 준비");
+  assert.equal(info.decision, "보완 필요 → 지원 준비");
   assert.deepEqual(info.requirements.map((r) => [r.text, r.before, r.after, r.postingChanged]), [
     ["설문 분석", "미확인", "근거 확인", false],
     ["SQL", "새 요건", "미확인", true],
@@ -33,7 +33,7 @@ test("변화 기록이 없는 예전 알림은 원인과 판단만 보인다", (
 
 test("이전 판단이 SILENT면 이후 판단만 보인다", () => {
   const info = alertInfo({ decision: "HOLD", changes: { decision_before: "SILENT", decision_after: "HOLD" } });
-  assert.equal(info.decision, "보류");
+  assert.equal(info.decision, "보완 필요");
 });
 
 test("충족률 0%와 없는 구간을 구분하고 전후 변화를 표시한다", () => {
@@ -72,7 +72,7 @@ test("소식 문구는 원인, 판단, 충족률, 바뀐 요건을 담고 요건
   const requirement = (id) => ({ requirement_id: id, text: id, before: "unverified", after: "confirmed" });
   const note = alertNote(news(1, "백엔드", { cause: "work", changes: { decision_before: "HOLD", decision_after: "ACTION",
     coverage: { required: { before: 50, after: 100 } }, requirements: ["r1", "r2", "r3"].map(requirement) } }));
-  assert.equal(note, ["회사 · 백엔드", "새 작업물로 다시 봤어요 · 판단: 보류 → 지원 준비", "필수 요건 충족률 50% → 100%",
+  assert.equal(note, ["회사 · 백엔드", "새 작업물로 다시 봤어요 · 판단: 보완 필요 → 지원 준비", "필수 요건 충족률 50% → 100%",
     "r1: 미확인 → 근거 확인", "r2: 미확인 → 근거 확인", "그 밖에 요건 1개가 바뀌었어요."].join("\n"));
 });
 

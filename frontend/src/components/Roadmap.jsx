@@ -71,7 +71,7 @@ export function Roadmap({ checking, posts, disabled, onSource, onAdd, onJobs }) 
             return <article key={topic.id}>
               <small>관련 공고 {topic.count}건 · 필수 {topic.required}건</small>
               <h3>{index + 1}. {topic.title}</h3>
-              {topic.sources.some(s => !s.auto_refresh) && <p>작업물을 추가하면 보류 중인 공고만 자동으로 갱신돼요. 다른 공고는 마지막 판정 기준이에요.</p>}
+              {topic.sources.some(s => !s.auto_refresh) && <p>작업물을 추가하면 보완이 필요한 공고만 자동으로 갱신돼요. 다른 공고는 마지막 판정 기준이에요.</p>}
               <details>
                 <summary>공고 요건과 내 근거 보기</summary>
                 {topic.sources.map(s => <div key={JSON.stringify([s.posting_id, s.requirement_id])}>

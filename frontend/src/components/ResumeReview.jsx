@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ArrowUp, FileText, X } from "lucide-react";
 import "./resume-review.css";
 import { SavedResume } from "./SavedResume";
+import { PostingSelect } from "./Dropdown";
 
 const limit = 20000;
 const kinds = { required: "필수", preferred: "우대", duty: "주요 업무", inferred: "해석" };
@@ -27,15 +28,19 @@ const criteria = {
   length: "분량",
 };
 
-// saved(저장 공고)가 있으면 저장 공고 상세에서 연 진단이다. 공고 원문은 서버가 저장된 것을 쓴다(#113)
-export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved, onSaved }) {
-  const [resume, setResume] = useState(initial);
+// saved는 저장 공고 상세에서 연 진단의 공고다. 저장한 공고를 고르면 공고 원문은 서버가 저장된 것을 쓴다(#113)
+export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved, posts = [], onSaved }) {
   const [posting, setPosting] = useState("");
+  const saves = saved && !posts.some(p => p.posting_id === saved.posting_id) ? [saved, ...posts] : posts;
+  const [picked, pick] = useState(saved?.posting_id || (posts.length ? "" : "paste"));
+  const target = saves.find(p => p.posting_id === picked);
+  const ready = target || (picked === "paste" && posting.trim());
+  const [resume, setResume] = useState(initial);
   const [loading, setLoading] = useState(false);
   return (
     <form className="composer resumeForm" onSubmit={(event) => {
       event.preventDefault();
-      if (!busy && !loading && resume.trim() && (saved || posting.trim())) onSubmit(saved ? { resume } : { resume, posting });
+      if (!busy && !loading && resume.trim() && ready) onSubmit(target ? { resume } : { resume, posting }, target);
     }}>
       <div className="resumeFormHead">
         <strong><FileText aria-hidden="true" /> 이력서 진단</strong>
@@ -50,14 +55,12 @@ export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved
           <textarea autoFocus value={resume} onChange={(event) => setResume(event.target.value)}
             maxLength={limit} disabled={busy || loading} required placeholder="경력과 성과가 적힌 원문을 붙여넣으세요." />
         </label>
-        {saved ? (
-          <p className="resumeTarget">
-            지원할 채용 공고 · <strong>{saved.company} {saved.position}</strong>
-            <small>저장된 공고의 최신 원문으로 대조해요.</small>
-          </p>
-        ) : (
+        {!!saves.length && <PostingSelect label="지원할 채용 공고" posts={saves} value={picked} change={pick} disabled={busy}>
+          <option value="paste">다른 공고 직접 붙여넣기</option>
+        </PostingSelect>}
+        {picked === "paste" && (
           <label>
-            지원할 채용 공고
+            {saves.length ? "공고 내용" : "지원할 채용 공고"}
             <textarea value={posting} onChange={(event) => setPosting(event.target.value)}
               maxLength={limit} disabled={busy} required placeholder="담당 업무와 자격 요건을 붙여넣으세요." />
           </label>
@@ -66,7 +69,7 @@ export function ResumeReviewForm({ initial = "", busy, onCancel, onSubmit, saved
       <SavedResume text={resume} setText={setResume} disabled={busy} loading={loading} setLoading={setLoading} onSaved={onSaved} />
       <div className="resumeFormFoot">
         <small>진단 요청만 하면 이력서 저장본은 바뀌지 않아요.</small>
-        <button className="primary" disabled={busy || loading || !resume.trim() || (!saved && !posting.trim())}>
+        <button className="primary" disabled={busy || loading || !resume.trim() || !ready}>
           <ArrowUp aria-hidden="true" /> 진단 요청
         </button>
       </div>
