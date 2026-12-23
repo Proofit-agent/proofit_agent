@@ -47,6 +47,8 @@ import {
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
 import { Roadmap } from "../components/Roadmap";
+import { canShowNews } from "../lib/recommendation-news.mjs";
+import { RecommendationNews } from "../components/RecommendationNews";
 import { Discovery } from "../components/Discovery";
 
 import { Library, Importer, JobFilters } from "../components/Career";
@@ -521,9 +523,9 @@ export default function Home() {
     setBrowsing(false);
     setChat((old) => (keep ? withPosting(old, data) : replaceWithPosting(old, data, news > 0)));
   }
-  function selectPosting(item, keep) {
+  function selectPosting(item, keep, recommended = false) {
     task("공고를 확인하고 있어요.", async () => {
-      if (["jobs", "discover"].includes(panel) && !item.saved) {
+      if ((recommended || ["jobs", "discover"].includes(panel)) && !item.saved) {
         await api(user + "/greenhouse/" + encodeURIComponent(item.posting_id), "PUT");
         setPosts(await api(user + "/postings"));
       }
@@ -930,6 +932,9 @@ export default function Home() {
             </div>
           )}
           <div className="composeWrap">
+            {!blocked && !panel && !checking && canShowNews(dashboard, chat.at(-1)) &&
+              <RecommendationNews Dialog={Dialog} posts={posts} setPosts={setPosts} save={job => selectPosting(job, true, true)}
+                forget={id => setPicks(old => old.filter(p => p.posting_id !== id))} />}
             {dashboard && checking && <p className="pending" role="status">새 작업물로 공고를 다시 검토하고 있어요.</p>}
             {dashboard && !checking && reviewed !== null && <p className="pending reviewed" role="status">{reviewNotice(reviewed)}
               {reviewed > 0 && <button className="plain" disabled={!!busy} onClick={focusChat}>결과 보기</button>}</p>}
