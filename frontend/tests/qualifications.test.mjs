@@ -22,3 +22,14 @@ test("이력서를 고쳐 결과가 달라진 공고만 알리고 첫 비교와 
   assert.equal(compared(rows), false);
   assert.equal(compared([...rows.slice(0, 3), { paused: true }]), true);
 });
+
+test("비교가 끝난 공고부터 한 번씩만 알리고 늦게 끝난 공고는 그때 알린다", () => {
+  const check = { gate: "check", required_total: 0, preferred_percent: null }, met = { ...check, gate: "met" };
+  const row = (posting_id, assessment) => ({ posting_id, company: "회사", position: posting_id, assessment, previous: assessment && check });
+  const seen = new Set();
+  assert.equal(resumeNotes([row("가", met), row("나", null)], seen).length, 1);
+  assert.deepEqual(resumeNotes([row("가", met), row("나", null)], seen), []);
+  const late = resumeNotes([row("가", met), row("나", met)], seen);
+  assert.equal(late.length, 1);
+  assert.match(late[0], /회사 · 나/);
+});

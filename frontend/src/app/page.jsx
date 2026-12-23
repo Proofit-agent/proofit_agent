@@ -359,21 +359,22 @@ export default function Home() {
     void tell();
     return () => { active = false; };
   }, [alerts, resumeNews, checking, busy, online, chat]);
-  // 이력서를 고치면 서버가 뒤에서 공고별 서류 비교를 다시 한다. 끝날 때까지 최대 2분 묻는다
+  // 이력서를 고치면 서버가 뒤에서 공고별 서류 비교를 다시 한다. 끝난 공고부터 알리며 최대 2분 묻는다
   useEffect(() => {
     if (!comparing) return;
     let active = true;
     let tries = 0;
     let timer;
+    const seen = new Set(); // 이번 저장에서 비교 결과를 이미 확인한 공고
     async function poll() {
       let rows = null;
       try {
         rows = await api("/me/resume/checks");
       } catch { /* 다음 차례에 다시 묻는다 */ }
       if (!active) return;
-      const last = ++tries >= 24;
-      if (rows && (last || compared(rows))) setResumeNews(old => [...old, ...resumeNotes(rows)]);
-      else if (!last) timer = setTimeout(poll, 5000);
+      const notes = resumeNotes(rows || [], seen);
+      if (notes.length) setResumeNews(old => [...old, ...notes]);
+      if (++tries < 24 && !(rows && compared(rows))) timer = setTimeout(poll, 5000);
     }
     timer = setTimeout(poll, 3000);
     return () => {
