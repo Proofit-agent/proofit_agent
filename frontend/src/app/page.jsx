@@ -28,9 +28,11 @@ import {
 import { ResumeReviewForm, ResumeReviewResult } from "../components/ResumeReview";
 import { CareerHome } from "../components/CareerHome";
 import { openSession } from "../lib/api.mjs";
-import { reviewNotice } from "../lib/home.mjs";
+import { reviewNotice, worthTelling } from "../lib/home.mjs";
 import { Coverage } from "../components/Coverage";
-import { alertInfo } from "../lib/alerts.mjs";
+import { alertInfo, freshAlerts, interrupts, newsMessages } from "../lib/alerts.mjs";
+import { alertLookups } from "../lib/alert-lookup.mjs";
+import { compared, resumeNotes } from "../lib/qualifications.mjs";
 import { Result } from "../components/Result";
 import { DeepInterview } from "../components/DeepInterview";
 import { PortfolioReview } from "../components/PortfolioReview";
@@ -40,7 +42,7 @@ import { addAll, addedNote, checkedNote, githubRequest, previewGithub } from "..
 import { ChatAction } from "../components/ChatAction";
 import {
   MAX_CHARS, roadmapRequest, interviewRequest, interviewPosting, interviewReply, menuRequest,
-  outgoing, withPosting, withSource,
+  outgoing, replaceWithPosting, withPosting, withSource,
 } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
@@ -151,6 +153,7 @@ export default function Home() {
   const [resumeOpen, setResumeOpen] = useState(false);
   const resumeSaved = typeof resumeOpen === "object" ? resumeOpen : null;
   const resumeAnchor = useRef(null);
+  const lastBrowsing = useRef(false);
   const input = useRef(null),
     bottom = useRef(null);
   const pendingPosting = useRef(null);
@@ -158,11 +161,20 @@ export default function Home() {
   const runId = useRef(0),
     reading = useRef(0),
     session = useRef(null);
+  const told = useRef(new Set()); // 이 화면에서 채팅으로 이미 알린 알림 ID
+  const [looked, setLooked] = useState(0); // 알림의 지금 대화 조회가 끝날 때마다 1씩 늘린다
+  const lookups = useRef(null);
+  lookups.current ??= alertLookups((id) => api(conversation(id)), () => setLooked((n) => n + 1));
+  const [finished, setFinished] = useState(null); // 면접 창을 닫은 메시지. 이 뒤로는 소식을 미루지 않는다
+  const [news, setNews] = useState(0); // 홈을 보는 동안 대화에 남긴 새 소식 수
+  const [comparing, setComparing] = useState(0); // 이력서를 저장할 때마다 1씩 늘려 서류 비교 결과를 기다린다
+  const [resumeNews, setResumeNews] = useState([]); // 채팅에 아직 알리지 않은 서류 비교 변화
   const count = alerts.filter((a) => !a.read_at).length;
   const [modeLabel, , placeholder] = modes[mode];
 
   function append(...messages) {
     setReviewed(null);
+    setNews(0);
     setBrowsing(false);
     setChat((old) => [...old, ...messages]);
   }
@@ -180,6 +192,12 @@ export default function Home() {
     pendingPosting.current = null;
     runId.current++;
     reading.current++;
+    told.current.clear();
+    lookups.current.clear();
+    setFinished(null);
+    setNews(0);
+    setComparing(0);
+    setResumeNews([]);
     setChat([]);
     setAlerts([]);
     setPosts([]);
@@ -315,8 +333,57 @@ export default function Home() {
     timer = setTimeout(poll, 800);
     return () => clearTimeout(timer);
   }, [checking]);
+  // 공고 정정과 작업물 재평가 소식, 이력서 비교 변화를 채팅에 먼저 남긴다. 홈을 보고 있으면 화면을 옮기지 않고 알려만 준다.
+  // 읽음 처리는 하지 않는다. 사용자가 결과를 열 때 읽은 것으로 바뀐다
   useEffect(() => {
+    if (!online || busy || interrupts(chat.at(-1), finished)) {
+      lookups.current.clear(); // 미루는 동안 판단이 바뀔 수 있어 알릴 때 다시 조회한다
+      return;
+    }
+    // 알림은 당시 판단이라 지금 대화와 비교한다. 모델은 부르지 않는다. 느린 공고를 기다리지 않고 확인이 끝난 공고부터 알린다
+    const taken = lookups.current.take(freshAlerts(alerts, told.current, checking));
+    // 같은 공고의 더 오래된 소식도 함께 알린 것으로 본다
+    for (const { alert } of taken)
+      for (const a of alerts) if (a.posting_id === alert.posting_id && a.id <= alert.id) told.current.add(a.id);
+    const worth = taken.filter(({ alert, current }) => current && worthTelling(alert, current, chat)).map(({ alert }) => alert);
+    const messages = [...newsMessages(worth), ...resumeNews.map(note => ({ note, news: true }))];
+    if (!messages.length) return;
+    if (resumeNews.length) setResumeNews([]);
+    if (onHome.current) {
+      setBrowsing(true);
+      setNews(old => old + worth.length + resumeNews.length);
+    }
+    setChat(old => [...old, ...messages]);
+  }, [alerts, resumeNews, checking, busy, online, chat, finished, looked]);
+  // 이력서를 고치면 서버가 뒤에서 공고별 서류 비교를 다시 한다. 끝난 공고부터 알리며 최대 2분 묻는다
+  useEffect(() => {
+    if (!comparing) return;
+    let active = true;
+    let tries = 0;
+    let timer;
+    const seen = new Set(); // 이번 저장에서 비교 결과를 이미 확인한 공고
+    async function poll() {
+      let rows = null;
+      try {
+        rows = await api("/me/resume/checks");
+      } catch { /* 다음 차례에 다시 묻는다 */ }
+      if (!active) return;
+      const notes = resumeNotes(rows || [], seen);
+      if (notes.length) setResumeNews(old => [...old, ...notes]);
+      if (++tries < 24 && !(rows && compared(rows))) timer = setTimeout(poll, 5000);
+    }
+    timer = setTimeout(poll, 3000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [comparing]);
+  useEffect(() => {
+    const moved = lastBrowsing.current !== browsing;
+    lastBrowsing.current = browsing;
     if (chat.at(-1)?.resume) resumeAnchor.current?.scrollIntoView({ block: "start" });
+    // 이력서 진단을 읽는 중에 소식이 뒤에 붙으면 화면을 옮기지 않는다
+    else if (!moved && chat.at(-1)?.news && chat.findLast(m => !m.news)?.resume) return;
     else bottom.current?.scrollIntoView({ block: "end" });
   }, [chat, checking, browsing]);
 
@@ -392,6 +459,7 @@ export default function Home() {
   function home() {
     fromDiscovery.current = false;
     pendingPosting.current = null;
+    setNews(0);
     setReviewed(null); // 대화를 비우거나 바꾸면 "결과 보기"가 가리킬 결과가 없다
     setBrowsing(false);
     setChat([]);
@@ -408,6 +476,7 @@ export default function Home() {
     setSide(false);
     setPanel("");
     setReviewed(null);
+    setNews(0);
     setBrowsing(false);
     setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
   }
@@ -448,8 +517,9 @@ export default function Home() {
     setPanel("");
     setSide(false);
     setReviewed(null);
+    setNews(0);
     setBrowsing(false);
-    setChat((old) => (keep ? withPosting(old, data) : [{ data }]));
+    setChat((old) => (keep ? withPosting(old, data) : replaceWithPosting(old, data, news > 0)));
   }
   function selectPosting(item, keep) {
     task("공고를 확인하고 있어요.", async () => {
@@ -596,6 +666,7 @@ export default function Home() {
           position = fields.get("position").trim();
         const data = await submitPosting(pendingPosting, { company, position, raw_text: value });
         setReviewed(null);
+        setNews(0);
         setBrowsing(false);
         setChat((old) => [
           ...old.filter((m) => m.data?.posting?.posting_id !== data.posting.posting_id),
@@ -703,6 +774,7 @@ export default function Home() {
   }
   function focusChat() {
     setReviewed(null);
+    setNews(0);
     setBrowsing(false);
     setSide(false);
     input.current?.focus();
@@ -711,9 +783,9 @@ export default function Home() {
     setAlertId(alert.id);
     open("changes");
   }
-  function openUpdate(item) {
+  function openUpdate(item, keep) {
     if (!item.id) return selectPosting(item);
-    return task("공고를 확인하고 있어요.", () => view(item.posting_id, item.read_at ? null : item.id));
+    return task("공고를 확인하고 있어요.", () => view(item.posting_id, item.read_at ? null : item.id, keep));
   }
   const recent = posts.slice(0, 5);
   const nav = (key) => {
@@ -805,7 +877,7 @@ export default function Home() {
         </header>
         <div className={dashboard ? "stage landing" : "stage active"}>
           {dashboard && <CareerHome posts={posts} alerts={alerts} account={account} picks={picks}
-            open={open} select={openUpdate} inspect={inspect} disabled={blocked} preview={previewOnly} online={online} checking={checking} />}
+            open={open} select={item => openUpdate(item)} inspect={inspect} disabled={blocked} preview={previewOnly} online={online} checking={checking} />}
           {!!chat.length && (
             <div className="thread" hidden={dashboard} aria-live="polite">
               {chat.map((m, i) =>
@@ -831,14 +903,17 @@ export default function Home() {
                   </Fragment>
                 ) : (
                   <Fragment key={i}>
-                    <div className={(m.mine ? "mine" : "note") + (m.say ? " said" : "")}>
+                    <div className={(m.mine ? "mine" : "note") + (m.say || m.note?.includes("\n") ? " said" : "")}>
                       {m.approved && <CircleCheck className="approvedMark" aria-hidden="true"/>}{m.mine || m.note}
                     </div>
+                    {m.alert && <div className="interviewChoices">
+                      <button className="plain" disabled={blocked} onClick={() => openUpdate(m.alert, true)}>최신 결과 보기</button>
+                    </div>}
                     {m.jump && <button className="plain" disabled={!!busy} onClick={() => open(m.jump)}>{sections[m.jump][0]} 열기</button>}
                     {(m.interview || m.workInterview) && <DeepInterview key={m.id} posting={m.interview} start={m.id === startInterview}
-                      disabled={!online || previewOnly || !!busy} />}
+                      onOpen={(open) => setFinished(open ? null : m)} disabled={!online || previewOnly || !!busy} />}
                     {m.choose && <div className="interviewChoices">
-                      {m.practice ? <DeepInterview disabled={!online || previewOnly || !!busy} />
+                      {m.practice ? <DeepInterview onOpen={(open) => setFinished(open ? null : m)} disabled={!online || previewOnly || !!busy} />
                         : <button className="plain" disabled={!!busy} onClick={() => open("library")}>작업물 추가</button>}
                       {posts.slice(0, 5).map((p) => (
                         <button key={p.posting_id} className="plain" disabled={!online || !!busy}
@@ -858,6 +933,8 @@ export default function Home() {
             {dashboard && checking && <p className="pending" role="status">새 작업물로 공고를 다시 검토하고 있어요.</p>}
             {dashboard && !checking && reviewed !== null && <p className="pending reviewed" role="status">{reviewNotice(reviewed)}
               {reviewed > 0 && <button className="plain" disabled={!!busy} onClick={focusChat}>결과 보기</button>}</p>}
+            {dashboard && news > 0 && <p className="pending reviewed" role="status">새 소식 {news}건을 대화에 남겼어요.
+              <button className="plain" disabled={!!busy} onClick={focusChat}>대화 보기</button></p>}
             {!panel && (
               <>
                 {pending}
@@ -969,7 +1046,7 @@ export default function Home() {
           )}
           {panel === "review" && resumeOpen && (
             <ResumeReviewForm key={resumeSaved?.posting_id || "paste"} initial={resume} saved={resumeSaved}
-              busy={!!busy} onSubmit={reviewResume} onCancel={close} />
+              busy={!!busy} onSubmit={reviewResume} onCancel={close} onSaved={() => setComparing(n => n + 1)} />
           )}
           {panel === "manage" && <>
             <p>이 탭에서만 이력서를 유지하고 진단할 때 불러와요. 새로고침하면 지워져요.</p>

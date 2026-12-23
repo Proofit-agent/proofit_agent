@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { MAX_MESSAGES, actionLabels, interviewRequest, outgoing, withSource } from "../src/lib/chat.mjs";
+import { MAX_MESSAGES, actionLabels, interviewRequest, outgoing, replaceWithPosting, withSource } from "../src/lib/chat.mjs";
 
 const said = (role, content) => ({ say: { role, content } });
 
@@ -53,4 +53,13 @@ test("짧은 모의 면접 요청만 AI 심층 면접으로 잇는다", () => {
     assert.equal(interviewRequest(text), true, text);
   for (const text of ["모의 면접은 어떻게 진행돼?", "면접 질문 알려줘", "이력서 진단해줘", "모의 면접 시작 ".repeat(10)])
     assert.equal(interviewRequest(text), false, text);
+});
+
+test("공고를 바꿔 열면 아직 보지 않은 다른 공고의 소식만 남긴다", () => {
+  const data = (posting_id) => ({ posting: { posting_id } });
+  const a = { news: true, alert: { posting_id: "a" } }, b = { news: true, alert: { posting_id: "b" } };
+  const resume = { news: true, note: "서류 비교" };
+  const chat = [{ note: "안내" }, a, b, resume];
+  assert.deepEqual(replaceWithPosting(chat, data("a"), true), [b, resume, { data: data("a") }]);
+  assert.deepEqual(replaceWithPosting(chat, data("a"), false), [{ data: data("a") }]);
 });

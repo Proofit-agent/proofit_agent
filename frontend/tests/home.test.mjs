@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deadlines, homeRows, reviewNotice, staleAlert, weekOf } from "../src/lib/home.mjs";
+import { deadlines, homeRows, reviewNotice, staleAlert, weekOf, worthTelling } from "../src/lib/home.mjs";
 
 test("같은 공고의 최신 알림만 해당 버전에 표시한다", () => {
   const a = { posting_id: "a", version: 2 };
@@ -22,6 +22,18 @@ test("연결을 해제해 지금 판단이나 충족률이 달라지면 옛 알�
   assert.equal(staleAlert(alert, now("SILENT", 0)), true);
   assert.equal(staleAlert(alert, now("ACTION", 67, 3)), true);
   assert.equal(staleAlert({ version: 1, decision: "HOLD" }, { posting: { version: 1 }, response: null, coverage: null }), false);
+});
+
+test("지금과 다른 옛 알림과 이미 대화에 있는 결과는 채팅에 알리지 않는다", () => {
+  const alert = { posting_id: "a", version: 2, decision: "ACTION" };
+  const now = (decision, version = 2, text = "") => ({ posting: { posting_id: "a", version }, response: { decision, text }, coverage: null });
+  assert.equal(worthTelling(alert, now("ACTION"), []), true);
+  assert.equal(worthTelling(alert, now("HOLD"), []), false); // 작업물 연결 해제
+  assert.equal(worthTelling(alert, now("ACTION", 3), []), false); // 공고 버전 변경
+  assert.equal(worthTelling(alert, now("ACTION"), [{ data: now("ACTION") }]), false);
+  assert.equal(worthTelling(alert, now("ACTION"), [{ data: now("ACTION", 2, "이전 결과") }]), true);
+  const other = { ...now("ACTION"), posting: { posting_id: "b", version: 2 } };
+  assert.equal(worthTelling(alert, now("ACTION"), [{ note: "안내" }, { data: other }]), true);
 });
 
 test("재평가 결과가 있을 때와 없을 때 안내가 다르다", () => {
