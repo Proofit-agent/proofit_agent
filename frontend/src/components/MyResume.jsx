@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { FileText } from "lucide-react";
 import { api } from "../lib/api.mjs";
 import { guidance, summary } from "../lib/qualifications.mjs";
-import { fileType, nextDraft, typedDraft } from "../lib/resume.mjs";
+import { nextDraft, typedDraft } from "../lib/resume.mjs";
 import { Importer } from "./Career";
+import { FileCard } from "./FileCard";
 import styles from "./MyResume.module.css";
 
 const path = "/me/resume";
@@ -28,19 +28,6 @@ function Report({ row }) {
 }
 
 const nameOf = (file) => file || "내 이력서"; // 직접 입력했거나 이름을 남기기 전에 저장한 이력서
-
-// 이력서를 파일 모양으로 보여 준다. 읽은 글은 아래 접힌 칸에서만 보인다
-function ResumeFile({ file, count, unsaved, warning }) {
-  const type = fileType(file);
-  return <div className={styles.file} data-unsaved={unsaved || undefined}>
-    <span className={styles.icon} aria-hidden="true"><FileText size={24} />{type && <b>{type}</b>}</span>
-    <div>
-      <strong>{nameOf(file)}</strong>
-      <small>{unsaved ? "아직 저장하지 않았어요" : "저장됨"} · 글 {count.toLocaleString()}자</small>
-      {warning && <small role="alert">{warning}</small>}
-    </div>
-  </div>;
-}
 
 // 내 정보의 이력서 한 부. 진단과 면접이 이 저장본을 읽는다.
 // draft는 아직 저장하지 않은 글과 파일 이름, 그 바탕이 된 저장본이다(없으면 null). 다른 화면에 다녀와도 남도록 바깥에서 들고 있는다.
@@ -123,7 +110,7 @@ export function MyResume({ draft, setDraft, rows, setRows, saving, disabled, onS
 
   return <section aria-label="이력서">
     <h3>이력서</h3>
-    {shown ? <ResumeFile file={file} count={text.length} unsaved={!!draft} warning={draft?.warning} />
+    {shown ? <FileCard name={nameOf(file)} detail={"글 " + text.length.toLocaleString() + "자"} unsaved={!!draft} warning={draft?.warning} />
       : saved && <p>한 번만 등록하면 진단과 심층 면접에서 계속 사용해요.</p>}
     {draft && saved?.revision && !moved && <p className={styles.current}>지금 저장된 이력서 · {nameOf(saved.file_name)}</p>}
     {/* 저장본이 바뀌면 새로 만들어, 읽던 파일이 뒤늦게 들어오지 않게 한다 */}

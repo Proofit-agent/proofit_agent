@@ -22,6 +22,11 @@ test("TIL은 본인 진술과 문단, 모르는 상태는 미확인", () => {
   assert.equal(cardInfo({ ...commit, proof: undefined }).proof, "미확인");
 });
 
+test("파일로 등록한 자료만 파일 카드로 보인다", () => {
+  const file = (kind, title) => cardInfo({ ...commit, kind, title }).file;
+  assert.deepEqual([file("til", "포트폴리오.pdf"), file("til", "blog.example.com"), file("commit", "Update README.md")], [true, false, false]);
+});
+
 test("S08: 같은 근거를 다시 받아도 카드는 한 장", () => {
   assert.equal(uniqueWorks([commit, { ...commit }]).length, 1);
 });
