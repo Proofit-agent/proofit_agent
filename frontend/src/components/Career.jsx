@@ -114,7 +114,7 @@ export function Importer({ onRead, limit, disabled, only }) {
       const { text, warning } = await api("/tools/document-preview", "POST", file ? await encode(file) : { url: url.trim() });
       if (!live.current) return;
       if (text.length > limit) throw Error("본문이 " + limit.toLocaleString() + "자를 넘어요. 파일을 나눠 주세요.");
-      onRead(text, file?.name || url.trim());
+      onRead(text, file?.name || url.trim(), warning);
       setNote((file ? file.name + " · " : "") + (warning || "가져온 본문을 확인해 주세요. " + text.length.toLocaleString() + "자"));
     } catch (e) { setNote(e.message); }
     finally { setLoading(false); }
