@@ -302,7 +302,8 @@ def write_review(posting: Posting, matches: list[RequirementMatch], evidence: li
 
     if not candidates and not trims:
         return review([])
-    structured = (llm or default_llm()).with_structured_output(_Draft)
+    # 답이 늦으면 서버 실행 시간이 끝나기 전에 멈춰야 모델 없이 정한 순서라도 보여 줄 수 있다
+    structured = (llm or default_llm(timeout=60, max_retries=1)).with_structured_output(_Draft)
     retry = None
     for _ in range(MAX_ATTEMPTS):
         draft = None

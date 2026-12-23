@@ -49,7 +49,7 @@ class InterviewTest(unittest.TestCase):
         call = model.with_structured_output.return_value.invoke
         for i, (key, quote) in enumerate([
             ("company", "고객 중심"), ("last", "지원 동기"), ("work0", "검색 API 구현"), ("last", "코드 리뷰"),
-            ("work1", "타임아웃 오류"), ("portfolio", "검색 대시보드"), ("last", "오류 수정"),
+            ("work1", "타임아웃 오류"), ("resume", "검색 프로젝트"), ("last", "오류 수정"),
         ]):
             body = InterviewInput(version=2, history=history, resume="검색 프로젝트", company_notes="고객 중심")
             call.return_value = Prompt(question=f"질문 {chr(65+i)}?", source_id=key, quote=quote)
@@ -63,6 +63,8 @@ class InterviewTest(unittest.TestCase):
                 self.assertEqual(result["topic"], "시행착오와 막힌 문제 해결")
                 self.assertEqual(data["allowed_sources"], ["work1"])
                 self.assertIn("타임아웃 오류", data["sources"]["work1"][1])
+            if i == 5:  # 포트폴리오가 있어도 저장한 이력서에서 한 번은 묻는다
+                self.assertEqual(data["allowed_sources"], ["resume"])
             history.append({"question": result["question"], "answer": answers[i]})
         self.assertEqual(len(history), TOTAL)
         call.return_value = Review(strength="사례", improvement="검증", practice="연습", answer_quote="오류 수정")
@@ -214,7 +216,7 @@ class InterviewApiTest(unittest.TestCase):
             self.assertFalse(client.get(path + "/options").json()["available"])
             mine = profile()
             app.state.profiles.put("other-session", "guest", mine)
-            self.assertEqual(client.post(path, json={"resume": "이력서"}).status_code, 409)
+            self.assertEqual(client.post(path, json={}).status_code, 409)
             app.state.profiles.get = Mock(return_value=Profile(evidence=mine.evidence[1:4]))
             self.assertFalse(client.get(path + "/options").json()["available"])
             self.assertEqual(client.post(path, json={"company_notes": "회사"}).status_code, 422)
@@ -240,6 +242,15 @@ class InterviewApiTest(unittest.TestCase):
             self.assertEqual(client.post(path, json={"history": history}).json()["report"]["strength"], "사례")
             app.state.profiles.get.return_value = Profile()
             self.assertEqual(client.post(path, json={"history": history}).status_code, 409)
+            # 내 정보에 이력서만 있어도 연습할 수 있다. 다른 세션의 이력서는 보이지 않는다
+            client.put("/api/me/resume", json={"body": "주문 API를 만들었습니다.", "previous": None})
+            self.assertTrue(client.get(path + "/options").json()["available"])
+            invoke.return_value = Prompt(question="무엇을 맡았나요?", source_id="resume", quote="주문 API를 만들었습니다.")
+            result = client.post(path, json={"resume": "주문 API를 만들었습니다."})
+            self.assertEqual((result.status_code, result.json()["reference"]["label"]), (200, "이력서 · 본인 진술"))
+            with TestClient(app) as other:
+                other.post("/api/session")
+                self.assertFalse(other.get(path + "/options").json()["available"])
 
     def test_session_version_validation_and_privacy(self):
         with patch.dict(os.environ, DATABASE_URL="", COOKIE_SECURE="0"):

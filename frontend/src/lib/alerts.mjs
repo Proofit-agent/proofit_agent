@@ -5,7 +5,7 @@ export const statusLabels = {
   self_reported: "본인 진술",
   unverified: "미확인",
 };
-const decisionLabels = { ACTION: "지원 준비", HOLD: "보류", SILENT: "변화 없음" };
+const decisionLabels = { ACTION: "지원 준비", HOLD: "보완 필요", SILENT: "변화 없음" };
 const causeLabels = { posting: "공고가 바뀌어 다시 봤어요", work: "새 작업물로 다시 봤어요" };
 
 export function coverageRows(coverage) {

@@ -30,7 +30,8 @@ def install(app):
     def work_options(session: Session, response: Response):
         response.headers.update(NO_STORE)
         profile = app.state.profiles.get(session, "guest")
-        return {"available": any(eligible_works(profile)), "document_reader": document_reader()}
+        resume = app.state.document_check.store.revision(session)
+        return {"available": bool(resume) or any(eligible_works(profile)), "document_reader": document_reader()}
 
     @app.get(path + "/options")
     def options(session: Session, posting_id: str, response: Response):
@@ -85,8 +86,9 @@ def install(app):
 
         def generate(state):
             profile = app.state.profiles.get(session, "guest")
-            if posting_id is None and not any(eligible_works(profile)):
-                raise HTTPException(409, "면접에 쓸 본인 작업물이 없어요. 포트폴리오 연동에서 추가해 주세요.", headers=NO_STORE)
+            if posting_id is None and not body.resume.strip() and not any(eligible_works(profile)):
+                raise HTTPException(409, "면접에 쓸 자료가 없어요. 내 정보에서 이력서나 포트폴리오를 등록해 주세요.",
+                                    headers=NO_STORE)
             try:
                 return conduct(state, profile, body)
             except OpenAIError as error:

@@ -1,7 +1,3 @@
-.portfolioStatus { margin: 0 0 8px; font-size: 14px; }
-.portfolioStatus:empty { display: none; }
-.portfolioStatus[role="alert"] { color: #ae2546; }
-.portfolioReview { margin-bottom: 8px; }
 .portfolioItem { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: #f6f5fb; }
 .portfolioItem > p { margin: 0 0 6px; }
 .portfolioItem small { display: block; margin-top: 2px; }
