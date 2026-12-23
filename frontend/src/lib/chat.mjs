@@ -20,10 +20,10 @@ export function roadmapRequest(text) {
 }
 
 // 로드맵에서 연 공고는 대화에 덧붙인다. 같은 공고의 이전 카드는 최신 것으로 바꾼다.
-// history를 주면 그 공고의 대화도 저장된 것으로 바꾼다. null은 대화를 읽지 못했다는 뜻이라 화면의 대화를 남긴다.
+// history를 주면 그 공고의 대화도 저장된 것으로 바꾼다. 저장하지 않는 면접 안내 등(say 없음)은 남긴다. null은 대화를 읽지 못했다는 뜻이라 화면의 대화를 남긴다.
 export function withPosting(chat, data, history) {
   const id = data.posting.posting_id;
-  return [...chat.filter((m) => m.data?.posting?.posting_id !== id && !(history && m.room === id)), { data },
+  return [...chat.filter((m) => m.data?.posting?.posting_id !== id && !(history && m.say && m.room === id)), { data },
     ...(history === undefined ? [] : savedMessages(history, id))];
 }
 
@@ -33,6 +33,9 @@ export function savedMessages(history, room) {
   if (!history) return [{ note: "이전 대화를 불러오지 못했어요. 잠시 후 공고를 다시 열어 주세요." }];
   return history.map((say) => (say.role === "user" ? { mine: say.content, say, room } : { note: say.content, say, room }));
 }
+
+// 대화를 지운 공고에서 나눈 말만 화면에서 뺀다. 화면이 바로 답한 말도 room이 있으면 뺀다. 공고 카드와 다른 대화는 남긴다
+export const withoutRoom = (chat, id) => chat.filter((m) => m.room !== id);
 
 // 대화를 이 공고로 바꾼다. 아직 보지 않은 소식이 있으면 다른 공고의 소식은 남긴다
 export function replaceWithPosting(chat, data, unseen, history = []) {

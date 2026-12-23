@@ -1,0 +1,18 @@
+.row { position: relative; }
+p.note { margin: 0 0 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; color: #5940d6; background: #f2efff; }
+p.note:global(.error) { background: #fff0f3; }
+.row > button { padding-right: 44px; }
+.row > .menu { margin: 0; padding: 0; border: 0; position: absolute; top: 50%; right: 5px; translate: 0 -50%; }
+.menu[open] { z-index: 2; }
+.menu summary { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; color: #66677c; cursor: pointer; list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary:hover, .menu[open] summary { color: #5940d6; background: #dfd9fb; }
+.menu summary svg { width: 18px; }
+.menu div { position: absolute; top: calc(100% + 4px); right: 0; width: 150px; padding: 5px; border: 1px solid var(--line); border-radius: 12px; background: white; box-shadow: 0 8px 24px #1714331f; }
+.menu div button { width: 100%; justify-content: flex-start; gap: 9px; padding: 10px 11px; border-radius: 8px; color: #ab3232; font-size: 14px; }
+.menu div button:hover { color: #ab3232; background: #fdeeee; }
+/* 마우스를 쓰는 화면에서는 가리키거나 초점을 둔 줄에만 보인다 */
+@media (hover: hover) {
+  .menu:not([open]) summary { opacity: 0; }
+  .row:hover .menu summary, .row:focus-within .menu summary, .row:has(> [aria-current]) .menu summary { opacity: 1; }
+}
