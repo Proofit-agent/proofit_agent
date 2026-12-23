@@ -1,4 +1,6 @@
 .row { position: relative; }
+p.note { margin: 0 0 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; color: #5940d6; background: #f2efff; }
+p.note:global(.error) { background: #fff0f3; }
 .row > button { padding-right: 44px; }
 .row > .menu { margin: 0; padding: 0; border: 0; position: absolute; top: 50%; right: 5px; translate: 0 -50%; }
 .menu[open] { z-index: 2; }

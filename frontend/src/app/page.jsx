@@ -151,7 +151,8 @@ export default function Home() {
   const [items, setItems] = useState([]);
   const [chat, setChat] = useState([]);
   const [room, setRoom] = useState(null); // 지금 대화방의 공고. 없으면 공고 없는 일반 대화(#178)
-  const [forgot, setForgot] = useState(null); // 방금 대화를 지운 공고 ID
+  const [forgot, setForgot] = useState(null); // 대화 삭제 결과. { failed: 실패 안내 }이거나 성공이면 {}
+  const forgotNote = useRef(null);
   const [authors, setAuthors] = useState(null);
   const [retry, setRetry] = useState(false);
   const [selected, change] = useState({});
@@ -190,7 +191,12 @@ export default function Home() {
     setBrowsing(false);
     setChat((old) => [...old, ...messages]);
   }
+  // 공고 대화방에서 화면이 바로 답한 말. 저장하지 않지만 대화를 지울 때 함께 빠지게 공고 ID를 단다
+  function appendHere(...messages) {
+    append(...messages.map((m) => ({ ...m, room: room?.posting_id })));
+  }
   function clear() {
+    setForgot(null);
     setAccount(null);
     setPicks([]);
     change({});
@@ -490,13 +496,13 @@ export default function Home() {
     setProblem("");
     input.current?.focus();
   }
-  function showRoadmap(question) {
+  function showRoadmap(question, at) {
     setSide(false);
     setPanel("");
     setReviewed(null);
     setNews(0);
     setBrowsing(false);
-    setChat(old => [...old.filter(m => !m.roadmap), { mine: question }, { roadmap: true }]);
+    setChat(old => [...old.filter(m => !m.roadmap), { mine: question, room: at }, { roadmap: true }]);
   }
   function open(key) {
     fromDiscovery.current = false;
@@ -558,9 +564,15 @@ export default function Home() {
   function forgetRoom(posting) {
     if (!window.confirm(`${posting.company} · ${posting.position} 공고에서 나눈 대화를 삭제할까요?\n공고와 분석 결과는 남아요. 삭제한 대화는 되돌릴 수 없어요.`)) return;
     task("대화를 삭제하고 있어요.", async () => {
-      await api(conversation(posting.posting_id) + "/messages", "DELETE");
+      try {
+        await api(conversation(posting.posting_id) + "/messages", "DELETE");
+      } catch (error) {
+        if (error.status === 401) throw error;
+        // 휴대폰에서는 사이드바가 본문의 오류를 가리므로 목록 옆에서 알린다
+        return setForgot({ failed: "대화를 삭제하지 못했어요. " + (error.status ? error.message : failure) });
+      }
       setChat((old) => withoutRoom(old, posting.posting_id));
-      setForgot(posting.posting_id);
+      setForgot({});
     });
   }
   function interviewNote(posting, note) {
@@ -573,7 +585,7 @@ export default function Home() {
       // 저장 목록의 공고가 정정됐을 수 있어 최신 버전으로 면접을 연다
       const { posting } = await api(conversation(id));
       setPosts((old) => [posting, ...old.filter((p) => p.posting_id !== id)]);
-      append(interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요."));
+      appendHere(interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요."));
     });
   }
   function send() {
@@ -586,13 +598,13 @@ export default function Home() {
       const value = text.trim();
       if (roadmapRequest(value)) {
         setText("");
-        showRoadmap(value);
+        showRoadmap(value, room?.posting_id);
         return;
       }
       const reply = interviewReply(chat.at(-1), value);
       if (reply) {
         setText("");
-        append({ mine: value }, reply === "works"
+        appendHere({ mine: value }, reply === "works"
           ? interviewNote(null, "내 정보로 면접을 연습해요. 준비되면 면접 시작을 눌러 주세요.")
           : { note: "알겠어요. 면접 연습은 나중에 다시 요청해 주세요." });
         return;
@@ -601,13 +613,13 @@ export default function Home() {
         const posting = interviewPosting(chat, value);
         if (posting) {
           setText("");
-          append({ mine: value }, interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요."));
+          appendHere({ mine: value }, interviewNote(posting, posting.company + " · " + posting.position + " 공고로 AI 심층 면접을 시작해요."));
           return;
         }
         task("면접에 쓸 자료를 확인하고 있어요.", async () => {
           const { available } = await api("/interview/works/options");
           setText("");
-          append({ mine: value }, {
+          appendHere({ mine: value }, {
             note: posts.length ? (available ? "저장한 공고나 내 정보 중 어떤 자료로 면접을 연습할까요?" : "면접을 연습할 공고를 골라 주세요.") : available
               ? "내 정보에 등록한 자료로 면접을 연습할까요? ‘네’라고 답하거나 아래 버튼을 눌러 주세요."
               : "면접에 쓸 공고를 찾거나 내 정보에서 이력서나 포트폴리오를 등록해 주세요.",
@@ -620,7 +632,7 @@ export default function Home() {
       const jump = menuRequest(value);
       if (jump) {
         setText("");
-        append({ mine: value }, { note: jump === "review"
+        appendHere({ mine: value }, { note: jump === "review"
           ? "진단할 공고를 골라 주세요. 내 정보의 이력서와 포트폴리오를 함께 봐요."
           : "아래에서 " + sections[jump][0] + " 화면을 열 수 있어요.", jump });
         return;
@@ -853,6 +865,7 @@ export default function Home() {
     if (!item.id) return selectPosting(item);
     return task("공고를 확인하고 있어요.", () => view(item.posting_id, item.read_at ? null : item.id, keep));
   }
+  useEffect(() => { forgotNote.current?.scrollIntoView({ block: "nearest" }); }, [forgot]);
   const recent = posts.slice(0, 5);
   const nav = (key) => {
     const [name, Icon] = sections[key];
@@ -888,6 +901,8 @@ export default function Home() {
           </details>)}</nav>
         <div className="recent">
           <small>공고별 대화</small>
+          {forgot && <p ref={forgotNote} role={forgot.failed ? "alert" : "status"} className={rooms.note + (forgot.failed ? " error" : "")}>
+            {forgot.failed || "대화를 삭제했어요. 공고는 그대로 있어요."}</p>}
           {recent.length ? (
             recent.map((p) => (
               <div className={rooms.row} key={p.posting_id}>
@@ -908,7 +923,6 @@ export default function Home() {
               대화가 저장돼요.
             </p>
           )}
-          <p role="status" hidden={!forgot}>{forgot && "대화를 삭제했어요. 공고는 그대로 있어요."}</p>
         </div>
         <nav className="bottom">
           {nav("guide")}
