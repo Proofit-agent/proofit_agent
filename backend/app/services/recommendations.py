@@ -318,7 +318,12 @@ def _finish(pool, session, uid, row, pending, history, candidates, *, automatic=
                                     line_hash=hashlib.sha256(c.portfolio_line.encode()).hexdigest(),
                                     decision=c.fit["decision"].value, interest_id=c.requirement_id,
                                     interest_status=c.interest_status.value, action_ids=c.action_requirement_ids)
-                if automatic and c.fit["decision"] == Decision.ACTION:
+                # 수동 재평가도 캐시를 덮어쓴다. 같은 버전의 미확인 자동 추천만 이어 간다.
+                previous = row["recommendation_history"].get(key, {})
+                feedback = row["recommendation_history"].get("_feedback", {}).get(key)
+                carry = (previous.get("notice") and previous.get("version") == job.version
+                         and feedback not in ("dismissed", job.version))
+                if (automatic or carry) and c.fit["decision"] == Decision.ACTION:
                     history[key]["notice"] = dict(profile=_profile_hash(row), url=source.url,
                                                   updated=source.updated_at.isoformat() if source.updated_at else None)
         conn.execute("""
@@ -454,6 +459,29 @@ def current_results(pool, session, uid, sources):
     return items[:3], bool(row["busy"])
 
 
+def _pending_saves(conn, session, history):
+    # 저장 요청은 첫 분석보다 먼저 커밋된다. 체크포인트가 남은 실패도 재시도할 수 있어야 한다.
+    # 추천 당시의 근거가 이미 바뀌었을 수 있으므로 최신 공고 정보만 보낸다.
+    keys = [key for key, item in history.items() if item.get("notice")]
+    if not keys:
+        return []
+    rows = conn.execute("""
+        select g.posting_json, g.source_url from greenhouse_watches w
+        join greenhouse_postings g using(posting_id)
+        where w.session_id=%s and w.user_id='guest' and w.evaluated_version=0
+          and w.posting_id=any(%s)
+          and coalesce((g.posting_json->>'deadline')::timestamptz,'infinity')>now()
+        order by w.posting_id
+    """, (session, keys))
+    items = []
+    for row in rows:
+        job = Posting.model_validate(row["posting_json"])
+        items.append(dict(posting_id=job.posting_id, company=job.company, position=job.position,
+                          source_url=row["source_url"], deadline=job.deadline, version=job.version,
+                          pending=True, requirements=[]))
+    return items
+
+
 def recommendation_news(pool, session):
     """최신 자동 추천 중 사용자가 아직 확인하지 않은 공고만 보여 준다."""
     with pool.connection() as conn:
@@ -465,6 +493,7 @@ def recommendation_news(pool, session):
         if not row:
             return []
         history = row["recommendation_history"]
+        pending = _pending_saves(conn, session, history)
         feedback = history.get("_feedback", {})
         digest = _profile_hash(row)
         unread = [(k, h) for k, h in history.items()
@@ -488,7 +517,7 @@ def recommendation_news(pool, session):
                               deadline=job.deadline, version=job.version))
             if len(items) == 3:
                 break
-        return items
+        return pending + items
 
 
 def acknowledge_news(pool, session, key, fingerprint, action):

@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 from backend.app.api import COOKIE, greenhouse
 from backend.app.api.discovery import install
+from backend.app.agents.base import AgentFailure
 from backend.app.agents.experience import experience_agent
 from backend.app.agents.fake import FAKE_AGENTS
 from backend.app.agents.fit_search import FitSearchError
@@ -259,6 +260,75 @@ class BatchTest(unittest.TestCase):
         self.assertEqual(self.invoke.call_count, 2)
         return notice
 
+    def test_manual_refresh_keeps_only_unread_automatic_action(self):
+        path = "recommendations/news"
+        with self.client() as client, patch("backend.app.api.discovery.fresh_sources",
+                                           return_value=([self.source], False)), \
+                patch("backend.app.services.recommendations.default_llm", return_value=self.model):
+            first = self.automatic_news(client)
+
+            def refresh(key):
+                work = evidence(key, "설문 분석 결과를 집계했습니다.")
+                PostgresProfiles(self.pool).add_evidence("s", "guest", [work], ["me"])
+                with patch("backend.app.services.recommendations.fit_agent",
+                           side_effect=lambda profiles, llm: reassessment_agent(profiles, {"survey": ["설문 분석"]})):
+                    result, = client.post("recommendations").json()["items"]
+                    self.assertEqual(result["decision"], "ACTION")
+                calls = self.invoke.call_count
+                list(recommend_all(self.pool, [self.source], checked_at=NOW, onboarded=True, llm=self.model))
+                self.assertEqual(self.invoke.call_count, calls)
+                return client.get(path).json()
+
+            notices = refresh("new")
+            self.assertEqual(len(notices), 1)
+            self.assertNotEqual(notices[0]["fingerprint"], first["fingerprint"])
+            url = path + "/" + first["posting_id"]
+            for notice, expected in [(first, 409), (notices[0], 204)]:
+                body = dict(action="read", fingerprint=notice["fingerprint"])
+                self.assertEqual(client.put(url, json=body).status_code, expected)
+            self.assertEqual(refresh("another"), [])
+
+    def test_failed_first_analysis_remains_retryable(self):
+        self.check_first_analysis_retry(automatic=False)
+
+    def test_first_analysis_recovers_on_next_collection(self):
+        self.check_first_analysis_retry(automatic=True)
+
+    def check_first_analysis_retry(self, *, automatic):
+        self.enterContext(patch.dict(os.environ, DATABASE_URL=test_db.URL, COOKIE_SECURE="0",
+                                     LLM_PROVIDER="openai"))
+        self.enterContext(patch("backend.app.api.live.live_agents", return_value=FAKE_AGENTS))
+        self.enterContext(patch("backend.app.api.greenhouse.live_agents", return_value=FAKE_AGENTS))
+        self.enterContext(patch("backend.app.agents.fake._user", return_value={"resume_sentence": LINE}))
+        app = greenhouse.create_app(serverless=True)
+        user = "/api/users/guest/"
+        news = user + "recommendations/news"
+        save = user + "greenhouse/" + self.source.posting_id
+        with self.client() as client:
+            self.automatic_news(client)
+        with TestClient(app) as browser:
+            browser.cookies.set(COOKIE, "s")
+            self.assertEqual(len(browser.get(news).json()), 1)
+            agents = replace(FAKE_AGENTS, experience=experience_agent(app.state.profiles),
+                             fit=reassessment_agent(app.state.profiles, {"survey": ["설문 분석"]}))
+            app.state.watch.agents = replace(agents, fit=Mock(side_effect=AgentFailure("일시적 실패")))
+            self.assertEqual(browser.put(save).status_code, 503)
+            self.assertEqual(browser.get(user + "postings").json(), [])
+            self.assertEqual(test_db.count("greenhouse_watches", "evaluated_version=0"), 1)
+            pending = browser.get(news).json()
+            self.assertEqual(len(pending), 1)
+            self.assertTrue(pending[0]["pending"])
+            with self.client("other") as other:
+                self.assertEqual(other.get("recommendations/news").json(), [])
+            app.state.watch.agents = agents
+            if automatic:
+                self.assertEqual(app.state.watch.pending(), 0)
+            else:
+                self.assertEqual(browser.put(save).status_code, 200)
+            self.assertEqual(browser.get(news).json(), [])
+            self.assertEqual(len(browser.get(user + "postings").json()), 1)
+            self.assertEqual(test_db.count("greenhouse_watches"), 1)
+
     def test_silent_does_not_notify(self):
         with self.client() as client, patch("backend.app.services.recommendations.fit_agent",
                                             return_value=lambda state: {"decision": Decision.SILENT}):
@@ -300,8 +370,8 @@ class BatchTest(unittest.TestCase):
         with self.client() as client:
             self.automatic_news(client)
             with self.pool.connection() as conn:
-                conn.execute("insert into greenhouse_watches(session_id,user_id,posting_id) "
-                             "values ('s','guest',%s)", (self.source.posting_id,))
+                conn.execute("insert into greenhouse_watches(session_id,user_id,posting_id,evaluated_version) "
+                             "values ('s','guest',%s,1)", (self.source.posting_id,))
             self.assertEqual(client.get("recommendations/news").json(), [])
             with self.pool.connection() as conn:
                 conn.execute("delete from greenhouse_watches")

@@ -858,7 +858,7 @@ export default function Home() {
           )}
           <div className="composeWrap">
             {!blocked && !panel && !checking && canShowNews(dashboard, chat.at(-1)) &&
-              <RecommendationNews Dialog={Dialog} posts={posts} save={job => selectPosting(job, true, true)}
+              <RecommendationNews Dialog={Dialog} posts={posts} setPosts={setPosts} save={job => selectPosting(job, true, true)}
                 forget={id => setPicks(old => old.filter(p => p.posting_id !== id))} />}
             {dashboard && checking && <p className="pending" role="status">새 작업물로 공고를 다시 검토하고 있어요.</p>}
             {dashboard && !checking && reviewed !== null && <p className="pending reviewed" role="status">{reviewNotice(reviewed)}
