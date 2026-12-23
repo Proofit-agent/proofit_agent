@@ -53,6 +53,8 @@ import { RecommendationNews } from "../components/RecommendationNews";
 import { Discovery } from "../components/Discovery";
 
 import { Library, Importer, JobFilters } from "../components/Career";
+import { PickedFile } from "../components/FileCard";
+import { fileName } from "../lib/resume.mjs";
 import { PostingSelect } from "../components/Dropdown";
 import { loadFilters, matching, saveFilters } from "../lib/career.mjs";
 
@@ -1124,17 +1126,21 @@ export default function Home() {
             </div>
           )}
           {panel === "entry" && <>
-            {mode === "til" &&
+            {mode === "til" && prefill.file ? <>
+              <PickedFile name={prefill.file} text={text} warning={prefill.warning} />
+              <div className="row" style={{ marginBottom: 12 }}><button type="button" className="plain" disabled={!!busy} onClick={() => { setText(""); setPrefill({}); }}>다른 파일로 바꾸기</button></div>
+            </> : mode === "til" &&
               <Importer key={source} only={source} limit={limits[mode]} disabled={!!busy}
-                onRead={(body, name) => {
+                onRead={(body, name, warning) => {
                   setText(body);
-                  setPrefill({ title: (name.startsWith("https://") ? new URL(name).hostname : name).slice(0, 200) });
+                  if (source === "file") setPrefill({ title: fileName(name), file: fileName(name), warning });
+                  else setPrefill({ title: (name.startsWith("https://") ? new URL(name).hostname : name).slice(0, 200) });
                 }} />}
             {mode === "github" ?
               <input aria-label="GitHub 주소" placeholder={placeholder} value={text} onChange={e => setText(e.target.value)} maxLength={500} /> :
-              <textarea aria-label={modeLabel} value={text} onChange={e => setText(e.target.value)}
+              !(mode === "til" && source === "file") && <textarea aria-label={modeLabel} value={text} onChange={e => setText(e.target.value)}
                 readOnly={mode === "til"} placeholder={placeholder} maxLength={limits[mode]} />}
-            <p>{text.length.toLocaleString()}{limits[mode] && " / " + limits[mode].toLocaleString()}자</p>
+            {!(mode === "til" && source === "file") && <p>{text.length.toLocaleString()}{limits[mode] && " / " + limits[mode].toLocaleString()}자</p>}
             <button className="primary" disabled={!!busy || !text.trim()} onClick={send}>내용 확인하기</button>
           </>}
           {panel === "submit" && (
@@ -1198,7 +1204,7 @@ export default function Home() {
                   </p>
                 </>
               )}
-              <p className="preview">{text}</p>
+              {mode === "til" && prefill.file ? <PickedFile name={prefill.file} text={text} warning={prefill.warning} /> : <p className="preview">{text}</p>}
               <button disabled={!!busy} className="primary">
                 {mode === "job" ? "공고 분석하기" : mode === "github" ? (authors?.profile ? "선택한 저장소에서 커밋 추가" : "선택한 커밋 추가") : "저장하기"}
               </button>
