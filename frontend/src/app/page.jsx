@@ -43,7 +43,7 @@ import { RoomMenu } from "../components/RoomMenu";
 import rooms from "../components/RoomMenu.module.css";
 import {
   MAX_CHARS, roadmapRequest, interviewRequest, interviewPosting, interviewReply, menuRequest,
-  chatBody, outgoing, replaceWithPosting, savedMessages, withoutRoom, withPosting, withSource,
+  chatBody, chatRooms, outgoing, replaceWithPosting, savedMessages, withoutRoom, withPosting, withSource,
 } from "../lib/chat.mjs";
 import { api, user, works, conversation, statuses, approvalBody, submitPosting, gatewayTimeout } from "../lib/api.mjs";
 
@@ -153,6 +153,7 @@ export default function Home() {
   const [items, setItems] = useState([]);
   const [chat, setChat] = useState([]);
   const [room, setRoom] = useState(null); // 지금 대화방의 공고. 없으면 공고 없는 일반 대화(#178)
+  const [deleted, setDeleted] = useState([]); // 대화를 지워 사이드바에서 뺀 공고 ID
   const [forgot, setForgot] = useState(null); // 대화 삭제 결과. { failed: 실패 안내 }이거나 성공이면 {}
   const forgotNote = useRef(null);
   const [authors, setAuthors] = useState(null);
@@ -222,6 +223,7 @@ export default function Home() {
     setRoom(null);
     setAlerts([]);
     setPosts([]);
+    setDeleted([]);
     setItems([]);
     setChecking(false);
     setRetry(false);
@@ -253,7 +255,10 @@ export default function Home() {
     try {
       session.current ??= openSession();
       setAccount(await session.current);
-      setPosts(await api(user + "/postings"));
+      // 지운 대화 목록을 읽지 못해도 공고는 보여 준다
+      const [saved, gone] = await Promise.all([api(user + "/postings"), api("/me/deleted-chats").catch(() => [])]);
+      setPosts(saved);
+      setDeleted(gone);
       setOnline(true);
       syncAlerts().catch(() => {});
       const state = await api(works + "/reassess").catch(() => null);
@@ -562,9 +567,9 @@ export default function Home() {
       await view(item.posting_id, panel === "alerts" && !item.read_at ? item.id : null, keep);
     });
   }
-  // 저장된 대화만 지운다. 공고와 판단은 남아 목록에서 다시 열 수 있다
+  // 저장된 대화를 지우고 사이드바에서 뺀다. 공고와 판단은 남아 저장한 공고에서 다시 열 수 있다
   function forgetRoom(posting) {
-    if (!window.confirm(`${posting.company} · ${posting.position} 공고에서 나눈 대화를 삭제할까요?\n공고와 분석 결과는 남아요. 삭제한 대화는 되돌릴 수 없어요.`)) return;
+    if (!window.confirm(`${posting.company} · ${posting.position} 공고에서 나눈 대화를 삭제할까요?\n공고와 분석 결과는 저장한 공고에 남아요. 삭제한 대화는 되돌릴 수 없어요.`)) return;
     task("대화를 삭제하고 있어요.", async () => {
       try {
         await api(conversation(posting.posting_id) + "/messages", "DELETE");
@@ -574,6 +579,8 @@ export default function Home() {
         return setForgot({ failed: "대화를 삭제하지 못했어요. " + (error.status ? error.message : failure) });
       }
       setChat((old) => withoutRoom(old, posting.posting_id));
+      if (room?.posting_id === posting.posting_id) setRoom(null); // 지운 방에 이어서 말하지 않는다
+      setDeleted((old) => [...old, posting.posting_id]);
       setForgot({});
     });
   }
@@ -647,6 +654,7 @@ export default function Home() {
         // 답을 받은 뒤에만 대화에 남기고 입력창을 비운다. 실패하면 입력이 그대로 남아 다시 보낼 수 있다
         const result = await api("/chat", "POST", chatBody(messages, at));
         setText("");
+        if (at) setDeleted((old) => old.filter((id) => id !== at.posting_id)); // 다시 대화하면 목록에 돌아온다
         if (leaving) {
           setRoom(null);
           setChat((old) => old.filter((m) => news > 0 && m.news)); // 아직 보지 않은 소식은 남긴다
@@ -868,7 +876,7 @@ export default function Home() {
     return task("공고를 확인하고 있어요.", () => view(item.posting_id, item.read_at ? null : item.id, keep));
   }
   useEffect(() => { forgotNote.current?.scrollIntoView({ block: "nearest" }); }, [forgot]);
-  const recent = posts.slice(0, 5);
+  const recent = chatRooms(posts, deleted);
   const nav = (key) => {
     const [name, Icon] = sections[key];
     return (
@@ -904,7 +912,7 @@ export default function Home() {
         <div className="recent">
           <small>공고별 대화</small>
           {forgot && <p ref={forgotNote} role={forgot.failed ? "alert" : "status"} className={rooms.note + (forgot.failed ? " error" : "")}>
-            {forgot.failed || "대화를 삭제했어요. 공고는 그대로 있어요."}</p>}
+            {forgot.failed || "대화를 삭제했어요. 공고는 저장한 공고에 있어요."}</p>}
           {recent.length ? (
             recent.map((p) => (
               <div className={rooms.row} key={p.posting_id}>
@@ -1033,6 +1041,11 @@ export default function Home() {
                 >
                   다시 연결
                 </button>
+              </p>
+            )}
+            {retry && (
+              <p className="pending" role="status">
+                바꾼 작업물은 저장했지만 공고를 다시 검토하지 못했어요. 잠시 후 아래 버튼을 눌러 주세요.
               </p>
             )}
             {retry && (

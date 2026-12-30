@@ -88,7 +88,14 @@ class PostgresJobs:
     def run(self, key, once):
         # 잠금과 결과 저장을 분리한다. 분석 중 새 근거가 들어오면 세대 번호가 바뀐다.
         while True:
-            with psycopg.connect(self.url, row_factory=dict_row, connect_timeout=10) as lock:
+            try:
+                lock = psycopg.connect(self.url, row_factory=dict_row, connect_timeout=10)
+            except psycopg.OperationalError as error:
+                # DB 연결 수가 상한에 닿은 경우다. 아직 시작하지 않아 횟수도 세지 않는다. 행이 running으로 남아
+                # 화면이 다시 묻거나 cron이 돌 때 이어서 한다(#192)
+                log.warning("작업물 재평가를 미룹니다. DB 연결을 얻지 못했습니다 (%s)", type(error).__name__)
+                return
+            with lock:
                 if not lock.execute("select pg_try_advisory_xact_lock(hashtextextended(%s, 80)) as ok",
                                     (json.dumps(key),)).fetchone()["ok"]:
                     return

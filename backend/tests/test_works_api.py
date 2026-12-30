@@ -489,6 +489,25 @@ class ServerlessWorksApiTest(PostgresWorksApiTest):
         status = self.client.get(WORKS + "/reassess").json()
         self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
 
+    def test_status_waits_when_the_database_has_no_free_connection(self):
+        """#192: 재평가용 DB 연결을 얻지 못하면 500이 아니라 검토 중이다. 횟수를 세지 않고, 연결이 나면 끝낸다."""
+        import psycopg
+
+        from backend.app.api import work_jobs
+
+        self.client.put(JOB, json=POSTING)
+        self.model_finds()
+        full = patch.object(work_jobs.psycopg, "connect", side_effect=psycopg.OperationalError("max clients reached"))
+        with full:
+            self.assertTrue(self.add_mine().json()["reassessing"])
+            for _ in range(work_jobs.MAX_ATTEMPTS + 1):
+                response = self.client.get(WORKS + "/reassess")
+                self.assertEqual((response.status_code, response.json()),
+                                 (200, {"running": True, "failed": False, "results": {}}))
+        self.assertEqual(test_db.count("work_reassessments", "attempts = 0"), 1)
+        status = self.client.get(WORKS + "/reassess").json()
+        self.assertEqual((status["running"], status["results"]["survey"]["decision"]), (False, "ACTION"))
+
     def test_restore_failure_does_not_stop_the_job(self):
         """중단된 결과를 되살리다 대화가 쓰이는 중이어도 상태 조회가 500으로 끝나지 않고 재평가를 마친다."""
         from backend.app import db

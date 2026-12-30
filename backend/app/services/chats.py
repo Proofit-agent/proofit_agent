@@ -1,4 +1,8 @@
-"""공고 대화방에서 주고받은 말(#178). app의 guest 작업공간 전용. 질문과 답을 한 쌍으로 저장한다."""
+"""공고 대화방에서 주고받은 말(#178). app의 guest 작업공간 전용. 질문과 답을 한 쌍으로 저장한다.
+
+지운 대화방은 목록에서 빼려고 표시를 남긴다(#192). DB는 글이 빈 행 하나, 메모리는 빈 목록이다.
+질문과 답은 비어 있지 않게 저장하므로 겹치지 않는다. 다시 대화하면 표시가 남아 있어도 지운 방이 아니다.
+"""
 from psycopg import errors
 
 from backend.app.db import SessionGone
@@ -32,13 +36,27 @@ class Chats:
             return self.memory.get((session, posting_id), [])[-MAX_SHOWN:]
         with self.pool.connection() as conn:
             rows = conn.execute("select role, content from posting_chats where session_id = %s and posting_id = %s "
-                                "order by id desc limit %s", (session, posting_id, MAX_SHOWN)).fetchall()
+                                "and content <> '' order by id desc limit %s", (session, posting_id, MAX_SHOWN)).fetchall()
         return rows[::-1]
 
     def delete(self, session, posting_id):
-        """그 공고에서 주고받은 말만 지운다. 공고와 판단은 남는다. 메모리 저장소는 session_guard 안에서 부른다."""
+        """그 공고에서 주고받은 말만 지우고 지운 방으로 표시한다. 공고와 판단은 남는다. 메모리 저장소는 session_guard 안에서 부른다."""
         if not self.pool:
-            self.memory.pop((session, posting_id), None)
+            self.memory[session, posting_id] = []
             return
+        try:
+            with self.pool.connection() as conn, conn.transaction():
+                conn.execute("delete from posting_chats where session_id = %s and posting_id = %s", (session, posting_id))
+                conn.execute("insert into posting_chats (session_id, posting_id, role, content) "
+                             "values (%s, %s, 'assistant', '')", (session, posting_id))
+        except errors.ForeignKeyViolation:
+            raise SessionGone("대화를 지우는 사이 세션이 초기화됐어요.") from None
+
+    def deleted(self, session):
+        """대화를 지운 뒤 다시 대화하지 않은 공고 ID."""
+        if not self.pool:
+            return [room for (owner, room), messages in self.memory.items() if owner == session and not messages]
         with self.pool.connection() as conn:
-            conn.execute("delete from posting_chats where session_id = %s and posting_id = %s", (session, posting_id))
+            rows = conn.execute("select posting_id from posting_chats where session_id = %s "
+                                "group by posting_id having max(content) = '' order by posting_id", (session,)).fetchall()
+        return [row["posting_id"] for row in rows]

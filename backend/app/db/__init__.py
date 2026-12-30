@@ -29,6 +29,9 @@ from backend.app.graph.orchestrator import GraphState, Orchestrator
 from contracts import CHECKPOINT_TYPES, AgentResponse, Approval, ApprovalRequest, Event
 
 SCHEMA = "proofit_private"
+# 붐빌 때 늘린 연결을 쉬는 채로 쥐고 있는 시간(초). 이만큼 지날 때마다 하나씩 닫는다. 기본값 600이면 5개를 1개로
+# 줄이는 데 40분이 걸려, 그동안 다른 인스턴스와 재평가가 새 연결을 얻지 못한다(#192)
+MAX_IDLE = 60
 LOCK_WAIT = timedelta(minutes=2)  # 같은 대화의 앞 요청을 기다리는 최대 시간. 모델 호출 몇 번이 들어간다
 LOCK_HOLD = timedelta(minutes=10)  # 잠금을 쥔 채 쉬는 트랜잭션을 DB가 끊지 않게 하는 시간
 
@@ -50,7 +53,7 @@ def pool(url: str | None = None, max_size: int = 10) -> ConnectionPool:
     url = url or os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("DATABASE_URL에 Supabase PostgreSQL 연결 주소를 설정하세요.")
-    return ConnectionPool(url, min_size=1, max_size=max_size, configure=_configure, open=True,
+    return ConnectionPool(url, min_size=1, max_size=max_size, max_idle=MAX_IDLE, configure=_configure, open=True,
                           kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row,
                                   "connect_timeout": 10})
 
