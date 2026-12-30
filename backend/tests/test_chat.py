@@ -320,6 +320,27 @@ class PostingChatApiTest(unittest.TestCase):
         self.ask(self.client, "다시 시작")
         self.assertEqual(self.history(self.client).json()[0]["content"], "다시 시작")
 
+    def test_deleted_room_leaves_the_list_until_the_next_message(self):
+        """#192: 지운 대화는 새로고침해도 목록에서 빠진다. 공고는 남고, 다시 대화하면 돌아온다."""
+        listed = "/api/me/deleted-chats"
+        self.assertEqual(TestClient(self.app).get(listed).status_code, 401)
+        other = TestClient(self.app)
+        other.post("/api/session")
+        for client in (self.client, other):
+            client.put(live.JOB, json=live.BODY)
+        self.client.put(live.LIST + "/second", json=live.BODY | {"position": "분석"})
+        self.ask(self.client, posting_id="second")
+        self.assertEqual(self.client.get(listed).json(), [])
+        for _ in range(2):  # 나눈 말이 없는 공고도, 이미 지운 공고도 지울 수 있다
+            self.client.delete("/api/conversations/guest/survey/messages")
+        self.assertEqual(self.client.get(listed).json(), ["survey"])
+        self.assertEqual(other.get(listed).json(), [])
+        self.assertEqual({p["posting_id"] for p in self.client.get(live.LIST).json()}, {"survey", "second"})
+        self.assertEqual(self.client.delete("/api/conversations/guest/missing/messages").status_code, 404)
+        self.ask(self.client, "다시 시작")
+        self.assertEqual(self.client.get(listed).json(), [])
+        self.assertEqual([m["content"] for m in self.history(self.client).json()], ["다시 시작", "설문 분석이 필수예요."])
+
     def test_general_chat_and_failed_answers_are_not_saved(self):
         self.client.put(live.JOB, json=live.BODY)
         self.ask(self.client, posting_id=None)

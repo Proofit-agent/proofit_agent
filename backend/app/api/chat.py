@@ -69,5 +69,11 @@ def install(app: FastAPI, current, chats) -> None:
 
     @app.delete("/api/conversations/guest/{posting_id}/messages", status_code=204)
     def forget(session_id: Session, posting_id: str) -> None:
+        app.state.conversation_state(session_id, "guest", posting_id)  # 없는 공고에 지운 표시를 남기지 않는다
         with nullcontext() if chats.pool else app.state.session_guard(session_id, "guest"):
             chats.delete(session_id, posting_id)
+
+    @app.get("/api/me/deleted-chats")
+    def deleted(session_id: Session) -> list[str]:
+        """대화를 지운 공고 ID. 화면이 공고별 대화 목록에서 뺀다. 공고는 저장한 공고에 남는다(#192)."""
+        return chats.deleted(session_id)
